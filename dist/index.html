@@ -135,14 +135,12 @@ body {
 }
 
 .title-heading {
-  font-size: clamp(24px, 5vw, 38px);
-  font-weight: 900;
-  letter-spacing: 0.1em;
+  font-size: clamp(28px, 5vw, 38px);
+  font-weight: 650;
+  letter-spacing: .015em;
+  line-height: 1.15;
   text-align: center;
   margin: 0;
-  background: linear-gradient(90deg, #ffffff 10%, #8de4ff 55%, #ffffff 95%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
 }
 
 .subtitle {
@@ -190,15 +188,13 @@ body {
 }
 
 .side-btn.droplet {
-  background: linear-gradient(145deg, rgba(20, 44, 82, 0.92), rgba(138, 24, 34, 0.65));
-  border-color: rgba(255, 118, 92, 0.60);
-  box-shadow: 0 8px 28px rgba(180, 38, 38, 0.22);
+  background: #201e20;
+  border-color: #68534c;
 }
 
 .side-btn.fleet {
-  background: linear-gradient(145deg, rgba(10, 40, 62, 0.92), rgba(14, 90, 138, 0.68));
-  border-color: rgba(64, 224, 255, 0.60);
-  box-shadow: 0 8px 28px rgba(32, 160, 220, 0.20);
+  background: #14232c;
+  border-color: #3d606d;
 }
 
 .side-btn .s-name {
@@ -751,15 +747,14 @@ input.pill-input {
 }
 
 .coach-card.highlight {
-  background: linear-gradient(135deg, rgba(44, 32, 10, 0.86), rgba(10, 22, 42, 0.90));
-  border-color: rgba(255, 215, 64, 0.72);
-  box-shadow: 0 0 18px rgba(255, 215, 64, 0.14);
+  background: #1a2128;
+  border-color: #5d5342;
 }
 
 .coach-card-title {
   font-size: 12px;
   font-weight: 800;
-  color: #ffd740;
+  color: #deca9d;
   margin-bottom: 4px;
 }
 
@@ -831,8 +826,8 @@ input.pill-input {
 }
 
 .battle-item.featured {
-  border-color: rgba(255, 215, 64, 0.65);
-  background: linear-gradient(135deg, rgba(36, 28, 10, 0.84), rgba(10, 20, 38, 0.88));
+  border-color: #49505a;
+  background: #161e28;
 }
 
 .battle-left {
@@ -1267,18 +1262,16 @@ input.pill-input {
 
 .ob-badge {
   font-size: 11px;
-  font-weight: 800;
-  color: var(--cyan);
-  padding: 3px 9px;
-  border-radius: 99px;
-  background: rgba(92, 225, 230, 0.14);
-  border: 1px solid rgba(92, 225, 230, 0.38);
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: #aabdc7;
 }
 
 .ob-title {
-  margin: 4px 0 10px;
-  font-size: 18px;
-  color: #ffffff;
+  margin: 15px 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+  color: #f2f5f6;
   line-height: 1.3;
 }
 
@@ -1380,12 +1373,11 @@ input.pill-input {
 }
 
 .ob-live-card {
-  background: rgba(6, 14, 28, 0.92) !important;
-  border: 1.5px solid rgba(92, 225, 230, 0.62) !important;
-  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.68), 0 0 26px rgba(92, 225, 230, 0.18) !important;
-  padding: 15px 19px !important;
-  max-width: 530px !important;
-  margin: 0 auto !important;
+  width: min(100%, 480px);
+  margin: auto;
+  padding: clamp(16px, 3vw, 26px);
+  background: #101925;
+  border-color: #405464;
 }
 
 .ob-spotlight {
@@ -1427,7 +1419,74 @@ input.pill-input {
   .tut-hero-grid, .tut-two-col, .tut-glossary-grid, .tut-skill-grid {
     grid-template-columns: 1fr;
   }
-  .ob-title { font-size: 16px; }
+  .ob-title { font-size: 20px; }
+}
+
+/* Dialog controls share a quieter palette than the in-battle HUD. */
+.overlay :is(.hero-card, .settlement-card) {
+  background-color: #101822;
+  border-color: #354451;
+  box-shadow: 0 16px 54px #0006;
+  margin-block: auto;
+  flex-shrink: 0;
+}
+
+.overlay .pill-btn {
+  color: #c4d1da;
+  background: #19232e;
+  border-color: #344451;
+  font-weight: 500;
+}
+
+.overlay .pill-btn.primary,
+.overlay .tut-tab-btn.active {
+  color: #102229;
+  background: #b7d9da;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.overlay :is(button, summary):hover { filter: brightness(1.15); }
+.overlay :is(button, summary, input):focus-visible {
+  outline: 2px solid #bce5e6;
+  outline-offset: 2px;
+}
+
+.menu-settings, .menu-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.menu-settings { justify-content: flex-end; }
+.menu-links { margin: 13px 0; }
+.menu-settings .pill-btn, .menu-links .pill-btn,
+.ob-card .top-bar-row .pill-btn {
+  background: transparent;
+  border-color: transparent;
+}
+.menu-settings .pill-btn:hover, .menu-links .pill-btn:hover,
+.ob-card .top-bar-row .pill-btn:hover { background: #21303d; }
+
+.dialog-disclosure {
+  font-size: 13px;
+  color: #b2c4d0;
+}
+.dialog-disclosure summary { cursor: pointer; padding: 10px 0; }
+.dialog-disclosure .controls-row { margin: 0 0 8px; }
+.seed-options { text-align: center; border-top: 1px solid #2b3844; }
+.pause-card { max-width: 390px; }
+.pause-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.pause-actions #btn-resume { grid-column: 1 / -1; min-height: 44px; }
+@media (max-width: 680px) {
+  .menu-links .pill-btn { padding-inline: 8px; }
+  .side-btn { min-height: 74px; }
 }
 
 </style>
@@ -1438,16 +1497,9 @@ input.pill-input {
   <!-- Sleek Focused Title Overlay -->
   <div id="title-overlay" class="overlay">
     <div class="hero-card">
-      <div class="top-bar-row" style="margin-bottom:8px;">
-        <span id="t-teardrop-quote" style="font-size:12px;color:var(--cyan);font-style:italic;">“像一滴圣母的眼泪。”</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-          <button id="btn-tutorial" class="pill-btn">📖 教程</button>
-          <button id="btn-onboarding" class="pill-btn">🎯 引导</button>
-          <button id="btn-watch-ai-demo" class="pill-btn primary">🎓 AI 大师示范</button>
-          <button id="btn-my-battles" class="pill-btn gold">📜 我的战局</button>
-          <button id="btn-lang" class="pill-btn mono">EN</button>
-          <button id="btn-audio" class="pill-btn">音效：开</button>
-        </div>
+      <div class="menu-settings">
+        <button id="btn-lang" class="pill-btn">EN</button>
+        <button id="btn-audio" class="pill-btn">音效：开</button>
       </div>
 
       <div class="droplet-emblem-wrap">
@@ -1470,12 +1522,22 @@ input.pill-input {
         </button>
       </div>
 
-      <div class="controls-row">
-        <span id="t-seed-lbl" style="font-size:12px;color:var(--muted);">战局种子</span>
-        <input id="inp-seed" class="pill-input mono" style="width:108px;" maxlength="12" value="DF-2208" />
-        <button id="btn-daily-seed" class="pill-btn">每日同局</button>
-        <button id="btn-rand-seed" class="pill-btn">随机</button>
+      <div class="menu-links">
+        <button id="btn-tutorial" class="pill-btn">战术手册</button>
+        <button id="btn-onboarding" class="pill-btn">实战教学</button>
+        <button id="btn-watch-ai-demo" class="pill-btn">AI 示范</button>
+        <button id="btn-my-battles" class="pill-btn">我的战局</button>
       </div>
+
+      <details class="dialog-disclosure seed-options">
+        <summary id="t-seed-options">战局设置</summary>
+        <div class="controls-row">
+          <label for="inp-seed" id="t-seed-lbl">战局种子</label>
+          <input id="inp-seed" class="pill-input mono" style="width:108px;" maxlength="12" value="DF-2208" />
+          <button id="btn-daily-seed" class="pill-btn">每日同局</button>
+          <button id="btn-rand-seed" class="pill-btn">随机</button>
+        </div>
+      </details>
 
       <div id="t-disclaimer" class="disclaimer"></div>
     </div>
@@ -1597,9 +1659,9 @@ input.pill-input {
 
   <!-- Pause Modal -->
   <div id="pause-overlay" class="overlay hidden">
-    <div class="hero-card" style="max-width:400px;text-align:center;">
+    <div class="hero-card pause-card" role="dialog" aria-labelledby="t-paused">
       <h2 id="t-paused" style="margin-top:0;">战局已暂停</h2>
-      <div style="display:flex;flex-direction:column;gap:9px;margin:16px 0;">
+      <div class="pause-actions">
         <button id="btn-resume" class="pill-btn primary">继续战斗</button>
         <button id="btn-pause-tutorial" class="pill-btn gold">📖 查看战术教程</button>
         <button id="btn-pause-onboarding" class="pill-btn">🎯 开启新手引导</button>
@@ -1640,10 +1702,13 @@ input.pill-input {
             <div class="stat-box"><div id="st-s-lbl" class="k"></div><div id="st-s-val" class="v mono"></div></div>
           </div>
 
-          <div id="settle-casualty" style="font-size:11.5px;color:#ff9e9e;margin-top:6px;"></div>
-          <div id="settle-overg-line" class="mono hidden" style="font-size:11.5px;color:#d8b4fe;margin-top:4px;"></div>
-          <div id="settle-dist-line" class="mono" style="font-size:11.5px;color:#80f4ff;margin-top:5px;"></div>
-          <div id="settle-fleets-line" class="mono" style="font-size:11px;color:#b8d8f0;margin-top:4px;"></div>
+          <details class="dialog-disclosure">
+            <summary id="t-settle-breakdown">战损明细</summary>
+            <div id="settle-casualty" style="font-size:11.5px;color:#ff9e9e;margin-top:6px;"></div>
+            <div id="settle-overg-line" class="mono hidden" style="font-size:11.5px;color:#d8b4fe;margin-top:4px;"></div>
+            <div id="settle-dist-line" class="mono" style="font-size:11.5px;color:#80f4ff;margin-top:5px;"></div>
+            <div id="settle-fleets-line" class="mono" style="font-size:11px;color:#b8d8f0;margin-top:4px;"></div>
+          </details>
 
           <div id="coach-card" class="coach-card">
             <div id="coach-card-title" class="coach-card-title">🎓 AI 大师复盘与策略教学</div>
@@ -1681,19 +1746,22 @@ input.pill-input {
           <button id="btn-watch-this-replay" class="pill-btn"></button>
           <button id="btn-settle-battles" class="pill-btn"></button>
         </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button id="btn-share-replay" class="pill-btn gold"></button>
-          <button id="btn-export-replay" class="pill-btn"></button>
-          <button id="btn-export-png" class="pill-btn primary"></button>
-          <button id="btn-copy-text" class="pill-btn"></button>
-        </div>
+        <details class="dialog-disclosure">
+          <summary id="t-settle-share">分享与导出</summary>
+          <div class="controls-row">
+            <button id="btn-share-replay" class="pill-btn gold"></button>
+            <button id="btn-export-replay" class="pill-btn"></button>
+            <button id="btn-export-png" class="pill-btn primary"></button>
+            <button id="btn-copy-text" class="pill-btn"></button>
+          </div>
+        </details>
       </div>
     </div>
   </div>
 
   <!-- My Battles / Replay Vault Modal -->
   <div id="battles-overlay" class="overlay hidden">
-    <div class="settlement-card battles-card">
+    <div class="settlement-card battles-card" role="dialog" aria-labelledby="t-battles-title">
       <div class="top-bar-row" style="margin-bottom:10px;">
         <div>
           <h2 id="t-battles-title" style="margin:0;font-size:19px;">我的战局 · 战争录像库</h2>
@@ -1715,11 +1783,10 @@ input.pill-input {
 
   <!-- Illustrated Tactical Field Manual / Tutorial Modal -->
   <div id="tutorial-overlay" class="overlay hidden" style="z-index:45;">
-    <div class="settlement-card tut-card-modal">
+    <div class="settlement-card tut-card-modal" role="dialog" aria-labelledby="tut-title">
       <div class="top-bar-row" style="margin-bottom:8px;">
         <div>
           <h2 id="tut-title" style="margin:0;font-size:19px;">末日之战 · 图文战术教程</h2>
-          <div id="tut-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
         </div>
         <button id="btn-close-tut" class="pill-btn">✕</button>
       </div>
@@ -1736,7 +1803,7 @@ input.pill-input {
 
   <!-- Live In-Battle Paused Tactical Briefing Popup (Immersive Onboarding!) -->
   <div id="onboarding-overlay" class="overlay ob-live-backdrop hidden" style="z-index:50;">
-    <div class="hero-card ob-card ob-live-card">
+    <div class="hero-card ob-card ob-live-card" role="dialog" aria-labelledby="ob-title">
       <div class="top-bar-row" style="margin-bottom:8px;gap:6px;">
         <span id="ob-badge" class="ob-badge mono">LIVE TRAINING 1 / 5</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
@@ -1951,20 +2018,24 @@ const platform = {
 const I18N = {
   zh: {
     title: '末日之战：水滴',
-    subtitle: '2000 艘恒星级战舰 vs 一枚强互作用力探测器 · 五分钟太空博弈',
+    subtitle: '一枚水滴，面对两千艘战舰。',
     quoteTeardrop: '“像一滴圣母的眼泪。”',
     quoteRun: '“傻孩子们，快跑——啊！”',
     quoteRunAuthor: '—— 丁仪 · 螳螂号考察队最后通讯',
-    disclaimer: '基于刘慈欣《三体II·黑暗森林》同人致敬 · 纯代码零素材自包含网页游戏',
+    disclaimer: '致敬刘慈欣《黑暗森林》',
     chooseSide: '选择阵营 · 立即开战',
-    playDroplet: '扮演三体水滴',
-    playDropletDesc: '拉框划定猎杀区，自动执行邮差折线屠杀；牧羊犬式围猎防逃逸',
-    playFleet: '指挥人类联合舰队',
-    playFleetDesc: '原著仅逃出 2 艘——拉框调度疏散、深海注液、前进四突围改写历史',
+    playDroplet: '三体水滴',
+    playDropletDesc: '框选目标，截断逃逸航线。',
+    playFleet: '人类联合舰队',
+    playFleetDesc: '调度舰群，掩护战舰突围。',
     difficulty: '电脑难度',
     diffEasy: '简单·探测器',
     diffNormal: '标准·牧羊犬',
     diffHard: '困难·智子之眼',
+    seedOptions: '战局设置',
+    closeDialog: '关闭',
+    lossDetails: '战损明细',
+    shareOptions: '分享与导出',
     seedLabel: '战役种子',
     dailySeed: '每日同局',
     randomSeed: '随机',
@@ -1975,10 +2046,10 @@ const I18N = {
     skipIntro: '点击 / 空格 立即入场',
     introDropletHint: '提示：按住【右键】拖出矩形猎杀框 / 右键轻点直接斩首，【左键】按住拖动地图（手机单指拉框）！',
     introFleetHint: '提示：前 15 秒傲慢僵直（水滴隐匿）→ 解锁后【右键拉框】= 深海突围框（自动连贯前进四；大框引敌、小框隐蔽偷跑），【左键】拖动地图！3 技能：Q 电磁急停(30⚡) / E 超压注液(35⚡) / Space 舍身铸云(50⚡·8舰前进四撞击致盲迷航)！',
-    btnTutorial: '📖 教程',
-    btnOnboarding: '🎯 引导',
-    btnPauseTutorial: '📖 查看战术教程',
-    btnPauseOnboarding: '🎯 开启新手引导',
+    btnTutorial: '战术手册',
+    btnOnboarding: '实战教学',
+    btnPauseTutorial: '战术手册',
+    btnPauseOnboarding: '实战教学',
     challengeBanner: '好友战局挑战 #{seed} · 目标：{score} 分 — 你能打破纪录吗？',
 
     // Kill-Box ratings
@@ -2135,7 +2206,7 @@ const I18N = {
     btnSwapSide: '同种子换边打对面',
     btnExportPng: '保存星图战报图',
     btnCopyText: '复制挑衅电文+链接',
-    btnMyBattles: '📜 我的战局',
+    btnMyBattles: '我的战局',
     btnEventLog: '📋 事件日志',
     eventLogTitle: '📋 全场战局事件编年史',
     eventLogSub: '按时间轴完整记录本局所有碰撞、深海逃逸、斩矛技能、弃舰与原著进程',
@@ -2148,12 +2219,12 @@ const I18N = {
     btnCopyEventLog: '📋 复制日志文本',
     btnClose: '关闭',
     eventLogCopiedToast: '全场战局事件日志已复制到剪贴板！',
-    btnWatchAiDemo: '🎓 AI 大师示范',
-    btnCoachSameSeed: '🤖 看 AI 现场打你这局（同种子）',
-    btnCoachFeatured: '🎓 看 AI 大师示范局',
+    btnWatchAiDemo: 'AI 示范',
+    btnCoachSameSeed: '观看同种子示范',
+    btnCoachFeatured: '观看大师示范',
     btnRepChallenge: '⚔️ 我来挑战此局',
-    coachTitleHelp: '🎓 成绩不理想？看 AI 大师怎么破局！',
-    coachTitlePro: '🎓 AI 大师对照参考',
+    coachTitleHelp: '下一局建议',
+    coachTitlePro: '战术复盘',
     coachDiagDropletLowS: '诊断：本局 S 级窄条框偏少（{s} 个）。多拉扁长横条 S 框可提速至 1.34× 并每次回能 +14⚡。',
     coachDiagDropletLowSpear: '诊断：斩矛截杀偏少（{sp} 次）。常留 ≥30⚡ 能量，见外围前进四红圈立刻拉框 + 按 Q 锐角穿刺（回能 +20⚡）！',
     coachDiagDropletLowDS: '诊断：外围深海放跑太多（逃逸 {e} 艘）。二三阶段每隔 ~18 秒主动按 E 强光扫深海，提前打退并优先框杀（+3⚡/舰）！',
@@ -2178,8 +2249,8 @@ const I18N = {
     btnWatchReplay: '▶ 回放本局录像',
     btnShareReplay: '🔗 分享录像',
     btnExportReplay: '💾 导出录像',
-    battlesTitle: '我的战局 · 战争录像库',
-    battlesSub: '每局自动本地保存，支持导出文件或复制分享码发给好友观摩（内置 AI 大师示范局）',
+    battlesTitle: '我的战局',
+    battlesSub: '录像自动保存在此设备。',
     btnImportFile: '📂 导入录像文件',
     importPlaceholder: '粘贴 DDR1:... 分享码或录像链接...',
     btnImportPlay: '导入并播放',
@@ -2232,20 +2303,24 @@ const I18N = {
 
   en: {
     title: 'DOOMSDAY: THE DROPLET',
-    subtitle: '2,000 Stellar-Class Warships vs One Strong-Interaction Probe · 5-Min Space Strategy',
+    subtitle: 'One probe against 2,000 warships.',
     quoteTeardrop: '"Like a teardrop of the Virgin Mary."',
     quoteRun: '"Stupid children, run!"',
     quoteRunAuthor: '— Ding Yi · Final Transmission from Mantis',
-    disclaimer: 'Fan-made tribute to Cixin Liu\'s "The Dark Forest" · 100% Procedural Zero-Asset Web Game',
+    disclaimer: 'A fan tribute to The Dark Forest by Cixin Liu',
     chooseSide: 'Choose Faction · Launch Battle',
-    playDroplet: 'THE DROPLET',
-    playDropletDesc: 'Drag Kill Boxes for auto Postman stitching; herd the perimeter like a shepherd dog',
-    playFleet: 'JOINT FLEET',
-    playFleetDesc: 'Canon saved only 2 ships — Box squads to scatter, enter Deep-Sea & escape at Ahead Four',
+    playDroplet: 'The Droplet',
+    playDropletDesc: 'Mark a group of ships and cut off its escape.',
+    playFleet: 'Joint Fleet',
+    playFleetDesc: 'Draw the probe away and guide ships to safety.',
     difficulty: 'AI Level',
     diffEasy: 'Easy · Probe',
     diffNormal: 'Normal · Shepherd',
     diffHard: 'Hard · Sophon Eye',
+    seedOptions: 'Match settings',
+    closeDialog: 'Close',
+    lossDetails: 'Battle details',
+    shareOptions: 'Share and export',
     seedLabel: 'Seed',
     dailySeed: 'Daily Seed',
     randomSeed: 'Random',
@@ -2256,10 +2331,10 @@ const I18N = {
     skipIntro: 'Tap / Space to Enter',
     introDropletHint: 'TIP: Right-Drag Kill Box / Right-Click to attack (priority on Deep-Sea ships); Left-Drag to pan map (Touch: 1-finger box)!',
     introFleetHint: 'TIP: First 15s Hubris Lock (Droplet invisible) -> Right-Drag = Deep-Sea Breakout Box (auto Ahead Four; big box lures Droplet, compact S-box steals escapes!), Left-Drag = Pan Map! · Q EM Brake(30⚡) / E Overpressure(35⚡) / Space Kamikaze Cloud(50⚡ · 8× Ahead-Four blind wander)!',
-    btnTutorial: '📖 Guide',
-    btnOnboarding: '🎯 Tour',
-    btnPauseTutorial: '📖 Tactical Tutorial',
-    btnPauseOnboarding: '🎯 Launch Onboarding',
+    btnTutorial: 'Field manual',
+    btnOnboarding: 'Training',
+    btnPauseTutorial: 'Field manual',
+    btnPauseOnboarding: 'Training',
     challengeBanner: 'Friend Challenge #{seed} · Target: {score} pts — Beat the record!',
 
     gradeS_strip: 'GRADE S · QUEUE SKEWER (MAX)',
@@ -2411,7 +2486,7 @@ const I18N = {
     btnSwapSide: 'Swap Side (Same Seed)',
     btnExportPng: 'Save Star-Map PNG',
     btnCopyText: 'Copy Challenge Text',
-    btnMyBattles: '📜 My Battles',
+    btnMyBattles: 'My battles',
     btnEventLog: '📋 Event Log',
     eventLogTitle: '📋 Battle Event Chronicle',
     eventLogSub: 'Full chronological log of collisions, Deep-Sea breakouts, skills, evacuations & canon beats',
@@ -2424,12 +2499,12 @@ const I18N = {
     btnCopyEventLog: '📋 Copy Log Text',
     btnClose: 'Close',
     eventLogCopiedToast: 'Full battle event log copied to clipboard!',
-    btnWatchAiDemo: '🎓 AI Masterclass',
-    btnCoachSameSeed: '🤖 Watch AI Play This Seed',
-    btnCoachFeatured: '🎓 Watch AI Masterclass',
+    btnWatchAiDemo: 'AI demo',
+    btnCoachSameSeed: 'Watch this seed',
+    btnCoachFeatured: 'Watch masterclass',
     btnRepChallenge: '⚔️ Challenge Seed',
-    coachTitleHelp: '🎓 Want a Higher Rank? Learn from the AI Master!',
-    coachTitlePro: '🎓 AI Master Benchmark',
+    coachTitleHelp: 'For your next match',
+    coachTitlePro: 'Tactical review',
     coachDiagDropletLowS: 'Tip: Only {s} S-grade strips this match. Draw narrow strips for 1.34× speed and +14⚡ energy refund per clear.',
     coachDiagDropletLowSpear: 'Tip: Only {sp} Spear-Cuts. Keep ≥30⚡ energy in reserve—box Ahead-Four escapes and hit Q Apex Snap (+20⚡ refund)!',
     coachDiagDropletLowDS: 'Tip: {e} ships escaped. Fire E Deep-Sea Flare every ~18s in Phase 2-3 to reveal & rewind Deep-Sea wings (-20%), then snipe (+3⚡ each)!',
@@ -2454,8 +2529,8 @@ const I18N = {
     btnWatchReplay: '▶ Watch Replay',
     btnShareReplay: '🔗 Share Replay',
     btnExportReplay: '💾 Export File',
-    battlesTitle: 'MY BATTLES · WAR REPLAY VAULT',
-    battlesSub: 'Every match auto-saves locally. Share via link/code or JSON file (includes AI Masterclass Demo!)',
+    battlesTitle: 'My battles',
+    battlesSub: 'Replays are saved on this device.',
     btnImportFile: '📂 Import File',
     importPlaceholder: 'Paste DDR1:... share code or URL...',
     btnImportPlay: 'Import & Watch',
@@ -10784,14 +10859,13 @@ function tutGetData(lang) {
   const mouseSvg = tutSvgMouseUnified(en);
   return {
     tabs: [
-      { id: 'overview', label: en ? '⚔️ Overview' : '⚔️ 游戏介绍' },
-      { id: 'glossary', label: en ? '📘 Glossary' : '📘 核心术语' },
-      { id: 'skills', label: en ? '⚡ Skills' : '⚡ 技能图鉴' },
-      { id: 'controls', label: en ? '🎮 Controls' : '🎮 操作指南' },
+      { id: 'overview', label: en ? 'Overview' : '游戏介绍' },
+      { id: 'glossary', label: en ? 'Glossary' : '核心术语' },
+      { id: 'skills', label: en ? 'Skills' : '技能图鉴' },
+      { id: 'controls', label: en ? 'Controls' : '操作指南' },
     ],
-    title: en ? 'DOOMSDAY · TACTICAL FIELD MANUAL' : '末日之战 · 图文战术教程',
-    sub: en ? 'Quick illustrated guide to rules, canon terms, skills & unified controls' : '游戏规则、原著术语、阵营技能与统一操作一图速览',
-    launchObBtn: en ? '🎯 Start Interactive Onboarding' : '🎯 启动交互式新手引导',
+    title: en ? 'Field manual' : '战术手册',
+    launchObBtn: en ? 'Start training' : '开始实战教学',
     closeBtn: en ? 'Close' : '关闭',
 
     overviewHtml: en
@@ -11013,72 +11087,50 @@ function tutGetData(lang) {
     liveOnboardingBeats: [
       {
         idx: 0,
-        badge: en ? 'LIVE TRAINING 1 / 5 · THE BATTLEFIELD' : '实战教学 1 / 5 · 认识末日战场',
-        title: en ? 'Welcome! You Are The Invincible Trisolaran Droplet' : '欢迎入场！你正驾驶强互作用力「水滴」',
-        body: en
-          ? 'Look at the live battlefield behind this card: <b>2,000 human stellar warships</b> (Asian Gold 800 · N. American Blue 650 · European Teal 550) sit inside a <b>3,600 km escape ring</b>.<br/>Your mission: slice through the fleet and stop ships from escaping at <b>120G Ahead Four</b> (Canon ceiling: ≤2 escapes = <b>SSS</b>)!'
-          : '看身后实时呈现的战场：<b>2,000 艘人类恒星级战舰</b>（亚洲琥珀金 800 / 北美冰蓝 650 / 欧洲翡翠青 550）正列阵于半径 <b>3,600 km 逃逸圈</b>内。<br/>你的目标：如牧羊犬般围猎穿刺，阻止战舰挂 <b>120G 前进四</b>逃出圈外（原著天花板：逃逸 ≤2 艘拿 <b>SSS</b>）！',
-        cta: en ? 'Next: Draw Your First Kill Box →' : '下一步：学习右键拉框穿刺 →',
+        badge: en ? "Training 1 / 5" : "实战教学 1 / 5",
+        title: en ? "Meet the Droplet" : "认识水滴",
+        body: en ? "Stop the fleet before it crosses the escape ring. You choose the targets. The Droplet flies the route." : "阻止舰队越过逃逸线。由你选择目标，水滴会自动规划穿刺路线。",
+        cta: en ? "Choose targets" : "选择目标",
         spotlight: 'hud',
       },
       {
         idx: 1,
-        badge: en ? 'LIVE TRAINING 2 / 5 · CORE ACTION' : '实战教学 2 / 5 · 核心操作（双阵营统一）',
-        title: en ? 'Right-Drag to Draw a Kill Box (Auto 0.28× Slow-Mo!)' : '按住【鼠标右键】拉框猎杀（自动 0.28× 战术缓时）',
-        body: en
-          ? 'Both Droplet and Human Fleet share the <b>exact same mouse controls</b>:<br/>• Hold <b>Right Mouse Button</b> (or <b>1 Finger</b> on touch) &amp; drag a rectangle over ships — time automatically slows to <b>0.28×</b> so you can aim calmly!<br/>• Narrow/compact boxes earn <b>Grade S (Max Speed +14⚡)</b>. Let\'s try drawing a real Kill Box right now!'
-          : '水滴与人类阵营已<b>100% 统一操控</b>：<br/>• 按住<b>鼠标右键</b>（手机单指）在战舰上拖出矩形框，拖拽瞬间自动进入 <b>0.28× 战术子弹时间</b>从容瞄准！<br/>• 松手后水滴自动按邮差最优折线穿刺（窄条/紧凑高密评 <b>S 级极速 +14⚡</b>）。<b>现在就亲自拉一个框试试！</b>',
-        cta: en ? '🎯 Try It Live: Right-Drag a Box!' : '🎯 立即实战：右键拉一个猎杀框！',
-        taskMsg: en
-          ? '🎯 Mission 1/3: Hold RIGHT Mouse Button (or 1 Finger) and drag a Kill Box over the warships!'
-          : '🎯 实战演练 1/3：按住【鼠标右键】（手机单指）在舰队上拖出一个猎杀框！',
-        doneMsg: en
-          ? '✓ Awesome! Watch The Droplet slice through your Kill Box!'
-          : '✓ 干得漂亮！欣赏水滴沿邮差折线连穿殉爆！',
+        badge: en ? "Training 2 / 5" : "实战教学 2 / 5",
+        title: en ? "Mark a row of ships" : "框选一列战舰",
+        body: en ? "Right-drag across a row, then release. On touchscreens, drag with one finger. Time slows while you aim." : "按住右键沿一列战舰拖动，松开后水滴就会出击。手机用单指拖动。拉框时战局会放慢。",
+        cta: en ? "Try a kill box" : "试着拉框",
+        taskMsg: en ? "Right-drag over ships, or drag with one finger." : "右键拖动框选战舰，手机用单指。",
+        doneMsg: en ? "Target marked. Watch the flight path." : "目标已选定，留意水滴的航迹。",
         practiceKind: 'box',
         spotlight: 'canvas',
       },
       {
         idx: 2,
-        badge: en ? 'LIVE TRAINING 3 / 5 · CAMERA & INTEL' : '实战教学 3 / 5 · 视野缩放与双情报窗',
-        title: en ? 'Left-Drag to Pan · Scroll to Zoom · Scope & Minimap' : '左键移图 · 滚轮缩放 · 光学小窗与小地图',
-        body: en
-          ? '• Hold <b>Left Mouse Button</b> (or Arrow Keys) to pan; <b>Scroll Wheel</b> to zoom from full-disc overview down to macro close-up.<br/>• <b>Left Optical Scope (<code>V</code>):</b> Live synchronized camera on The Droplet.<br/>• <b>Bottom-Right Minimap (<code>M</code>):</b> Left-click to jump camera; Right-click to strike anywhere!'
-          : '• 按住<b>鼠标左键</b>（或方向键）自由拖动视野；<b>滚轮</b>可缩放到最小看 3,600 km 全局，或放大看镜面特写。<br/>• <b>左侧光学小窗（<code>V</code>）</b>实时微距追踪水滴；<b>右下角小地图（<code>M</code>）</b>支持左键跳镜、右键跨图直击！',
-        cta: en ? '🎯 Try It Live: Pan or Zoom Camera!' : '🎯 立即实战：左键拖图或滚轮缩放！',
-        taskMsg: en
-          ? '🎯 Mission 2/3: Hold LEFT Mouse Button to pan the map, or scroll your mouse wheel to zoom!'
-          : '🎯 实战演练 2/3：按住【鼠标左键】拖动地图，或滚动鼠标滚轮缩放视野！',
-        doneMsg: en
-          ? '✓ Great! Camera & tactical overview mastered!'
-          : '✓ 完美！已掌握自由视野与全局缩放！',
+        badge: en ? "Training 3 / 5" : "实战教学 3 / 5",
+        title: en ? "Find your next target" : "寻找下一个目标",
+        body: en ? "Left-drag to pan and scroll to zoom. On touchscreens, drag or pinch with two fingers." : "左键拖动平移，滚轮缩放。手机用双指拖动或捏合。",
+        cta: en ? "Move the view" : "移动视野",
+        taskMsg: en ? "Pan or zoom the battlefield." : "平移或缩放战场。",
+        doneMsg: en ? "View adjusted." : "视野已调整。",
         practiceKind: 'camera',
         spotlight: 'minimap',
       },
       {
         idx: 3,
-        badge: en ? 'LIVE TRAINING 4 / 5 · SHARED ENERGY SKILLS' : '实战教学 4 / 5 · 共享能量三大技能',
-        title: en ? 'Cast Q / E / Space from Your Bottom Energy Bar' : '底部共享能量槽 · Q / E / Space 三大绝招',
-        body: en
-          ? 'Look at the glowing <b>Energy Bar &amp; 3 Skill Buttons</b> at the bottom:<br/>• <code>Q</code> <b>Apex Snap (30⚡):</b> 2,300 u/s straight-line spear cut across the map.<br/>• <code>E</code> <b>Deep-Sea Flare (25⚡):</b> Reveals &amp; stalls ALL Deep-Sea ships (-20% · 2.6s).<br/>• <code>Space</code> <b>Silver Dragon (65⚡):</b> 4.6s unstoppable chain-detonation overdrive.<br/>Try pressing <b>Q</b> or <b>E</b> (or clicking a skill button) live!'
-          : '看下方亮起的<b>共享推进能量槽与 3 个技能键</b>：<br/>• <code>Q</code> <b>锐角穿刺 (30⚡)</b>：2,300 u/s 跨图直线光矛斩首，截杀前进四返还 +20⚡；<br/>• <code>E</code> <b>强光扫深海 (25⚡)</b>：全图暴露并压制深海注液 -20% · 2.6s；<br/>• <code>Space</code> <b>银光巨龙 (65⚡)</b>：4.6s 霸体过热链爆 + 引燃残骸云火海。<br/><b>现在按一下 Q 或 E（或点底部按钮）体验吧！</b>',
-        cta: en ? '🎯 Try It Live: Press Q or E!' : '🎯 立即实战：按 Q 或 E 释放技能！',
-        taskMsg: en
-          ? '🎯 Mission 3/3: Press Q / E / Space (or click any bottom skill button) to fire a skill!'
-          : '🎯 实战演练 3/3：按下 Q / E / Space（或点击下方技能键）释放一次技能！',
-        doneMsg: en
-          ? '✓ Boom! Skill combo unlocked!'
-          : '✓ 漂亮！已掌握技能释放节奏！',
+        badge: en ? "Training 4 / 5" : "实战教学 4 / 5",
+        title: en ? "Intercept a ship" : "拦截战舰",
+        body: en ? "Press <b>Q</b> to dash toward your target, or <b>E</b> to stall escape preparations. You can also tap a skill below." : "按 <b>Q</b> 突进目标区域，或按 <b>E</b> 压制准备逃逸的战舰。也可以点下方技能键。",
+        cta: en ? "Try a skill" : "试用技能",
+        taskMsg: en ? "Press Q or E, or tap a skill." : "按 Q、E 或点下方技能键。",
+        doneMsg: en ? "Skill activated." : "技能已释放。",
         practiceKind: 'skill',
         spotlight: 'dock',
       },
       {
         idx: 4,
-        badge: en ? 'LIVE TRAINING 5 / 5 · READY FOR DOOMSDAY' : '实战教学 5 / 5 · 读懂逃亡信号 · 正式开战',
-        title: en ? 'Spot Deep-Sea Escapes & Try Both Factions!' : '盯紧深海逃亡信号 · 双阵营随时畅玩！',
-        body: en
-          ? 'Watch for ships entering <b>🔵 Blue Prep → 🟡 Yellow 3s Ignition → 🚀 120G Ahead Four</b>—cut them down first! (<b>☠ Violet</b> ships are Over-G dead ghost hulls and do not count as living escapes.)<br/>Want the other side? Try <b>Human Joint Fleet</b> with the exact same controls (<code>Q</code> EM Brake / <code>E</code> Overpressure / <code>Space</code> 8-Ship Kamikaze Cloud)! You can reopen the full <b>📖 Tutorial</b> anytime via <code>?</code>.'
-          : '实战中盯紧进入 <b>🔵 蓝圈注液 → 🟡 黄圈 3s 点火 → 🚀 120G 前进四</b>的战舰优先拦截！（<b>☠ 暗紫尾焰</b>为过载死舰，全员已阵亡，不计活人逃逸。）<br/>打完也可换边体验<b>人类联合舰队</b>（相同键鼠操控 + <code>Q</code> 电磁急停 / <code>E</code> 超压注液 / <code>Space</code> 8 舰舍身铸云致盲 + 残舰 &lt;18% 绝境超频），随时点顶部 <code>?</code> 可查阅完整图文教程！',
+        badge: en ? "Training 5 / 5" : "实战教学 5 / 5",
+        title: en ? "Watch for ignition" : "留意点火信号",
+        body: en ? "A blue ring marks a ship preparing to escape. When it turns yellow, intercept the ship before it accelerates." : "蓝圈表示战舰正在准备逃逸。圈变黄时战舰即将点火，优先拦截。",
         svg: deepSeaSvg,
         isFinal: true,
         spotlight: null,
@@ -11106,7 +11158,7 @@ function renderLiveOnboardingBeat(beatIdx, lang, fromFirstVisit = false) {
   if (badgeEl) badgeEl.textContent = bt.badge;
   if (titleEl) titleEl.textContent = bt.title;
   if (bodyEl) bodyEl.innerHTML = bt.body;
-  if (skipBtn) skipBtn.textContent = en ? 'Skip & Play Free (Esc)' : '跳过教学 · 自由开打 (Esc)';
+  if (skipBtn) skipBtn.textContent = en ? 'Skip training (Esc)' : '跳过教学 (Esc)';
   if (titleBtn) {
     titleBtn.textContent = en ? 'Title Screen' : '返回主界面';
     titleBtn.classList.toggle('hidden', !fromFirstVisit && idx > 0 && !bt.isFinal);
@@ -11124,9 +11176,9 @@ function renderLiveOnboardingBeat(beatIdx, lang, fromFirstVisit = false) {
     const bCont = document.getElementById('btn-ob-continue-match');
     const bFleet = document.getElementById('btn-ob-play-fleet');
     const bTut = document.getElementById('btn-ob-open-tut');
-    if (bCont) bCont.textContent = en ? '🔥 Keep Playing This Match!' : '🔥 继续打完这局水滴！';
-    if (bFleet) bFleet.textContent = en ? '🛡️ Try Human Fleet' : '🛡️ 换人类舰队试试';
-    if (bTut) bTut.textContent = en ? '📖 Full Tutorial' : '📖 看完整教程';
+    if (bCont) bCont.textContent = en ? 'Continue battle' : '继续战斗';
+    if (bFleet) bFleet.textContent = en ? 'Play as the fleet' : '指挥舰队';
+    if (bTut) bTut.textContent = en ? 'Field manual' : '战术手册';
   }
   if (dotsEl) {
     dotsEl.innerHTML = '';
@@ -11145,14 +11197,12 @@ function getLiveOnboardingBeatMeta(beatIdx, lang) {
 function renderTutorialModalContent(tabId, lang) {
   const d = tutGetData(lang);
   const titleEl = document.getElementById('tut-title');
-  const subEl = document.getElementById('tut-sub');
   const tabsEl = document.getElementById('tut-tabs');
   const bodyEl = document.getElementById('tut-body');
   const launchObEl = document.getElementById('btn-tut-launch-ob');
   const closeEl = document.getElementById('btn-tut-close-foot');
 
   if (titleEl) titleEl.textContent = d.title;
-  if (subEl) subEl.textContent = d.sub;
   if (launchObEl) launchObEl.textContent = d.launchObBtn;
   if (closeEl) closeEl.textContent = d.closeBtn;
 
@@ -11811,7 +11861,11 @@ function resizeCanvas() {
 
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
-  $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
+  $('t-seed-options').textContent = t.t('seedOptions');
+  $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
+  $('t-settle-breakdown').textContent = t.t('lossDetails');
+  $('t-settle-share').textContent = t.t('shareOptions');
   $('t-title').textContent = t.t('title');
   $('t-subtitle').textContent = t.t('subtitle');
   $('btn-lang').textContent = t.lang === 'en' ? '中文' : 'EN';

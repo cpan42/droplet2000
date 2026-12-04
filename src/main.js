@@ -378,7 +378,11 @@ function resizeCanvas() {
 
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
-  $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
+  $('t-seed-options').textContent = t.t('seedOptions');
+  $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
+  $('t-settle-breakdown').textContent = t.t('lossDetails');
+  $('t-settle-share').textContent = t.t('shareOptions');
   $('t-title').textContent = t.t('title');
   $('t-subtitle').textContent = t.t('subtitle');
   $('btn-lang').textContent = t.lang === 'en' ? '中文' : 'EN';
