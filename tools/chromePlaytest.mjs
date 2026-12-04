@@ -1,0 +1,316 @@
+// Real Local Chrome Headless Interactive Playtest & Visual Verification via CDP Pipe (Zero external packages!)
+// Launches isolated Chrome, opens dist/index.html, plays both Droplet & Fleet with real mouse drags & keys,
+// checks for ZERO runtime/console errors, and captures desktop + mobile screenshots for visual inspection!
+
+import { spawn } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+
+const CHROME_BIN = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const DIST_URL = 'file://' + path.resolve('dist/index.html');
+const OUT_DIR = process.argv[2] || '/tmp/doomsday-chrome-shots';
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+class PipeCDP {
+  constructor(width = 1440, height = 900) {
+    this.nextId = 1;
+    this.pending = new Map();
+    this.errors = [];
+    this.buf = '';
+    this.sessionId = null;
+
+    this.proc = spawn(
+      CHROME_BIN,
+      [
+        '--headless=new',
+        '--disable-gpu',
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        '--user-data-dir=/tmp/chrome-doomsday-playtest-' + process.pid,
+        '--remote-debugging-pipe',
+        `--window-size=${width},${height}`,
+        'about:blank',
+      ],
+      { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] }
+    );
+
+    this.proc.stdio[4].on('data', (chunk) => {
+      this.buf += chunk.toString('utf8');
+      const parts = this.buf.split('\0');
+      this.buf = parts.pop();
+      for (const raw of parts) {
+        if (!raw) continue;
+        let msg;
+        try { msg = JSON.parse(raw); } catch { continue; }
+        if (msg.id && this.pending.has(msg.id)) {
+          const { resolve, reject } = this.pending.get(msg.id);
+          this.pending.delete(msg.id);
+          if (msg.error) reject(new Error(JSON.stringify(msg.error)));
+          else resolve(msg.result || {});
+        } else if (msg.method === 'Runtime.exceptionThrown') {
+          this.errors.push('EXCEPTION: ' + JSON.stringify(msg.params?.exceptionDetails?.text || msg.params));
+        } else if (msg.method === 'Console.messageAdded' && msg.params?.message?.level === 'error') {
+          this.errors.push('CONSOLE_ERR: ' + msg.params.message.text);
+        }
+      }
+    });
+  }
+
+  send(method, params = {}, useSession = true) {
+    const id = this.nextId++;
+    const payload = { id, method, params };
+    if (useSession && this.sessionId) payload.sessionId = this.sessionId;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.proc.stdio[3].write(JSON.stringify(payload) + '\0');
+    });
+  }
+
+  async init(width = 1440, height = 900, mobile = false) {
+    const { targetInfos } = await this.send('Target.getTargets', {}, false);
+    const page = targetInfos.find((t) => t.type === 'page') || targetInfos[0];
+    const { sessionId } = await this.send('Target.attachToTarget', { targetId: page.targetId, flatten: true }, false);
+    this.sessionId = sessionId;
+    await this.send('Page.enable');
+    await this.send('Runtime.enable');
+    await this.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile,
+    });
+  }
+
+  async navigate(url) {
+    await this.send('Page.navigate', { url });
+    await sleep(900);
+  }
+
+  async evalJS(expression) {
+    const res = await this.send('Runtime.evaluate', { expression, returnByValue: true });
+    return res?.result?.value;
+  }
+
+  async clickSelector(sel) {
+    const pt = await this.evalJS(`(() => {
+      const el = document.querySelector(${JSON.stringify(sel)});
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+    })()`);
+    if (!pt) throw new Error(`Selector not found: ${sel}`);
+    await this.clickAt(pt.x, pt.y);
+  }
+
+  async clickAt(x, y, button = 'left') {
+    const buttons = button === 'right' ? 2 : 1;
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons, clickCount: 1 });
+    await sleep(40);
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, buttons: 0, clickCount: 1 });
+  }
+
+  async drag(x0, y0, x1, y1, button = 'left', steps = 8) {
+    const buttons = button === 'right' ? 2 : 1;
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0, y: y0 });
+    await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button, buttons, clickCount: 1 });
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      await this.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x: x0 + (x1 - x0) * t,
+        y: y0 + (y1 - y0) * t,
+        button,
+        buttons,
+      });
+      await sleep(25);
+    }
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y: y1, button, buttons: 0, clickCount: 1 });
+  }
+
+  async wheel(x, y, deltaY) {
+    await this.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY });
+  }
+
+  async pressKey(key, code) {
+    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code });
+    await sleep(45);
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
+  }
+
+  async screenshot(filename) {
+    const { data } = await this.send('Page.captureScreenshot', { format: 'png' });
+    const out = path.join(OUT_DIR, filename);
+    fs.writeFileSync(out, Buffer.from(data, 'base64'));
+    return out;
+  }
+
+  close() {
+    try { this.proc.kill('SIGKILL'); } catch {}
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function runDesktopPlaytest() {
+  const cdp = new PipeCDP(1440, 900);
+  try {
+    await cdp.init(1440, 900, false);
+    await cdp.navigate(DIST_URL);
+
+    // 0. Verify Immersive In-Battle Live Onboarding auto-opens inside a real Droplet match!
+    const s0a = await cdp.screenshot('00-live-onboarding-beat1.png');
+    console.log('Shot:', s0a);
+    await cdp.clickSelector('#btn-ob-cta'); // Beat 1 -> Beat 2 (Right-Drag Kill Box)
+    await sleep(250);
+    const s0b = await cdp.screenshot('00-live-onboarding-beat2.png');
+    console.log('Shot:', s0b);
+    await cdp.clickSelector('#btn-ob-cta'); // Unpauses into live hands-on practice!
+    await sleep(200);
+    await cdp.drag(520, 350, 920, 430, 'right', 8); // Perform real Right-Drag Kill Box live!
+    await sleep(2600); // Enjoy real explosions -> auto-pauses into Beat 3!
+    const s0c = await cdp.screenshot('00-live-onboarding-beat3.png');
+    console.log('Shot:', s0c);
+    await cdp.clickSelector('#btn-ob-home'); // Return cleanly to Title Screen!
+    await sleep(300);
+
+    // 1. Capture Title Screen + Test Illustrated Tutorial Modal (tabs + relaunch onboarding!)
+    const s1 = await cdp.screenshot('01-title-desktop.png');
+    console.log('Shot:', s1);
+    await cdp.clickSelector('#btn-tutorial');
+    await sleep(250);
+    const s1b = await cdp.screenshot('01b-tutorial-overview.png');
+    console.log('Shot:', s1b);
+    await cdp.clickSelector('.tut-tab-btn[data-tab="skills"]');
+    await sleep(200);
+    const s1c = await cdp.screenshot('01c-tutorial-skills.png');
+    console.log('Shot:', s1c);
+    await cdp.clickSelector('#btn-close-tut');
+    await sleep(200);
+
+    // 2. Start Droplet Battle & skip intro
+    await cdp.clickSelector('#btn-start-droplet');
+    await sleep(350);
+    await cdp.clickSelector('#btn-skip-intro');
+    await sleep(600);
+
+    // 3. Play as Droplet (Scheme 3A): RIGHT-DRAG an S-grade narrow Kill-Box + LEFT-DRAG pan map + Q / E!
+    await cdp.drag(520, 350, 960, 410, 'right', 10);
+    await sleep(500);
+    await cdp.pressKey('q', 'KeyQ');
+    await sleep(700);
+    await cdp.pressKey('e', 'KeyE');
+    await sleep(900);
+
+    // Zoom out to minimum zoom to verify full unobstructed Escape Circle + Left Synchronized Follow PiP!
+    for (let i = 0; i < 16; i++) {
+      await cdp.wheel(720, 450, 220);
+      await sleep(30);
+    }
+    await sleep(900);
+    const s2 = await cdp.screenshot('02-droplet-minzoom-tactical-pip.png');
+    console.log('Shot:', s2);
+
+    // 4. Zoom IN deep + test LEFT-DRAG pan + toggle PiP 2x Macro boost (V) + RIGHT-DRAG box to verify Real-World Macro Attack PiP!
+    for (let i = 0; i < 14; i++) {
+      await cdp.wheel(720, 450, -220);
+      await sleep(30);
+    }
+    await cdp.drag(740, 460, 680, 430, 'left', 6); // Scheme 3A left-drag map pan!
+    await cdp.pressKey('v', 'KeyV'); // enable 2x Macro boost on synchronized real-world PiP
+    await cdp.drag(560, 380, 920, 490, 'right', 8); // Scheme 3A right-drag Kill-Box!
+    await sleep(1600);
+    await cdp.pressKey(' ', 'Space');
+    await sleep(800);
+    const s3 = await cdp.screenshot('03-droplet-closeup-pip.png');
+    console.log('Shot:', s3);
+
+    const hudSnap = await cdp.evalJS(`({
+      time: document.getElementById('h-time-val')?.textContent,
+      kills: document.getElementById('h-kills-val')?.textContent,
+      esc: document.getElementById('h-esc-val')?.textContent,
+      energy: document.getElementById('h-res-val')?.textContent,
+      spd: document.getElementById('h-spd-val')?.textContent,
+    })`);
+    console.log('Droplet Live HUD:', JSON.stringify(hudSnap));
+
+    // 5. Return to Title, switch to Fleet Side, play real box-select + scatter + Deep-Sea (D)!
+    await cdp.clickSelector('#btn-hud-pause');
+    await sleep(250);
+    await cdp.clickSelector('#btn-pause-title');
+    await sleep(400);
+    await cdp.clickSelector('#btn-start-fleet');
+    await sleep(350);
+    await cdp.clickSelector('#btn-skip-intro');
+    await sleep(600);
+    await cdp.drag(480, 320, 760, 520, 'right', 8); // Unified V4.5 Right-Drag Breakout Box!
+    await sleep(250);
+    await cdp.drag(620, 420, 520, 340, 'left', 6); // Unified V4.5 Left-Drag Pan!
+    await sleep(900);
+    const s4 = await cdp.screenshot('04-fleet-battle.png');
+    console.log('Shot:', s4);
+
+    // 6. Test "My Battles" Replay Vault + Built-in AI Masterclass Replay Playback (4x speed)!
+    await cdp.clickSelector('#btn-hud-pause');
+    await sleep(200);
+    await cdp.clickSelector('#btn-pause-title');
+    await sleep(350);
+    await cdp.clickSelector('#btn-my-battles');
+    await sleep(350);
+    const s6 = await cdp.screenshot('06-my-battles-modal.png');
+    console.log('Shot:', s6);
+    await cdp.clickSelector('.btn-rep-watch');
+    await sleep(400);
+    await cdp.clickSelector('.rep-spd-btn[data-spd="4"]');
+    await sleep(2400);
+    const repSnap = await cdp.evalJS(`({
+      title: document.getElementById('rep-title')?.textContent,
+      time: document.getElementById('rep-time-txt')?.textContent,
+      kills: document.getElementById('h-kills-val')?.textContent,
+      asian: document.getElementById('f-val-0')?.textContent,
+      amer: document.getElementById('f-val-2')?.textContent,
+      euro: document.getElementById('f-val-1')?.textContent,
+    })`);
+    console.log('Masterclass Replay Live:', JSON.stringify(repSnap));
+    const s7 = await cdp.screenshot('07-replay-masterclass.png');
+    console.log('Shot:', s7);
+
+    if (cdp.errors.length > 0) {
+      throw new Error('Desktop browser errors:\n' + cdp.errors.join('\n'));
+    }
+    console.log('DESKTOP CHROME PLAYTEST: 0 RUNTIME ERRORS, PASS!');
+  } finally {
+    cdp.close();
+  }
+}
+
+async function runMobilePlaytest() {
+  const cdp = new PipeCDP(390, 844);
+  try {
+    await cdp.init(390, 844, true);
+    await cdp.navigate(DIST_URL);
+    await cdp.clickSelector('#btn-ob-home'); // Exit first-visit live onboarding cleanly to mobile Title!
+    await sleep(250);
+    await cdp.clickSelector('#btn-lang'); // Test bilingual EN switch on iPhone!
+    await sleep(200);
+    await cdp.clickSelector('#btn-start-droplet');
+    await sleep(300);
+    await cdp.clickSelector('#btn-skip-intro');
+    await sleep(700);
+    await cdp.drag(110, 320, 290, 480, 'left', 8);
+    await sleep(700);
+    const s5 = await cdp.screenshot('05-mobile-iphone-en.png');
+    console.log('Shot:', s5);
+
+    if (cdp.errors.length > 0) {
+      throw new Error('Mobile browser errors:\n' + cdp.errors.join('\n'));
+    }
+    console.log('MOBILE IPHONE PLAYTEST: 0 RUNTIME ERRORS, PASS!');
+  } finally {
+    cdp.close();
+  }
+}
+
+await runDesktopPlaytest();
+await runMobilePlaytest();
+console.log('ALL CHROME INTERACTIVE WEB PLAYTESTS PASSED!');

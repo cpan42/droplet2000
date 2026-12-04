@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#03060d" />
+  <title>末日之战：水滴 | DOOMSDAY: THE DROPLET</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Sleek Focused Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="hero-card">
+      <div class="top-bar-row" style="margin-bottom:8px;">
+        <span id="t-teardrop-quote" style="font-size:12px;color:var(--cyan);font-style:italic;">“像一滴圣母的眼泪。”</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <button id="btn-tutorial" class="pill-btn">📖 教程</button>
+          <button id="btn-onboarding" class="pill-btn">🎯 引导</button>
+          <button id="btn-watch-ai-demo" class="pill-btn primary">🎓 AI 大师示范</button>
+          <button id="btn-my-battles" class="pill-btn gold">📜 我的战局</button>
+          <button id="btn-lang" class="pill-btn mono">EN</button>
+          <button id="btn-audio" class="pill-btn">音效：开</button>
+        </div>
+      </div>
+
+      <div class="droplet-emblem-wrap">
+        <div class="droplet-ring"></div>
+        <div class="droplet-emblem"></div>
+      </div>
+
+      <h1 id="t-title" class="title-heading">末日之战：水滴</h1>
+      <div id="t-subtitle" class="subtitle"></div>
+      <div id="challenge-banner" class="challenge-banner hidden"></div>
+
+      <div class="side-grid">
+        <button id="btn-start-droplet" class="side-btn droplet">
+          <div id="t-play-droplet" class="s-name">扮演三体水滴</div>
+          <div id="t-play-droplet-desc" class="s-desc"></div>
+        </button>
+        <button id="btn-start-fleet" class="side-btn fleet">
+          <div id="t-play-fleet" class="s-name">指挥人类联合舰队</div>
+          <div id="t-play-fleet-desc" class="s-desc"></div>
+        </button>
+      </div>
+
+      <div class="controls-row">
+        <span id="t-seed-lbl" style="font-size:12px;color:var(--muted);">战局种子</span>
+        <input id="inp-seed" class="pill-input mono" style="width:108px;" maxlength="12" value="DF-2208" />
+        <button id="btn-daily-seed" class="pill-btn">每日同局</button>
+        <button id="btn-rand-seed" class="pill-btn">随机</button>
+      </div>
+
+      <div id="t-disclaimer" class="disclaimer"></div>
+    </div>
+  </div>
+
+  <!-- Quick 3s Intro Overlay -->
+  <div id="intro-overlay" class="overlay hidden">
+    <div id="intro-quote" class="intro-quote">“傻孩子们，快跑——啊！”</div>
+    <div id="intro-author" class="intro-sub"></div>
+    <div id="intro-hint" style="font-size:14px;color:#ffd740;max-width:560px;line-height:1.5;margin-bottom:22px;"></div>
+    <button id="btn-skip-intro" class="pill-btn primary">点击 / 空格 立即入场</button>
+  </div>
+
+  <!-- Clean In-Battle HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-stats-row">
+        <div class="hud-metric">
+          <span id="h-time-lbl" class="m-lbl">战局用时</span>
+          <span id="h-time-val" class="m-val mono">00:00</span>
+        </div>
+        <div class="hud-metric">
+          <span id="h-kills-lbl" class="m-lbl">已歼灭</span>
+          <span id="h-kills-val" class="m-val mono" style="color:#ff7875;">0/2000</span>
+        </div>
+        <div class="hud-metric">
+          <span id="h-esc-lbl" class="m-lbl">已逃逸</span>
+          <span id="h-esc-val" class="m-val mono" style="color:#40e0ff;">0</span>
+        </div>
+        <div class="hud-metric">
+          <span id="h-res-lbl" class="m-lbl">推进能量</span>
+          <span id="h-res-val" class="m-val mono" style="color:#ffd740;">60/100</span>
+        </div>
+        <div class="hud-metric">
+          <span id="h-spd-lbl" class="m-lbl">航速</span>
+          <span id="h-spd-val" class="m-val mono">30 km/s</span>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button id="btn-hud-tutorial" class="pill-btn mono" style="min-height:24px;padding:2px 8px;font-size:11px;" title="战术教程 / Tutorial">?</button>
+          <button id="btn-hud-restart" class="pill-btn mono" style="min-height:24px;padding:2px 8px;font-size:11px;">R</button>
+          <button id="btn-hud-pause" class="pill-btn" style="min-height:24px;padding:2px 8px;font-size:11px;">☰</button>
+        </div>
+      </div>
+
+      <div class="ghost-bar-wrap mono">
+        <div id="ghost-fill-player" class="ghost-fill-player" style="width:0%"></div>
+        <div id="ghost-marker-canon" class="ghost-marker-canon" style="left:0%"></div>
+        <span id="ghost-left-txt" class="ghost-bar-text">PHASE</span>
+        <span id="ghost-right-txt" class="ghost-bar-text">CANON 0%</span>
+      </div>
+
+      <div id="fleet-status-strip" class="fleet-status-strip mono">
+        <div class="fleet-chip f-asian">
+          <div id="f-bar-0" class="fleet-chip-bar" style="width:100%"></div>
+          <span class="fleet-chip-txt"><i class="f-dot" style="background:#f6bd60"></i><span id="f-lbl-0">亚洲舰队</span> <b id="f-val-0">800/800</b> <em id="f-esc-0"></em></span>
+        </div>
+        <div class="fleet-chip f-american">
+          <div id="f-bar-2" class="fleet-chip-bar" style="width:100%"></div>
+          <span class="fleet-chip-txt"><i class="f-dot" style="background:#62c4ff"></i><span id="f-lbl-2">北美舰队</span> <b id="f-val-2">650/650</b> <em id="f-esc-2"></em></span>
+        </div>
+        <div class="fleet-chip f-european">
+          <div id="f-bar-1" class="fleet-chip-bar" style="width:100%"></div>
+          <span class="fleet-chip-txt"><i class="f-dot" style="background:#48ebb8"></i><span id="f-lbl-1">欧洲舰队</span> <b id="f-val-1">550/550</b> <em id="f-esc-1"></em></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="pip-controls" class="pip-controls">
+      <button id="btn-pip-mode" class="pip-mini-btn mono">联动缩放 (V)</button>
+      <button id="btn-pip-toggle" class="pip-mini-btn">收起</button>
+    </div>
+
+    <div id="minimap-controls" class="pip-controls">
+      <button id="btn-minimap-toggle" class="pip-mini-btn mono">收起 (M)</button>
+    </div>
+
+    <div id="hud-telemetry" class="hud-telemetry"></div>
+
+    <div id="live-guide-bar" class="live-guide-bar hidden">
+      <span id="live-guide-txt"></span>
+      <button id="btn-live-guide-next" class="pip-mini-btn gold">下一步 →</button>
+      <button id="btn-live-guide-skip" class="pip-mini-btn">跳过教学</button>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="touch-tip" class="touch-tip"></div>
+      <div id="energy-bar-wrap" class="energy-bar-wrap hidden">
+        <div id="energy-bar-fill" class="energy-bar-fill" style="width:60%"></div>
+        <span class="energy-tick" style="left:25%"></span>
+        <span class="energy-tick" style="left:30%"></span>
+        <span class="energy-tick" style="left:65%"></span>
+        <span id="energy-bar-lbl" class="energy-bar-text">推进能量</span>
+        <span id="energy-bar-val" class="energy-bar-text mono">60 / 100 ⚡</span>
+      </div>
+      <div id="action-dock" class="action-dock"></div>
+      <div id="replay-dock" class="replay-dock hidden">
+        <div id="rep-coach-tip" class="rep-coach-tip hidden"></div>
+        <div class="replay-top-row">
+          <span id="rep-title" class="rep-title">● 战局回放</span>
+          <span id="rep-action-badge" class="rep-action-badge mono"></span>
+        </div>
+        <div class="replay-ctrl-row">
+          <button id="btn-rep-play" class="pip-mini-btn mono">⏸</button>
+          <div class="rep-spd-group">
+            <button class="pip-mini-btn mono rep-spd-btn active" data-spd="1">1×</button>
+            <button class="pip-mini-btn mono rep-spd-btn" data-spd="2">2×</button>
+            <button class="pip-mini-btn mono rep-spd-btn" data-spd="4">4×</button>
+            <button class="pip-mini-btn mono rep-spd-btn" data-spd="8">8×</button>
+          </div>
+          <input id="rep-scrubber" class="rep-scrubber" type="range" min="0" max="1000" value="0" />
+          <span id="rep-time-txt" class="rep-time-txt mono">00:00 / 00:00</span>
+          <button id="btn-rep-follow" class="pip-mini-btn">◎ 跟随</button>
+          <button id="btn-rep-challenge" class="pip-mini-btn gold">⚔️ 挑战此局</button>
+          <button id="btn-rep-exit" class="pip-mini-btn danger">退出</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="hero-card" style="max-width:400px;text-align:center;">
+      <h2 id="t-paused" style="margin-top:0;">战局已暂停</h2>
+      <div style="display:flex;flex-direction:column;gap:9px;margin:16px 0;">
+        <button id="btn-resume" class="pill-btn primary">继续战斗</button>
+        <button id="btn-pause-tutorial" class="pill-btn gold">📖 查看战术教程</button>
+        <button id="btn-pause-onboarding" class="pill-btn">🎯 开启新手引导</button>
+        <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
+        <button id="btn-pause-title" class="pill-btn">返回主界面</button>
+      </div>
+      <div style="display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--muted);">
+        <label><input id="chk-flash" type="checkbox" /> <span id="t-reduce-flash">减弱闪烁</span></label>
+        <label><input id="chk-shake" type="checkbox" /> <span id="t-reduce-shake">减弱震动</span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settlement Calligraphy & Share -->
+  <div id="settlement-overlay" class="overlay hidden">
+    <div class="settlement-card">
+      <div class="top-bar-row">
+        <h2 id="t-settle-title" style="margin:0;font-size:20px;">末日之战 · 终局战报</h2>
+        <span id="settle-seed-badge" class="mono" style="font-size:13px;color:var(--cyan);"></span>
+      </div>
+
+      <div class="settlement-grid">
+        <div>
+          <div style="display:flex;align-items:baseline;gap:14px;">
+            <div id="settle-rank" class="rank-badge mono">S</div>
+            <div>
+              <div id="settle-rank-title" style="font-size:19px;font-weight:800;"></div>
+              <div id="settle-score" class="mono" style="font-size:14px;color:var(--cyan);"></div>
+            </div>
+          </div>
+          <div id="settle-quote" style="font-style:italic;font-size:13px;color:#cfe4f5;margin:10px 0;"></div>
+          <div id="settle-history" style="font-size:12.5px;color:var(--gold);margin-bottom:8px;"></div>
+
+          <div class="stats-mini-grid">
+            <div class="stat-box"><div id="st-k-lbl" class="k"></div><div id="st-k-val" class="v mono"></div></div>
+            <div class="stat-box"><div id="st-e-lbl" class="k"></div><div id="st-e-val" class="v mono"></div></div>
+            <div class="stat-box"><div id="st-c-lbl" class="k"></div><div id="st-c-val" class="v mono"></div></div>
+            <div class="stat-box"><div id="st-s-lbl" class="k"></div><div id="st-s-val" class="v mono"></div></div>
+          </div>
+
+          <div id="settle-casualty" style="font-size:11.5px;color:#ff9e9e;margin-top:6px;"></div>
+          <div id="settle-overg-line" class="mono hidden" style="font-size:11.5px;color:#d8b4fe;margin-top:4px;"></div>
+          <div id="settle-dist-line" class="mono" style="font-size:11.5px;color:#80f4ff;margin-top:5px;"></div>
+          <div id="settle-fleets-line" class="mono" style="font-size:11px;color:#b8d8f0;margin-top:4px;"></div>
+
+          <div id="coach-card" class="coach-card">
+            <div id="coach-card-title" class="coach-card-title">🎓 AI 大师复盘与策略教学</div>
+            <div id="coach-card-diag" class="coach-card-diag"></div>
+            <div class="coach-card-btns">
+              <button id="btn-coach-same-seed" class="pill-btn gold" style="font-size:11.5px;padding:6px 11px;">🤖 看 AI 现场打你这局（同种子）</button>
+              <button id="btn-coach-featured" class="pill-btn primary" style="font-size:11.5px;padding:6px 11px;">🎓 看 AI 大师示范局</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <canvas id="replay-canvas" width="560" height="420"></canvas>
+          <div class="controls-row" style="margin-top:8px;justify-content:flex-start;">
+            <button id="btn-snap-full" class="pill-btn primary" style="font-size:11.5px;"></button>
+            <button id="btn-snap-esc" class="pill-btn hidden" style="font-size:11.5px;"></button>
+            <button id="btn-snap-chain" class="pill-btn hidden" style="font-size:11.5px;"></button>
+          </div>
+        </div>
+
+        <div id="settle-event-panel" class="settle-event-panel">
+          <div class="settle-event-head">
+            <div id="t-event-log-title" class="settle-event-title">📋 全场战局事件编年史</div>
+            <button id="btn-copy-event-log" class="pill-btn" style="font-size:11px;padding:3px 8px;">📋 复制</button>
+          </div>
+          <div id="event-log-filters" class="event-log-filters"></div>
+          <div id="event-log-list" class="event-log-list"></div>
+        </div>
+      </div>
+
+      <div class="controls-row" style="margin-top:14px;justify-content:space-between;">
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button id="btn-settle-replay" class="pill-btn primary"></button>
+          <button id="btn-settle-swap" class="pill-btn gold"></button>
+          <button id="btn-watch-this-replay" class="pill-btn"></button>
+          <button id="btn-settle-battles" class="pill-btn"></button>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button id="btn-share-replay" class="pill-btn gold"></button>
+          <button id="btn-export-replay" class="pill-btn"></button>
+          <button id="btn-export-png" class="pill-btn primary"></button>
+          <button id="btn-copy-text" class="pill-btn"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- My Battles / Replay Vault Modal -->
+  <div id="battles-overlay" class="overlay hidden">
+    <div class="settlement-card battles-card">
+      <div class="top-bar-row" style="margin-bottom:10px;">
+        <div>
+          <h2 id="t-battles-title" style="margin:0;font-size:19px;">我的战局 · 战争录像库</h2>
+          <div id="t-battles-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <button id="btn-close-battles" class="pill-btn">✕</button>
+      </div>
+
+      <div class="import-bar">
+        <button id="btn-import-file" class="pill-btn primary" style="font-size:12px;">📂 导入录像文件</button>
+        <input id="inp-import-file" type="file" accept=".json,.txt" class="hidden" />
+        <input id="inp-import-code" class="pill-input mono" style="flex:1;min-width:160px;font-size:11.5px;" placeholder="粘贴 DDR1:... 分享码或录像链接..." />
+        <button id="btn-import-code" class="pill-btn gold" style="font-size:12px;">导入并播放</button>
+      </div>
+
+      <div id="battles-list" class="battles-list"></div>
+    </div>
+  </div>
+
+  <!-- Illustrated Tactical Field Manual / Tutorial Modal -->
+  <div id="tutorial-overlay" class="overlay hidden" style="z-index:45;">
+    <div class="settlement-card tut-card-modal">
+      <div class="top-bar-row" style="margin-bottom:8px;">
+        <div>
+          <h2 id="tut-title" style="margin:0;font-size:19px;">末日之战 · 图文战术教程</h2>
+          <div id="tut-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
+        </div>
+        <button id="btn-close-tut" class="pill-btn">✕</button>
+      </div>
+
+      <div id="tut-tabs" class="tut-tabs"></div>
+      <div id="tut-body" class="tut-body"></div>
+
+      <div class="tut-footer">
+        <button id="btn-tut-launch-ob" class="pill-btn gold">🎯 启动交互式新手引导</button>
+        <button id="btn-tut-close-foot" class="pill-btn primary">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live In-Battle Paused Tactical Briefing Popup (Immersive Onboarding!) -->
+  <div id="onboarding-overlay" class="overlay ob-live-backdrop hidden" style="z-index:50;">
+    <div class="hero-card ob-card ob-live-card">
+      <div class="top-bar-row" style="margin-bottom:8px;gap:6px;">
+        <span id="ob-badge" class="ob-badge mono">LIVE TRAINING 1 / 5</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <button id="btn-ob-home" class="pill-btn" style="font-size:11px;padding:4px 9px;">返回主界面</button>
+          <button id="btn-ob-skip" class="pill-btn" style="font-size:11px;padding:4px 9px;">跳过教学 · 自由开打 (Esc)</button>
+        </div>
+      </div>
+
+      <h2 id="ob-title" class="ob-title"></h2>
+      <div id="ob-visual" class="ob-visual hidden"></div>
+      <div id="ob-body" class="ob-body"></div>
+
+      <div id="ob-final-actions" class="ob-final-actions hidden">
+        <button id="btn-ob-continue-match" class="pill-btn primary">🔥 继续打完这局水滴！</button>
+        <button id="btn-ob-play-fleet" class="pill-btn gold">🛡️ 换人类舰队试试</button>
+        <button id="btn-ob-open-tut" class="pill-btn">📖 看完整教程</button>
+      </div>
+
+      <div class="ob-nav-row">
+        <div id="ob-dots" class="ob-dots" style="margin:0;"></div>
+        <button id="btn-ob-cta" class="pill-btn primary" style="font-size:13px;padding:7px 16px;">下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

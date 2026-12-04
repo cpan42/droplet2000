@@ -1,0 +1,25 @@
+# macOS / OS & Editor metadata
+.DS_Store
+._*
+.vscode/
+.idea/
+
+# Dependencies & temporary build/test artifacts
+node_modules/
+*.log
+tmp/
+.tmp/
+
+# Copyrighted novel reference text & raw early drafts (DO NOT PUBLISH)
+archive/
+
+# Early multi-LLM exploration drafts & competitor research notes
+research/
+
+# Internal development session logs, future RFCs & AI agent guides
+work_log/
+todo/
+agents.md
+AGENTS.md
+claude.md
+CLAUDE.md
