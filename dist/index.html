@@ -1446,6 +1446,21 @@ input.pill-input {
   box-shadow: none;
 }
 
+.overlay .snap-btn.active {
+  color: #eef7ff;
+  background: #233342;
+  border-color: #6b91a0;
+}
+
+.hero-quote {
+  text-align: center;
+  margin: -8px 0 16px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: #8ab8c8;
+  letter-spacing: 0.02em;
+}
+
 .overlay :is(button, summary):hover { filter: brightness(1.15); }
 .overlay :is(button, summary, input):focus-visible {
   outline: 2px solid #bce5e6;
@@ -1509,15 +1524,16 @@ input.pill-input {
 
       <h1 id="t-title" class="title-heading">末日之战：水滴</h1>
       <div id="t-subtitle" class="subtitle"></div>
+      <div id="t-teardrop-quote" class="hero-quote">“像一滴圣母的眼泪。”</div>
       <div id="challenge-banner" class="challenge-banner hidden"></div>
 
       <div class="side-grid">
         <button id="btn-start-droplet" class="side-btn droplet">
-          <div id="t-play-droplet" class="s-name">扮演三体水滴</div>
+          <div id="t-play-droplet" class="s-name">三体水滴</div>
           <div id="t-play-droplet-desc" class="s-desc"></div>
         </button>
         <button id="btn-start-fleet" class="side-btn fleet">
-          <div id="t-play-fleet" class="s-name">指挥人类联合舰队</div>
+          <div id="t-play-fleet" class="s-name">人类联合舰队</div>
           <div id="t-play-fleet-desc" class="s-desc"></div>
         </button>
       </div>
@@ -1663,8 +1679,8 @@ input.pill-input {
       <h2 id="t-paused" style="margin-top:0;">战局已暂停</h2>
       <div class="pause-actions">
         <button id="btn-resume" class="pill-btn primary">继续战斗</button>
-        <button id="btn-pause-tutorial" class="pill-btn gold">📖 查看战术教程</button>
-        <button id="btn-pause-onboarding" class="pill-btn">🎯 开启新手引导</button>
+        <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
+        <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
         <button id="btn-pause-title" class="pill-btn">返回主界面</button>
       </div>
@@ -1677,7 +1693,7 @@ input.pill-input {
 
   <!-- Settlement Calligraphy & Share -->
   <div id="settlement-overlay" class="overlay hidden">
-    <div class="settlement-card">
+    <div class="settlement-card" role="dialog" aria-labelledby="t-settle-title">
       <div class="top-bar-row">
         <h2 id="t-settle-title" style="margin:0;font-size:20px;">末日之战 · 终局战报</h2>
         <span id="settle-seed-badge" class="mono" style="font-size:13px;color:var(--cyan);"></span>
@@ -1702,20 +1718,21 @@ input.pill-input {
             <div class="stat-box"><div id="st-s-lbl" class="k"></div><div id="st-s-val" class="v mono"></div></div>
           </div>
 
+          <div id="settle-overg-line" class="mono hidden" style="font-size:11.5px;color:#d8b4fe;margin-top:6px;"></div>
+
           <details class="dialog-disclosure">
             <summary id="t-settle-breakdown">战损明细</summary>
             <div id="settle-casualty" style="font-size:11.5px;color:#ff9e9e;margin-top:6px;"></div>
-            <div id="settle-overg-line" class="mono hidden" style="font-size:11.5px;color:#d8b4fe;margin-top:4px;"></div>
             <div id="settle-dist-line" class="mono" style="font-size:11.5px;color:#80f4ff;margin-top:5px;"></div>
             <div id="settle-fleets-line" class="mono" style="font-size:11px;color:#b8d8f0;margin-top:4px;"></div>
           </details>
 
           <div id="coach-card" class="coach-card">
-            <div id="coach-card-title" class="coach-card-title">🎓 AI 大师复盘与策略教学</div>
+            <div id="coach-card-title" class="coach-card-title">战术复盘</div>
             <div id="coach-card-diag" class="coach-card-diag"></div>
             <div class="coach-card-btns">
-              <button id="btn-coach-same-seed" class="pill-btn gold" style="font-size:11.5px;padding:6px 11px;">🤖 看 AI 现场打你这局（同种子）</button>
-              <button id="btn-coach-featured" class="pill-btn primary" style="font-size:11.5px;padding:6px 11px;">🎓 看 AI 大师示范局</button>
+              <button id="btn-coach-same-seed" class="pill-btn" style="font-size:11.5px;padding:6px 11px;">观看同种子示范</button>
+              <button id="btn-coach-featured" class="pill-btn" style="font-size:11.5px;padding:6px 11px;">观看大师示范</button>
             </div>
           </div>
         </div>
@@ -1723,16 +1740,16 @@ input.pill-input {
         <div>
           <canvas id="replay-canvas" width="560" height="420"></canvas>
           <div class="controls-row" style="margin-top:8px;justify-content:flex-start;">
-            <button id="btn-snap-full" class="pill-btn primary" style="font-size:11.5px;"></button>
-            <button id="btn-snap-esc" class="pill-btn hidden" style="font-size:11.5px;"></button>
-            <button id="btn-snap-chain" class="pill-btn hidden" style="font-size:11.5px;"></button>
+            <button id="btn-snap-full" class="pill-btn snap-btn active" style="font-size:11.5px;"></button>
+            <button id="btn-snap-esc" class="pill-btn snap-btn hidden" style="font-size:11.5px;"></button>
+            <button id="btn-snap-chain" class="pill-btn snap-btn hidden" style="font-size:11.5px;"></button>
           </div>
         </div>
 
         <div id="settle-event-panel" class="settle-event-panel">
           <div class="settle-event-head">
-            <div id="t-event-log-title" class="settle-event-title">📋 全场战局事件编年史</div>
-            <button id="btn-copy-event-log" class="pill-btn" style="font-size:11px;padding:3px 8px;">📋 复制</button>
+            <div id="t-event-log-title" class="settle-event-title">全场战局事件编年史</div>
+            <button id="btn-copy-event-log" class="pill-btn" style="font-size:11px;padding:3px 8px;">复制日志</button>
           </div>
           <div id="event-log-filters" class="event-log-filters"></div>
           <div id="event-log-list" class="event-log-list"></div>
@@ -1742,16 +1759,16 @@ input.pill-input {
       <div class="controls-row" style="margin-top:14px;justify-content:space-between;">
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
           <button id="btn-settle-replay" class="pill-btn primary"></button>
-          <button id="btn-settle-swap" class="pill-btn gold"></button>
+          <button id="btn-settle-swap" class="pill-btn"></button>
           <button id="btn-watch-this-replay" class="pill-btn"></button>
           <button id="btn-settle-battles" class="pill-btn"></button>
         </div>
         <details class="dialog-disclosure">
           <summary id="t-settle-share">分享与导出</summary>
           <div class="controls-row">
-            <button id="btn-share-replay" class="pill-btn gold"></button>
+            <button id="btn-share-replay" class="pill-btn"></button>
             <button id="btn-export-replay" class="pill-btn"></button>
-            <button id="btn-export-png" class="pill-btn primary"></button>
+            <button id="btn-export-png" class="pill-btn"></button>
             <button id="btn-copy-text" class="pill-btn"></button>
           </div>
         </details>
@@ -1764,17 +1781,17 @@ input.pill-input {
     <div class="settlement-card battles-card" role="dialog" aria-labelledby="t-battles-title">
       <div class="top-bar-row" style="margin-bottom:10px;">
         <div>
-          <h2 id="t-battles-title" style="margin:0;font-size:19px;">我的战局 · 战争录像库</h2>
+          <h2 id="t-battles-title" style="margin:0;font-size:19px;">我的战局</h2>
           <div id="t-battles-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
         </div>
         <button id="btn-close-battles" class="pill-btn">✕</button>
       </div>
 
       <div class="import-bar">
-        <button id="btn-import-file" class="pill-btn primary" style="font-size:12px;">📂 导入录像文件</button>
+        <button id="btn-import-file" class="pill-btn" style="font-size:12px;">导入录像文件</button>
         <input id="inp-import-file" type="file" accept=".json,.txt" class="hidden" />
         <input id="inp-import-code" class="pill-input mono" style="flex:1;min-width:160px;font-size:11.5px;" placeholder="粘贴 DDR1:... 分享码或录像链接..." />
-        <button id="btn-import-code" class="pill-btn gold" style="font-size:12px;">导入并播放</button>
+        <button id="btn-import-code" class="pill-btn" style="font-size:12px;">导入并播放</button>
       </div>
 
       <div id="battles-list" class="battles-list"></div>
@@ -1786,7 +1803,7 @@ input.pill-input {
     <div class="settlement-card tut-card-modal" role="dialog" aria-labelledby="tut-title">
       <div class="top-bar-row" style="margin-bottom:8px;">
         <div>
-          <h2 id="tut-title" style="margin:0;font-size:19px;">末日之战 · 图文战术教程</h2>
+          <h2 id="tut-title" style="margin:0;font-size:19px;">战术手册</h2>
         </div>
         <button id="btn-close-tut" class="pill-btn">✕</button>
       </div>
@@ -1795,7 +1812,7 @@ input.pill-input {
       <div id="tut-body" class="tut-body"></div>
 
       <div class="tut-footer">
-        <button id="btn-tut-launch-ob" class="pill-btn gold">🎯 启动交互式新手引导</button>
+        <button id="btn-tut-launch-ob" class="pill-btn">开始实战教学</button>
         <button id="btn-tut-close-foot" class="pill-btn primary">关闭</button>
       </div>
     </div>
@@ -1805,10 +1822,10 @@ input.pill-input {
   <div id="onboarding-overlay" class="overlay ob-live-backdrop hidden" style="z-index:50;">
     <div class="hero-card ob-card ob-live-card" role="dialog" aria-labelledby="ob-title">
       <div class="top-bar-row" style="margin-bottom:8px;gap:6px;">
-        <span id="ob-badge" class="ob-badge mono">LIVE TRAINING 1 / 5</span>
+        <span id="ob-badge" class="ob-badge mono">实战教学 1 / 5</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
           <button id="btn-ob-home" class="pill-btn" style="font-size:11px;padding:4px 9px;">返回主界面</button>
-          <button id="btn-ob-skip" class="pill-btn" style="font-size:11px;padding:4px 9px;">跳过教学 · 自由开打 (Esc)</button>
+          <button id="btn-ob-skip" class="pill-btn" style="font-size:11px;padding:4px 9px;">跳过教学 (Esc)</button>
         </div>
       </div>
 
@@ -1817,14 +1834,14 @@ input.pill-input {
       <div id="ob-body" class="ob-body"></div>
 
       <div id="ob-final-actions" class="ob-final-actions hidden">
-        <button id="btn-ob-continue-match" class="pill-btn primary">🔥 继续打完这局水滴！</button>
-        <button id="btn-ob-play-fleet" class="pill-btn gold">🛡️ 换人类舰队试试</button>
-        <button id="btn-ob-open-tut" class="pill-btn">📖 看完整教程</button>
+        <button id="btn-ob-continue-match" class="pill-btn primary">继续战斗</button>
+        <button id="btn-ob-play-fleet" class="pill-btn">指挥舰队</button>
+        <button id="btn-ob-open-tut" class="pill-btn">战术手册</button>
       </div>
 
       <div class="ob-nav-row">
         <div id="ob-dots" class="ob-dots" style="margin:0;"></div>
-        <button id="btn-ob-cta" class="pill-btn primary" style="font-size:13px;padding:7px 16px;">下一步 →</button>
+        <button id="btn-ob-cta" class="pill-btn primary" style="font-size:13px;padding:7px 16px;">选择目标</button>
       </div>
     </div>
   </div>
@@ -2027,7 +2044,7 @@ const I18N = {
     playDroplet: '三体水滴',
     playDropletDesc: '框选目标，截断逃逸航线。',
     playFleet: '人类联合舰队',
-    playFleetDesc: '调度舰群，掩护战舰突围。',
+    playFleetDesc: '原著仅逃出 2 艘——调度舰群，掩护战舰突围。',
     difficulty: '电脑难度',
     diffEasy: '简单·探测器',
     diffNormal: '标准·牧羊犬',
@@ -2207,8 +2224,8 @@ const I18N = {
     btnExportPng: '保存星图战报图',
     btnCopyText: '复制挑衅电文+链接',
     btnMyBattles: '我的战局',
-    btnEventLog: '📋 事件日志',
-    eventLogTitle: '📋 全场战局事件编年史',
+    btnEventLog: '事件日志',
+    eventLogTitle: '全场战局事件编年史',
     eventLogSub: '按时间轴完整记录本局所有碰撞、深海逃逸、斩矛技能、弃舰与原著进程',
     eventLogFilterAll: '全部',
     eventLogFilterCollide: '💥 恐慌碰撞',
@@ -2216,7 +2233,7 @@ const I18N = {
     eventLogFilterCombat: '⚡ 斩矛/技能',
     eventLogFilterCanon: '📖 原著进程',
     eventLogEmpty: '该分类下本局暂无事件记录。',
-    btnCopyEventLog: '📋 复制日志文本',
+    btnCopyEventLog: '复制日志文本',
     btnClose: '关闭',
     eventLogCopiedToast: '全场战局事件日志已复制到剪贴板！',
     btnWatchAiDemo: 'AI 示范',
@@ -2246,18 +2263,18 @@ const I18N = {
     coachTipFleetRailgun: '💡 [⚡ 电磁急停 Q] 耗 30⚡ 齐射急停水滴至 32%（暴击 20% 并折断锐角穿刺），专救生死 1 秒！',
     coachTipFleetFeint: '💡 [💠 超压注液 E] 耗 35⚡ 瞬间净化强光压制并令全图所有突围框注液猛跳 +28%（暴击 +44% 直接起飞）！',
     coachTipFleetDecoy: '💡 [弃舰求生 X] 必死编队果断弹射救生艇保底救人（水滴无视救生艇，空舰原地熄火）',
-    btnWatchReplay: '▶ 回放本局录像',
-    btnShareReplay: '🔗 分享录像',
-    btnExportReplay: '💾 导出录像',
+    btnWatchReplay: '回放本局录像',
+    btnShareReplay: '分享录像',
+    btnExportReplay: '导出录像',
     battlesTitle: '我的战局',
     battlesSub: '录像自动保存在此设备。',
-    btnImportFile: '📂 导入录像文件',
+    btnImportFile: '导入录像文件',
     importPlaceholder: '粘贴 DDR1:... 分享码或录像链接...',
     btnImportPlay: '导入并播放',
     badgeFeatured: '★ AI 示范局',
-    btnPlay: '▶ 播放',
-    btnShare: '🔗 分享',
-    btnExport: '💾 导出',
+    btnPlay: '播放',
+    btnShare: '分享',
+    btnExport: '导出',
     repFollow: '◎ 跟随水滴',
     repExit: '退出回放',
     repBanner: '● 战局回放中',
@@ -2312,7 +2329,7 @@ const I18N = {
     playDroplet: 'The Droplet',
     playDropletDesc: 'Mark a group of ships and cut off its escape.',
     playFleet: 'Joint Fleet',
-    playFleetDesc: 'Draw the probe away and guide ships to safety.',
+    playFleetDesc: 'Canon saved only 2 ships — draw the probe away and guide ships to safety.',
     difficulty: 'AI Level',
     diffEasy: 'Easy · Probe',
     diffNormal: 'Normal · Shepherd',
@@ -2482,13 +2499,13 @@ const I18N = {
     statMaxChain: 'MAX CHAIN',
     statSBoxes: 'S-GRADE ZONES',
     statSpearCuts: 'SPEAR CUTS',
-    btnReplaySame: 'Play Again (R)',
-    btnSwapSide: 'Swap Side (Same Seed)',
-    btnExportPng: 'Save Star-Map PNG',
-    btnCopyText: 'Copy Challenge Text',
+    btnReplaySame: 'Play again (R)',
+    btnSwapSide: 'Swap side (same seed)',
+    btnExportPng: 'Save star-map PNG',
+    btnCopyText: 'Copy challenge text',
     btnMyBattles: 'My battles',
-    btnEventLog: '📋 Event Log',
-    eventLogTitle: '📋 Battle Event Chronicle',
+    btnEventLog: 'Event log',
+    eventLogTitle: 'Battle event chronicle',
     eventLogSub: 'Full chronological log of collisions, Deep-Sea breakouts, skills, evacuations & canon beats',
     eventLogFilterAll: 'All',
     eventLogFilterCollide: '💥 Collisions',
@@ -2496,7 +2513,7 @@ const I18N = {
     eventLogFilterCombat: '⚡ Skills / Combat',
     eventLogFilterCanon: '📖 Canon Beats',
     eventLogEmpty: 'No events recorded in this category.',
-    btnCopyEventLog: '📋 Copy Log Text',
+    btnCopyEventLog: 'Copy log text',
     btnClose: 'Close',
     eventLogCopiedToast: 'Full battle event log copied to clipboard!',
     btnWatchAiDemo: 'AI demo',
@@ -2526,18 +2543,18 @@ const I18N = {
     coachTipFleetRailgun: '💡 [⚡ EM Brake Q] Spend 30⚡ for 16 beams braking Droplet to 32% (Crit: 20% & shatters Apex Snap!)',
     coachTipFleetFeint: '💡 [💠 Overpressure E] Spend 35⚡ to cleanse Flare stalls & surge ALL active Breakout Boxes +28% (Crit +44%)!',
     coachTipFleetDecoy: '💡 [Lifeboats X] Evacuate doomed squads in escape shuttles (Droplet ignores shuttles; hulls drift dark)',
-    btnWatchReplay: '▶ Watch Replay',
-    btnShareReplay: '🔗 Share Replay',
-    btnExportReplay: '💾 Export File',
+    btnWatchReplay: 'Watch replay',
+    btnShareReplay: 'Share replay',
+    btnExportReplay: 'Export file',
     battlesTitle: 'My battles',
     battlesSub: 'Replays are saved on this device.',
-    btnImportFile: '📂 Import File',
+    btnImportFile: 'Import file',
     importPlaceholder: 'Paste DDR1:... share code or URL...',
-    btnImportPlay: 'Import & Watch',
+    btnImportPlay: 'Import & watch',
     badgeFeatured: '★ AI MASTERCLASS',
-    btnPlay: '▶ Watch',
-    btnShare: '🔗 Share',
-    btnExport: '💾 Export',
+    btnPlay: 'Watch',
+    btnShare: 'Share',
+    btnExport: 'Export',
     repFollow: '◎ Follow',
     repExit: 'Exit',
     repBanner: '● REPLAY',
@@ -11108,7 +11125,7 @@ function tutGetData(lang) {
         idx: 2,
         badge: en ? "Training 3 / 5" : "实战教学 3 / 5",
         title: en ? "Find your next target" : "寻找下一个目标",
-        body: en ? "Left-drag to pan and scroll to zoom. On touchscreens, drag or pinch with two fingers." : "左键拖动平移，滚轮缩放。手机用双指拖动或捏合。",
+        body: en ? "Left-drag to pan and scroll to zoom, or click the corner minimap to jump. On touchscreens, drag or pinch with two fingers." : "左键拖动平移，滚轮缩放，也可点击右下角小地图快速跳镜。手机用双指拖动或捏合。",
         cta: en ? "Move the view" : "移动视野",
         taskMsg: en ? "Pan or zoom the battlefield." : "平移或缩放战场。",
         doneMsg: en ? "View adjusted." : "视野已调整。",
@@ -11119,9 +11136,9 @@ function tutGetData(lang) {
         idx: 3,
         badge: en ? "Training 4 / 5" : "实战教学 4 / 5",
         title: en ? "Intercept a ship" : "拦截战舰",
-        body: en ? "Press <b>Q</b> to dash toward your target, or <b>E</b> to stall escape preparations. You can also tap a skill below." : "按 <b>Q</b> 突进目标区域，或按 <b>E</b> 压制准备逃逸的战舰。也可以点下方技能键。",
+        body: en ? "Press <b>Q</b> to dash, <b>E</b> to stall escape preparations, or <b>Space</b> for chain-blast overdrive when energy is high. You can also tap a skill below." : "按 <b>Q</b> 突进目标，按 <b>E</b> 压制逃逸准备，能量充足时按 <b>Space</b> 开启过热链爆。也可以点下方技能键。",
         cta: en ? "Try a skill" : "试用技能",
-        taskMsg: en ? "Press Q or E, or tap a skill." : "按 Q、E 或点下方技能键。",
+        taskMsg: en ? "Press Q, E, or Space, or tap a skill." : "按 Q、E、Space 或点下方技能键。",
         doneMsg: en ? "Skill activated." : "技能已释放。",
         practiceKind: 'skill',
         spotlight: 'dock',
@@ -11861,6 +11878,7 @@ function resizeCanvas() {
 
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
+  $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
   $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
@@ -12269,6 +12287,10 @@ function enterSettlement() {
   }
 
   $('hud').classList.add('hidden');
+  document.querySelectorAll('#settlement-overlay details').forEach((d) => {
+    d.open = false;
+  });
+  setActiveSnapBtn('btn-snap-full');
   $('settlement-overlay').classList.remove('hidden');
   populateSettlementUI();
 }
@@ -12835,9 +12857,16 @@ function renderEventLogPanel() {
     .join('');
 }
 
-$('btn-snap-full').addEventListener('click', () => { app.activeSnapshot = null; app.replayAnimTime = 0; });
-$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalFirstEscape; });
-$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalMaxChain; });
+function setActiveSnapBtn(activeId) {
+  for (const id of ['btn-snap-full', 'btn-snap-esc', 'btn-snap-chain']) {
+    const el = $(id);
+    if (el) el.classList.toggle('active', id === activeId);
+  }
+}
+
+$('btn-snap-full').addEventListener('click', () => { app.activeSnapshot = null; app.replayAnimTime = 0; setActiveSnapBtn('btn-snap-full'); });
+$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalFirstEscape; setActiveSnapBtn('btn-snap-esc'); });
+$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalMaxChain; setActiveSnapBtn('btn-snap-chain'); });
 
 $('btn-export-png').addEventListener('click', async () => {
   if (!app.summary) return;
@@ -12970,7 +12999,7 @@ function renderBattlesList() {
       </div>
       <div class="battle-actions">
         <button class="pill-btn primary btn-rep-watch" style="font-size:11.5px;padding:6px 11px;">${t.t('btnPlay')}</button>
-        <button class="pill-btn gold btn-rep-share" style="font-size:11.5px;padding:6px 10px;">${t.t('btnShare')}</button>
+        <button class="pill-btn btn-rep-share" style="font-size:11.5px;padding:6px 10px;">${t.t('btnShare')}</button>
         <button class="pill-btn btn-rep-exp" style="font-size:11.5px;padding:6px 10px;">${t.t('btnExport')}</button>
         ${rec.featured ? '' : '<button class="pill-btn btn-rep-del" style="font-size:11.5px;padding:6px 9px;color:#ff9e9e;">🗑</button>'}
       </div>

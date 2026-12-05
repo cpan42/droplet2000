@@ -1436,6 +1436,21 @@ input.pill-input {
   box-shadow: none;
 }
 
+.overlay .snap-btn.active {
+  color: #eef7ff;
+  background: #233342;
+  border-color: #6b91a0;
+}
+
+.hero-quote {
+  text-align: center;
+  margin: -8px 0 16px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: #8ab8c8;
+  letter-spacing: 0.02em;
+}
+
 .overlay :is(button, summary):hover { filter: brightness(1.15); }
 .overlay :is(button, summary, input):focus-visible {
   outline: 2px solid #bce5e6;

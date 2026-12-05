@@ -378,6 +378,7 @@ function resizeCanvas() {
 
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
+  $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
   $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
@@ -786,6 +787,10 @@ function enterSettlement() {
   }
 
   $('hud').classList.add('hidden');
+  document.querySelectorAll('#settlement-overlay details').forEach((d) => {
+    d.open = false;
+  });
+  setActiveSnapBtn('btn-snap-full');
   $('settlement-overlay').classList.remove('hidden');
   populateSettlementUI();
 }
@@ -1352,9 +1357,16 @@ function renderEventLogPanel() {
     .join('');
 }
 
-$('btn-snap-full').addEventListener('click', () => { app.activeSnapshot = null; app.replayAnimTime = 0; });
-$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalFirstEscape; });
-$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalMaxChain; });
+function setActiveSnapBtn(activeId) {
+  for (const id of ['btn-snap-full', 'btn-snap-esc', 'btn-snap-chain']) {
+    const el = $(id);
+    if (el) el.classList.toggle('active', id === activeId);
+  }
+}
+
+$('btn-snap-full').addEventListener('click', () => { app.activeSnapshot = null; app.replayAnimTime = 0; setActiveSnapBtn('btn-snap-full'); });
+$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalFirstEscape; setActiveSnapBtn('btn-snap-esc'); });
+$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalMaxChain; setActiveSnapBtn('btn-snap-chain'); });
 
 $('btn-export-png').addEventListener('click', async () => {
   if (!app.summary) return;
@@ -1487,7 +1499,7 @@ function renderBattlesList() {
       </div>
       <div class="battle-actions">
         <button class="pill-btn primary btn-rep-watch" style="font-size:11.5px;padding:6px 11px;">${t.t('btnPlay')}</button>
-        <button class="pill-btn gold btn-rep-share" style="font-size:11.5px;padding:6px 10px;">${t.t('btnShare')}</button>
+        <button class="pill-btn btn-rep-share" style="font-size:11.5px;padding:6px 10px;">${t.t('btnShare')}</button>
         <button class="pill-btn btn-rep-exp" style="font-size:11.5px;padding:6px 10px;">${t.t('btnExport')}</button>
         ${rec.featured ? '' : '<button class="pill-btn btn-rep-del" style="font-size:11.5px;padding:6px 9px;color:#ff9e9e;">🗑</button>'}
       </div>

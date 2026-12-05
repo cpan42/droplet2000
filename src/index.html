@@ -27,15 +27,16 @@
 
       <h1 id="t-title" class="title-heading">末日之战：水滴</h1>
       <div id="t-subtitle" class="subtitle"></div>
+      <div id="t-teardrop-quote" class="hero-quote">“像一滴圣母的眼泪。”</div>
       <div id="challenge-banner" class="challenge-banner hidden"></div>
 
       <div class="side-grid">
         <button id="btn-start-droplet" class="side-btn droplet">
-          <div id="t-play-droplet" class="s-name">扮演三体水滴</div>
+          <div id="t-play-droplet" class="s-name">三体水滴</div>
           <div id="t-play-droplet-desc" class="s-desc"></div>
         </button>
         <button id="btn-start-fleet" class="side-btn fleet">
-          <div id="t-play-fleet" class="s-name">指挥人类联合舰队</div>
+          <div id="t-play-fleet" class="s-name">人类联合舰队</div>
           <div id="t-play-fleet-desc" class="s-desc"></div>
         </button>
       </div>
@@ -181,8 +182,8 @@
       <h2 id="t-paused" style="margin-top:0;">战局已暂停</h2>
       <div class="pause-actions">
         <button id="btn-resume" class="pill-btn primary">继续战斗</button>
-        <button id="btn-pause-tutorial" class="pill-btn gold">📖 查看战术教程</button>
-        <button id="btn-pause-onboarding" class="pill-btn">🎯 开启新手引导</button>
+        <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
+        <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
         <button id="btn-pause-title" class="pill-btn">返回主界面</button>
       </div>
@@ -195,7 +196,7 @@
 
   <!-- Settlement Calligraphy & Share -->
   <div id="settlement-overlay" class="overlay hidden">
-    <div class="settlement-card">
+    <div class="settlement-card" role="dialog" aria-labelledby="t-settle-title">
       <div class="top-bar-row">
         <h2 id="t-settle-title" style="margin:0;font-size:20px;">末日之战 · 终局战报</h2>
         <span id="settle-seed-badge" class="mono" style="font-size:13px;color:var(--cyan);"></span>
@@ -220,20 +221,21 @@
             <div class="stat-box"><div id="st-s-lbl" class="k"></div><div id="st-s-val" class="v mono"></div></div>
           </div>
 
+          <div id="settle-overg-line" class="mono hidden" style="font-size:11.5px;color:#d8b4fe;margin-top:6px;"></div>
+
           <details class="dialog-disclosure">
             <summary id="t-settle-breakdown">战损明细</summary>
             <div id="settle-casualty" style="font-size:11.5px;color:#ff9e9e;margin-top:6px;"></div>
-            <div id="settle-overg-line" class="mono hidden" style="font-size:11.5px;color:#d8b4fe;margin-top:4px;"></div>
             <div id="settle-dist-line" class="mono" style="font-size:11.5px;color:#80f4ff;margin-top:5px;"></div>
             <div id="settle-fleets-line" class="mono" style="font-size:11px;color:#b8d8f0;margin-top:4px;"></div>
           </details>
 
           <div id="coach-card" class="coach-card">
-            <div id="coach-card-title" class="coach-card-title">🎓 AI 大师复盘与策略教学</div>
+            <div id="coach-card-title" class="coach-card-title">战术复盘</div>
             <div id="coach-card-diag" class="coach-card-diag"></div>
             <div class="coach-card-btns">
-              <button id="btn-coach-same-seed" class="pill-btn gold" style="font-size:11.5px;padding:6px 11px;">🤖 看 AI 现场打你这局（同种子）</button>
-              <button id="btn-coach-featured" class="pill-btn primary" style="font-size:11.5px;padding:6px 11px;">🎓 看 AI 大师示范局</button>
+              <button id="btn-coach-same-seed" class="pill-btn" style="font-size:11.5px;padding:6px 11px;">观看同种子示范</button>
+              <button id="btn-coach-featured" class="pill-btn" style="font-size:11.5px;padding:6px 11px;">观看大师示范</button>
             </div>
           </div>
         </div>
@@ -241,16 +243,16 @@
         <div>
           <canvas id="replay-canvas" width="560" height="420"></canvas>
           <div class="controls-row" style="margin-top:8px;justify-content:flex-start;">
-            <button id="btn-snap-full" class="pill-btn primary" style="font-size:11.5px;"></button>
-            <button id="btn-snap-esc" class="pill-btn hidden" style="font-size:11.5px;"></button>
-            <button id="btn-snap-chain" class="pill-btn hidden" style="font-size:11.5px;"></button>
+            <button id="btn-snap-full" class="pill-btn snap-btn active" style="font-size:11.5px;"></button>
+            <button id="btn-snap-esc" class="pill-btn snap-btn hidden" style="font-size:11.5px;"></button>
+            <button id="btn-snap-chain" class="pill-btn snap-btn hidden" style="font-size:11.5px;"></button>
           </div>
         </div>
 
         <div id="settle-event-panel" class="settle-event-panel">
           <div class="settle-event-head">
-            <div id="t-event-log-title" class="settle-event-title">📋 全场战局事件编年史</div>
-            <button id="btn-copy-event-log" class="pill-btn" style="font-size:11px;padding:3px 8px;">📋 复制</button>
+            <div id="t-event-log-title" class="settle-event-title">全场战局事件编年史</div>
+            <button id="btn-copy-event-log" class="pill-btn" style="font-size:11px;padding:3px 8px;">复制日志</button>
           </div>
           <div id="event-log-filters" class="event-log-filters"></div>
           <div id="event-log-list" class="event-log-list"></div>
@@ -260,16 +262,16 @@
       <div class="controls-row" style="margin-top:14px;justify-content:space-between;">
         <div style="display:flex;gap:7px;flex-wrap:wrap;">
           <button id="btn-settle-replay" class="pill-btn primary"></button>
-          <button id="btn-settle-swap" class="pill-btn gold"></button>
+          <button id="btn-settle-swap" class="pill-btn"></button>
           <button id="btn-watch-this-replay" class="pill-btn"></button>
           <button id="btn-settle-battles" class="pill-btn"></button>
         </div>
         <details class="dialog-disclosure">
           <summary id="t-settle-share">分享与导出</summary>
           <div class="controls-row">
-            <button id="btn-share-replay" class="pill-btn gold"></button>
+            <button id="btn-share-replay" class="pill-btn"></button>
             <button id="btn-export-replay" class="pill-btn"></button>
-            <button id="btn-export-png" class="pill-btn primary"></button>
+            <button id="btn-export-png" class="pill-btn"></button>
             <button id="btn-copy-text" class="pill-btn"></button>
           </div>
         </details>
@@ -282,17 +284,17 @@
     <div class="settlement-card battles-card" role="dialog" aria-labelledby="t-battles-title">
       <div class="top-bar-row" style="margin-bottom:10px;">
         <div>
-          <h2 id="t-battles-title" style="margin:0;font-size:19px;">我的战局 · 战争录像库</h2>
+          <h2 id="t-battles-title" style="margin:0;font-size:19px;">我的战局</h2>
           <div id="t-battles-sub" style="font-size:11.5px;color:var(--muted);margin-top:2px;"></div>
         </div>
         <button id="btn-close-battles" class="pill-btn">✕</button>
       </div>
 
       <div class="import-bar">
-        <button id="btn-import-file" class="pill-btn primary" style="font-size:12px;">📂 导入录像文件</button>
+        <button id="btn-import-file" class="pill-btn" style="font-size:12px;">导入录像文件</button>
         <input id="inp-import-file" type="file" accept=".json,.txt" class="hidden" />
         <input id="inp-import-code" class="pill-input mono" style="flex:1;min-width:160px;font-size:11.5px;" placeholder="粘贴 DDR1:... 分享码或录像链接..." />
-        <button id="btn-import-code" class="pill-btn gold" style="font-size:12px;">导入并播放</button>
+        <button id="btn-import-code" class="pill-btn" style="font-size:12px;">导入并播放</button>
       </div>
 
       <div id="battles-list" class="battles-list"></div>
@@ -304,7 +306,7 @@
     <div class="settlement-card tut-card-modal" role="dialog" aria-labelledby="tut-title">
       <div class="top-bar-row" style="margin-bottom:8px;">
         <div>
-          <h2 id="tut-title" style="margin:0;font-size:19px;">末日之战 · 图文战术教程</h2>
+          <h2 id="tut-title" style="margin:0;font-size:19px;">战术手册</h2>
         </div>
         <button id="btn-close-tut" class="pill-btn">✕</button>
       </div>
@@ -313,7 +315,7 @@
       <div id="tut-body" class="tut-body"></div>
 
       <div class="tut-footer">
-        <button id="btn-tut-launch-ob" class="pill-btn gold">🎯 启动交互式新手引导</button>
+        <button id="btn-tut-launch-ob" class="pill-btn">开始实战教学</button>
         <button id="btn-tut-close-foot" class="pill-btn primary">关闭</button>
       </div>
     </div>
@@ -323,10 +325,10 @@
   <div id="onboarding-overlay" class="overlay ob-live-backdrop hidden" style="z-index:50;">
     <div class="hero-card ob-card ob-live-card" role="dialog" aria-labelledby="ob-title">
       <div class="top-bar-row" style="margin-bottom:8px;gap:6px;">
-        <span id="ob-badge" class="ob-badge mono">LIVE TRAINING 1 / 5</span>
+        <span id="ob-badge" class="ob-badge mono">实战教学 1 / 5</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
           <button id="btn-ob-home" class="pill-btn" style="font-size:11px;padding:4px 9px;">返回主界面</button>
-          <button id="btn-ob-skip" class="pill-btn" style="font-size:11px;padding:4px 9px;">跳过教学 · 自由开打 (Esc)</button>
+          <button id="btn-ob-skip" class="pill-btn" style="font-size:11px;padding:4px 9px;">跳过教学 (Esc)</button>
         </div>
       </div>
 
@@ -335,14 +337,14 @@
       <div id="ob-body" class="ob-body"></div>
 
       <div id="ob-final-actions" class="ob-final-actions hidden">
-        <button id="btn-ob-continue-match" class="pill-btn primary">🔥 继续打完这局水滴！</button>
-        <button id="btn-ob-play-fleet" class="pill-btn gold">🛡️ 换人类舰队试试</button>
-        <button id="btn-ob-open-tut" class="pill-btn">📖 看完整教程</button>
+        <button id="btn-ob-continue-match" class="pill-btn primary">继续战斗</button>
+        <button id="btn-ob-play-fleet" class="pill-btn">指挥舰队</button>
+        <button id="btn-ob-open-tut" class="pill-btn">战术手册</button>
       </div>
 
       <div class="ob-nav-row">
         <div id="ob-dots" class="ob-dots" style="margin:0;"></div>
-        <button id="btn-ob-cta" class="pill-btn primary" style="font-size:13px;padding:7px 16px;">下一步 →</button>
+        <button id="btn-ob-cta" class="pill-btn primary" style="font-size:13px;padding:7px 16px;">选择目标</button>
       </div>
     </div>
   </div>

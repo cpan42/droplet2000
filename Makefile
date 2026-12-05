@@ -1,0 +1,48 @@
+.PHONY: build play dev test test-update check playtest help
+
+PORT ?= 8080
+
+## Build single-file offline bundle (dist/index.html)
+build:
+	node tools/build.mjs
+
+## Build and open dist/index.html in browser
+play: build
+	@if command -v open >/dev/null 2>&1; then \
+		open dist/index.html; \
+	elif command -v xdg-open >/dev/null 2>&1; then \
+		xdg-open dist/index.html; \
+	else \
+		echo "Built dist/index.html — open it in your browser."; \
+	fi
+
+## Serve src/ locally for live ES module development (default PORT=8080)
+dev:
+	python3 -m http.server $(PORT) --directory src
+
+## Run full deterministic smoke + balance/replay/UI regression guard
+test:
+	node tools/smokeTest.mjs
+	node tools/regressionTest.mjs
+
+## Explicitly refresh balance baseline ONLY after intentional balance tuning
+test-update:
+	UPDATE_BASELINE=1 node tools/regressionTest.mjs
+
+## Build bundle and run full regression test suite
+check: build test
+
+## Run headless Chrome playtest & visual verification
+playtest: build
+	node tools/chromePlaytest.mjs
+
+## Show available targets
+help:
+	@echo "Available targets:"
+	@echo "  make build        Build single-file dist/index.html"
+	@echo "  make play         Build and open dist/index.html in browser"
+	@echo "  make dev          Serve src/ via HTTP (PORT=$(PORT))"
+	@echo "  make test         Run smoke + balance/replay/UI regression guard"
+	@echo "  make test-update  Update tools/balance-baseline.json (intentional balance changes only)"
+	@echo "  make check        Build dist/index.html and run full test suite"
+	@echo "  make playtest     Build and run headless Chrome playtest"
