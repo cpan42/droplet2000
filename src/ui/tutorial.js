@@ -141,14 +141,13 @@ function tutGetData(lang) {
   const mouseSvg = tutSvgMouseUnified(en);
   return {
     tabs: [
-      { id: 'overview', label: en ? '⚔️ Overview' : '⚔️ 游戏介绍' },
-      { id: 'glossary', label: en ? '📘 Glossary' : '📘 核心术语' },
-      { id: 'skills', label: en ? '⚡ Skills' : '⚡ 技能图鉴' },
-      { id: 'controls', label: en ? '🎮 Controls' : '🎮 操作指南' },
+      { id: 'overview', label: en ? 'Overview' : '游戏介绍' },
+      { id: 'glossary', label: en ? 'Glossary' : '核心术语' },
+      { id: 'skills', label: en ? 'Skills' : '技能图鉴' },
+      { id: 'controls', label: en ? 'Controls' : '操作指南' },
     ],
-    title: en ? 'DOOMSDAY · TACTICAL FIELD MANUAL' : '末日之战 · 图文战术教程',
-    sub: en ? 'Quick illustrated guide to rules, canon terms, skills & unified controls' : '游戏规则、原著术语、阵营技能与统一操作一图速览',
-    launchObBtn: en ? '🎯 Start Interactive Onboarding' : '🎯 启动交互式新手引导',
+    title: en ? 'Field manual' : '战术手册',
+    launchObBtn: en ? 'Start training' : '开始实战教学',
     closeBtn: en ? 'Close' : '关闭',
 
     overviewHtml: en
@@ -370,72 +369,50 @@ function tutGetData(lang) {
     liveOnboardingBeats: [
       {
         idx: 0,
-        badge: en ? 'LIVE TRAINING 1 / 5 · THE BATTLEFIELD' : '实战教学 1 / 5 · 认识末日战场',
-        title: en ? 'Welcome! You Are The Invincible Trisolaran Droplet' : '欢迎入场！你正驾驶强互作用力「水滴」',
-        body: en
-          ? 'Look at the live battlefield behind this card: <b>2,000 human stellar warships</b> (Asian Gold 800 · N. American Blue 650 · European Teal 550) sit inside a <b>3,600 km escape ring</b>.<br/>Your mission: slice through the fleet and stop ships from escaping at <b>120G Ahead Four</b> (Canon ceiling: ≤2 escapes = <b>SSS</b>)!'
-          : '看身后实时呈现的战场：<b>2,000 艘人类恒星级战舰</b>（亚洲琥珀金 800 / 北美冰蓝 650 / 欧洲翡翠青 550）正列阵于半径 <b>3,600 km 逃逸圈</b>内。<br/>你的目标：如牧羊犬般围猎穿刺，阻止战舰挂 <b>120G 前进四</b>逃出圈外（原著天花板：逃逸 ≤2 艘拿 <b>SSS</b>）！',
-        cta: en ? 'Next: Draw Your First Kill Box →' : '下一步：学习右键拉框穿刺 →',
+        badge: en ? "Training 1 / 5" : "实战教学 1 / 5",
+        title: en ? "Meet the Droplet" : "认识水滴",
+        body: en ? "Stop the fleet before it crosses the escape ring. You choose the targets. The Droplet flies the route." : "阻止舰队越过逃逸线。由你选择目标，水滴会自动规划穿刺路线。",
+        cta: en ? "Choose targets" : "选择目标",
         spotlight: 'hud',
       },
       {
         idx: 1,
-        badge: en ? 'LIVE TRAINING 2 / 5 · CORE ACTION' : '实战教学 2 / 5 · 核心操作（双阵营统一）',
-        title: en ? 'Right-Drag to Draw a Kill Box (Auto 0.28× Slow-Mo!)' : '按住【鼠标右键】拉框猎杀（自动 0.28× 战术缓时）',
-        body: en
-          ? 'Both Droplet and Human Fleet share the <b>exact same mouse controls</b>:<br/>• Hold <b>Right Mouse Button</b> (or <b>1 Finger</b> on touch) &amp; drag a rectangle over ships — time automatically slows to <b>0.28×</b> so you can aim calmly!<br/>• Narrow/compact boxes earn <b>Grade S (Max Speed +14⚡)</b>. Let\'s try drawing a real Kill Box right now!'
-          : '水滴与人类阵营已<b>100% 统一操控</b>：<br/>• 按住<b>鼠标右键</b>（手机单指）在战舰上拖出矩形框，拖拽瞬间自动进入 <b>0.28× 战术子弹时间</b>从容瞄准！<br/>• 松手后水滴自动按邮差最优折线穿刺（窄条/紧凑高密评 <b>S 级极速 +14⚡</b>）。<b>现在就亲自拉一个框试试！</b>',
-        cta: en ? '🎯 Try It Live: Right-Drag a Box!' : '🎯 立即实战：右键拉一个猎杀框！',
-        taskMsg: en
-          ? '🎯 Mission 1/3: Hold RIGHT Mouse Button (or 1 Finger) and drag a Kill Box over the warships!'
-          : '🎯 实战演练 1/3：按住【鼠标右键】（手机单指）在舰队上拖出一个猎杀框！',
-        doneMsg: en
-          ? '✓ Awesome! Watch The Droplet slice through your Kill Box!'
-          : '✓ 干得漂亮！欣赏水滴沿邮差折线连穿殉爆！',
+        badge: en ? "Training 2 / 5" : "实战教学 2 / 5",
+        title: en ? "Mark a row of ships" : "框选一列战舰",
+        body: en ? "Right-drag across a row, then release. On touchscreens, drag with one finger. Time slows while you aim." : "按住右键沿一列战舰拖动，松开后水滴就会出击。手机用单指拖动。拉框时战局会放慢。",
+        cta: en ? "Try a kill box" : "试着拉框",
+        taskMsg: en ? "Right-drag over ships, or drag with one finger." : "右键拖动框选战舰，手机用单指。",
+        doneMsg: en ? "Target marked. Watch the flight path." : "目标已选定，留意水滴的航迹。",
         practiceKind: 'box',
         spotlight: 'canvas',
       },
       {
         idx: 2,
-        badge: en ? 'LIVE TRAINING 3 / 5 · CAMERA & INTEL' : '实战教学 3 / 5 · 视野缩放与双情报窗',
-        title: en ? 'Left-Drag to Pan · Scroll to Zoom · Scope & Minimap' : '左键移图 · 滚轮缩放 · 光学小窗与小地图',
-        body: en
-          ? '• Hold <b>Left Mouse Button</b> (or Arrow Keys) to pan; <b>Scroll Wheel</b> to zoom from full-disc overview down to macro close-up.<br/>• <b>Left Optical Scope (<code>V</code>):</b> Live synchronized camera on The Droplet.<br/>• <b>Bottom-Right Minimap (<code>M</code>):</b> Left-click to jump camera; Right-click to strike anywhere!'
-          : '• 按住<b>鼠标左键</b>（或方向键）自由拖动视野；<b>滚轮</b>可缩放到最小看 3,600 km 全局，或放大看镜面特写。<br/>• <b>左侧光学小窗（<code>V</code>）</b>实时微距追踪水滴；<b>右下角小地图（<code>M</code>）</b>支持左键跳镜、右键跨图直击！',
-        cta: en ? '🎯 Try It Live: Pan or Zoom Camera!' : '🎯 立即实战：左键拖图或滚轮缩放！',
-        taskMsg: en
-          ? '🎯 Mission 2/3: Hold LEFT Mouse Button to pan the map, or scroll your mouse wheel to zoom!'
-          : '🎯 实战演练 2/3：按住【鼠标左键】拖动地图，或滚动鼠标滚轮缩放视野！',
-        doneMsg: en
-          ? '✓ Great! Camera & tactical overview mastered!'
-          : '✓ 完美！已掌握自由视野与全局缩放！',
+        badge: en ? "Training 3 / 5" : "实战教学 3 / 5",
+        title: en ? "Find your next target" : "寻找下一个目标",
+        body: en ? "Left-drag to pan and scroll to zoom, or click the corner minimap to jump. On touchscreens, drag or pinch with two fingers." : "左键拖动平移，滚轮缩放，也可点击右下角小地图快速跳镜。手机用双指拖动或捏合。",
+        cta: en ? "Move the view" : "移动视野",
+        taskMsg: en ? "Pan or zoom the battlefield." : "平移或缩放战场。",
+        doneMsg: en ? "View adjusted." : "视野已调整。",
         practiceKind: 'camera',
         spotlight: 'minimap',
       },
       {
         idx: 3,
-        badge: en ? 'LIVE TRAINING 4 / 5 · SHARED ENERGY SKILLS' : '实战教学 4 / 5 · 共享能量三大技能',
-        title: en ? 'Cast Q / E / Space from Your Bottom Energy Bar' : '底部共享能量槽 · Q / E / Space 三大绝招',
-        body: en
-          ? 'Look at the glowing <b>Energy Bar &amp; 3 Skill Buttons</b> at the bottom:<br/>• <code>Q</code> <b>Apex Snap (30⚡):</b> 2,300 u/s straight-line spear cut across the map.<br/>• <code>E</code> <b>Deep-Sea Flare (25⚡):</b> Reveals &amp; stalls ALL Deep-Sea ships (-20% · 2.6s).<br/>• <code>Space</code> <b>Silver Dragon (65⚡):</b> 4.6s unstoppable chain-detonation overdrive.<br/>Try pressing <b>Q</b> or <b>E</b> (or clicking a skill button) live!'
-          : '看下方亮起的<b>共享推进能量槽与 3 个技能键</b>：<br/>• <code>Q</code> <b>锐角穿刺 (30⚡)</b>：2,300 u/s 跨图直线光矛斩首，截杀前进四返还 +20⚡；<br/>• <code>E</code> <b>强光扫深海 (25⚡)</b>：全图暴露并压制深海注液 -20% · 2.6s；<br/>• <code>Space</code> <b>银光巨龙 (65⚡)</b>：4.6s 霸体过热链爆 + 引燃残骸云火海。<br/><b>现在按一下 Q 或 E（或点底部按钮）体验吧！</b>',
-        cta: en ? '🎯 Try It Live: Press Q or E!' : '🎯 立即实战：按 Q 或 E 释放技能！',
-        taskMsg: en
-          ? '🎯 Mission 3/3: Press Q / E / Space (or click any bottom skill button) to fire a skill!'
-          : '🎯 实战演练 3/3：按下 Q / E / Space（或点击下方技能键）释放一次技能！',
-        doneMsg: en
-          ? '✓ Boom! Skill combo unlocked!'
-          : '✓ 漂亮！已掌握技能释放节奏！',
+        badge: en ? "Training 4 / 5" : "实战教学 4 / 5",
+        title: en ? "Intercept a ship" : "拦截战舰",
+        body: en ? "Press <b>Q</b> to dash, <b>E</b> to stall escape preparations, or <b>Space</b> for chain-blast overdrive when energy is high. You can also tap a skill below." : "按 <b>Q</b> 突进目标，按 <b>E</b> 压制逃逸准备，能量充足时按 <b>Space</b> 开启过热链爆。也可以点下方技能键。",
+        cta: en ? "Try a skill" : "试用技能",
+        taskMsg: en ? "Press Q, E, or Space, or tap a skill." : "按 Q、E、Space 或点下方技能键。",
+        doneMsg: en ? "Skill activated." : "技能已释放。",
         practiceKind: 'skill',
         spotlight: 'dock',
       },
       {
         idx: 4,
-        badge: en ? 'LIVE TRAINING 5 / 5 · READY FOR DOOMSDAY' : '实战教学 5 / 5 · 读懂逃亡信号 · 正式开战',
-        title: en ? 'Spot Deep-Sea Escapes & Try Both Factions!' : '盯紧深海逃亡信号 · 双阵营随时畅玩！',
-        body: en
-          ? 'Watch for ships entering <b>🔵 Blue Prep → 🟡 Yellow 3s Ignition → 🚀 120G Ahead Four</b>—cut them down first! (<b>☠ Violet</b> ships are Over-G dead ghost hulls and do not count as living escapes.)<br/>Want the other side? Try <b>Human Joint Fleet</b> with the exact same controls (<code>Q</code> EM Brake / <code>E</code> Overpressure / <code>Space</code> 8-Ship Kamikaze Cloud)! You can reopen the full <b>📖 Tutorial</b> anytime via <code>?</code>.'
-          : '实战中盯紧进入 <b>🔵 蓝圈注液 → 🟡 黄圈 3s 点火 → 🚀 120G 前进四</b>的战舰优先拦截！（<b>☠ 暗紫尾焰</b>为过载死舰，全员已阵亡，不计活人逃逸。）<br/>打完也可换边体验<b>人类联合舰队</b>（相同键鼠操控 + <code>Q</code> 电磁急停 / <code>E</code> 超压注液 / <code>Space</code> 8 舰舍身铸云致盲 + 残舰 &lt;18% 绝境超频），随时点顶部 <code>?</code> 可查阅完整图文教程！',
+        badge: en ? "Training 5 / 5" : "实战教学 5 / 5",
+        title: en ? "Watch for ignition" : "留意点火信号",
+        body: en ? "A blue ring marks a ship preparing to escape. When it turns yellow, intercept the ship before it accelerates." : "蓝圈表示战舰正在准备逃逸。圈变黄时战舰即将点火，优先拦截。",
         svg: deepSeaSvg,
         isFinal: true,
         spotlight: null,
@@ -464,7 +441,7 @@ export function renderLiveOnboardingBeat(beatIdx, lang, fromFirstVisit = false) 
   if (badgeEl) badgeEl.textContent = bt.badge;
   if (titleEl) titleEl.textContent = bt.title;
   if (bodyEl) bodyEl.innerHTML = bt.body;
-  if (skipBtn) skipBtn.textContent = en ? 'Skip & Play Free (Esc)' : '跳过教学 · 自由开打 (Esc)';
+  if (skipBtn) skipBtn.textContent = en ? 'Skip training (Esc)' : '跳过教学 (Esc)';
   if (titleBtn) {
     titleBtn.textContent = en ? 'Title Screen' : '返回主界面';
     titleBtn.classList.toggle('hidden', !fromFirstVisit && idx > 0 && !bt.isFinal);
@@ -482,9 +459,9 @@ export function renderLiveOnboardingBeat(beatIdx, lang, fromFirstVisit = false) 
     const bCont = document.getElementById('btn-ob-continue-match');
     const bFleet = document.getElementById('btn-ob-play-fleet');
     const bTut = document.getElementById('btn-ob-open-tut');
-    if (bCont) bCont.textContent = en ? '🔥 Keep Playing This Match!' : '🔥 继续打完这局水滴！';
-    if (bFleet) bFleet.textContent = en ? '🛡️ Try Human Fleet' : '🛡️ 换人类舰队试试';
-    if (bTut) bTut.textContent = en ? '📖 Full Tutorial' : '📖 看完整教程';
+    if (bCont) bCont.textContent = en ? 'Continue battle' : '继续战斗';
+    if (bFleet) bFleet.textContent = en ? 'Play as the fleet' : '指挥舰队';
+    if (bTut) bTut.textContent = en ? 'Field manual' : '战术手册';
   }
   if (dotsEl) {
     dotsEl.innerHTML = '';
@@ -505,14 +482,12 @@ export function getLiveOnboardingBeatMeta(beatIdx, lang) {
 export function renderTutorialModalContent(tabId, lang) {
   const d = tutGetData(lang);
   const titleEl = document.getElementById('tut-title');
-  const subEl = document.getElementById('tut-sub');
   const tabsEl = document.getElementById('tut-tabs');
   const bodyEl = document.getElementById('tut-body');
   const launchObEl = document.getElementById('btn-tut-launch-ob');
   const closeEl = document.getElementById('btn-tut-close-foot');
 
   if (titleEl) titleEl.textContent = d.title;
-  if (subEl) subEl.textContent = d.sub;
   if (launchObEl) launchObEl.textContent = d.launchObBtn;
   if (closeEl) closeEl.textContent = d.closeBtn;
 

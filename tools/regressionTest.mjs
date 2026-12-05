@@ -1,0 +1,298 @@
+// Deterministic Balance, Replay Bit-Exactness & UI Contract Regression Guard
+// Guarantees non-balance code changes NEVER accidentally alter physics, AI, scoring, or balance!
+// Usage:
+//   node tools/regressionTest.mjs              # Strict verification against tools/balance-baseline.json
+//   UPDATE_BASELINE=1 node tools/regressionTest.mjs  # Explicitly update baseline after intentional balance tuning
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  BATTLE_CFG,
+  MATCH_TICKS,
+  createWorld,
+  stepWorld,
+  computeMatchSummary,
+} from '../src/core/world.js';
+import { updateDropletAI } from '../src/ai/dropletAI.js';
+import { updateFleetAI } from '../src/ai/fleetAI.js';
+import {
+  createCoachState,
+  stepDropletMasterCoach,
+  stepFleetMasterCoach,
+} from '../src/ai/masterCoach.js';
+import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
+import {
+  applyReplayAction,
+  encodeReplayToShareCode,
+  decodeReplayInput,
+  sanitizeActionArgs,
+} from '../src/core/replay.js';
+import { I18N } from '../src/core/i18n.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..');
+const baselinePath = path.join(__dirname, 'balance-baseline.json');
+const updateMode = process.env.UPDATE_BASELINE === '1';
+
+const failures = [];
+function fail(msg) {
+  failures.push(msg);
+  console.error(`  FAIL: ${msg}`);
+}
+
+function diffScenario(id, expected, actual) {
+  if (!expected) {
+    fail(`scenario.${id}: missing from baseline`);
+    return;
+  }
+  // Core balance & gameplay outcomes must match strictly across macOS ARM64 & Linux x64.
+  const exactFields = ['finishReason', 'rank', 'destroyed', 'escaped', 'overGEscaped', 'score', 'spearCuts', 'maxChain', 'panicCollisions'];
+  for (const k of exactFields) {
+    if (expected[k] !== actual[k]) {
+      fail(`scenario.${id}.${k}: expected ${JSON.stringify(expected[k])}, got ${JSON.stringify(actual[k])}`);
+    }
+  }
+  // Path-sensitive secondary telemetry allows tiny cross-OS libm ULP jitter (e.g. ARM64 macOS vs x64 Linux)
+  // while still catching any real pacing, routing, or balance drift.
+  const tolerances = {
+    ticks: 60,           // <= 1.0s over a ~5-minute match
+    deepSeaKills: 8,
+    totalDistance: 2500, // <= ~0.7% of ~350,000 km
+    avgDistPerKill: 2,
+  };
+  for (const [k, tol] of Object.entries(tolerances)) {
+    const diff = Math.abs((actual[k] ?? 0) - (expected[k] ?? 0));
+    if (diff > tol) {
+      fail(`scenario.${id}.${k}: expected ${expected[k]} (±${tol}), got ${actual[k]} (delta=${diff})`);
+    }
+  }
+}
+
+function diffFlatObject(prefix, expected, actual) {
+  const keys = new Set([...Object.keys(expected || {}), ...Object.keys(actual || {})]);
+  for (const k of keys) {
+    const e = expected?.[k];
+    const a = actual?.[k];
+    if (JSON.stringify(e) !== JSON.stringify(a)) {
+      fail(`${prefix}.${k}: expected ${JSON.stringify(e)}, got ${JSON.stringify(a)}`);
+    }
+  }
+}
+
+function verifyWorldInvariants(label, world, summary) {
+  if (!Number.isFinite(world.droplet.x) || !Number.isFinite(world.droplet.y)) {
+    fail(`${label}: non-finite droplet coordinates (${world.droplet.x}, ${world.droplet.y})`);
+  }
+  if (world.finishReason !== 'all_resolved') {
+    fail(`${label}: expected finishReason='all_resolved', got '${world.finishReason}' at tick ${world.tick}`);
+  }
+  const sum = summary.destroyed + summary.escaped + (summary.overGEscaped || 0);
+  if (sum !== summary.totalShips) {
+    fail(`${label}: ship conservation broken (${summary.destroyed} + ${summary.escaped} + ${summary.overGEscaped || 0} !== ${summary.totalShips})`);
+  }
+}
+
+function snapshotMatch(world, summary) {
+  return {
+    ticks: world.tick,
+    finishReason: world.finishReason,
+    rank: summary.rank,
+    score: summary.score,
+    destroyed: summary.destroyed,
+    escaped: summary.escaped,
+    overGEscaped: summary.overGEscaped || 0,
+    spearCuts: summary.spearCuts,
+    deepSeaKills: summary.deepSeaKills,
+    maxChain: summary.maxChain,
+    totalDistance: summary.totalDistance,
+    avgDistPerKill: summary.avgDistPerKill,
+    panicCollisions: world.stats.panicCollisions,
+  };
+}
+
+// =========================================================================
+// 1. Built-In Featured Masterclass Replays (100% Bit-Exact + DDR1 Codec)
+// =========================================================================
+console.log('[1/4] Verifying built-in Featured Masterclass Replays & DDR1 share codec...');
+for (const rec of FEATURED_REPLAYS) {
+  // Share-code round-trip
+  const code = encodeReplayToShareCode(rec);
+  const decoded = decodeReplayInput(code);
+  if (!decoded || decoded.seed !== rec.seed || decoded.playerSide !== rec.playerSide || decoded.actions.length !== rec.actions.length) {
+    fail(`DDR1 round-trip mismatch for ${rec.id}`);
+  }
+
+  const w = createWorld({
+    seed: rec.seed,
+    playerSide: rec.playerSide,
+    difficulty: rec.difficulty || 'normal',
+  });
+  if (rec.playerSide === 'fleet') {
+    const qId = w.heroMap.quantum;
+    const sqId = qId !== undefined ? w.ships[qId].squadId : 0;
+    w.fleetState.selectedSquadIds = [sqId];
+    w.fleetState.selectedShipCount = w.squads[sqId]?.aliveCount || 50;
+  }
+
+  let idx = 0;
+  const actions = rec.actions;
+  while (!w.finished && w.tick < MATCH_TICKS + 10) {
+    while (idx < actions.length && actions[idx][0] <= w.tick) {
+      applyReplayAction(w, actions[idx]);
+      idx++;
+    }
+    stepWorld(w, updateDropletAI, updateFleetAI);
+    w.events.length = 0;
+  }
+
+  const s = computeMatchSummary(w);
+  verifyWorldInvariants(`featured:${rec.id}`, w, s);
+
+  const checks = [
+    ['exactTicks', rec.exactTicks, w.tick],
+    ['rank', rec.summary.rank, s.rank],
+    ['score', rec.summary.score, s.score],
+    ['destroyed', rec.summary.destroyed, s.destroyed],
+    ['escaped', rec.summary.escaped, s.escaped],
+    ['spearCuts', rec.summary.spearCuts, s.spearCuts],
+    ['deepSeaKills', rec.summary.deepSeaKills, s.deepSeaKills],
+    ['maxChain', rec.summary.maxChain, s.maxChain],
+    ['totalDistance', rec.summary.totalDistance, s.totalDistance],
+    ['avgDistPerKill', rec.summary.avgDistPerKill, s.avgDistPerKill],
+  ];
+  let ok = true;
+  for (const [field, exp, act] of checks) {
+    if (exp !== act) {
+      fail(`featured:${rec.id}.${field}: expected ${exp}, got ${act}`);
+      ok = false;
+    }
+  }
+  if (ok) {
+    console.log(
+      `  PASS ${rec.id.padEnd(28)} ticks=${w.tick} K=${s.destroyed} E=${s.escaped} rank=${s.rank} score=${s.score}`
+    );
+  }
+}
+
+// =========================================================================
+// 2. Multi-Profile Dual-Faction Balance Scenarios (Golden Baseline)
+// =========================================================================
+console.log('[2/4] Running dual-faction multi-profile balance scenarios...');
+
+function runScenario({ id, seed, playerSide, difficulty = 'normal', mode }) {
+  const world = createWorld({ seed, playerSide, difficulty });
+  const coachState = mode === 'master' ? createCoachState() : null;
+
+  if (playerSide === 'fleet') {
+    const qId = world.heroMap.quantum;
+    const sqId = qId !== undefined ? world.ships[qId].squadId : 0;
+    world.fleetState.selectedSquadIds = [sqId];
+    world.fleetState.selectedShipCount = world.squads[sqId]?.aliveCount || 50;
+  }
+
+  const dispatch = (code, ...rawArgs) => {
+    const clean = sanitizeActionArgs(code, rawArgs);
+    return applyReplayAction(world, [world.tick, code, ...clean]);
+  };
+
+  while (!world.finished && world.tick < MATCH_TICKS + 10) {
+    if (mode === 'master') {
+      if (playerSide === 'droplet') stepDropletMasterCoach(world, coachState, dispatch);
+      else if (playerSide === 'fleet') stepFleetMasterCoach(world, coachState, dispatch);
+    }
+    stepWorld(world, updateDropletAI, updateFleetAI);
+    world.events.length = 0;
+  }
+
+  const summary = computeMatchSummary(world);
+  verifyWorldInvariants(`scenario:${id}`, world, summary);
+  return snapshotMatch(world, summary);
+}
+
+const SCENARIO_DEFS = [
+  { id: 'droplet_afk', seed: 'REG-D-AFK', playerSide: 'droplet', mode: 'afk' },
+  { id: 'droplet_master', seed: 'REG-D-PRO', playerSide: 'droplet', mode: 'master' },
+  { id: 'fleet_afk', seed: 'REG-F-AFK', playerSide: 'fleet', mode: 'afk' },
+  { id: 'fleet_master', seed: 'REG-F-PRO', playerSide: 'fleet', mode: 'master' },
+  { id: 'spectator_normal', seed: 'DF-2208', playerSide: 'spectator', mode: 'spectator' },
+];
+
+const currentScenarios = {};
+for (const def of SCENARIO_DEFS) {
+  const res = runScenario(def);
+  currentScenarios[def.id] = res;
+  console.log(
+    `  RUN  ${def.id.padEnd(18)} ${(res.ticks / 60).toFixed(0).padStart(3)}s | K=${res.destroyed} E=${String(res.escaped).padStart(3)} (+${res.overGEscaped}☠) | rank=${res.rank.padEnd(3)} score=${res.score}`
+  );
+}
+
+// =========================================================================
+// 3. Compare / Update BATTLE_CFG & Balance Baseline
+// =========================================================================
+console.log('[3/4] Checking BATTLE_CFG & balance baseline lock...');
+const currentBaseline = {
+  schemaVersion: 1,
+  battleCfg: BATTLE_CFG,
+  scenarios: currentScenarios,
+};
+
+if (updateMode) {
+  fs.writeFileSync(baselinePath, JSON.stringify(currentBaseline, null, 2) + '\n', 'utf8');
+  console.log(`  UPDATED baseline snapshot: ${path.relative(root, baselinePath)}`);
+} else if (!fs.existsSync(baselinePath)) {
+  fail(`Missing baseline file: ${path.relative(root, baselinePath)} (run 'make test-update' to create)`);
+} else {
+  const expected = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
+  diffFlatObject('BATTLE_CFG', expected.battleCfg, currentBaseline.battleCfg);
+  const scenarioIds = new Set([...Object.keys(expected.scenarios || {}), ...Object.keys(currentScenarios)]);
+  for (const sid of scenarioIds) {
+    diffScenario(sid, expected.scenarios?.[sid], currentScenarios[sid]);
+  }
+  if (failures.length === 0) {
+    console.log('  PASS BATTLE_CFG and all 5 dual-faction balance scenarios match baseline!');
+  }
+}
+
+// =========================================================================
+// 4. UI DOM & i18n Integrity Contract (Zero broken IDs or missing keys)
+// =========================================================================
+console.log('[4/4] Checking HTML DOM IDs & i18n zh/en key parity...');
+const htmlSrc = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
+const mainSrc = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
+
+const htmlIds = new Set();
+for (const m of htmlSrc.matchAll(/\bid="([^"]+)"/g)) htmlIds.add(m[1]);
+for (const m of mainSrc.matchAll(/\baddBtn\(\s*['"]([^'"]+)['"]/g)) htmlIds.add(m[1]);
+
+const missingIds = new Set();
+for (const m of mainSrc.matchAll(/\$\(['"]([^'"]+)['"]\)/g)) {
+  if (!htmlIds.has(m[1])) missingIds.add(m[1]);
+}
+for (const id of missingIds) {
+  fail(`src/main.js references $('${id}') which does not exist in src/index.html`);
+}
+
+const zhKeys = new Set(Object.keys(I18N.zh));
+const enKeys = new Set(Object.keys(I18N.en));
+for (const k of zhKeys) {
+  if (!enKeys.has(k)) fail(`I18N key '${k}' exists in zh but missing in en`);
+}
+for (const k of enKeys) {
+  if (!zhKeys.has(k)) fail(`I18N key '${k}' exists in en but missing in zh`);
+}
+if (missingIds.size === 0 && zhKeys.size === enKeys.size) {
+  console.log(`  PASS ${htmlIds.size} HTML IDs verified; I18N zh/en parity exact (${zhKeys.size} keys)!`);
+}
+
+// =========================================================================
+// Final Verdict
+// =========================================================================
+if (failures.length > 0) {
+  console.error(`\nREGRESSION GUARD FAILED with ${failures.length} error(s)!`);
+  console.error('If this was an unintentional change to physics/AI/balance/UI contracts, fix the regression.');
+  console.error("If you INTENTIONALLY tuned game balance, run 'make test-update' and inspect git diff tools/balance-baseline.json.");
+  process.exit(1);
+}
+console.log('\nALL REGRESSION, BALANCE LOCK & UI CONTRACT CHECKS PASSED!');
