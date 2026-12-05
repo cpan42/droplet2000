@@ -1,0 +1,9 @@
+// Cloudflare Workers Static Assets configuration (zero secrets; safe for open source)
+// Cross-host redirects (www.droplet2000.com -> droplet2000.com) are configured via Cloudflare Redirect Rules.
+{
+  "name": "droplet2000",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./site-dist"
+  }
+}
