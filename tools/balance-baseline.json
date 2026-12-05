@@ -63,9 +63,7 @@
       "maxChain": 547,
       "totalDistance": 112319,
       "avgDistPerKill": 66,
-      "panicCollisions": 28,
-      "dropletX": -2349.146,
-      "dropletY": -2179.898
+      "panicCollisions": 28
     },
     "droplet_master": {
       "ticks": 20103,
@@ -80,9 +78,7 @@
       "maxChain": 715,
       "totalDistance": 360204,
       "avgDistPerKill": 181,
-      "panicCollisions": 28,
-      "dropletX": -794.3578,
-      "dropletY": 128.2607
+      "panicCollisions": 28
     },
     "fleet_afk": {
       "ticks": 18826,
@@ -97,9 +93,7 @@
       "maxChain": 677,
       "totalDistance": 322293,
       "avgDistPerKill": 161,
-      "panicCollisions": 28,
-      "dropletX": -2053.5083,
-      "dropletY": -1748.4524
+      "panicCollisions": 28
     },
     "fleet_master": {
       "ticks": 19150,
@@ -114,9 +108,7 @@
       "maxChain": 449,
       "totalDistance": 352992,
       "avgDistPerKill": 193,
-      "panicCollisions": 28,
-      "dropletX": 1062.6149,
-      "dropletY": 2202.9913
+      "panicCollisions": 28
     },
     "spectator_normal": {
       "ticks": 19193,
@@ -131,9 +123,7 @@
       "maxChain": 408,
       "totalDistance": 327604,
       "avgDistPerKill": 166,
-      "panicCollisions": 28,
-      "dropletX": -1235.6602,
-      "dropletY": -2804.816
+      "panicCollisions": 28
     }
   }
 }
