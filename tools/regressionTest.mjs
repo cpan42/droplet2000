@@ -42,32 +42,18 @@ function fail(msg) {
   console.error(`  FAIL: ${msg}`);
 }
 
+function round4(n) {
+  return Math.round(n * 10000) / 10000;
+}
+
 function diffScenario(id, expected, actual) {
   if (!expected) {
     fail(`scenario.${id}: missing from baseline`);
     return;
   }
-  // Core balance & gameplay outcomes must match strictly across macOS ARM64 & Linux x64.
-  const exactFields = ['finishReason', 'rank', 'destroyed', 'escaped', 'overGEscaped', 'score', 'spearCuts', 'maxChain', 'panicCollisions'];
-  for (const k of exactFields) {
-    if (expected[k] !== actual[k]) {
-      fail(`scenario.${id}.${k}: expected ${JSON.stringify(expected[k])}, got ${JSON.stringify(actual[k])}`);
-    }
-  }
-  // Path-sensitive secondary telemetry allows tiny cross-OS libm ULP jitter (e.g. ARM64 macOS vs x64 Linux)
-  // while still catching any real pacing, routing, or balance drift.
-  const tolerances = {
-    ticks: 60,           // <= 1.0s over a ~5-minute match
-    deepSeaKills: 8,
-    totalDistance: 2500, // <= ~0.7% of ~350,000 km
-    avgDistPerKill: 2,
-  };
-  for (const [k, tol] of Object.entries(tolerances)) {
-    const diff = Math.abs((actual[k] ?? 0) - (expected[k] ?? 0));
-    if (diff > tol) {
-      fail(`scenario.${id}.${k}: expected ${expected[k]} (±${tol}), got ${actual[k]} (delta=${diff})`);
-    }
-  }
+  // With src/core/detMath.js (pure IEEE-754 + - * / sqrt), simulation is 100% bit-exact
+  // across Chrome, Safari, Firefox, and Node (macOS ARM64 & Linux x64) — ZERO tolerance!
+  diffFlatObject(`scenario.${id}`, expected, actual);
 }
 
 function diffFlatObject(prefix, expected, actual) {
@@ -109,13 +95,15 @@ function snapshotMatch(world, summary) {
     totalDistance: summary.totalDistance,
     avgDistPerKill: summary.avgDistPerKill,
     panicCollisions: world.stats.panicCollisions,
+    dropletX: round4(world.droplet.x),
+    dropletY: round4(world.droplet.y),
   };
 }
 
 // =========================================================================
 // 1. Built-In Featured Masterclass Replays (100% Bit-Exact + DDR1 Codec)
 // =========================================================================
-console.log('[1/4] Verifying built-in Featured Masterclass Replays & DDR1 share codec...');
+console.log('[1/5] Verifying built-in Featured Masterclass Replays & DDR1 share codec...');
 for (const rec of FEATURED_REPLAYS) {
   // Share-code round-trip
   const code = encodeReplayToShareCode(rec);
@@ -179,7 +167,7 @@ for (const rec of FEATURED_REPLAYS) {
 // =========================================================================
 // 2. Multi-Profile Dual-Faction Balance Scenarios (Golden Baseline)
 // =========================================================================
-console.log('[2/4] Running dual-faction multi-profile balance scenarios...');
+console.log('[2/5] Running dual-faction multi-profile balance scenarios...');
 
 function runScenario({ id, seed, playerSide, difficulty = 'normal', mode }) {
   const world = createWorld({ seed, playerSide, difficulty });
@@ -231,7 +219,7 @@ for (const def of SCENARIO_DEFS) {
 // =========================================================================
 // 3. Compare / Update BATTLE_CFG & Balance Baseline
 // =========================================================================
-console.log('[3/4] Checking BATTLE_CFG & balance baseline lock...');
+console.log('[3/5] Checking BATTLE_CFG & balance baseline lock...');
 const currentBaseline = {
   schemaVersion: 1,
   battleCfg: BATTLE_CFG,
@@ -258,7 +246,7 @@ if (updateMode) {
 // =========================================================================
 // 4. UI DOM & i18n Integrity Contract (Zero broken IDs or missing keys)
 // =========================================================================
-console.log('[4/4] Checking HTML DOM IDs & i18n zh/en key parity...');
+console.log('[4/5] Checking HTML DOM IDs & i18n zh/en key parity...');
 const htmlSrc = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
 const mainSrc = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
 
@@ -284,6 +272,33 @@ for (const k of enKeys) {
 }
 if (missingIds.size === 0 && zhKeys.size === enKeys.size) {
   console.log(`  PASS ${htmlIds.size} HTML IDs verified; I18N zh/en parity exact (${zhKeys.size} keys)!`);
+}
+
+// =========================================================================
+// 5. Cross-Engine Determinism Static Guard (No non-exact Math.* in sim/AI)
+// =========================================================================
+console.log('[5/5] Checking simulation & AI for non-exact native Math.* calls...');
+const NON_EXACT_MATH_RE = /\bMath\.(sin|cos|tan|asin|acos|atan|atan2|hypot|exp|expm1|log|log1p|log10|log2|pow|cbrt|sinh|cosh|tanh|asinh|acosh|atanh)\s*\(/g;
+const SIM_FILES = [
+  'src/core/detMath.js',
+  'src/core/world.js',
+  'src/core/spatial.js',
+  'src/ai/fleetAI.js',
+  'src/ai/dropletAI.js',
+  'src/ai/masterCoach.js',
+];
+let mathViolations = 0;
+for (const rel of SIM_FILES) {
+  const code = fs.readFileSync(path.join(root, rel), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
+  for (const m of code.matchAll(NON_EXACT_MATH_RE)) {
+    fail(`${rel} uses non-exact native Math.${m[1]}() — use src/core/detMath.js instead!`);
+    mathViolations++;
+  }
+}
+if (mathViolations === 0) {
+  console.log(`  PASS ${SIM_FILES.length} simulation/AI modules contain zero implementation-approximated Math.* calls!`);
 }
 
 // =========================================================================

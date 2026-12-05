@@ -11,6 +11,7 @@ import {
   triggerPanicOverGAheadFour,
   getActiveSyncSlotCount,
 } from '../core/world.js';
+import { detSin, detCos, detHypot } from '../core/detMath.js';
 
 export function updateFleetAI(world) {
   if (world.tick % 24 !== 0) return;
@@ -23,17 +24,17 @@ export function updateFleetAI(world) {
 
   if (fleetState.phase === 0) return;
 
-  const dropletDistCenter = Math.hypot(droplet.x, droplet.y);
+  const dropletDistCenter = detHypot(droplet.x, droplet.y);
   const dropletCampingCenter = dropletDistCenter < 900;
-  const dx = Math.cos(droplet.angle);
-  const dy = Math.sin(droplet.angle);
+  const dx = detCos(droplet.angle);
+  const dy = detSin(droplet.angle);
   const perpX = -dy;
   const perpY = dx;
 
   const alive = [];
   for (let i = 0; i < squads.length; i++) {
     if (squads[i].aliveCount > 0) {
-      alive.push({ sq: squads[i], dist: Math.hypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
+      alive.push({ sq: squads[i], dist: detHypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
     }
   }
   if (alive.length === 0) return;
@@ -43,7 +44,7 @@ export function updateFleetAI(world) {
   const scatterR = fleetState.phase === 1 ? (isEasy ? 420 : 620) : (isEasy ? 950 : 1450);
   for (let i = 0; i < alive.length; i++) {
     const { sq, dist } = alive[i];
-    const outLen = Math.max(1, Math.hypot(sq.cx, sq.cy));
+    const outLen = Math.max(1, detHypot(sq.cx, sq.cy));
     const rx = sq.cx / outLen;
     const ry = sq.cy / outLen;
 
@@ -108,7 +109,7 @@ export function updateFleetAI(world) {
           const { sq, dist } = alive[i];
           const minDist = lastStand ? 260 : 680;
           if (dist > minDist && !sq.deepSeaSyncing && sq.readyCount === 0 && sq.prepCount === 0) {
-            const dDiv = Math.hypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
+            const dDiv = detHypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
             const sc = dDiv * 0.85 + dist * 0.45;
             if (sc > bestDivScore) {
               bestDivScore = sc;
@@ -123,7 +124,7 @@ export function updateFleetAI(world) {
           const { sq, dist } = alive[i];
           const minDist = lastStand ? 320 : 880;
           if (dist > minDist && !sq.deepSeaSyncing && sq.readyCount === 0 && sq.prepCount === 0) {
-            const dWave = Math.hypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
+            const dWave = detHypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
             if (dWave < bestWaveDist) {
               bestWaveDist = dWave;
               chosenSq = sq;

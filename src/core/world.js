@@ -4,6 +4,7 @@
 import { createSeededRNG } from './rng.js';
 import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { generateShipName, HERO_SHIP_DEFS } from './names.js';
+import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
@@ -131,13 +132,13 @@ export function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
   urgent.sort((a, b) => {
     // Always prioritize LIVING Ahead-Four survivors ahead of Over-G dead ghost hulls inside the same box!
     if (Boolean(a.overGDead) !== Boolean(b.overGDead)) return a.overGDead ? 1 : -1;
-    return Math.hypot(a.x - droplet.x, a.y - droplet.y) - Math.hypot(b.x - droplet.x, b.y - droplet.y);
+    return detHypot(a.x - droplet.x, a.y - droplet.y) - detHypot(b.x - droplet.x, b.y - droplet.y);
   });
   deepSea.sort((a, b) => {
     const pa = a.state === ShipState.DEEP_SEA_READY ? 1.5 + (3.0 - (a.readyCountdown || 0)) * 0.1 : a.prepProgress;
     const pb = b.state === ShipState.DEEP_SEA_READY ? 1.5 + (3.0 - (b.readyCountdown || 0)) * 0.1 : b.prepProgress;
     if (Math.abs(pb - pa) > 0.08) return pb - pa;
-    return Math.hypot(a.x - droplet.x, a.y - droplet.y) - Math.hypot(b.x - droplet.x, b.y - droplet.y);
+    return detHypot(a.x - droplet.x, a.y - droplet.y) - detHypot(b.x - droplet.x, b.y - droplet.y);
   });
 
   const lastPriority = deepSea.length > 0 ? deepSea[deepSea.length - 1] : (urgent.length > 0 ? urgent[urgent.length - 1] : null);
@@ -187,8 +188,8 @@ export function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
       // Initial sweep direction on first band from closest endpoint to Droplet
       const firstBand = bands[0].ships;
       firstBand.sort((a, b) => (horizontalSweep ? a.x - b.x : a.y - b.y));
-      const dStart = Math.hypot(firstBand[0].x - startX, firstBand[0].y - startY);
-      const dEnd = Math.hypot(firstBand[firstBand.length - 1].x - startX, firstBand[firstBand.length - 1].y - startY);
+      const dStart = detHypot(firstBand[0].x - startX, firstBand[0].y - startY);
+      const dEnd = detHypot(firstBand[firstBand.length - 1].x - startX, firstBand[firstBand.length - 1].y - startY);
       let forward = dStart <= dEnd;
 
       for (let b = 0; b < bands.length; b++) {
@@ -227,7 +228,7 @@ export function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
       }
 
       // Step 2: Real 2-Opt iterative edge-swap uncrossing (removes all crossing segments & shortens path!)
-      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const dist = (a, b) => detHypot(a.x - b.x, a.y - b.y);
       for (let pass = 0; pass < 4; pass++) {
         let improved = false;
         for (let i = 0; i < m - 2; i++) {
@@ -261,7 +262,7 @@ export function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
     const ref = orderedNormal.length > 0 ? orderedNormal[orderedNormal.length - 1] : lastPriority;
     const rx = ref ? ref.x : droplet.x;
     const ry = ref ? ref.y : droplet.y;
-    abandoned.sort((a, b) => Math.hypot(a.x - rx, a.y - ry) - Math.hypot(b.x - rx, b.y - ry));
+    abandoned.sort((a, b) => detHypot(a.x - rx, a.y - ry) - detHypot(b.x - rx, b.y - ry));
   }
 
   const outIds = new Array(urgent.length + deepSea.length + orderedNormal.length + abandoned.length);
@@ -413,9 +414,9 @@ export function setDropletKillBox(world, x0, y0, x1, y1, isAuto = false) {
   if (firstId >= 0) {
     droplet.currentTargetId = firstId;
     const ts = world.ships[firstId];
-    snapDropletDirection(world, Math.atan2(ts.y - droplet.y, ts.x - droplet.x), false);
+    snapDropletDirection(world, detAtan2(ts.y - droplet.y, ts.x - droplet.x), false);
   } else {
-    snapDropletDirection(world, Math.atan2(evalRes.cy - droplet.y, evalRes.cx - droplet.x), false);
+    snapDropletDirection(world, detAtan2(evalRes.cy - droplet.y, evalRes.cx - droplet.x), false);
   }
 
   pushEvent(world, 'box_assigned', {
@@ -461,7 +462,7 @@ export function quickInterceptAt(world, wx, wy) {
   for (let i = 0; i < world.ships.length; i++) {
     const s = world.ships[i];
     if (s.state !== ShipState.AHEAD_FOUR && s.state !== ShipState.DEEP_SEA_PREP && s.state !== ShipState.DEEP_SEA_READY) continue;
-    const d = Math.hypot(s.x - wx, s.y - wy);
+    const d = detHypot(s.x - wx, s.y - wy);
     if (d < minD) {
       minD = d;
       best = s;
@@ -482,7 +483,7 @@ function spawnAutoAdjacentBox(world) {
   for (let i = 0; i < ships.length; i++) {
     const s = ships[i];
     if (s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
-    const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+    const d = detHypot(s.x - droplet.x, s.y - droplet.y);
     if (d < bestDist) {
       bestDist = d;
       bestShip = s;
@@ -623,13 +624,13 @@ export function commandDropletSnapSkill(world) {
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       if (s.state === ShipState.AHEAD_FOUR) {
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         const sc = 2000 - d * 0.5 + s.aheadFourTimer * 120;
         if (sc > bestScore) { bestScore = sc; urgentShip = s; }
       } else if (s.state === ShipState.DEEP_SEA_READY || s.state === ShipState.DEEP_SEA_PREP) {
         const visible = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress > 0.60;
         if (!visible) continue;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         if (d < 180) continue;
         const sc = 900 + s.prepProgress * 600 - d * 0.35;
         if (sc > bestScore) { bestScore = sc; urgentShip = s; }
@@ -653,7 +654,7 @@ export function commandDropletSnapSkill(world) {
       for (let i = box.routeIdx; i < box.routeQueue.length; i++) {
         const s = ships[box.routeQueue[i]];
         if (!s || s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         if (d > farD) { farD = d; farShip = s; }
       }
       if (farShip) {
@@ -672,8 +673,8 @@ export function commandDropletSnapSkill(world) {
 
   const startX = droplet.x;
   const startY = droplet.y;
-  const dist = Math.hypot(targetX - startX, targetY - startY);
-  const angle = Math.atan2(targetY - startY, targetX - startX);
+  const dist = detHypot(targetX - startX, targetY - startY);
+  const angle = detAtan2(targetY - startY, targetX - startX);
   snapDropletDirection(world, angle, true);
 
   droplet.snapDash = {
@@ -745,7 +746,7 @@ export function commandDropletFlareSkill(world) {
         disruptedDeepSea++;
       }
     } else if (s.state === ShipState.MANEUVER) {
-      const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const d = detHypot(s.x - droplet.x, s.y - droplet.y);
       if (d < 300) {
         s.panicTimer = Math.max(s.panicTimer, 1.4);
       }
@@ -773,8 +774,8 @@ export function createWorld({
 
   // 360° Randomized Opening Attack Angle (deterministic per seed!)
   const entryAngle = L.range(0, Math.PI * 2);
-  const entryCos = Math.cos(entryAngle);
-  const entrySin = Math.sin(entryAngle);
+  const entryCos = detCos(entryAngle);
+  const entrySin = detSin(entryAngle);
   const csx = entryCos >= 0 ? 1 : -1;
   const csy = entrySin >= 0 ? 1 : -1;
 
@@ -896,10 +897,10 @@ export function createWorld({
   const aimY = L.range(-halfH * 0.42, halfH * 0.42);
   const rayDx = aimX - mantisX;
   const rayDy = aimY - mantisY;
-  const rayLen = Math.max(1, Math.hypot(rayDx, rayDy));
+  const rayLen = Math.max(1, detHypot(rayDx, rayDy));
   const ux = rayDx / rayLen;
   const uy = rayDy / rayLen;
-  const initAngle = Math.atan2(uy, ux);
+  const initAngle = detAtan2(uy, ux);
 
   // Slab ray-box intersection to locate exact perimeter entry point
   const tx0 = Math.abs(ux) > 1e-5 ? (-halfW - mantisX) / ux : -1e9;
@@ -1211,7 +1212,7 @@ export function selectFleetByBox(world, x0, y0, x1, y1) {
 }
 
 export function commandFleetScatter(world, squadIds, dirX, dirY) {
-  const len = Math.hypot(dirX, dirY);
+  const len = detHypot(dirX, dirY);
   if (len < 1e-4) return false;
   const nx = dirX / len;
   const ny = dirY / len;
@@ -1227,7 +1228,7 @@ export function commandFleetScatter(world, squadIds, dirX, dirY) {
         s.state = ShipState.MANEUVER;
         s.scatterStartTick = world.tick;
         // Canon panicked scatter: staggered initial heading dispersion instead of robotic parade unison!
-        s.angle = normalizeAngle(Math.atan2(ny, nx) + s.chaosAngleOffset * 0.85);
+        s.angle = normalizeAngle(detAtan2(ny, nx) + s.chaosAngleOffset * 0.85);
       }
     }
   }
@@ -1278,9 +1279,9 @@ export function commandFleetAheadFour(world, squadIds) {
     for (let j = 0; j < sq.shipIds.length; j++) {
       const s = world.ships[sq.shipIds[j]];
       if (s.state === ShipState.DEEP_SEA_READY) {
-        const awayD = Math.atan2(s.y - droplet.y, s.x - droplet.x);
-        const awayC = Math.atan2(s.y, s.x);
-        const ang = Math.atan2(Math.sin(awayD) * 0.6 + Math.sin(awayC) * 0.4, Math.cos(awayD) * 0.6 + Math.cos(awayC) * 0.4);
+        const awayD = detAtan2(s.y - droplet.y, s.x - droplet.x);
+        const awayC = detAtan2(s.y, s.x);
+        const ang = detAtan2(detSin(awayD) * 0.6 + detSin(awayC) * 0.4, detCos(awayD) * 0.6 + detCos(awayC) * 0.4);
         s.state = ShipState.AHEAD_FOUR;
         s.aheadFourAngle = ang;
         s.angle = ang;
@@ -1330,8 +1331,8 @@ export function commandFleetGlobalScatter(world, mode = 0) {
   if (mode === 0 && fleetState.globalRadialCd > 0) return false;
   if (mode === 1 && fleetState.globalSplitCd > 0) return false;
 
-  const dCos = Math.cos(droplet.angle);
-  const dSin = Math.sin(droplet.angle);
+  const dCos = detCos(droplet.angle);
+  const dSin = detSin(droplet.angle);
   const perpX = -dSin;
   const perpY = dCos;
 
@@ -1341,19 +1342,19 @@ export function commandFleetGlobalScatter(world, mode = 0) {
     if (sq.aliveCount === 0) continue;
     const ox = sq.cx - droplet.x;
     const oy = sq.cy - droplet.y;
-    const dist = Math.hypot(ox, oy);
+    const dist = detHypot(ox, oy);
     if (mode === 1 && dist > 2200) continue;
 
     let vx = 0;
     let vy = 0;
     if (mode === 0) {
       const invD = 1 / Math.max(1, dist);
-      const outR = Math.max(1, Math.hypot(sq.cx, sq.cy));
+      const outR = Math.max(1, detHypot(sq.cx, sq.cy));
       vx = (ox * invD) * 0.72 + (sq.cx / outR) * 0.28;
       vy = (oy * invD) * 0.72 + (sq.cy / outR) * 0.28;
     } else {
       const side = (ox * dSin - oy * dCos) >= 0 ? -1 : 1;
-      const outR = Math.max(1, Math.hypot(sq.cx, sq.cy));
+      const outR = Math.max(1, detHypot(sq.cx, sq.cy));
       vx = perpX * side * 0.78 + (sq.cx / outR) * 0.22;
       vy = perpY * side * 0.78 + (sq.cy / outR) * 0.22;
     }
@@ -1383,7 +1384,7 @@ export function commandFleetAutoRailgun(world) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0 || sq.interceptCharges <= 0 || sq.interceptCd > 0) continue;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     if (d <= 1680) cands.push({ id: sq.id, d });
   }
   if (cands.length === 0) return false;
@@ -1406,7 +1407,7 @@ export function commandFleetQuickDeepSeaAt(world, wx, wy) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    const d = Math.hypot(sq.cx - wx, sq.cy - wy);
+    const d = detHypot(sq.cx - wx, sq.cy - wy);
     if (d < bestD) {
       bestD = d;
       best = sq;
@@ -1426,13 +1427,13 @@ export function commandFleetQuickDeepSeaAt(world, wx, wy) {
 
 // 1-Step Regional Push Gesture: right-drag anywhere pushes all squads within 780u in the drag direction!
 export function commandFleetRegionPush(world, wx, wy, dx, dy) {
-  if (Math.hypot(dx, dy) < 18) return false;
+  if (detHypot(dx, dy) < 18) return false;
   const { squads, fleetState } = world;
   const ids = [];
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    if (Math.hypot(sq.cx - wx, sq.cy - wy) <= 780) ids.push(sq.id);
+    if (detHypot(sq.cx - wx, sq.cy - wy) <= 780) ids.push(sq.id);
   }
   if (ids.length === 0 && fleetState.selectedSquadIds.length > 0) {
     return commandFleetScatter(world, fleetState.selectedSquadIds, dx, dy);
@@ -1517,7 +1518,7 @@ export function evaluateBreakoutBox(world, x0, y0, x1, y1) {
   const rawCount = targets.length;
   // Cap per breakout channel at 24 ships (sort closest to box center so box feels tight & surgical)
   if (targets.length > 24) {
-    targets.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+    targets.sort((a, b) => detHypot(a.x - cx, a.y - cy) - detHypot(b.x - cx, b.y - cy));
     targets.length = 24;
   }
   const count = targets.length;
@@ -1597,7 +1598,7 @@ export function setFleetBreakoutBox(world, x0, y0, x1, y1, isAuto = false) {
   const mult = isAuto ? 0.78 : ev.speedMult;
   const maxAutoCap = isAuto ? 4 : 24;
   // Timing matters: drawing a Breakout Box right under Droplet's nose (<950u) immediately spikes its heat signature!
-  const dToDroplet = Math.hypot(ev.cx - droplet.x, ev.cy - droplet.y);
+  const dToDroplet = detHypot(ev.cx - droplet.x, ev.cy - droplet.y);
   const effAggro = isAuto ? 0.44 : (dToDroplet < 950 ? Math.max(ev.aggro, 2.5) : ev.aggro);
 
   const shipIds = [];
@@ -1664,7 +1665,7 @@ export function commandFleetFocusPin(world) {
   for (let i = 0; i < ships.length; i++) {
     const s = ships[i];
     if (s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED || s.state === ShipState.ABANDONED) continue;
-    const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+    const d = detHypot(s.x - droplet.x, s.y - droplet.y);
     if (d <= 2200) shooters.push({ x: s.x, y: s.y, d });
   }
   if (shooters.length === 0) return false;
@@ -1685,7 +1686,7 @@ export function commandFleetFocusPin(world) {
 
   fleetState.illuminatedTimer = Math.max(fleetState.illuminatedTimer, isCrit ? 6.5 : 5.0);
   droplet.deflectTimer = Math.max(droplet.deflectTimer, isCrit ? 3.4 : 2.4);
-  droplet.deflectAngle = Math.atan2(picked[0].y - droplet.y, picked[0].x - droplet.x);
+  droplet.deflectAngle = detAtan2(picked[0].y - droplet.y, picked[0].x - droplet.x);
   droplet.laserGlareTimer = Math.max(droplet.laserGlareTimer, isCrit ? 2.4 : 1.6);
 
   if (isCrit) {
@@ -1795,7 +1796,7 @@ export function commandFleetCloudCage(world) {
   for (let i = 0; i < ships.length; i++) {
     const s = ships[i];
     if (s.heroId || s.kamikazeTimer > 0) continue;
-    const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+    const d = detHypot(s.x - droplet.x, s.y - droplet.y);
     const prefScore = d < 420 ? (420 - d) * 2.2 + 650 : Math.abs(d - 820);
     if (s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER) {
       freeCands.push({ s, d, prefScore });
@@ -1833,7 +1834,7 @@ export function commandFleetCloudCage(world) {
     s.kamikazeTimer = 3.0;
     s.kamikazeWarmup = 0.18;
     s.kamikazeCrit = isCrit;
-    s.angle = Math.atan2(droplet.y - s.y, droplet.x - s.x);
+    s.angle = detAtan2(droplet.y - s.y, droplet.x - s.x);
     origins.push([Math.round(s.x), Math.round(s.y)]);
   }
 
@@ -1863,8 +1864,8 @@ export function commandFleetEvadeSkill(world) {
   const { fleetState, droplet, squads } = world;
   if (fleetState.phase === 0 || fleetState.evadeSkillCd > 0) return false;
 
-  const dCos = Math.cos(droplet.angle);
-  const dSin = Math.sin(droplet.angle);
+  const dCos = detCos(droplet.angle);
+  const dSin = detSin(droplet.angle);
   const perpX = -dSin;
   const perpY = dCos;
   let affected = 0;
@@ -1874,12 +1875,12 @@ export function commandFleetEvadeSkill(world) {
     if (sq.aliveCount === 0) continue;
     const ox = sq.cx - droplet.x;
     const oy = sq.cy - droplet.y;
-    const dist = Math.hypot(ox, oy);
+    const dist = detHypot(ox, oy);
     if (dist > 2500) continue;
 
     // Smart full-disc scatter: split perpendicular off Droplet's nose + steer toward open disc space (never pile into outer rim!)
     const side = (ox * dSin - oy * dCos) >= 0 ? -1 : 1;
-    const curR = Math.hypot(sq.cx, sq.cy);
+    const curR = detHypot(sq.cx, sq.cy);
     const homeR = 1100 + ((sq.id * 373) % 1850); // Full-disc staggered radii [1100..2950]!
     const invR = 1 / Math.max(1, curR);
     const radBias = curR > homeR ? -0.35 : 0.25;
@@ -1909,7 +1910,7 @@ export function commandFleetBarrageSkill(world) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     if (d <= 1950) cands.push({ sq, d });
   }
   if (cands.length === 0) return false;
@@ -1931,7 +1932,7 @@ export function commandFleetBarrageSkill(world) {
   fleetState.ghostY = droplet.y;
   fleetState.ghostAge = 0;
   droplet.deflectTimer = Math.max(droplet.deflectTimer, barrageCrit ? 3.8 : 2.6);
-  droplet.deflectAngle = Math.atan2(shooters[0].sq.cy - droplet.y, shooters[0].sq.cx - droplet.x);
+  droplet.deflectAngle = detAtan2(shooters[0].sq.cy - droplet.y, shooters[0].sq.cx - droplet.x);
   droplet.laserGlareTimer = Math.max(droplet.laserGlareTimer, barrageCrit ? 2.6 : 1.8);
   if (barrageCrit) {
     // Severe overload crit breaks through even Apex Snap momentum and heavily drags Droplet to 22% speed!
@@ -1969,9 +1970,9 @@ export function commandFleetForceAheadFour(world) {
     const s = ships[i];
     if (s.state === ShipState.DEEP_SEA_READY || (s.state === ShipState.DEEP_SEA_PREP && s.prepProgress >= 0.60)) {
       const wasEarly = s.state === ShipState.DEEP_SEA_PREP;
-      const awayD = Math.atan2(s.y - droplet.y, s.x - droplet.x);
-      const awayC = Math.atan2(s.y, s.x);
-      const ang = Math.atan2(Math.sin(awayD) * 0.6 + Math.sin(awayC) * 0.4, Math.cos(awayD) * 0.6 + Math.cos(awayC) * 0.4);
+      const awayD = detAtan2(s.y - droplet.y, s.x - droplet.x);
+      const awayC = detAtan2(s.y, s.x);
+      const ang = detAtan2(detSin(awayD) * 0.6 + detSin(awayC) * 0.4, detCos(awayD) * 0.6 + detCos(awayC) * 0.4);
       if (wasEarly) {
         forcedEarly++;
         const lossFrac = Math.min(0.70, (1 - s.prepProgress) * 1.45);
@@ -2011,8 +2012,8 @@ function stepFleetAutonomousBaseline(world) {
 
   // 1) Brisk 360° Full-Rim Expansion (matches Droplet mode's fleetAI.js: spreads cleanly all the way out to r=2720..3300 so late-game spans the huge perimeter!)
   if (world.tick % 36 === 0) {
-    const dCos = Math.cos(droplet.angle);
-    const dSin = Math.sin(droplet.angle);
+    const dCos = detCos(droplet.angle);
+    const dSin = detSin(droplet.angle);
     const perpX = -dSin;
     const perpY = dCos;
 
@@ -2021,16 +2022,16 @@ function stepFleetAutonomousBaseline(world) {
       if (sq.aliveCount === 0) continue;
       const ox = sq.cx - droplet.x;
       const oy = sq.cy - droplet.y;
-      const dist = Math.hypot(ox, oy);
-      const curR = Math.hypot(sq.cx, sq.cy);
+      const dist = detHypot(ox, oy);
+      const curR = detHypot(sq.cx, sq.cy);
 
       const invR = 1 / Math.max(1, curR);
-      const rx = curR > 25 ? sq.cx * invR : Math.cos((sq.id / squads.length) * Math.PI * 2);
-      const ry = curR > 25 ? sq.cy * invR : Math.sin((sq.id / squads.length) * Math.PI * 2);
+      const rx = curR > 25 ? sq.cx * invR : detCos((sq.id / squads.length) * Math.PI * 2);
+      const ry = curR > 25 ? sq.cy * invR : detSin((sq.id / squads.length) * Math.PI * 2);
       // 360° azimuth fan-out so squads never collapse into two opposite moon arcs!
       const fanAng = ((sq.id * 137.508) * Math.PI) / 180;
-      const fx = Math.cos(fanAng);
-      const fy = Math.sin(fanAng);
+      const fx = detCos(fanAng);
+      const fy = detSin(fanAng);
 
       if (curR > 2720) {
         // Reached outer rim belt [2720..3300]: glide tangentially around the 360° perimeter away from Droplet!
@@ -2061,11 +2062,11 @@ function stepFleetAutonomousBaseline(world) {
       for (let i = 0; i < squads.length; i++) {
         const sq = squads[i];
         if (sq.aliveCount < 4 || sq.deepSeaSyncing || sq.prepCount > 0 || sq.readyCount > 0) continue;
-        const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+        const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
         if (d < 900) continue;
         let minSep = 4000;
         for (let k = 0; k < activeBoxes.length; k++) {
-          const sep = Math.hypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
+          const sep = detHypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
           if (sep < minSep) minSep = sep;
         }
         let hasHero = false;
@@ -2098,7 +2099,7 @@ function stepFleetAutonomousBaseline(world) {
     for (let i = 0; i < squads.length; i++) {
       const sq = squads[i];
       if (sq.aliveCount < 3 || sq.abandoned) continue;
-      const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+      const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
       const terrified = (sq.prepCount > 0 && d < 760) || d < 460;
       if (terrified && rng.logic.chance(0.18)) {
         const cnt = triggerPanicOverGAheadFour(world, sq.id, 1);
@@ -2120,14 +2121,14 @@ export function commandFleetIntercept(world, squadIds) {
     sq.interceptCharges--;
     sq.interceptCd = 9.0;
     fired = true;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     if (d < 1550) {
       fleetState.illuminatedTimer = Math.max(fleetState.illuminatedTimer, 6.0);
       fleetState.ghostX = droplet.x;
       fleetState.ghostY = droplet.y;
       fleetState.ghostAge = 0;
       droplet.deflectTimer = Math.max(droplet.deflectTimer, 2.2);
-      droplet.deflectAngle = Math.atan2(sq.cy - droplet.y, sq.cx - droplet.x);
+      droplet.deflectAngle = detAtan2(sq.cy - droplet.y, sq.cx - droplet.x);
       droplet.laserGlareTimer = Math.max(droplet.laserGlareTimer, 1.35);
       if (droplet.dragonTimer <= 0 && droplet.flareTimer <= 0) {
         droplet.slowFactor = Math.min(droplet.slowFactor, 0.50);
@@ -2152,8 +2153,8 @@ export function commandFleetAbandonDecoy(world, squadIds) {
     for (let j = 0; j < sq.shipIds.length; j++) {
       const s = world.ships[sq.shipIds[j]];
       if (s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER || s.state === ShipState.DEEP_SEA_PREP) {
-        const away = Math.atan2(s.y - droplet.y, s.x - droplet.x) + world.rng.logic.range(-0.4, 0.4);
-        world.lifeboats.push({ x: s.x, y: s.y, vx: Math.cos(away) * 80, vy: Math.sin(away) * 80, alive: true, value: 0.35 });
+        const away = detAtan2(s.y - droplet.y, s.x - droplet.x) + world.rng.logic.range(-0.4, 0.4);
+        world.lifeboats.push({ x: s.x, y: s.y, vx: detCos(away) * 80, vy: detSin(away) * 80, alive: true, value: 0.35 });
         s.state = ShipState.ABANDONED;
         s.prepProgress = 0;
         s.readyCountdown = 0;
@@ -2191,9 +2192,9 @@ export function triggerPanicOverGAheadFour(world, squadId, maxShips = 2) {
     const s = world.ships[sq.shipIds[j]];
     if (!s || s.heroId) continue;
     if (s.state === ShipState.DEEP_SEA_PREP || s.state === ShipState.MANEUVER) {
-      const awayD = Math.atan2(s.y - droplet.y, s.x - droplet.x);
-      const awayC = Math.atan2(s.y, s.x);
-      const ang = Math.atan2(Math.sin(awayD) * 0.65 + Math.sin(awayC) * 0.35, Math.cos(awayD) * 0.65 + Math.cos(awayC) * 0.35);
+      const awayD = detAtan2(s.y - droplet.y, s.x - droplet.x);
+      const awayC = detAtan2(s.y, s.x);
+      const ang = detAtan2(detSin(awayD) * 0.65 + detSin(awayC) * 0.35, detCos(awayD) * 0.65 + detCos(awayC) * 0.35);
       s.state = ShipState.AHEAD_FOUR;
       s.overGDead = true;
       s.prepProgress = 0;
@@ -2309,7 +2310,7 @@ function destroyShip(world, ship, isFuelCore, isChain = false, isSpearCut = fals
       for (let i = 0; i < neighbors.length; i++) {
         const ns = world.ships[neighbors[i]];
         if (ns.id === ship.id || ns.state === ShipState.DESTROYED || ns.state === ShipState.ESCAPED) continue;
-        const d = Math.hypot(ns.x - ship.x, ns.y - ship.y);
+        const d = detHypot(ns.x - ship.x, ns.y - ship.y);
         if (isDragon) {
           if (d <= blastR && dragonChains < 3) {
             world.pendingChainNukes.push({ shipId: ns.id, tick: world.tick + 5 + dragonChains * 2 });
@@ -2490,7 +2491,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         fb.y = fsq.cy;
       }
       // Reward player with +10⚡ Command Power the instant Droplet takes the bait!
-      if (!fb.luredRewarded && Math.hypot(droplet.x - fb.x, droplet.y - fb.y) <= 680) {
+      if (!fb.luredRewarded && detHypot(droplet.x - fb.x, droplet.y - fb.y) <= 680) {
         fb.luredRewarded = true;
         fleetState.energy = Math.min(fleetState.energyMax, fleetState.energy + 10);
         pushEvent(world, 'energy_gain', { x: fb.x, y: fb.y, amount: 10 });
@@ -2558,13 +2559,13 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     droplet.currentTargetId = -1;
     if (droplet.snapDash) droplet.snapDash.active = false;
     cage.wanderTimer = (cage.wanderTimer || 0) - DT;
-    const dFromCage = Math.hypot(droplet.x - cage.x, droplet.y - cage.y);
+    const dFromCage = detHypot(droplet.x - cage.x, droplet.y - cage.y);
     if (cage.wanderTimer <= 0 || dFromCage >= cage.r * 0.72) {
       const randA = world.rng.logic.next() * Math.PI * 2;
       const randR = cage.r * (0.15 + world.rng.logic.next() * 0.48);
-      const tx = cage.x + Math.cos(randA) * randR;
-      const ty = cage.y + Math.sin(randA) * randR;
-      snapDropletDirection(world, Math.atan2(ty - droplet.y, tx - droplet.x), false);
+      const tx = cage.x + detCos(randA) * randR;
+      const ty = cage.y + detSin(randA) * randR;
+      snapDropletDirection(world, detAtan2(ty - droplet.y, tx - droplet.x), false);
       cage.wanderTimer = 0.34 + world.rng.logic.next() * 0.24;
     }
   } else if (!isSnapping) {
@@ -2579,7 +2580,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       if (nextId >= 0) {
         droplet.currentTargetId = nextId;
         targetShip = ships[nextId];
-        snapDropletDirection(world, Math.atan2(targetShip.y - droplet.y, targetShip.x - droplet.x), false);
+        snapDropletDirection(world, detAtan2(targetShip.y - droplet.y, targetShip.x - droplet.x), false);
       } else {
         // Current Kill Box is completely cleared! Reward Propulsion Energy for high-grade player boxes!
         if (box && !box.isAuto && box.initialCount >= 8) {
@@ -2623,7 +2624,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     if (targetShip && (targetShip.state === ShipState.AHEAD_FOUR || world.tick % 4 === 0)) {
       const leadX = targetShip.x + targetShip.vx * 0.08;
       const leadY = targetShip.y + targetShip.vy * 0.08;
-      const desired = Math.atan2(leadY - droplet.y, leadX - droplet.x);
+      const desired = detAtan2(leadY - droplet.y, leadX - droplet.x);
       if (Math.abs(angleDiff(droplet.angle, desired)) > 0.08) {
         droplet.angle = desired;
       }
@@ -2636,7 +2637,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         targetShip.aheadFourTimer >= 0.45 &&
         droplet.lastCritPursuitId !== targetShip.id
       ) {
-        const dPursue = Math.hypot(targetShip.x - droplet.x, targetShip.y - droplet.y);
+        const dPursue = detHypot(targetShip.x - droplet.x, targetShip.y - droplet.y);
         if (dPursue >= 200 && dPursue <= 2200) {
           droplet.lastCritPursuitId = targetShip.id;
           if (world.rng.logic.chance(0.30)) {
@@ -2677,7 +2678,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     if (dash.targetShipId >= 0) {
       const ts = ships[dash.targetShipId];
       if (ts && ts.state === ShipState.AHEAD_FOUR) {
-        const dNow = Math.hypot(ts.x - droplet.x, ts.y - droplet.y);
+        const dNow = detHypot(ts.x - droplet.x, ts.y - droplet.y);
         const leadT = Math.min(0.22, dNow / cfg.snapDashSpeed);
         dash.targetX = ts.x + ts.vx * leadT;
         dash.targetY = ts.y + ts.vy * leadT;
@@ -2687,7 +2688,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     }
     const dx = dash.targetX - droplet.x;
     const dy = dash.targetY - droplet.y;
-    const dist = Math.hypot(dx, dy);
+    const dist = detHypot(dx, dy);
     const stepDist = cfg.snapDashSpeed * DT;
     effSpeed = cfg.snapDashSpeed;
     droplet.speed = cfg.snapDashSpeed;
@@ -2703,11 +2704,11 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         if (nextId >= 0) {
           droplet.currentTargetId = nextId;
           const ts = ships[nextId];
-          snapDropletDirection(world, Math.atan2(ts.y - droplet.y, ts.x - droplet.x), false);
+          snapDropletDirection(world, detAtan2(ts.y - droplet.y, ts.x - droplet.x), false);
         }
       }
     } else {
-      droplet.angle = Math.atan2(dy, dx);
+      droplet.angle = detAtan2(dy, dx);
       droplet.x += (dx / dist) * stepDist;
       droplet.y += (dy / dist) * stepDist;
       // Terminate dash immediately upon entering destination box (unless actively homing onto a moving Ahead-Four spear!)
@@ -2745,13 +2746,13 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     if (isBlindedInCloud) {
       effSpeed = Math.min(1120, cfg.baseDropletSpeeds[tier] * 1.18);
     }
-    droplet.x += Math.cos(droplet.angle) * effSpeed * DT;
-    droplet.y += Math.sin(droplet.angle) * effSpeed * DT;
+    droplet.x += detCos(droplet.angle) * effSpeed * DT;
+    droplet.y += detSin(droplet.angle) * effSpeed * DT;
     if (isBlindedInCloud && fleetState.cloudCage) {
       const cage = fleetState.cloudCage;
       const dxC = droplet.x - cage.x;
       const dyC = droplet.y - cage.y;
-      const distC = Math.hypot(dxC, dyC);
+      const distC = detHypot(dxC, dyC);
       if (distC > cage.r * 0.88) {
         droplet.x = cage.x + (dxC / distC) * cage.r * 0.88;
         droplet.y = cage.y + (dyC / distC) * cage.r * 0.88;
@@ -2761,7 +2762,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   }
 
   // V2.9 Accumulate exact Droplet path length (for Postman Problem Efficiency Score!)
-  droplet.totalDistance += Math.hypot(droplet.x - droplet.prevX, droplet.y - droplet.prevY);
+  droplet.totalDistance += detHypot(droplet.x - droplet.prevX, droplet.y - droplet.prevY);
 
   if (world.tick % 4 === 0) {
     droplet.trail.push({ x: droplet.x, y: droplet.y, snap: false, tick: world.tick });
@@ -2831,7 +2832,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
           for (let k = 0; k < blastNeighbors.length && blasted < 4; k++) {
             const ns = ships[blastNeighbors[k]];
             if (!ns || ns.id === s.id || ns.state === ShipState.DESTROYED || ns.state === ShipState.ESCAPED) continue;
-            if (Math.hypot(ns.x - s.x, ns.y - s.y) <= 72) {
+            if (detHypot(ns.x - s.x, ns.y - s.y) <= 72) {
               world.pendingChainNukes.push({ shipId: ns.id, tick: world.tick + 4 + blasted * 2 });
               blasted++;
             }
@@ -2858,7 +2859,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     for (let ci = 0; ci < clouds.length; ci++) {
       const c = clouds[ci];
       if (c.igniteCd > 0) continue;
-      const d = Math.hypot(droplet.x - c.x, droplet.y - c.y);
+      const d = detHypot(droplet.x - c.x, droplet.y - c.y);
       if (d <= c.r + 32) {
         c.ignitedTimer = 1.45;
         c.igniteCd = 3.2;
@@ -2868,7 +2869,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         for (let i = 0; i < splash.length && hits < 10; i++) {
           const s = ships[splash[i]];
           if (s.state !== ShipState.DESTROYED && s.state !== ShipState.ESCAPED) {
-            if (Math.hypot(s.x - c.x, s.y - c.y) <= blastR) {
+            if (detHypot(s.x - c.x, s.y - c.y) <= blastR) {
               world.pendingChainNukes.push({ shipId: s.id, tick: world.tick + 2 + (hits % 6) });
               hits++;
             }
@@ -2930,7 +2931,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       s.x += s.vx * DT;
       s.y += s.vy * DT;
       const softCap = cfg.escapeRadius - 120;
-      const r = Math.hypot(s.x, s.y);
+      const r = detHypot(s.x, s.y);
       if (r > softCap) {
         s.x = (s.x / r) * softCap;
         s.y = (s.y / r) * softCap;
@@ -2946,7 +2947,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       if (world.playerSide === 'fleet' && !s.overGDead) {
         if (s.escapeCritTimer > 0) s.escapeCritTimer = Math.max(0, s.escapeCritTimer - DT);
         if (!s.escapeCritChecked && s.aheadFourTimer >= 0.45 && fleetState.clutchEscCritCd <= 0) {
-          const dToDrop = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+          const dToDrop = detHypot(s.x - droplet.x, s.y - droplet.y);
           const critRange = fleetEndgameFrac > 0 ? 620 : 520;
           const critChance = fleetEndgameFrac > 0 ? 0.46 : 0.32;
           if (dToDrop <= critRange) {
@@ -2968,20 +2969,20 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         spd *= 0.62;
         s.fireworkGlow = 1.0;
       }
-      s.vx = Math.cos(s.aheadFourAngle) * spd;
-      s.vy = Math.sin(s.aheadFourAngle) * spd;
+      s.vx = detCos(s.aheadFourAngle) * spd;
+      s.vy = detSin(s.aheadFourAngle) * spd;
       s.x += s.vx * DT;
       s.y += s.vy * DT;
 
-      const distC = Math.hypot(s.x, s.y);
+      const distC = detHypot(s.x, s.y);
       if (s.aheadFourTimer >= cfg.aheadFourEscapeDuration || distC >= cfg.escapeRadius) {
         s.state = ShipState.ESCAPED;
         if (s.overGDead) {
           world.stats.overGEscaped++;
           world.replay.escapeEvents.push({
             tick: world.tick,
-            x0: Math.round(s.x - Math.cos(s.aheadFourAngle) * 700),
-            y0: Math.round(s.y - Math.sin(s.aheadFourAngle) * 700),
+            x0: Math.round(s.x - detCos(s.aheadFourAngle) * 700),
+            y0: Math.round(s.y - detSin(s.aheadFourAngle) * 700),
             x1: Math.round(s.x),
             y1: Math.round(s.y),
             isHero: false,
@@ -2999,8 +3000,8 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
           }
           world.replay.escapeEvents.push({
             tick: world.tick,
-            x0: Math.round(s.x - Math.cos(s.aheadFourAngle) * 700),
-            y0: Math.round(s.y - Math.sin(s.aheadFourAngle) * 700),
+            x0: Math.round(s.x - detCos(s.aheadFourAngle) * 700),
+            y0: Math.round(s.y - detSin(s.aheadFourAngle) * 700),
             x1: Math.round(s.x),
             y1: Math.round(s.y),
             isHero: Boolean(s.heroId),
@@ -3061,9 +3062,9 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         s.kamikazeTimer -= DT;
         const dxK = droplet.x - s.x;
         const dyK = droplet.y - s.y;
-        const distK = Math.hypot(dxK, dyK);
+        const distK = detHypot(dxK, dyK);
         if (distK > 1) {
-          s.angle = Math.atan2(dyK, dxK);
+          s.angle = detAtan2(dyK, dxK);
         }
         if (s.kamikazeWarmup > 0) {
           s.kamikazeWarmup = Math.max(0, s.kamikazeWarmup - DT);
@@ -3141,7 +3142,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             : 0;
       const chaosFade = Math.max(baseChaos, latePanic);
       let spd = cfg.aheadThreeSpeed * (1 + (s.chaosSpeedMult - 1) * (0.35 + 0.65 * chaosFade));
-      if (world.playerSide === 'fleet' && s.state === ShipState.MANEUVER && Math.hypot(s.x, s.y) < 2650) {
+      if (world.playerSide === 'fleet' && s.state === ShipState.MANEUVER && detHypot(s.x, s.y) < 2650) {
         spd *= 1.42; // V4.1 Brisk 360° outward expansion toward the 3,300km outer rim!
       }
       if (world.playerSide === 'fleet' && fleetState.evadeBoostTimer > 0 && s.state === ShipState.MANEUVER) {
@@ -3159,26 +3160,26 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         s.fireworkGlow = Math.max(0, s.fireworkGlow - 2 * DT);
       }
 
-      let desX = sq && sq.hasMoveOrder ? sq.orderDirX : Math.cos(s.angle);
-      let desY = sq && sq.hasMoveOrder ? sq.orderDirY : Math.sin(s.angle);
+      let desX = sq && sq.hasMoveOrder ? sq.orderDirX : detCos(s.angle);
+      let desY = sq && sq.hasMoveOrder ? sq.orderDirY : detSin(s.angle);
       // V4.0 🔴 Sacrifice Pin Martyrs: converge heroically INWARD toward Droplet at 1.5x speed to pin & forge clouds!
       if (world.playerSide === 'fleet' && s.sacrificeTimer > 0 && s.state === ShipState.MANEUVER) {
         s.sacrificeTimer = Math.max(0, s.sacrificeTimer - DT);
         const toDx = droplet.x - s.x;
         const toDy = droplet.y - s.y;
-        const toDLen = Math.max(1, Math.hypot(toDx, toDy));
+        const toDLen = Math.max(1, detHypot(toDx, toDy));
         desX = toDx / toDLen;
         desY = toDy / toDLen;
         spd *= 1.55;
       } else if (chaosFade > 0.04 && s.state === ShipState.MANEUVER) {
-        const baseA = Math.atan2(desY, desX);
-        const jitter = (s.chaosAngleOffset + Math.sin(sec * 1.4 + s.chaosPhase) * 0.34) * chaosFade;
-        desX = Math.cos(baseA + jitter);
-        desY = Math.sin(baseA + jitter);
+        const baseA = detAtan2(desY, desX);
+        const jitter = (s.chaosAngleOffset + detSin(sec * 1.4 + s.chaosPhase) * 0.34) * chaosFade;
+        desX = detCos(baseA + jitter);
+        desY = detSin(baseA + jitter);
       }
 
       // Smooth outer-ring tangential orbital evasion (eliminates invisible "pancake wall" arc stacking!)
-      const curR = Math.hypot(s.x, s.y);
+      const curR = detHypot(s.x, s.y);
       const bandStart = s.outerBandR - 180;
       if (curR > bandStart) {
         const rx = s.x / curR;
@@ -3228,18 +3229,18 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       }
 
       if ((sq && sq.hasMoveOrder) || curR > bandStart) {
-        const targetAng = Math.atan2(desY, desX);
+        const targetAng = detAtan2(desY, desX);
         const diff = angleDiff(s.angle, targetAng);
         s.angle = normalizeAngle(s.angle + Math.max(-2.1 * DT, Math.min(2.1 * DT, diff)));
-        s.vx = Math.cos(s.angle) * spd + s.sepX * 14;
-        s.vy = Math.sin(s.angle) * spd + s.sepY * 14;
+        s.vx = detCos(s.angle) * spd + s.sepX * 14;
+        s.vy = detSin(s.angle) * spd + s.sepY * 14;
       }
       s.x += s.vx * DT;
       s.y += s.vy * DT;
 
       // Soft outer emergency guardrail (well outside personal outerBandR so ships never pancake!)
       const softCap = cfg.escapeRadius - 120;
-      const r = Math.hypot(s.x, s.y);
+      const r = detHypot(s.x, s.y);
       if (r > softCap) {
         s.x = (s.x / r) * softCap;
         s.y = (s.y / r) * softCap;
@@ -3276,7 +3277,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             if (nid <= i) continue;
             const ns = ships[nid];
             if (ns.state !== ShipState.MANEUVER) continue;
-            const d = Math.hypot(s.x - ns.x, s.y - ns.y);
+            const d = detHypot(s.x - ns.x, s.y - ns.y);
             if (d < hitD && Math.abs(angleDiff(s.angle, ns.angle)) > minAng) {
               fleetState.lastCollisionTick = world.tick;
               world.stats.panicCollisions++;
@@ -3302,12 +3303,12 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     for (let i = 0; i < squads.length; i++) {
       const sq = squads[i];
       if (!sq.autoEvacuated && !sq.abandoned && sq.aliveCount > 0 && sq.aliveCount <= 10 && sq.readyCount === 0 && sq.prepCount === 0) {
-        if (Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y) < 340) {
+        if (detHypot(sq.cx - droplet.x, sq.cy - droplet.y) < 340) {
           sq.autoEvacuated = true;
-          const away = Math.atan2(sq.cy - droplet.y, sq.cx - droplet.x);
+          const away = detAtan2(sq.cy - droplet.y, sq.cx - droplet.x);
           for (let k = 0; k < 3; k++) {
             const a = away + (k - 1) * 0.25;
-            world.lifeboats.push({ x: sq.cx, y: sq.cy, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, alive: true, value: 0.5 });
+            world.lifeboats.push({ x: sq.cx, y: sq.cy, vx: detCos(a) * 85, vy: detSin(a) * 85, alive: true, value: 0.5 });
           }
         }
       }
@@ -3321,7 +3322,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       world.lifeboats.splice(i, 1);
       continue;
     }
-    if (Math.hypot(b.x, b.y) > cfg.escapeRadius - 120) {
+    if (detHypot(b.x, b.y) > cfg.escapeRadius - 120) {
       world.stats.lifeboatRescuedShips += b.value;
       world.lifeboats.splice(i, 1);
     }

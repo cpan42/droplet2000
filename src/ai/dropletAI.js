@@ -8,6 +8,7 @@ import {
   commandDropletDragonSkill,
   commandDropletFlareSkill,
 } from '../core/world.js';
+import { detHypot } from '../core/detMath.js';
 
 const DIFF = {
   easy: { evalTicks: 90, lockHold: 195, decoyIgnore: 0.0, chaseDist: 1650, useSnap: false, useFlare: false, dragonChance: 0.40, huntDeepSea: 0.15 },
@@ -81,7 +82,7 @@ export function updateDropletAI(world) {
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       if (s.state !== ShipState.AHEAD_FOUR) continue;
-      const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const d = detHypot(s.x - droplet.x, s.y - droplet.y);
       if (d < diffCfg.chaseDist && s.aheadFourTimer < cfg.aheadFourEscapeDuration - 1.0) {
         // Prioritize living spears ahead of Over-G dead ghost hulls (though still occasionally distracted by close Over-G!)
         const sc = (s.overGDead ? -550 : 0) - d;
@@ -92,7 +93,7 @@ export function updateDropletAI(world) {
       }
     }
     if (bestTarget) {
-      const bestDist = Math.hypot(bestTarget.x - droplet.x, bestTarget.y - droplet.y);
+      const bestDist = detHypot(bestTarget.x - droplet.x, bestTarget.y - droplet.y);
       const cx = bestTarget.x + bestTarget.vx * 0.42;
       const cy = bestTarget.y + bestTarget.vy * 0.42;
       setDropletKillBox(world, cx - 180, cy - 180, cx + 180, cy + 180, false);
@@ -118,7 +119,7 @@ export function updateDropletAI(world) {
         const detThresh = aggro >= 2.5 ? 0.16 : aggro >= 1.6 ? 0.34 : aggro <= 0.5 ? 0.74 : 0.54;
         const vis = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= detThresh;
         if (!vis) continue;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         const prog = s.state === ShipState.DEEP_SEA_READY ? 1.35 : s.prepProgress;
         const aggroWeight = aggro <= 0.3 ? -520 : (aggro - 1.0) * 680;
         const sc = prog * 1450 + aggroWeight - d * 0.24;
@@ -130,7 +131,7 @@ export function updateDropletAI(world) {
       }
       const huntProb = bestAggro >= 1.8 ? Math.min(0.96, diffCfg.huntDeepSea + 0.32) : bestAggro <= 0.3 ? diffCfg.huntDeepSea * 0.35 : diffCfg.huntDeepSea;
       if (bestDs && rng.logic.chance(huntProb)) {
-        const d = Math.hypot(bestDs.x - droplet.x, bestDs.y - droplet.y);
+        const d = detHypot(bestDs.x - droplet.x, bestDs.y - droplet.y);
         setDropletKillBox(world, bestDs.x - 175, bestDs.y - 145, bestDs.x + 175, bestDs.y + 145, false);
         if (diffCfg.useSnap && d > 520 && droplet.energy >= cfg.skillCostSnap + (bestAggro >= 1.8 ? 4 : 14)) {
           commandDropletSnapSkill(world);
@@ -148,7 +149,7 @@ export function updateDropletAI(world) {
     for (let i = 0; i < squads.length; i++) {
       const sq = squads[i];
       if (sq.aliveCount === 0) continue;
-      const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+      const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
       const score = sq.aliveCount * 14 - d * 0.12 + (sq.prepCount > 0 ? 120 : 0);
       if (score > bestScore) {
         bestScore = score;

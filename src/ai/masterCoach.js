@@ -3,6 +3,7 @@
 // Powers BOTH: (1) Built-in bit-exact featured replays, and (2) Live Same-Seed "Watch AI Play My Match" coaching!
 
 import { ShipState, getActiveBreakoutBoxes } from '../core/world.js';
+import { detHypot } from '../core/detMath.js';
 
 function coachCountShipsNear(world, x, y, r) {
   const r2 = r * r;
@@ -21,7 +22,7 @@ function coachCountCloudsNear(world, x, y, r) {
   let n = 0;
   for (let i = 0; i < world.debrisClouds.length; i++) {
     const c = world.debrisClouds[i];
-    if (Math.hypot(c.x - x, c.y - y) <= c.r + r) n++;
+    if (detHypot(c.x - x, c.y - y) <= c.r + r) n++;
   }
   return n;
 }
@@ -64,7 +65,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
     if (s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
     if (s.state === ShipState.AHEAD_FOUR) {
       const timeLeft = cfg.aheadFourEscapeDuration - s.aheadFourTimer;
-      const dist = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const dist = detHypot(s.x - droplet.x, s.y - droplet.y);
       // Prioritize LIVING Ahead-Four ships first; still intercept Over-G dead hulls when no live spear is escaping!
       const effTimeLeft = s.overGDead ? timeLeft + 10.0 : timeLeft;
       if (timeLeft > 0.7 && dist < 3800 && effTimeLeft < urgentTimeLeft) {
@@ -75,7 +76,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
       const visible = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress > 0.60;
       if (visible) {
         visibleDeepSeaCount++;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         const prog = s.state === ShipState.DEEP_SEA_READY ? 1.5 : s.prepProgress;
         const sc = prog * 1800 - d * 0.25;
         if (sc > bestDsScore) {
@@ -111,16 +112,16 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
   if (urgentA4 && urgentA4.aheadFourTimer >= 0.45) {
     const alreadyTargeting =
       curBoxChasingA4 ||
-      (curBox && !curBox.isAuto && Math.hypot(curBox.cx - urgentA4.x, curBox.cy - urgentA4.y) < 260);
+      (curBox && !curBox.isAuto && detHypot(curBox.cx - urgentA4.x, curBox.cy - urgentA4.y) < 260);
     if (!alreadyTargeting && ticksSinceBox >= 30) {
-      const leadT = Math.min(0.7, Math.hypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y) / cfg.snapDashSpeed);
+      const leadT = Math.min(0.7, detHypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y) / cfg.snapDashSpeed);
       const lx = urgentA4.x + urgentA4.vx * leadT;
       const ly = urgentA4.y + urgentA4.vy * leadT;
       dispatchFn('B', lx - 165, ly - 165, lx + 165, ly + 165);
       state.lastBoxTick = world.tick;
       tipKey = 'coachTipSpearBox';
     }
-    const dist = Math.hypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y);
+    const dist = detHypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y);
     if (dist > 360 && droplet.energy >= cfg.skillCostSnap && !(droplet.snapDash && droplet.snapDash.active)) {
       if (dispatchFn('S')) tipKey = 'coachTipSnap';
     }
@@ -146,7 +147,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
       dispatchFn('B', bestDeepSea.x - 190, bestDeepSea.y - 145, bestDeepSea.x + 190, bestDeepSea.y + 145);
       state.lastBoxTick = world.tick;
       tipKey = 'coachTipDeepSeaSnipe';
-      const dist = Math.hypot(bestDeepSea.x - droplet.x, bestDeepSea.y - droplet.y);
+      const dist = detHypot(bestDeepSea.x - droplet.x, bestDeepSea.y - droplet.y);
       if (dist > 560 && droplet.energy >= cfg.skillCostSnap + 12 && !(droplet.snapDash && droplet.snapDash.active)) {
         if (dispatchFn('S')) tipKey = 'coachTipSnap';
       }
@@ -191,7 +192,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     const sc = sq.aliveCount * 16 - d * 0.22 + (sq.readyCount * 90 + sq.prepCount * 22);
     if (sc > bestScore) {
       bestScore = sc;
@@ -207,7 +208,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
     for (let i = 0; i < bestSq.shipIds.length; i++) {
       const s = ships[bestSq.shipIds[i]];
       if (!s || s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
-      const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const d = detHypot(s.x - droplet.x, s.y - droplet.y);
       if (d < bestD) { bestD = d; fx = s.x; fy = s.y; }
     }
   }
@@ -235,7 +236,7 @@ export function stepFleetMasterCoach(world, state, dispatchFn) {
   const alive = [];
   for (let i = 0; i < squads.length; i++) {
     if (squads[i].aliveCount > 0) {
-      alive.push({ sq: squads[i], dist: Math.hypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
+      alive.push({ sq: squads[i], dist: detHypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
     }
   }
   if (alive.length === 0) return null;
@@ -259,7 +260,7 @@ export function stepFleetMasterCoach(world, state, dispatchFn) {
       if (dist < 1050 && alive.length > 6) continue;
       let minSep = 4200;
       for (let k = 0; k < activeBoxes.length; k++) {
-        const sep = Math.hypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
+        const sep = detHypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
         if (sep < minSep) minSep = sep;
       }
       const sc = dist * 0.72 + (activeBoxes.length > 0 ? minSep * 0.98 : 0);
@@ -326,7 +327,7 @@ export function stepFleetMasterCoach(world, state, dispatchFn) {
   }
 
   // 4) Skill Q (电磁急停 30⚡): Emergency brake Droplet when it lunges at a charging box or chases Ahead-Four!
-  const threatenedBox = activeBoxes.some((b) => Math.hypot(b.cx - droplet.x, b.cy - droplet.y) < 1200);
+  const threatenedBox = activeBoxes.some((b) => detHypot(b.cx - droplet.x, b.cy - droplet.y) < 1200);
   const anyAheadFour = ships.some((s) => s.state === ShipState.AHEAD_FOUR && !s.overGDead);
   const snapEmergency = Boolean(droplet.snapDash && droplet.snapDash.active);
   if (

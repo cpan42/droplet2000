@@ -2844,6 +2844,138 @@ function generateShipName(index, rng) {
   };
 }
 
+// === core/detMath.js ===
+// Cross-Engine Bit-Exact Deterministic Math (Pure IEEE-754 + - * / Math.sqrt)
+// ECMA-262 leaves Math.sin / Math.cos / Math.atan2 / Math.hypot implementation-approximated,
+// causing 1-ULP differences across Chrome, Safari, Firefox, and Node/V8 versions that cascade
+// into replay divergence in a chaotic 2,000-ship simulation.
+// Every function below uses ONLY IEEE-754 exact operations (+, -, *, /, Math.sqrt, Math.abs, Math.floor)
+// so all JS engines and CPUs produce identical bits on every tick.
+
+const DET_PI = 3.141592653589793;
+const DET_HALF_PI = 1.5707963267948966;
+const DET_INV_HALF_PI = 0.6366197723675814;
+
+// Cody-Waite high-precision split of pi/2 for accurate quadrant range reduction
+const DET_PIO2_HI = 1.5707963267341256;
+const DET_PIO2_LO = 6.077100506506192e-11;
+const DET_PIO2_LO2 = 2.0222662487959506e-21;
+
+// fdlibm minimax coefficients for sin(r) and cos(r) on |r| <= pi/4 (< 2e-16 max error)
+const DET_S1 = -1.6666666666666632e-1;
+const DET_S2 = 8.333333333322489e-3;
+const DET_S3 = -1.984126982985795e-4;
+const DET_S4 = 2.7557313707070068e-6;
+const DET_S5 = -2.5050760253406863e-8;
+const DET_S6 = 1.58969099521155e-10;
+
+const DET_C1 = 4.16666666666666e-2;
+const DET_C2 = -1.388888888887411e-3;
+const DET_C3 = 2.480158728947673e-5;
+const DET_C4 = -2.7557314351390663e-7;
+const DET_C5 = 2.087572321298175e-9;
+const DET_C6 = -1.1359647557788195e-11;
+
+// fdlibm atan(x) segment anchors & degree-23 minimax polynomial (< 5e-16 max error)
+const DET_ATAN_HI = [
+  0.0,
+  0.4636476090008061,   // atan(0.5)
+  0.7853981633974483,   // atan(1.0)
+  0.982793723247329,    // atan(1.5)
+  1.5707963267948966,   // atan(inf)
+];
+const DET_ATAN_LO = [
+  0.0,
+  2.2698777452961687e-17,
+  3.061616997868383e-17,
+  1.3903311031230998e-17,
+  6.123233995736766e-17,
+];
+const DET_AT0 = 3.333333333333293e-1;
+const DET_AT1 = -1.9999999999876483e-1;
+const DET_AT2 = 1.4285714272503466e-1;
+const DET_AT3 = -1.1111110405462356e-1;
+const DET_AT4 = 9.090887133436507e-2;
+const DET_AT5 = -7.69187620504483e-2;
+const DET_AT6 = 6.661073137387531e-2;
+const DET_AT7 = -5.8335701337905735e-2;
+const DET_AT8 = 4.9768779946159324e-2;
+const DET_AT9 = -3.6531572744216916e-2;
+const DET_AT10 = 1.6285820115365782e-2;
+
+function detKernelSin(r) {
+  const z = r * r;
+  return r + r * z * (DET_S1 + z * (DET_S2 + z * (DET_S3 + z * (DET_S4 + z * (DET_S5 + z * DET_S6)))));
+}
+
+function detKernelCos(r) {
+  const z = r * r;
+  return 1.0 - 0.5 * z + z * z * (DET_C1 + z * (DET_C2 + z * (DET_C3 + z * (DET_C4 + z * (DET_C5 + z * DET_C6)))));
+}
+function detSin(x) {
+  if (!Number.isFinite(x)) return NaN;
+  const q = Math.floor(x * DET_INV_HALF_PI + 0.5);
+  const r = ((x - q * DET_PIO2_HI) - q * DET_PIO2_LO) - q * DET_PIO2_LO2;
+  const quad = ((q % 4) + 4) % 4;
+  if (quad === 0) return detKernelSin(r);
+  if (quad === 1) return detKernelCos(r);
+  if (quad === 2) return -detKernelSin(r);
+  return -detKernelCos(r);
+}
+function detCos(x) {
+  if (!Number.isFinite(x)) return NaN;
+  const q = Math.floor(x * DET_INV_HALF_PI + 0.5);
+  const r = ((x - q * DET_PIO2_HI) - q * DET_PIO2_LO) - q * DET_PIO2_LO2;
+  const quad = ((q % 4) + 4) % 4;
+  if (quad === 0) return detKernelCos(r);
+  if (quad === 1) return -detKernelSin(r);
+  if (quad === 2) return -detKernelCos(r);
+  return detKernelSin(r);
+}
+
+function detAtanPos(x) {
+  let id;
+  let u;
+  if (x < 0.4375) {
+    id = 0;
+    u = x;
+  } else if (x < 0.6875) {
+    id = 1;
+    u = (2.0 * x - 1.0) / (2.0 + x);
+  } else if (x < 1.1875) {
+    id = 2;
+    u = (x - 1.0) / (x + 1.0);
+  } else if (x < 2.4375) {
+    id = 3;
+    u = (x - 1.5) / (1.0 + 1.5 * x);
+  } else {
+    id = 4;
+    u = -1.0 / x;
+  }
+  const z = u * u;
+  const w = z * z;
+  const s1 = z * (DET_AT0 + w * (DET_AT2 + w * (DET_AT4 + w * (DET_AT6 + w * (DET_AT8 + w * DET_AT10)))));
+  const s2 = w * (DET_AT1 + w * (DET_AT3 + w * (DET_AT5 + w * (DET_AT7 + w * DET_AT9))));
+  if (id === 0) return u - u * (s1 + s2);
+  return DET_ATAN_HI[id] - ((u * (s1 + s2) - DET_ATAN_LO[id]) - u);
+}
+function detAtan2(y, x) {
+  if (x === 0) {
+    if (y > 0) return DET_HALF_PI;
+    if (y < 0) return -DET_HALF_PI;
+    return 0;
+  }
+  if (y === 0) return x > 0 ? 0 : DET_PI;
+  const absY = Math.abs(y);
+  const absX = Math.abs(x);
+  const a = detAtanPos(absY / absX);
+  if (x > 0) return y > 0 ? a : -a;
+  return y > 0 ? DET_PI - a : -(DET_PI - a);
+}
+function detHypot(dx, dy) {
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
 // === core/world.js ===
 // V2.0 Focused Single-Mode Deterministic 60Hz Engine
 // Core Innovation: "Kill-Box Postman Auto-Stitching" (Droplet macro-strategy) vs "Box-Command Deep-Sea Breakout" (Fleet)
@@ -2968,13 +3100,13 @@ function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
   urgent.sort((a, b) => {
     // Always prioritize LIVING Ahead-Four survivors ahead of Over-G dead ghost hulls inside the same box!
     if (Boolean(a.overGDead) !== Boolean(b.overGDead)) return a.overGDead ? 1 : -1;
-    return Math.hypot(a.x - droplet.x, a.y - droplet.y) - Math.hypot(b.x - droplet.x, b.y - droplet.y);
+    return detHypot(a.x - droplet.x, a.y - droplet.y) - detHypot(b.x - droplet.x, b.y - droplet.y);
   });
   deepSea.sort((a, b) => {
     const pa = a.state === ShipState.DEEP_SEA_READY ? 1.5 + (3.0 - (a.readyCountdown || 0)) * 0.1 : a.prepProgress;
     const pb = b.state === ShipState.DEEP_SEA_READY ? 1.5 + (3.0 - (b.readyCountdown || 0)) * 0.1 : b.prepProgress;
     if (Math.abs(pb - pa) > 0.08) return pb - pa;
-    return Math.hypot(a.x - droplet.x, a.y - droplet.y) - Math.hypot(b.x - droplet.x, b.y - droplet.y);
+    return detHypot(a.x - droplet.x, a.y - droplet.y) - detHypot(b.x - droplet.x, b.y - droplet.y);
   });
 
   const lastPriority = deepSea.length > 0 ? deepSea[deepSea.length - 1] : (urgent.length > 0 ? urgent[urgent.length - 1] : null);
@@ -3024,8 +3156,8 @@ function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
       // Initial sweep direction on first band from closest endpoint to Droplet
       const firstBand = bands[0].ships;
       firstBand.sort((a, b) => (horizontalSweep ? a.x - b.x : a.y - b.y));
-      const dStart = Math.hypot(firstBand[0].x - startX, firstBand[0].y - startY);
-      const dEnd = Math.hypot(firstBand[firstBand.length - 1].x - startX, firstBand[firstBand.length - 1].y - startY);
+      const dStart = detHypot(firstBand[0].x - startX, firstBand[0].y - startY);
+      const dEnd = detHypot(firstBand[firstBand.length - 1].x - startX, firstBand[firstBand.length - 1].y - startY);
       let forward = dStart <= dEnd;
 
       for (let b = 0; b < bands.length; b++) {
@@ -3064,7 +3196,7 @@ function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
       }
 
       // Step 2: Real 2-Opt iterative edge-swap uncrossing (removes all crossing segments & shortens path!)
-      const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const dist = (a, b) => detHypot(a.x - b.x, a.y - b.y);
       for (let pass = 0; pass < 4; pass++) {
         let improved = false;
         for (let i = 0; i < m - 2; i++) {
@@ -3098,7 +3230,7 @@ function buildPostmanRoute(world, targets, minX, maxX, minY, maxY) {
     const ref = orderedNormal.length > 0 ? orderedNormal[orderedNormal.length - 1] : lastPriority;
     const rx = ref ? ref.x : droplet.x;
     const ry = ref ? ref.y : droplet.y;
-    abandoned.sort((a, b) => Math.hypot(a.x - rx, a.y - ry) - Math.hypot(b.x - rx, b.y - ry));
+    abandoned.sort((a, b) => detHypot(a.x - rx, a.y - ry) - detHypot(b.x - rx, b.y - ry));
   }
 
   const outIds = new Array(urgent.length + deepSea.length + orderedNormal.length + abandoned.length);
@@ -3250,9 +3382,9 @@ function setDropletKillBox(world, x0, y0, x1, y1, isAuto = false) {
   if (firstId >= 0) {
     droplet.currentTargetId = firstId;
     const ts = world.ships[firstId];
-    snapDropletDirection(world, Math.atan2(ts.y - droplet.y, ts.x - droplet.x), false);
+    snapDropletDirection(world, detAtan2(ts.y - droplet.y, ts.x - droplet.x), false);
   } else {
-    snapDropletDirection(world, Math.atan2(evalRes.cy - droplet.y, evalRes.cx - droplet.x), false);
+    snapDropletDirection(world, detAtan2(evalRes.cy - droplet.y, evalRes.cx - droplet.x), false);
   }
 
   pushEvent(world, 'box_assigned', {
@@ -3298,7 +3430,7 @@ function quickInterceptAt(world, wx, wy) {
   for (let i = 0; i < world.ships.length; i++) {
     const s = world.ships[i];
     if (s.state !== ShipState.AHEAD_FOUR && s.state !== ShipState.DEEP_SEA_PREP && s.state !== ShipState.DEEP_SEA_READY) continue;
-    const d = Math.hypot(s.x - wx, s.y - wy);
+    const d = detHypot(s.x - wx, s.y - wy);
     if (d < minD) {
       minD = d;
       best = s;
@@ -3319,7 +3451,7 @@ function spawnAutoAdjacentBox(world) {
   for (let i = 0; i < ships.length; i++) {
     const s = ships[i];
     if (s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
-    const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+    const d = detHypot(s.x - droplet.x, s.y - droplet.y);
     if (d < bestDist) {
       bestDist = d;
       bestShip = s;
@@ -3459,13 +3591,13 @@ function commandDropletSnapSkill(world) {
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       if (s.state === ShipState.AHEAD_FOUR) {
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         const sc = 2000 - d * 0.5 + s.aheadFourTimer * 120;
         if (sc > bestScore) { bestScore = sc; urgentShip = s; }
       } else if (s.state === ShipState.DEEP_SEA_READY || s.state === ShipState.DEEP_SEA_PREP) {
         const visible = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress > 0.60;
         if (!visible) continue;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         if (d < 180) continue;
         const sc = 900 + s.prepProgress * 600 - d * 0.35;
         if (sc > bestScore) { bestScore = sc; urgentShip = s; }
@@ -3489,7 +3621,7 @@ function commandDropletSnapSkill(world) {
       for (let i = box.routeIdx; i < box.routeQueue.length; i++) {
         const s = ships[box.routeQueue[i]];
         if (!s || s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         if (d > farD) { farD = d; farShip = s; }
       }
       if (farShip) {
@@ -3508,8 +3640,8 @@ function commandDropletSnapSkill(world) {
 
   const startX = droplet.x;
   const startY = droplet.y;
-  const dist = Math.hypot(targetX - startX, targetY - startY);
-  const angle = Math.atan2(targetY - startY, targetX - startX);
+  const dist = detHypot(targetX - startX, targetY - startY);
+  const angle = detAtan2(targetY - startY, targetX - startX);
   snapDropletDirection(world, angle, true);
 
   droplet.snapDash = {
@@ -3581,7 +3713,7 @@ function commandDropletFlareSkill(world) {
         disruptedDeepSea++;
       }
     } else if (s.state === ShipState.MANEUVER) {
-      const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const d = detHypot(s.x - droplet.x, s.y - droplet.y);
       if (d < 300) {
         s.panicTimer = Math.max(s.panicTimer, 1.4);
       }
@@ -3608,8 +3740,8 @@ function createWorld({
 
   // 360° Randomized Opening Attack Angle (deterministic per seed!)
   const entryAngle = L.range(0, Math.PI * 2);
-  const entryCos = Math.cos(entryAngle);
-  const entrySin = Math.sin(entryAngle);
+  const entryCos = detCos(entryAngle);
+  const entrySin = detSin(entryAngle);
   const csx = entryCos >= 0 ? 1 : -1;
   const csy = entrySin >= 0 ? 1 : -1;
 
@@ -3731,10 +3863,10 @@ function createWorld({
   const aimY = L.range(-halfH * 0.42, halfH * 0.42);
   const rayDx = aimX - mantisX;
   const rayDy = aimY - mantisY;
-  const rayLen = Math.max(1, Math.hypot(rayDx, rayDy));
+  const rayLen = Math.max(1, detHypot(rayDx, rayDy));
   const ux = rayDx / rayLen;
   const uy = rayDy / rayLen;
-  const initAngle = Math.atan2(uy, ux);
+  const initAngle = detAtan2(uy, ux);
 
   // Slab ray-box intersection to locate exact perimeter entry point
   const tx0 = Math.abs(ux) > 1e-5 ? (-halfW - mantisX) / ux : -1e9;
@@ -4039,7 +4171,7 @@ function selectFleetByBox(world, x0, y0, x1, y1) {
   return picked;
 }
 function commandFleetScatter(world, squadIds, dirX, dirY) {
-  const len = Math.hypot(dirX, dirY);
+  const len = detHypot(dirX, dirY);
   if (len < 1e-4) return false;
   const nx = dirX / len;
   const ny = dirY / len;
@@ -4055,7 +4187,7 @@ function commandFleetScatter(world, squadIds, dirX, dirY) {
         s.state = ShipState.MANEUVER;
         s.scatterStartTick = world.tick;
         // Canon panicked scatter: staggered initial heading dispersion instead of robotic parade unison!
-        s.angle = normalizeAngle(Math.atan2(ny, nx) + s.chaosAngleOffset * 0.85);
+        s.angle = normalizeAngle(detAtan2(ny, nx) + s.chaosAngleOffset * 0.85);
       }
     }
   }
@@ -4104,9 +4236,9 @@ function commandFleetAheadFour(world, squadIds) {
     for (let j = 0; j < sq.shipIds.length; j++) {
       const s = world.ships[sq.shipIds[j]];
       if (s.state === ShipState.DEEP_SEA_READY) {
-        const awayD = Math.atan2(s.y - droplet.y, s.x - droplet.x);
-        const awayC = Math.atan2(s.y, s.x);
-        const ang = Math.atan2(Math.sin(awayD) * 0.6 + Math.sin(awayC) * 0.4, Math.cos(awayD) * 0.6 + Math.cos(awayC) * 0.4);
+        const awayD = detAtan2(s.y - droplet.y, s.x - droplet.x);
+        const awayC = detAtan2(s.y, s.x);
+        const ang = detAtan2(detSin(awayD) * 0.6 + detSin(awayC) * 0.4, detCos(awayD) * 0.6 + detCos(awayC) * 0.4);
         s.state = ShipState.AHEAD_FOUR;
         s.aheadFourAngle = ang;
         s.angle = ang;
@@ -4156,8 +4288,8 @@ function commandFleetGlobalScatter(world, mode = 0) {
   if (mode === 0 && fleetState.globalRadialCd > 0) return false;
   if (mode === 1 && fleetState.globalSplitCd > 0) return false;
 
-  const dCos = Math.cos(droplet.angle);
-  const dSin = Math.sin(droplet.angle);
+  const dCos = detCos(droplet.angle);
+  const dSin = detSin(droplet.angle);
   const perpX = -dSin;
   const perpY = dCos;
 
@@ -4167,19 +4299,19 @@ function commandFleetGlobalScatter(world, mode = 0) {
     if (sq.aliveCount === 0) continue;
     const ox = sq.cx - droplet.x;
     const oy = sq.cy - droplet.y;
-    const dist = Math.hypot(ox, oy);
+    const dist = detHypot(ox, oy);
     if (mode === 1 && dist > 2200) continue;
 
     let vx = 0;
     let vy = 0;
     if (mode === 0) {
       const invD = 1 / Math.max(1, dist);
-      const outR = Math.max(1, Math.hypot(sq.cx, sq.cy));
+      const outR = Math.max(1, detHypot(sq.cx, sq.cy));
       vx = (ox * invD) * 0.72 + (sq.cx / outR) * 0.28;
       vy = (oy * invD) * 0.72 + (sq.cy / outR) * 0.28;
     } else {
       const side = (ox * dSin - oy * dCos) >= 0 ? -1 : 1;
-      const outR = Math.max(1, Math.hypot(sq.cx, sq.cy));
+      const outR = Math.max(1, detHypot(sq.cx, sq.cy));
       vx = perpX * side * 0.78 + (sq.cx / outR) * 0.22;
       vy = perpY * side * 0.78 + (sq.cy / outR) * 0.22;
     }
@@ -4209,7 +4341,7 @@ function commandFleetAutoRailgun(world) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0 || sq.interceptCharges <= 0 || sq.interceptCd > 0) continue;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     if (d <= 1680) cands.push({ id: sq.id, d });
   }
   if (cands.length === 0) return false;
@@ -4232,7 +4364,7 @@ function commandFleetQuickDeepSeaAt(world, wx, wy) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    const d = Math.hypot(sq.cx - wx, sq.cy - wy);
+    const d = detHypot(sq.cx - wx, sq.cy - wy);
     if (d < bestD) {
       bestD = d;
       best = sq;
@@ -4252,13 +4384,13 @@ function commandFleetQuickDeepSeaAt(world, wx, wy) {
 
 // 1-Step Regional Push Gesture: right-drag anywhere pushes all squads within 780u in the drag direction!
 function commandFleetRegionPush(world, wx, wy, dx, dy) {
-  if (Math.hypot(dx, dy) < 18) return false;
+  if (detHypot(dx, dy) < 18) return false;
   const { squads, fleetState } = world;
   const ids = [];
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    if (Math.hypot(sq.cx - wx, sq.cy - wy) <= 780) ids.push(sq.id);
+    if (detHypot(sq.cx - wx, sq.cy - wy) <= 780) ids.push(sq.id);
   }
   if (ids.length === 0 && fleetState.selectedSquadIds.length > 0) {
     return commandFleetScatter(world, fleetState.selectedSquadIds, dx, dy);
@@ -4340,7 +4472,7 @@ function evaluateBreakoutBox(world, x0, y0, x1, y1) {
   const rawCount = targets.length;
   // Cap per breakout channel at 24 ships (sort closest to box center so box feels tight & surgical)
   if (targets.length > 24) {
-    targets.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+    targets.sort((a, b) => detHypot(a.x - cx, a.y - cy) - detHypot(b.x - cx, b.y - cy));
     targets.length = 24;
   }
   const count = targets.length;
@@ -4419,7 +4551,7 @@ function setFleetBreakoutBox(world, x0, y0, x1, y1, isAuto = false) {
   const mult = isAuto ? 0.78 : ev.speedMult;
   const maxAutoCap = isAuto ? 4 : 24;
   // Timing matters: drawing a Breakout Box right under Droplet's nose (<950u) immediately spikes its heat signature!
-  const dToDroplet = Math.hypot(ev.cx - droplet.x, ev.cy - droplet.y);
+  const dToDroplet = detHypot(ev.cx - droplet.x, ev.cy - droplet.y);
   const effAggro = isAuto ? 0.44 : (dToDroplet < 950 ? Math.max(ev.aggro, 2.5) : ev.aggro);
 
   const shipIds = [];
@@ -4486,7 +4618,7 @@ function commandFleetFocusPin(world) {
   for (let i = 0; i < ships.length; i++) {
     const s = ships[i];
     if (s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED || s.state === ShipState.ABANDONED) continue;
-    const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+    const d = detHypot(s.x - droplet.x, s.y - droplet.y);
     if (d <= 2200) shooters.push({ x: s.x, y: s.y, d });
   }
   if (shooters.length === 0) return false;
@@ -4507,7 +4639,7 @@ function commandFleetFocusPin(world) {
 
   fleetState.illuminatedTimer = Math.max(fleetState.illuminatedTimer, isCrit ? 6.5 : 5.0);
   droplet.deflectTimer = Math.max(droplet.deflectTimer, isCrit ? 3.4 : 2.4);
-  droplet.deflectAngle = Math.atan2(picked[0].y - droplet.y, picked[0].x - droplet.x);
+  droplet.deflectAngle = detAtan2(picked[0].y - droplet.y, picked[0].x - droplet.x);
   droplet.laserGlareTimer = Math.max(droplet.laserGlareTimer, isCrit ? 2.4 : 1.6);
 
   if (isCrit) {
@@ -4617,7 +4749,7 @@ function commandFleetCloudCage(world) {
   for (let i = 0; i < ships.length; i++) {
     const s = ships[i];
     if (s.heroId || s.kamikazeTimer > 0) continue;
-    const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+    const d = detHypot(s.x - droplet.x, s.y - droplet.y);
     const prefScore = d < 420 ? (420 - d) * 2.2 + 650 : Math.abs(d - 820);
     if (s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER) {
       freeCands.push({ s, d, prefScore });
@@ -4655,7 +4787,7 @@ function commandFleetCloudCage(world) {
     s.kamikazeTimer = 3.0;
     s.kamikazeWarmup = 0.18;
     s.kamikazeCrit = isCrit;
-    s.angle = Math.atan2(droplet.y - s.y, droplet.x - s.x);
+    s.angle = detAtan2(droplet.y - s.y, droplet.x - s.x);
     origins.push([Math.round(s.x), Math.round(s.y)]);
   }
 
@@ -4685,8 +4817,8 @@ function commandFleetEvadeSkill(world) {
   const { fleetState, droplet, squads } = world;
   if (fleetState.phase === 0 || fleetState.evadeSkillCd > 0) return false;
 
-  const dCos = Math.cos(droplet.angle);
-  const dSin = Math.sin(droplet.angle);
+  const dCos = detCos(droplet.angle);
+  const dSin = detSin(droplet.angle);
   const perpX = -dSin;
   const perpY = dCos;
   let affected = 0;
@@ -4696,12 +4828,12 @@ function commandFleetEvadeSkill(world) {
     if (sq.aliveCount === 0) continue;
     const ox = sq.cx - droplet.x;
     const oy = sq.cy - droplet.y;
-    const dist = Math.hypot(ox, oy);
+    const dist = detHypot(ox, oy);
     if (dist > 2500) continue;
 
     // Smart full-disc scatter: split perpendicular off Droplet's nose + steer toward open disc space (never pile into outer rim!)
     const side = (ox * dSin - oy * dCos) >= 0 ? -1 : 1;
-    const curR = Math.hypot(sq.cx, sq.cy);
+    const curR = detHypot(sq.cx, sq.cy);
     const homeR = 1100 + ((sq.id * 373) % 1850); // Full-disc staggered radii [1100..2950]!
     const invR = 1 / Math.max(1, curR);
     const radBias = curR > homeR ? -0.35 : 0.25;
@@ -4731,7 +4863,7 @@ function commandFleetBarrageSkill(world) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     if (d <= 1950) cands.push({ sq, d });
   }
   if (cands.length === 0) return false;
@@ -4753,7 +4885,7 @@ function commandFleetBarrageSkill(world) {
   fleetState.ghostY = droplet.y;
   fleetState.ghostAge = 0;
   droplet.deflectTimer = Math.max(droplet.deflectTimer, barrageCrit ? 3.8 : 2.6);
-  droplet.deflectAngle = Math.atan2(shooters[0].sq.cy - droplet.y, shooters[0].sq.cx - droplet.x);
+  droplet.deflectAngle = detAtan2(shooters[0].sq.cy - droplet.y, shooters[0].sq.cx - droplet.x);
   droplet.laserGlareTimer = Math.max(droplet.laserGlareTimer, barrageCrit ? 2.6 : 1.8);
   if (barrageCrit) {
     // Severe overload crit breaks through even Apex Snap momentum and heavily drags Droplet to 22% speed!
@@ -4791,9 +4923,9 @@ function commandFleetForceAheadFour(world) {
     const s = ships[i];
     if (s.state === ShipState.DEEP_SEA_READY || (s.state === ShipState.DEEP_SEA_PREP && s.prepProgress >= 0.60)) {
       const wasEarly = s.state === ShipState.DEEP_SEA_PREP;
-      const awayD = Math.atan2(s.y - droplet.y, s.x - droplet.x);
-      const awayC = Math.atan2(s.y, s.x);
-      const ang = Math.atan2(Math.sin(awayD) * 0.6 + Math.sin(awayC) * 0.4, Math.cos(awayD) * 0.6 + Math.cos(awayC) * 0.4);
+      const awayD = detAtan2(s.y - droplet.y, s.x - droplet.x);
+      const awayC = detAtan2(s.y, s.x);
+      const ang = detAtan2(detSin(awayD) * 0.6 + detSin(awayC) * 0.4, detCos(awayD) * 0.6 + detCos(awayC) * 0.4);
       if (wasEarly) {
         forcedEarly++;
         const lossFrac = Math.min(0.70, (1 - s.prepProgress) * 1.45);
@@ -4833,8 +4965,8 @@ function stepFleetAutonomousBaseline(world) {
 
   // 1) Brisk 360° Full-Rim Expansion (matches Droplet mode's fleetAI.js: spreads cleanly all the way out to r=2720..3300 so late-game spans the huge perimeter!)
   if (world.tick % 36 === 0) {
-    const dCos = Math.cos(droplet.angle);
-    const dSin = Math.sin(droplet.angle);
+    const dCos = detCos(droplet.angle);
+    const dSin = detSin(droplet.angle);
     const perpX = -dSin;
     const perpY = dCos;
 
@@ -4843,16 +4975,16 @@ function stepFleetAutonomousBaseline(world) {
       if (sq.aliveCount === 0) continue;
       const ox = sq.cx - droplet.x;
       const oy = sq.cy - droplet.y;
-      const dist = Math.hypot(ox, oy);
-      const curR = Math.hypot(sq.cx, sq.cy);
+      const dist = detHypot(ox, oy);
+      const curR = detHypot(sq.cx, sq.cy);
 
       const invR = 1 / Math.max(1, curR);
-      const rx = curR > 25 ? sq.cx * invR : Math.cos((sq.id / squads.length) * Math.PI * 2);
-      const ry = curR > 25 ? sq.cy * invR : Math.sin((sq.id / squads.length) * Math.PI * 2);
+      const rx = curR > 25 ? sq.cx * invR : detCos((sq.id / squads.length) * Math.PI * 2);
+      const ry = curR > 25 ? sq.cy * invR : detSin((sq.id / squads.length) * Math.PI * 2);
       // 360° azimuth fan-out so squads never collapse into two opposite moon arcs!
       const fanAng = ((sq.id * 137.508) * Math.PI) / 180;
-      const fx = Math.cos(fanAng);
-      const fy = Math.sin(fanAng);
+      const fx = detCos(fanAng);
+      const fy = detSin(fanAng);
 
       if (curR > 2720) {
         // Reached outer rim belt [2720..3300]: glide tangentially around the 360° perimeter away from Droplet!
@@ -4883,11 +5015,11 @@ function stepFleetAutonomousBaseline(world) {
       for (let i = 0; i < squads.length; i++) {
         const sq = squads[i];
         if (sq.aliveCount < 4 || sq.deepSeaSyncing || sq.prepCount > 0 || sq.readyCount > 0) continue;
-        const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+        const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
         if (d < 900) continue;
         let minSep = 4000;
         for (let k = 0; k < activeBoxes.length; k++) {
-          const sep = Math.hypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
+          const sep = detHypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
           if (sep < minSep) minSep = sep;
         }
         let hasHero = false;
@@ -4920,7 +5052,7 @@ function stepFleetAutonomousBaseline(world) {
     for (let i = 0; i < squads.length; i++) {
       const sq = squads[i];
       if (sq.aliveCount < 3 || sq.abandoned) continue;
-      const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+      const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
       const terrified = (sq.prepCount > 0 && d < 760) || d < 460;
       if (terrified && rng.logic.chance(0.18)) {
         const cnt = triggerPanicOverGAheadFour(world, sq.id, 1);
@@ -4941,14 +5073,14 @@ function commandFleetIntercept(world, squadIds) {
     sq.interceptCharges--;
     sq.interceptCd = 9.0;
     fired = true;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     if (d < 1550) {
       fleetState.illuminatedTimer = Math.max(fleetState.illuminatedTimer, 6.0);
       fleetState.ghostX = droplet.x;
       fleetState.ghostY = droplet.y;
       fleetState.ghostAge = 0;
       droplet.deflectTimer = Math.max(droplet.deflectTimer, 2.2);
-      droplet.deflectAngle = Math.atan2(sq.cy - droplet.y, sq.cx - droplet.x);
+      droplet.deflectAngle = detAtan2(sq.cy - droplet.y, sq.cx - droplet.x);
       droplet.laserGlareTimer = Math.max(droplet.laserGlareTimer, 1.35);
       if (droplet.dragonTimer <= 0 && droplet.flareTimer <= 0) {
         droplet.slowFactor = Math.min(droplet.slowFactor, 0.50);
@@ -4973,8 +5105,8 @@ function commandFleetAbandonDecoy(world, squadIds) {
     for (let j = 0; j < sq.shipIds.length; j++) {
       const s = world.ships[sq.shipIds[j]];
       if (s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER || s.state === ShipState.DEEP_SEA_PREP) {
-        const away = Math.atan2(s.y - droplet.y, s.x - droplet.x) + world.rng.logic.range(-0.4, 0.4);
-        world.lifeboats.push({ x: s.x, y: s.y, vx: Math.cos(away) * 80, vy: Math.sin(away) * 80, alive: true, value: 0.35 });
+        const away = detAtan2(s.y - droplet.y, s.x - droplet.x) + world.rng.logic.range(-0.4, 0.4);
+        world.lifeboats.push({ x: s.x, y: s.y, vx: detCos(away) * 80, vy: detSin(away) * 80, alive: true, value: 0.35 });
         s.state = ShipState.ABANDONED;
         s.prepProgress = 0;
         s.readyCountdown = 0;
@@ -5012,9 +5144,9 @@ function triggerPanicOverGAheadFour(world, squadId, maxShips = 2) {
     const s = world.ships[sq.shipIds[j]];
     if (!s || s.heroId) continue;
     if (s.state === ShipState.DEEP_SEA_PREP || s.state === ShipState.MANEUVER) {
-      const awayD = Math.atan2(s.y - droplet.y, s.x - droplet.x);
-      const awayC = Math.atan2(s.y, s.x);
-      const ang = Math.atan2(Math.sin(awayD) * 0.65 + Math.sin(awayC) * 0.35, Math.cos(awayD) * 0.65 + Math.cos(awayC) * 0.35);
+      const awayD = detAtan2(s.y - droplet.y, s.x - droplet.x);
+      const awayC = detAtan2(s.y, s.x);
+      const ang = detAtan2(detSin(awayD) * 0.65 + detSin(awayC) * 0.35, detCos(awayD) * 0.65 + detCos(awayC) * 0.35);
       s.state = ShipState.AHEAD_FOUR;
       s.overGDead = true;
       s.prepProgress = 0;
@@ -5130,7 +5262,7 @@ function destroyShip(world, ship, isFuelCore, isChain = false, isSpearCut = fals
       for (let i = 0; i < neighbors.length; i++) {
         const ns = world.ships[neighbors[i]];
         if (ns.id === ship.id || ns.state === ShipState.DESTROYED || ns.state === ShipState.ESCAPED) continue;
-        const d = Math.hypot(ns.x - ship.x, ns.y - ship.y);
+        const d = detHypot(ns.x - ship.x, ns.y - ship.y);
         if (isDragon) {
           if (d <= blastR && dragonChains < 3) {
             world.pendingChainNukes.push({ shipId: ns.id, tick: world.tick + 5 + dragonChains * 2 });
@@ -5310,7 +5442,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         fb.y = fsq.cy;
       }
       // Reward player with +10⚡ Command Power the instant Droplet takes the bait!
-      if (!fb.luredRewarded && Math.hypot(droplet.x - fb.x, droplet.y - fb.y) <= 680) {
+      if (!fb.luredRewarded && detHypot(droplet.x - fb.x, droplet.y - fb.y) <= 680) {
         fb.luredRewarded = true;
         fleetState.energy = Math.min(fleetState.energyMax, fleetState.energy + 10);
         pushEvent(world, 'energy_gain', { x: fb.x, y: fb.y, amount: 10 });
@@ -5378,13 +5510,13 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     droplet.currentTargetId = -1;
     if (droplet.snapDash) droplet.snapDash.active = false;
     cage.wanderTimer = (cage.wanderTimer || 0) - DT;
-    const dFromCage = Math.hypot(droplet.x - cage.x, droplet.y - cage.y);
+    const dFromCage = detHypot(droplet.x - cage.x, droplet.y - cage.y);
     if (cage.wanderTimer <= 0 || dFromCage >= cage.r * 0.72) {
       const randA = world.rng.logic.next() * Math.PI * 2;
       const randR = cage.r * (0.15 + world.rng.logic.next() * 0.48);
-      const tx = cage.x + Math.cos(randA) * randR;
-      const ty = cage.y + Math.sin(randA) * randR;
-      snapDropletDirection(world, Math.atan2(ty - droplet.y, tx - droplet.x), false);
+      const tx = cage.x + detCos(randA) * randR;
+      const ty = cage.y + detSin(randA) * randR;
+      snapDropletDirection(world, detAtan2(ty - droplet.y, tx - droplet.x), false);
       cage.wanderTimer = 0.34 + world.rng.logic.next() * 0.24;
     }
   } else if (!isSnapping) {
@@ -5399,7 +5531,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       if (nextId >= 0) {
         droplet.currentTargetId = nextId;
         targetShip = ships[nextId];
-        snapDropletDirection(world, Math.atan2(targetShip.y - droplet.y, targetShip.x - droplet.x), false);
+        snapDropletDirection(world, detAtan2(targetShip.y - droplet.y, targetShip.x - droplet.x), false);
       } else {
         // Current Kill Box is completely cleared! Reward Propulsion Energy for high-grade player boxes!
         if (box && !box.isAuto && box.initialCount >= 8) {
@@ -5443,7 +5575,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     if (targetShip && (targetShip.state === ShipState.AHEAD_FOUR || world.tick % 4 === 0)) {
       const leadX = targetShip.x + targetShip.vx * 0.08;
       const leadY = targetShip.y + targetShip.vy * 0.08;
-      const desired = Math.atan2(leadY - droplet.y, leadX - droplet.x);
+      const desired = detAtan2(leadY - droplet.y, leadX - droplet.x);
       if (Math.abs(angleDiff(droplet.angle, desired)) > 0.08) {
         droplet.angle = desired;
       }
@@ -5456,7 +5588,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         targetShip.aheadFourTimer >= 0.45 &&
         droplet.lastCritPursuitId !== targetShip.id
       ) {
-        const dPursue = Math.hypot(targetShip.x - droplet.x, targetShip.y - droplet.y);
+        const dPursue = detHypot(targetShip.x - droplet.x, targetShip.y - droplet.y);
         if (dPursue >= 200 && dPursue <= 2200) {
           droplet.lastCritPursuitId = targetShip.id;
           if (world.rng.logic.chance(0.30)) {
@@ -5497,7 +5629,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     if (dash.targetShipId >= 0) {
       const ts = ships[dash.targetShipId];
       if (ts && ts.state === ShipState.AHEAD_FOUR) {
-        const dNow = Math.hypot(ts.x - droplet.x, ts.y - droplet.y);
+        const dNow = detHypot(ts.x - droplet.x, ts.y - droplet.y);
         const leadT = Math.min(0.22, dNow / cfg.snapDashSpeed);
         dash.targetX = ts.x + ts.vx * leadT;
         dash.targetY = ts.y + ts.vy * leadT;
@@ -5507,7 +5639,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     }
     const dx = dash.targetX - droplet.x;
     const dy = dash.targetY - droplet.y;
-    const dist = Math.hypot(dx, dy);
+    const dist = detHypot(dx, dy);
     const stepDist = cfg.snapDashSpeed * DT;
     effSpeed = cfg.snapDashSpeed;
     droplet.speed = cfg.snapDashSpeed;
@@ -5523,11 +5655,11 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         if (nextId >= 0) {
           droplet.currentTargetId = nextId;
           const ts = ships[nextId];
-          snapDropletDirection(world, Math.atan2(ts.y - droplet.y, ts.x - droplet.x), false);
+          snapDropletDirection(world, detAtan2(ts.y - droplet.y, ts.x - droplet.x), false);
         }
       }
     } else {
-      droplet.angle = Math.atan2(dy, dx);
+      droplet.angle = detAtan2(dy, dx);
       droplet.x += (dx / dist) * stepDist;
       droplet.y += (dy / dist) * stepDist;
       // Terminate dash immediately upon entering destination box (unless actively homing onto a moving Ahead-Four spear!)
@@ -5565,13 +5697,13 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     if (isBlindedInCloud) {
       effSpeed = Math.min(1120, cfg.baseDropletSpeeds[tier] * 1.18);
     }
-    droplet.x += Math.cos(droplet.angle) * effSpeed * DT;
-    droplet.y += Math.sin(droplet.angle) * effSpeed * DT;
+    droplet.x += detCos(droplet.angle) * effSpeed * DT;
+    droplet.y += detSin(droplet.angle) * effSpeed * DT;
     if (isBlindedInCloud && fleetState.cloudCage) {
       const cage = fleetState.cloudCage;
       const dxC = droplet.x - cage.x;
       const dyC = droplet.y - cage.y;
-      const distC = Math.hypot(dxC, dyC);
+      const distC = detHypot(dxC, dyC);
       if (distC > cage.r * 0.88) {
         droplet.x = cage.x + (dxC / distC) * cage.r * 0.88;
         droplet.y = cage.y + (dyC / distC) * cage.r * 0.88;
@@ -5581,7 +5713,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   }
 
   // V2.9 Accumulate exact Droplet path length (for Postman Problem Efficiency Score!)
-  droplet.totalDistance += Math.hypot(droplet.x - droplet.prevX, droplet.y - droplet.prevY);
+  droplet.totalDistance += detHypot(droplet.x - droplet.prevX, droplet.y - droplet.prevY);
 
   if (world.tick % 4 === 0) {
     droplet.trail.push({ x: droplet.x, y: droplet.y, snap: false, tick: world.tick });
@@ -5651,7 +5783,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
           for (let k = 0; k < blastNeighbors.length && blasted < 4; k++) {
             const ns = ships[blastNeighbors[k]];
             if (!ns || ns.id === s.id || ns.state === ShipState.DESTROYED || ns.state === ShipState.ESCAPED) continue;
-            if (Math.hypot(ns.x - s.x, ns.y - s.y) <= 72) {
+            if (detHypot(ns.x - s.x, ns.y - s.y) <= 72) {
               world.pendingChainNukes.push({ shipId: ns.id, tick: world.tick + 4 + blasted * 2 });
               blasted++;
             }
@@ -5678,7 +5810,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     for (let ci = 0; ci < clouds.length; ci++) {
       const c = clouds[ci];
       if (c.igniteCd > 0) continue;
-      const d = Math.hypot(droplet.x - c.x, droplet.y - c.y);
+      const d = detHypot(droplet.x - c.x, droplet.y - c.y);
       if (d <= c.r + 32) {
         c.ignitedTimer = 1.45;
         c.igniteCd = 3.2;
@@ -5688,7 +5820,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         for (let i = 0; i < splash.length && hits < 10; i++) {
           const s = ships[splash[i]];
           if (s.state !== ShipState.DESTROYED && s.state !== ShipState.ESCAPED) {
-            if (Math.hypot(s.x - c.x, s.y - c.y) <= blastR) {
+            if (detHypot(s.x - c.x, s.y - c.y) <= blastR) {
               world.pendingChainNukes.push({ shipId: s.id, tick: world.tick + 2 + (hits % 6) });
               hits++;
             }
@@ -5750,7 +5882,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       s.x += s.vx * DT;
       s.y += s.vy * DT;
       const softCap = cfg.escapeRadius - 120;
-      const r = Math.hypot(s.x, s.y);
+      const r = detHypot(s.x, s.y);
       if (r > softCap) {
         s.x = (s.x / r) * softCap;
         s.y = (s.y / r) * softCap;
@@ -5766,7 +5898,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       if (world.playerSide === 'fleet' && !s.overGDead) {
         if (s.escapeCritTimer > 0) s.escapeCritTimer = Math.max(0, s.escapeCritTimer - DT);
         if (!s.escapeCritChecked && s.aheadFourTimer >= 0.45 && fleetState.clutchEscCritCd <= 0) {
-          const dToDrop = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+          const dToDrop = detHypot(s.x - droplet.x, s.y - droplet.y);
           const critRange = fleetEndgameFrac > 0 ? 620 : 520;
           const critChance = fleetEndgameFrac > 0 ? 0.46 : 0.32;
           if (dToDrop <= critRange) {
@@ -5788,20 +5920,20 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         spd *= 0.62;
         s.fireworkGlow = 1.0;
       }
-      s.vx = Math.cos(s.aheadFourAngle) * spd;
-      s.vy = Math.sin(s.aheadFourAngle) * spd;
+      s.vx = detCos(s.aheadFourAngle) * spd;
+      s.vy = detSin(s.aheadFourAngle) * spd;
       s.x += s.vx * DT;
       s.y += s.vy * DT;
 
-      const distC = Math.hypot(s.x, s.y);
+      const distC = detHypot(s.x, s.y);
       if (s.aheadFourTimer >= cfg.aheadFourEscapeDuration || distC >= cfg.escapeRadius) {
         s.state = ShipState.ESCAPED;
         if (s.overGDead) {
           world.stats.overGEscaped++;
           world.replay.escapeEvents.push({
             tick: world.tick,
-            x0: Math.round(s.x - Math.cos(s.aheadFourAngle) * 700),
-            y0: Math.round(s.y - Math.sin(s.aheadFourAngle) * 700),
+            x0: Math.round(s.x - detCos(s.aheadFourAngle) * 700),
+            y0: Math.round(s.y - detSin(s.aheadFourAngle) * 700),
             x1: Math.round(s.x),
             y1: Math.round(s.y),
             isHero: false,
@@ -5819,8 +5951,8 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
           }
           world.replay.escapeEvents.push({
             tick: world.tick,
-            x0: Math.round(s.x - Math.cos(s.aheadFourAngle) * 700),
-            y0: Math.round(s.y - Math.sin(s.aheadFourAngle) * 700),
+            x0: Math.round(s.x - detCos(s.aheadFourAngle) * 700),
+            y0: Math.round(s.y - detSin(s.aheadFourAngle) * 700),
             x1: Math.round(s.x),
             y1: Math.round(s.y),
             isHero: Boolean(s.heroId),
@@ -5881,9 +6013,9 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         s.kamikazeTimer -= DT;
         const dxK = droplet.x - s.x;
         const dyK = droplet.y - s.y;
-        const distK = Math.hypot(dxK, dyK);
+        const distK = detHypot(dxK, dyK);
         if (distK > 1) {
-          s.angle = Math.atan2(dyK, dxK);
+          s.angle = detAtan2(dyK, dxK);
         }
         if (s.kamikazeWarmup > 0) {
           s.kamikazeWarmup = Math.max(0, s.kamikazeWarmup - DT);
@@ -5961,7 +6093,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             : 0;
       const chaosFade = Math.max(baseChaos, latePanic);
       let spd = cfg.aheadThreeSpeed * (1 + (s.chaosSpeedMult - 1) * (0.35 + 0.65 * chaosFade));
-      if (world.playerSide === 'fleet' && s.state === ShipState.MANEUVER && Math.hypot(s.x, s.y) < 2650) {
+      if (world.playerSide === 'fleet' && s.state === ShipState.MANEUVER && detHypot(s.x, s.y) < 2650) {
         spd *= 1.42; // V4.1 Brisk 360° outward expansion toward the 3,300km outer rim!
       }
       if (world.playerSide === 'fleet' && fleetState.evadeBoostTimer > 0 && s.state === ShipState.MANEUVER) {
@@ -5979,26 +6111,26 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         s.fireworkGlow = Math.max(0, s.fireworkGlow - 2 * DT);
       }
 
-      let desX = sq && sq.hasMoveOrder ? sq.orderDirX : Math.cos(s.angle);
-      let desY = sq && sq.hasMoveOrder ? sq.orderDirY : Math.sin(s.angle);
+      let desX = sq && sq.hasMoveOrder ? sq.orderDirX : detCos(s.angle);
+      let desY = sq && sq.hasMoveOrder ? sq.orderDirY : detSin(s.angle);
       // V4.0 🔴 Sacrifice Pin Martyrs: converge heroically INWARD toward Droplet at 1.5x speed to pin & forge clouds!
       if (world.playerSide === 'fleet' && s.sacrificeTimer > 0 && s.state === ShipState.MANEUVER) {
         s.sacrificeTimer = Math.max(0, s.sacrificeTimer - DT);
         const toDx = droplet.x - s.x;
         const toDy = droplet.y - s.y;
-        const toDLen = Math.max(1, Math.hypot(toDx, toDy));
+        const toDLen = Math.max(1, detHypot(toDx, toDy));
         desX = toDx / toDLen;
         desY = toDy / toDLen;
         spd *= 1.55;
       } else if (chaosFade > 0.04 && s.state === ShipState.MANEUVER) {
-        const baseA = Math.atan2(desY, desX);
-        const jitter = (s.chaosAngleOffset + Math.sin(sec * 1.4 + s.chaosPhase) * 0.34) * chaosFade;
-        desX = Math.cos(baseA + jitter);
-        desY = Math.sin(baseA + jitter);
+        const baseA = detAtan2(desY, desX);
+        const jitter = (s.chaosAngleOffset + detSin(sec * 1.4 + s.chaosPhase) * 0.34) * chaosFade;
+        desX = detCos(baseA + jitter);
+        desY = detSin(baseA + jitter);
       }
 
       // Smooth outer-ring tangential orbital evasion (eliminates invisible "pancake wall" arc stacking!)
-      const curR = Math.hypot(s.x, s.y);
+      const curR = detHypot(s.x, s.y);
       const bandStart = s.outerBandR - 180;
       if (curR > bandStart) {
         const rx = s.x / curR;
@@ -6048,18 +6180,18 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       }
 
       if ((sq && sq.hasMoveOrder) || curR > bandStart) {
-        const targetAng = Math.atan2(desY, desX);
+        const targetAng = detAtan2(desY, desX);
         const diff = angleDiff(s.angle, targetAng);
         s.angle = normalizeAngle(s.angle + Math.max(-2.1 * DT, Math.min(2.1 * DT, diff)));
-        s.vx = Math.cos(s.angle) * spd + s.sepX * 14;
-        s.vy = Math.sin(s.angle) * spd + s.sepY * 14;
+        s.vx = detCos(s.angle) * spd + s.sepX * 14;
+        s.vy = detSin(s.angle) * spd + s.sepY * 14;
       }
       s.x += s.vx * DT;
       s.y += s.vy * DT;
 
       // Soft outer emergency guardrail (well outside personal outerBandR so ships never pancake!)
       const softCap = cfg.escapeRadius - 120;
-      const r = Math.hypot(s.x, s.y);
+      const r = detHypot(s.x, s.y);
       if (r > softCap) {
         s.x = (s.x / r) * softCap;
         s.y = (s.y / r) * softCap;
@@ -6096,7 +6228,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             if (nid <= i) continue;
             const ns = ships[nid];
             if (ns.state !== ShipState.MANEUVER) continue;
-            const d = Math.hypot(s.x - ns.x, s.y - ns.y);
+            const d = detHypot(s.x - ns.x, s.y - ns.y);
             if (d < hitD && Math.abs(angleDiff(s.angle, ns.angle)) > minAng) {
               fleetState.lastCollisionTick = world.tick;
               world.stats.panicCollisions++;
@@ -6122,12 +6254,12 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     for (let i = 0; i < squads.length; i++) {
       const sq = squads[i];
       if (!sq.autoEvacuated && !sq.abandoned && sq.aliveCount > 0 && sq.aliveCount <= 10 && sq.readyCount === 0 && sq.prepCount === 0) {
-        if (Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y) < 340) {
+        if (detHypot(sq.cx - droplet.x, sq.cy - droplet.y) < 340) {
           sq.autoEvacuated = true;
-          const away = Math.atan2(sq.cy - droplet.y, sq.cx - droplet.x);
+          const away = detAtan2(sq.cy - droplet.y, sq.cx - droplet.x);
           for (let k = 0; k < 3; k++) {
             const a = away + (k - 1) * 0.25;
-            world.lifeboats.push({ x: sq.cx, y: sq.cy, vx: Math.cos(a) * 85, vy: Math.sin(a) * 85, alive: true, value: 0.5 });
+            world.lifeboats.push({ x: sq.cx, y: sq.cy, vx: detCos(a) * 85, vy: detSin(a) * 85, alive: true, value: 0.5 });
           }
         }
       }
@@ -6141,7 +6273,7 @@ function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       world.lifeboats.splice(i, 1);
       continue;
     }
-    if (Math.hypot(b.x, b.y) > cfg.escapeRadius - 120) {
+    if (detHypot(b.x, b.y) > cfg.escapeRadius - 120) {
       world.stats.lifeboatRescuedShips += b.value;
       world.lifeboats.splice(i, 1);
     }
@@ -6252,6 +6384,7 @@ function computeMatchSummary(world) {
 // Droplet Macro AI (when player commands Human Fleet or during Title Backdrop)
 // Plays using the EXACT SAME Kill-Box mechanic as a human Droplet player!
 
+
 const DIFF = {
   easy: { evalTicks: 90, lockHold: 195, decoyIgnore: 0.0, chaseDist: 1650, useSnap: false, useFlare: false, dragonChance: 0.40, huntDeepSea: 0.15 },
   normal: { evalTicks: 38, lockHold: 96, decoyIgnore: 0.28, chaseDist: 2700, useSnap: true, useFlare: true, dragonChance: 0.90, huntDeepSea: 0.58 },
@@ -6323,7 +6456,7 @@ function updateDropletAI(world) {
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       if (s.state !== ShipState.AHEAD_FOUR) continue;
-      const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const d = detHypot(s.x - droplet.x, s.y - droplet.y);
       if (d < diffCfg.chaseDist && s.aheadFourTimer < cfg.aheadFourEscapeDuration - 1.0) {
         // Prioritize living spears ahead of Over-G dead ghost hulls (though still occasionally distracted by close Over-G!)
         const sc = (s.overGDead ? -550 : 0) - d;
@@ -6334,7 +6467,7 @@ function updateDropletAI(world) {
       }
     }
     if (bestTarget) {
-      const bestDist = Math.hypot(bestTarget.x - droplet.x, bestTarget.y - droplet.y);
+      const bestDist = detHypot(bestTarget.x - droplet.x, bestTarget.y - droplet.y);
       const cx = bestTarget.x + bestTarget.vx * 0.42;
       const cy = bestTarget.y + bestTarget.vy * 0.42;
       setDropletKillBox(world, cx - 180, cy - 180, cx + 180, cy + 180, false);
@@ -6360,7 +6493,7 @@ function updateDropletAI(world) {
         const detThresh = aggro >= 2.5 ? 0.16 : aggro >= 1.6 ? 0.34 : aggro <= 0.5 ? 0.74 : 0.54;
         const vis = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= detThresh;
         if (!vis) continue;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         const prog = s.state === ShipState.DEEP_SEA_READY ? 1.35 : s.prepProgress;
         const aggroWeight = aggro <= 0.3 ? -520 : (aggro - 1.0) * 680;
         const sc = prog * 1450 + aggroWeight - d * 0.24;
@@ -6372,7 +6505,7 @@ function updateDropletAI(world) {
       }
       const huntProb = bestAggro >= 1.8 ? Math.min(0.96, diffCfg.huntDeepSea + 0.32) : bestAggro <= 0.3 ? diffCfg.huntDeepSea * 0.35 : diffCfg.huntDeepSea;
       if (bestDs && rng.logic.chance(huntProb)) {
-        const d = Math.hypot(bestDs.x - droplet.x, bestDs.y - droplet.y);
+        const d = detHypot(bestDs.x - droplet.x, bestDs.y - droplet.y);
         setDropletKillBox(world, bestDs.x - 175, bestDs.y - 145, bestDs.x + 175, bestDs.y + 145, false);
         if (diffCfg.useSnap && d > 520 && droplet.energy >= cfg.skillCostSnap + (bestAggro >= 1.8 ? 4 : 14)) {
           commandDropletSnapSkill(world);
@@ -6390,7 +6523,7 @@ function updateDropletAI(world) {
     for (let i = 0; i < squads.length; i++) {
       const sq = squads[i];
       if (sq.aliveCount === 0) continue;
-      const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+      const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
       const score = sq.aliveCount * 14 - d * 0.12 + (sq.prepCount > 0 ? 120 : 0);
       if (score > bestScore) {
         bestScore = score;
@@ -6417,17 +6550,17 @@ function updateFleetAI(world) {
 
   if (fleetState.phase === 0) return;
 
-  const dropletDistCenter = Math.hypot(droplet.x, droplet.y);
+  const dropletDistCenter = detHypot(droplet.x, droplet.y);
   const dropletCampingCenter = dropletDistCenter < 900;
-  const dx = Math.cos(droplet.angle);
-  const dy = Math.sin(droplet.angle);
+  const dx = detCos(droplet.angle);
+  const dy = detSin(droplet.angle);
   const perpX = -dy;
   const perpY = dx;
 
   const alive = [];
   for (let i = 0; i < squads.length; i++) {
     if (squads[i].aliveCount > 0) {
-      alive.push({ sq: squads[i], dist: Math.hypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
+      alive.push({ sq: squads[i], dist: detHypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
     }
   }
   if (alive.length === 0) return;
@@ -6437,7 +6570,7 @@ function updateFleetAI(world) {
   const scatterR = fleetState.phase === 1 ? (isEasy ? 420 : 620) : (isEasy ? 950 : 1450);
   for (let i = 0; i < alive.length; i++) {
     const { sq, dist } = alive[i];
-    const outLen = Math.max(1, Math.hypot(sq.cx, sq.cy));
+    const outLen = Math.max(1, detHypot(sq.cx, sq.cy));
     const rx = sq.cx / outLen;
     const ry = sq.cy / outLen;
 
@@ -6502,7 +6635,7 @@ function updateFleetAI(world) {
           const { sq, dist } = alive[i];
           const minDist = lastStand ? 260 : 680;
           if (dist > minDist && !sq.deepSeaSyncing && sq.readyCount === 0 && sq.prepCount === 0) {
-            const dDiv = Math.hypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
+            const dDiv = detHypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
             const sc = dDiv * 0.85 + dist * 0.45;
             if (sc > bestDivScore) {
               bestDivScore = sc;
@@ -6517,7 +6650,7 @@ function updateFleetAI(world) {
           const { sq, dist } = alive[i];
           const minDist = lastStand ? 320 : 880;
           if (dist > minDist && !sq.deepSeaSyncing && sq.readyCount === 0 && sq.prepCount === 0) {
-            const dWave = Math.hypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
+            const dWave = detHypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
             if (dWave < bestWaveDist) {
               bestWaveDist = dWave;
               chosenSq = sq;
@@ -6594,6 +6727,7 @@ function updateFleetAI(world) {
 // Uses ONLY 100% legitimate player commands (via dispatchFn) with human-like pacing.
 // Powers BOTH: (1) Built-in bit-exact featured replays, and (2) Live Same-Seed "Watch AI Play My Match" coaching!
 
+
 function coachCountShipsNear(world, x, y, r) {
   const r2 = r * r;
   let n = 0;
@@ -6611,7 +6745,7 @@ function coachCountCloudsNear(world, x, y, r) {
   let n = 0;
   for (let i = 0; i < world.debrisClouds.length; i++) {
     const c = world.debrisClouds[i];
-    if (Math.hypot(c.x - x, c.y - y) <= c.r + r) n++;
+    if (detHypot(c.x - x, c.y - y) <= c.r + r) n++;
   }
   return n;
 }
@@ -6653,7 +6787,7 @@ function stepDropletMasterCoach(world, state, dispatchFn) {
     if (s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
     if (s.state === ShipState.AHEAD_FOUR) {
       const timeLeft = cfg.aheadFourEscapeDuration - s.aheadFourTimer;
-      const dist = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const dist = detHypot(s.x - droplet.x, s.y - droplet.y);
       // Prioritize LIVING Ahead-Four ships first; still intercept Over-G dead hulls when no live spear is escaping!
       const effTimeLeft = s.overGDead ? timeLeft + 10.0 : timeLeft;
       if (timeLeft > 0.7 && dist < 3800 && effTimeLeft < urgentTimeLeft) {
@@ -6664,7 +6798,7 @@ function stepDropletMasterCoach(world, state, dispatchFn) {
       const visible = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress > 0.60;
       if (visible) {
         visibleDeepSeaCount++;
-        const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+        const d = detHypot(s.x - droplet.x, s.y - droplet.y);
         const prog = s.state === ShipState.DEEP_SEA_READY ? 1.5 : s.prepProgress;
         const sc = prog * 1800 - d * 0.25;
         if (sc > bestDsScore) {
@@ -6700,16 +6834,16 @@ function stepDropletMasterCoach(world, state, dispatchFn) {
   if (urgentA4 && urgentA4.aheadFourTimer >= 0.45) {
     const alreadyTargeting =
       curBoxChasingA4 ||
-      (curBox && !curBox.isAuto && Math.hypot(curBox.cx - urgentA4.x, curBox.cy - urgentA4.y) < 260);
+      (curBox && !curBox.isAuto && detHypot(curBox.cx - urgentA4.x, curBox.cy - urgentA4.y) < 260);
     if (!alreadyTargeting && ticksSinceBox >= 30) {
-      const leadT = Math.min(0.7, Math.hypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y) / cfg.snapDashSpeed);
+      const leadT = Math.min(0.7, detHypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y) / cfg.snapDashSpeed);
       const lx = urgentA4.x + urgentA4.vx * leadT;
       const ly = urgentA4.y + urgentA4.vy * leadT;
       dispatchFn('B', lx - 165, ly - 165, lx + 165, ly + 165);
       state.lastBoxTick = world.tick;
       tipKey = 'coachTipSpearBox';
     }
-    const dist = Math.hypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y);
+    const dist = detHypot(urgentA4.x - droplet.x, urgentA4.y - droplet.y);
     if (dist > 360 && droplet.energy >= cfg.skillCostSnap && !(droplet.snapDash && droplet.snapDash.active)) {
       if (dispatchFn('S')) tipKey = 'coachTipSnap';
     }
@@ -6735,7 +6869,7 @@ function stepDropletMasterCoach(world, state, dispatchFn) {
       dispatchFn('B', bestDeepSea.x - 190, bestDeepSea.y - 145, bestDeepSea.x + 190, bestDeepSea.y + 145);
       state.lastBoxTick = world.tick;
       tipKey = 'coachTipDeepSeaSnipe';
-      const dist = Math.hypot(bestDeepSea.x - droplet.x, bestDeepSea.y - droplet.y);
+      const dist = detHypot(bestDeepSea.x - droplet.x, bestDeepSea.y - droplet.y);
       if (dist > 560 && droplet.energy >= cfg.skillCostSnap + 12 && !(droplet.snapDash && droplet.snapDash.active)) {
         if (dispatchFn('S')) tipKey = 'coachTipSnap';
       }
@@ -6780,7 +6914,7 @@ function stepDropletMasterCoach(world, state, dispatchFn) {
   for (let i = 0; i < squads.length; i++) {
     const sq = squads[i];
     if (sq.aliveCount === 0) continue;
-    const d = Math.hypot(sq.cx - droplet.x, sq.cy - droplet.y);
+    const d = detHypot(sq.cx - droplet.x, sq.cy - droplet.y);
     const sc = sq.aliveCount * 16 - d * 0.22 + (sq.readyCount * 90 + sq.prepCount * 22);
     if (sc > bestScore) {
       bestScore = sc;
@@ -6796,7 +6930,7 @@ function stepDropletMasterCoach(world, state, dispatchFn) {
     for (let i = 0; i < bestSq.shipIds.length; i++) {
       const s = ships[bestSq.shipIds[i]];
       if (!s || s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED) continue;
-      const d = Math.hypot(s.x - droplet.x, s.y - droplet.y);
+      const d = detHypot(s.x - droplet.x, s.y - droplet.y);
       if (d < bestD) { bestD = d; fx = s.x; fy = s.y; }
     }
   }
@@ -6824,7 +6958,7 @@ function stepFleetMasterCoach(world, state, dispatchFn) {
   const alive = [];
   for (let i = 0; i < squads.length; i++) {
     if (squads[i].aliveCount > 0) {
-      alive.push({ sq: squads[i], dist: Math.hypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
+      alive.push({ sq: squads[i], dist: detHypot(squads[i].cx - droplet.x, squads[i].cy - droplet.y) });
     }
   }
   if (alive.length === 0) return null;
@@ -6848,7 +6982,7 @@ function stepFleetMasterCoach(world, state, dispatchFn) {
       if (dist < 1050 && alive.length > 6) continue;
       let minSep = 4200;
       for (let k = 0; k < activeBoxes.length; k++) {
-        const sep = Math.hypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
+        const sep = detHypot(sq.cx - activeBoxes[k].cx, sq.cy - activeBoxes[k].cy);
         if (sep < minSep) minSep = sep;
       }
       const sc = dist * 0.72 + (activeBoxes.length > 0 ? minSep * 0.98 : 0);
@@ -6915,7 +7049,7 @@ function stepFleetMasterCoach(world, state, dispatchFn) {
   }
 
   // 4) Skill Q (电磁急停 30⚡): Emergency brake Droplet when it lunges at a charging box or chases Ahead-Four!
-  const threatenedBox = activeBoxes.some((b) => Math.hypot(b.cx - droplet.x, b.cy - droplet.y) < 1200);
+  const threatenedBox = activeBoxes.some((b) => detHypot(b.cx - droplet.x, b.cy - droplet.y) < 1200);
   const anyAheadFour = ships.some((s) => s.state === ShipState.AHEAD_FOUR && !s.overGDead);
   const snapEmergency = Boolean(droplet.snapDash && droplet.snapDash.active);
   if (
@@ -11528,8 +11662,8 @@ function deleteBattleRecord(platform, id) {
 // Built-in Verified Dual-Faction Masterclass Replays (100% deterministic command recordings, zero cheats!)
 // Generated & bit-exact verified by tools/recordMasterReplay.mjs
 const FEATURED_REPLAYS = [
-{"v":1,"id":"featured_ai_droplet_ceil-01","featured":true,"title":"AI 水滴大师示范局（逃逸 0 艘 · 均舰 171km）","titleEn":"AI Droplet Masterclass (0 Escaped · 171km/kill)","note":"纯标准操控实录：窄条S框高效回能 + 强光扫深海暂停2.6s + 30⚡锐角穿刺极速斩矛（触达原著≤2艘逃逸天花板）","noteEn":"100% legit commands: S-grade strips + 2.6s Flare stall + 30⚡ Snap Spear-Cuts (Canon <=2 escape ceiling!)","author":"Antigravity AI","createdAt":1796352808007,"seed":"CEIL-01","playerSide":"droplet","difficulty":"normal","totalTicks":19140,"exactTicks":19132,"summary":{"rank":"SSS","score":17507,"destroyed":1999,"escaped":0,"elapsedSec":319,"spearCuts":7,"deepSeaKills":292,"maxChain":664,"totalDistance":341231,"avgDistPerKill":171,"distanceBonus":970},"actions":[[0,"B",-1215,-336,-535,-204],[147,"B",-715,-336,-35,-204],[294,"B",-715,-156,-35,-24],[441,"B",-465,24,215,156],[588,"D"],[588,"B",-979,46,-299,178],[735,"B",-981,238,-301,370],[882,"B",-757,344,-77,476],[924,"F"],[1029,"B",-129,348,551,480],[1176,"B",229,-89,909,43],[1323,"B",613,-267,1293,-135],[1470,"S"],[1659,"S"],[1680,"B",256,-1308,586,-978],[1953,"F"],[1953,"B",16,-739,696,-607],[2121,"B",81,-755,761,-623],[2163,"B",-234,-804,96,-474],[2226,"B",-717,-854,-387,-524],[2226,"S"],[2373,"B",-1668,-588,-988,-456],[2520,"B",-1712,-609,-1032,-477],[2604,"B",1199,147,1579,437],[2604,"S"],[2898,"F"],[2940,"B",1443,219,1823,509],[3066,"B",1499,10,1879,300],[3171,"B",1615,-197,1995,93],[3318,"B",1597,-357,2277,-225],[3465,"B",1345,-858,2025,-726],[3570,"B",-1501,-1589,-1121,-1299],[3570,"S"],[3843,"F"],[3864,"B",-1563,-1384,-1183,-1094],[3969,"B",-1756,-1218,-1376,-928],[4053,"B",-2045,-1237,-1665,-947],[4116,"B",-2072,-1015,-1692,-725],[4158,"B",-1942,-1435,-1562,-1145],[4200,"B",-1698,-1054,-1318,-764],[4242,"B",-1406,-1227,-1026,-937],[4431,"B",-1204,-1380,-824,-1090],[4578,"B",-2464,-34,-1784,98],[4746,"B",-2521,-18,-1841,114],[4788,"F"],[4893,"B",-2543,1,-1863,133],[4998,"B",-284,-1129,96,-839],[4998,"S"],[5103,"B",153,-447,833,-315],[5145,"B",0,-1124,380,-834],[5229,"B",-18,-1313,362,-1023],[5292,"B",296,-1246,676,-956],[5334,"B",310,-1419,690,-1129],[5397,"B",1841,313,2221,603],[5397,"S"],[5607,"B",1995,640,2375,930],[5712,"B",2210,537,2590,827],[5733,"F"],[5859,"B",1886,822,2266,1112],[5859,"S"],[5922,"B",1961,990,2341,1280],[5964,"B",1324,-376,2004,-244],[6111,"B",1270,-421,1950,-289],[6153,"B",1255,-423,1935,-291],[6195,"B",116,-291,796,-159],[6258,"B",1847,24,2227,314],[6258,"S"],[6321,"B",2082,35,2462,325],[6426,"B",348,-146,1028,-14],[6531,"B",1295,-310,1675,-20],[6531,"S"],[6573,"B",1272,-674,1652,-384],[6636,"B",1559,-2014,2239,-1882],[6678,"F"],[6783,"B",1518,-2066,2198,-1934],[6909,"B",1484,-2047,2164,-1915],[6951,"B",1487,-2031,2167,-1899],[7098,"B",970,-2457,1650,-2325],[7245,"B",957,-2490,1637,-2358],[7287,"B",579,-422,959,-132],[7287,"S"],[7392,"B",356,-372,736,-82],[7434,"B",-2174,1284,-1794,1574],[7434,"S"],[7560,"B",-2427,1367,-2047,1657],[7623,"F"],[7665,"B",-2753,1511,-2373,1801],[7707,"B",-2560,1216,-2180,1506],[7770,"B",-2396,1000,-2016,1290],[7812,"B",-2331,1677,-1651,1809],[7959,"B",-2306,1744,-1626,1876],[8106,"B",-1796,1786,-1116,1918],[8253,"B",-1223,2361,-543,2493],[8316,"B",1260,-2059,1640,-1769],[8316,"S"],[8484,"B",1469,-2279,1849,-1989],[8568,"F"],[8568,"B",1746,-2635,2126,-2345],[8610,"B",1286,-2715,1666,-2425],[8673,"B",1241,-2339,1621,-2049],[8715,"B",903,-2259,1283,-1969],[8757,"B",852,-2775,1232,-2485],[8820,"B",1731,-2151,2111,-1861],[8820,"S"],[8904,"B",1987,-1430,2667,-1298],[8946,"B",1972,-1612,2352,-1322],[8988,"B",2317,-1812,2697,-1522],[9030,"B",2185,-2015,2565,-1725],[9072,"B",1973,-2119,2353,-1829],[9114,"B",-229,-1018,451,-886],[9240,"D"],[9261,"B",-301,-1059,379,-927],[9324,"B",-304,-1076,376,-944],[9366,"B",2104,-613,2484,-323],[9513,"F"],[9534,"B",2313,-610,2693,-320],[9576,"B",2048,1257,2728,1389],[9723,"B",2006,1316,2686,1448],[9849,"B",1971,1371,2651,1503],[9891,"B",1975,1386,2655,1518],[9933,"B",2017,1411,2697,1543],[9975,"B",2024,1389,2704,1521],[10017,"B",-1889,2033,-1509,2323],[10017,"S"],[10143,"B",-2273,1857,-1893,2147],[10206,"B",-2156,1571,-1776,1861],[10311,"B",-1945,1574,-1565,1864],[10353,"B",-3011,-21,-2631,269],[10353,"S"],[10458,"F"],[10458,"B",-3114,-235,-2734,55],[10500,"B",-2768,-367,-2388,-77],[10584,"B",-2891,-213,-2511,77],[10626,"B",-2845,-1125,-2165,-993],[10710,"B",-2671,-1237,-2301,-967],[10752,"B",-2694,-1243,-2324,-973],[10857,"B",-2755,737,-2385,1007],[11004,"B",-2692,755,-2322,1025],[11046,"B",-2698,754,-2328,1024],[11151,"B",-2420,-575,-2040,-285],[11151,"S"],[11214,"B",-2924,-712,-2544,-422],[11256,"B",-2923,-927,-2543,-637],[11298,"B",-3120,-726,-2740,-436],[11361,"B",-2884,289,-2504,579],[11361,"S"],[11403,"B",-2622,371,-2242,661],[11445,"B",-3145,1071,-2765,1361],[11487,"F"],[11487,"B",-2670,1446,-2290,1736],[11550,"B",-2113,1760,-1743,2030],[11613,"B",-2083,1789,-1713,2059],[11655,"B",-2078,1788,-1708,2058],[11781,"B",-2077,1776,-1707,2046],[11823,"B",-2052,1755,-1682,2025],[11865,"B",-236,1979,134,2249],[11928,"B",432,2508,802,2778],[12075,"B",423,2548,793,2818],[12117,"B",-42,-2371,338,-2081],[12117,"S"],[12264,"B",237,-2976,617,-2686],[12264,"S"],[12306,"B",476,-3032,856,-2742],[12348,"B",788,-2748,1168,-2458],[12390,"B",2049,-2056,2429,-1766],[12390,"S"],[12432,"F"],[12453,"B",2252,-1820,2632,-1530],[12495,"B",2209,-1389,2589,-1099],[12537,"B",2025,-1616,2405,-1326],[12579,"B",1795,-1427,2175,-1137],[12621,"B",1752,-1639,2132,-1349],[12621,"S"],[12663,"B",2145,-996,2515,-726],[12705,"B",2543,-1015,2913,-745],[12747,"B",2554,-124,2924,146],[12789,"B",2315,560,2685,830],[12831,"B",2438,924,2808,1194],[12894,"B",1898,1591,2268,1861],[12978,"B",1895,1638,2265,1908],[13104,"B",670,2456,1040,2726],[13146,"B",2273,1142,2653,1432],[13146,"S"],[13230,"B",617,2470,987,2740],[13272,"B",-366,2167,14,2457],[13272,"S"],[13335,"B",-341,2615,39,2905],[13377,"F"],[13377,"B",-359,2866,21,3156],[13419,"B",-766,2365,-386,2655],[13461,"B",-2237,-1516,-1857,-1226],[13608,"B",-2177,-1705,-1797,-1415],[13650,"B",-2756,-1902,-2376,-1612],[13650,"S"],[13692,"B",-1810,-2364,-1440,-2094],[13755,"B",-1877,-2488,-1507,-2218],[13797,"B",-1736,-2202,-1366,-1932],[13839,"B",1892,1085,2272,1375],[14007,"B",2190,1489,2570,1779],[14049,"B",1685,1870,2065,2160],[14091,"B",1636,2083,2016,2373],[14133,"B",1410,1805,1790,2095],[14175,"B",1741,1361,2121,1651],[14175,"S"],[14217,"B",-2397,351,-2017,641],[14343,"F"],[14343,"B",-2874,808,-2494,1098],[14385,"B",-1786,2078,-1416,2348],[14490,"B",-1561,2216,-1191,2486],[14532,"B",-1797,2316,-1427,2586],[14574,"B",-428,2377,-58,2647],[14616,"B",-1687,1745,-1307,2035],[14616,"S"],[14679,"B",-863,-2462,-483,-2172],[14679,"S"],[14805,"B",-1042,-2743,-662,-2453],[14847,"B",-592,-3006,-212,-2716],[14889,"B",-463,-2752,-83,-2462],[14931,"B",-1583,1507,-1203,1797],[14931,"S"],[15057,"B",-1298,1832,-918,2122],[15099,"B",-1528,2526,-1148,2816],[15099,"S"],[15141,"B",1441,2163,1821,2453],[15288,"F"],[15288,"B",811,2409,1181,2679],[15372,"B",823,2400,1193,2670],[15456,"B",1027,1921,1407,2211],[15498,"B",458,2646,838,2936],[15540,"B",-2859,-509,-2479,-219],[15645,"B",-2324,-1660,-1954,-1390],[15687,"B",-2143,-1622,-1773,-1352],[15729,"B",-1955,-2250,-1585,-1980],[15771,"B",60,-2677,440,-2387],[15771,"S"],[15834,"B",159,-2843,539,-2553],[15876,"B",620,-2489,1000,-2199],[15918,"B",-808,-2960,-428,-2670],[15918,"S"],[15960,"B",-742,-3185,-362,-2895],[16002,"B",389,2166,769,2456],[16149,"B",867,2519,1247,2809],[16191,"B",555,2647,935,2937],[16233,"F"],[16233,"B",576,2817,956,3107],[16275,"B",-288,2703,92,2993],[16317,"B",-226,2921,154,3211],[16359,"B",-649,2501,-279,2771],[16422,"B",-672,2508,-302,2778],[16464,"B",-685,2516,-315,2786],[16527,"B",-704,2540,-334,2810],[16569,"B",-736,2511,-366,2781],[16611,"B",-1867,-1910,-1487,-1620],[16611,"S"],[16737,"B",-1921,-2621,-1541,-2331],[16779,"B",-1422,2064,-1042,2354],[16779,"S"],[16842,"B",1124,2256,1504,2546],[16947,"B",-1457,2079,-1077,2369],[16947,"S"],[17031,"B",-1089,2238,-719,2508],[17073,"B",1461,-2160,1841,-1870],[17178,"F"],[17262,"B",95,-948,465,-678],[17304,"B",-1338,2319,-958,2609],[17388,"B",-2430,1404,-2050,1694],[17430,"B",-2345,1668,-1975,1938],[17472,"B",-2089,1926,-1719,2196],[17514,"B",-683,2235,-313,2505],[17556,"B",-944,-2421,-564,-2131],[17745,"B",-1220,-2562,-840,-2272],[17787,"B",-851,-2837,-471,-2547],[17829,"B",-1137,-2916,-757,-2626],[17829,"S"],[17871,"B",640,2379,1020,2669],[17997,"B",716,2565,1096,2855],[18039,"B",370,2662,750,2952],[18081,"B",77,2434,457,2724],[18123,"F"],[18123,"B",1081,2207,1411,2537],[18165,"B",1783,2430,2113,2760],[18165,"S"],[18207,"B",-2470,566,-2090,856],[18207,"S"],[18333,"B",-2880,867,-2500,1157],[18375,"B",-1067,2463,-697,2733],[18417,"B",-1194,2640,-814,2930],[18459,"B",44,2472,414,2742],[18501,"B",593,2115,963,2385],[18543,"B",-542,-2710,-162,-2420],[18543,"S"],[18648,"B",-793,-3039,-413,-2749],[18648,"S"],[18690,"B",71,-2846,451,-2556],[18732,"B",185,-1603,555,-1333],[18774,"B",674,-1448,1044,-1178],[18816,"B",119,-1148,489,-878],[18858,"B",-1278,-2788,-898,-2498],[18858,"S"],[18942,"B",-917,-3244,-547,-2974],[18984,"B",-854,-2143,-484,-1873]]},
-{"v":1,"id":"featured_ai_fleet_ai-f03","featured":true,"title":"AI 人类舰队大师示范局（成功突围 248 艘）","titleEn":"AI Human Fleet Masterclass (248 Escaped!)","note":"纯标准操控实录：1 全军离心散开 + 2 垂直分流 + 120° 三角对角一键深海 + E 自动电磁卡位","noteEn":"100% legit commands: Radial Scatter + Split Vector + 120° Triangulated Deep-Sea + Auto Railgun stalls","author":"Antigravity AI","createdAt":1796352815699,"seed":"AI-F03","playerSide":"fleet","difficulty":"normal","totalTicks":16680,"exactTicks":16707,"summary":{"rank":"SSS","score":25798,"destroyed":1752,"escaped":248,"elapsedSec":278,"spearCuts":36,"deepSeaKills":277,"maxChain":427,"totalDistance":278148,"avgDistPerKill":159,"distanceBonus":0},"actions":[[900,"O",987,-446,1237,-236],[945,"O",988,94,1238,304],[945,"R"],[990,"O",-1262,-446,-1012,-236],[1305,"O",-1368,150,-1118,360],[1305,"H"],[1665,"O",1341,-312,1691,-22],[1890,"O",1191,566,1441,776],[2115,"H"],[2160,"O",-358,-810,-108,-600],[2700,"O",-2032,-370,-1782,-160],[2835,"O",1697,-146,2047,144],[2970,"R"],[3330,"O",-347,1299,3,1589],[3420,"Z"],[3780,"O",2238,705,2588,995],[3825,"H"],[4050,"R"],[4140,"O",-2859,-948,-2509,-658],[4410,"Z"],[4455,"O",917,-2090,1267,-1800],[4455,"H"],[4590,"O",532,2145,882,2435],[4770,"R"],[4950,"O",2589,281,2939,571],[5040,"H"],[5310,"O",-3030,148,-2680,438],[5445,"Z"],[6255,"O",783,-2859,1133,-2569],[6255,"H"],[6300,"O",-1911,-2205,-1561,-1915],[6525,"Z"],[6840,"O",-1971,1728,-1621,2018],[7020,"R"],[7065,"H"],[7470,"O",2303,1419,2653,1709],[7515,"O",-458,2740,-108,3030],[7695,"O",-3028,-477,-2678,-187],[7740,"Z"],[7785,"R"],[7920,"H"],[8415,"O",-473,-3017,-123,-2727],[8550,"O",2507,-937,2857,-647],[8550,"H"],[8685,"O",-2930,194,-2580,484],[8955,"Z"],[9225,"H"],[9585,"O",281,2475,631,2765],[9765,"O",2281,-1389,2631,-1099],[9810,"H"],[10035,"O",-1333,-2830,-983,-2540],[10305,"Z"],[10935,"O",-2582,982,-2232,1272],[10935,"H"],[11205,"O",806,2566,1156,2856],[11385,"O",-1216,-2382,-866,-2092],[11655,"Z"],[11700,"O",2511,-1097,2861,-807],[12060,"O",-1441,-2880,-1091,-2590],[12060,"R"],[12105,"O",731,1970,1081,2260],[12330,"O",-2153,1538,-1803,1828],[12465,"O",2645,-144,2995,146],[12510,"Z"],[12735,"O",652,-2904,1002,-2614],[12915,"H"],[13005,"O",1011,2625,1361,2915],[13050,"O",-2572,-1144,-2222,-854],[13545,"O",-1907,2399,-1557,2689],[13590,"Z"],[13770,"O",2309,1450,2659,1740],[13815,"O",543,-2756,893,-2466],[13860,"O",-2702,-1450,-2352,-1160],[13860,"R"],[14085,"O",-2425,1820,-2075,2110],[14130,"H"],[14355,"O",2574,-695,2924,-405],[14400,"O",1314,2351,1664,2641],[14445,"O",-32,2671,318,2961],[14580,"Z"],[14670,"O",-1679,-352,-1329,-62],[14760,"O",-1127,-2834,-777,-2544],[14985,"R"],[15165,"O",-2902,-164,-2552,126],[15165,"H"],[15210,"O",2374,350,2724,640],[15255,"O",-2740,-1967,-2390,-1677],[15390,"O",-1783,2281,-1433,2571],[15660,"H"],[15750,"O",1705,1837,2055,2127],[15795,"O",2863,27,3213,317],[15885,"O",-1380,-2404,-1030,-2114],[16020,"Z"],[16155,"O",-2765,-1560,-2415,-1270],[16200,"O",2353,1091,2703,1381],[16335,"H"],[16425,"O",-881,-2347,-531,-2057],[16515,"O",2259,1579,2609,1869],[16605,"O",2494,648,2844,938],[16695,"H"]]}
+{"v":1,"id":"featured_ai_droplet_ceil-01","featured":true,"title":"AI 水滴大师示范局（逃逸 0 艘 · 均舰 169km）","titleEn":"AI Droplet Masterclass (0 Escaped · 169km/kill)","note":"纯标准操控实录：窄条S框高效回能 + 强光扫深海暂停2.6s + 30⚡锐角穿刺极速斩矛（触达原著≤2艘逃逸天花板）","noteEn":"100% legit commands: S-grade strips + 2.6s Flare stall + 30⚡ Snap Spear-Cuts (Canon <=2 escape ceiling!)","author":"Antigravity AI","createdAt":1796446999937,"seed":"CEIL-01","playerSide":"droplet","difficulty":"normal","totalTicks":18960,"exactTicks":18935,"summary":{"rank":"SSS","score":17209,"destroyed":1999,"escaped":0,"elapsedSec":316,"spearCuts":6,"deepSeaKills":281,"maxChain":664,"totalDistance":337605,"avgDistPerKill":169,"distanceBonus":992},"actions":[[0,"B",-1215,-336,-535,-204],[147,"B",-715,-336,-35,-204],[294,"B",-715,-156,-35,-24],[441,"B",-465,24,215,156],[588,"D"],[588,"B",-979,46,-299,178],[735,"B",-981,238,-301,370],[882,"B",-757,344,-77,476],[924,"F"],[1029,"B",-129,348,551,480],[1176,"B",229,-89,909,43],[1323,"B",613,-267,1293,-135],[1470,"S"],[1659,"S"],[1680,"B",256,-1308,586,-978],[1953,"F"],[1953,"B",16,-739,696,-607],[2121,"B",81,-755,761,-623],[2163,"B",-234,-804,96,-474],[2226,"B",-717,-854,-387,-524],[2226,"S"],[2373,"B",-1668,-588,-988,-456],[2520,"B",-1712,-609,-1032,-477],[2604,"B",1199,147,1579,437],[2604,"S"],[2898,"F"],[2940,"B",1443,219,1823,509],[3066,"B",1499,10,1879,300],[3171,"B",1615,-197,1995,93],[3318,"B",1597,-357,2277,-225],[3465,"B",1345,-858,2025,-726],[3570,"B",-1501,-1589,-1121,-1299],[3570,"S"],[3843,"F"],[3864,"B",-1563,-1384,-1183,-1094],[3969,"B",-1756,-1218,-1376,-928],[4053,"B",-2045,-1237,-1665,-947],[4116,"B",-2072,-1015,-1692,-725],[4158,"B",-1942,-1435,-1562,-1145],[4200,"B",-1698,-1054,-1318,-764],[4242,"B",-1406,-1227,-1026,-937],[4431,"B",-1204,-1380,-824,-1090],[4578,"B",-2464,-34,-1784,98],[4746,"B",-2521,-18,-1841,114],[4788,"F"],[4893,"B",-2543,1,-1863,133],[4998,"B",-284,-1129,96,-839],[4998,"S"],[5103,"B",153,-447,833,-315],[5145,"B",0,-1124,380,-834],[5229,"B",-18,-1313,362,-1023],[5292,"B",296,-1246,676,-956],[5334,"B",310,-1419,690,-1129],[5397,"B",1841,313,2221,603],[5397,"S"],[5607,"B",1995,640,2375,930],[5712,"B",2210,537,2590,827],[5733,"F"],[5859,"B",1886,822,2266,1112],[5859,"S"],[5922,"B",1961,990,2341,1280],[5964,"B",1324,-376,2004,-244],[6111,"B",1270,-421,1950,-289],[6153,"B",1255,-423,1935,-291],[6195,"B",116,-291,796,-159],[6258,"B",1847,24,2227,314],[6258,"S"],[6321,"B",2082,35,2462,325],[6426,"B",348,-146,1028,-14],[6531,"B",1295,-310,1675,-20],[6531,"S"],[6573,"B",1272,-674,1652,-384],[6636,"B",1559,-2014,2239,-1882],[6678,"F"],[6783,"B",1518,-2066,2198,-1934],[6909,"B",1484,-2047,2164,-1915],[6951,"B",1487,-2031,2167,-1899],[7098,"B",970,-2457,1650,-2325],[7245,"B",957,-2490,1637,-2358],[7287,"B",579,-422,959,-132],[7287,"S"],[7392,"B",356,-372,736,-82],[7434,"B",-2174,1284,-1794,1574],[7434,"S"],[7560,"B",-2427,1367,-2047,1657],[7623,"F"],[7665,"B",-2753,1511,-2373,1801],[7707,"B",-2560,1216,-2180,1506],[7770,"B",-2396,1000,-2016,1290],[7812,"B",-2331,1677,-1651,1809],[7959,"B",-2306,1744,-1626,1876],[8106,"B",-1796,1786,-1116,1918],[8253,"B",-1223,2361,-543,2493],[8316,"B",1260,-2059,1640,-1769],[8316,"S"],[8484,"B",1469,-2279,1849,-1989],[8568,"F"],[8568,"B",1746,-2635,2126,-2345],[8610,"B",1286,-2715,1666,-2425],[8673,"B",1241,-2339,1621,-2049],[8715,"B",903,-2259,1283,-1969],[8757,"B",852,-2775,1232,-2485],[8820,"B",1731,-2151,2111,-1861],[8820,"S"],[8904,"B",1987,-1430,2667,-1298],[8946,"B",1972,-1612,2352,-1322],[8988,"B",2317,-1812,2697,-1522],[9030,"B",2185,-2015,2565,-1725],[9072,"B",1973,-2119,2353,-1829],[9114,"B",-229,-1018,451,-886],[9240,"D"],[9261,"B",-301,-1059,379,-927],[9324,"B",-304,-1076,376,-944],[9366,"B",2104,-613,2484,-323],[9513,"F"],[9534,"B",2313,-610,2693,-320],[9576,"B",2048,1257,2728,1389],[9723,"B",2006,1316,2686,1448],[9849,"B",1971,1371,2651,1503],[9891,"B",1975,1386,2655,1518],[9933,"B",2017,1411,2697,1543],[9975,"B",2024,1389,2704,1521],[10017,"B",-1889,2033,-1509,2323],[10017,"S"],[10143,"B",-2273,1857,-1893,2147],[10206,"B",-2156,1571,-1776,1861],[10311,"B",-1945,1574,-1565,1864],[10353,"B",-3011,-21,-2631,269],[10353,"S"],[10458,"F"],[10458,"B",-3114,-235,-2734,55],[10500,"B",-2768,-367,-2388,-77],[10584,"B",-2891,-213,-2511,77],[10626,"B",-2845,-1125,-2165,-993],[10710,"B",-2671,-1237,-2301,-967],[10752,"B",-2694,-1243,-2324,-973],[10857,"B",-2755,737,-2385,1007],[11004,"B",-2692,755,-2322,1025],[11046,"B",-2698,754,-2328,1024],[11151,"B",-2420,-575,-2040,-285],[11151,"S"],[11214,"B",-2924,-712,-2544,-422],[11256,"B",-2923,-927,-2543,-637],[11298,"B",-3120,-726,-2740,-436],[11361,"B",-2884,289,-2504,579],[11361,"S"],[11403,"B",-2622,371,-2242,661],[11445,"B",-3145,1071,-2765,1361],[11487,"F"],[11487,"B",-2670,1446,-2290,1736],[11550,"B",-2113,1760,-1743,2030],[11613,"B",-2083,1789,-1713,2059],[11655,"B",-2078,1788,-1708,2058],[11781,"B",-2077,1776,-1707,2046],[11823,"B",-2052,1755,-1682,2025],[11865,"B",-236,1979,134,2249],[11928,"B",432,2508,802,2778],[12075,"B",423,2548,793,2818],[12117,"B",-42,-2371,338,-2081],[12117,"S"],[12264,"B",237,-2976,617,-2686],[12264,"S"],[12306,"B",476,-3032,856,-2742],[12348,"B",788,-2748,1168,-2458],[12390,"B",2049,-2056,2429,-1766],[12390,"S"],[12432,"F"],[12453,"B",2252,-1820,2632,-1530],[12495,"B",2209,-1389,2589,-1099],[12537,"B",2025,-1616,2405,-1326],[12579,"B",1795,-1427,2175,-1137],[12621,"B",1752,-1639,2132,-1349],[12621,"S"],[12663,"B",2145,-996,2515,-726],[12705,"B",2543,-1015,2913,-745],[12747,"B",2554,-124,2924,146],[12789,"B",2315,560,2685,830],[12831,"B",2438,924,2808,1194],[12894,"B",1898,1591,2268,1861],[12978,"B",1895,1638,2265,1908],[13104,"B",670,2456,1040,2726],[13146,"B",2273,1142,2653,1432],[13146,"S"],[13230,"B",617,2470,987,2740],[13272,"B",-366,2167,14,2457],[13272,"S"],[13335,"B",-341,2615,39,2905],[13377,"F"],[13377,"B",-359,2866,21,3156],[13419,"B",-766,2365,-386,2655],[13461,"B",-2237,-1516,-1857,-1226],[13608,"B",-2177,-1705,-1797,-1415],[13650,"B",-2756,-1902,-2376,-1612],[13650,"S"],[13692,"B",-1810,-2364,-1440,-2094],[13755,"B",-1877,-2488,-1507,-2218],[13797,"B",-1736,-2202,-1366,-1932],[13839,"B",1892,1085,2272,1375],[14007,"B",2190,1489,2570,1779],[14049,"B",1685,1870,2065,2160],[14091,"B",1636,2083,2016,2373],[14133,"B",1410,1805,1790,2095],[14175,"B",1741,1361,2121,1651],[14175,"S"],[14217,"B",-2398,351,-2018,641],[14343,"F"],[14343,"B",-2874,808,-2494,1098],[14385,"B",-1786,2078,-1416,2348],[14490,"B",-1561,2216,-1191,2486],[14532,"B",-1797,2317,-1427,2587],[14574,"B",-428,2377,-58,2647],[14616,"B",-1687,1745,-1307,2035],[14616,"S"],[14679,"B",-863,-2462,-483,-2172],[14679,"S"],[14805,"B",-1042,-2743,-662,-2453],[14847,"B",-592,-3006,-212,-2716],[14889,"B",-463,-2752,-83,-2462],[14931,"B",-1583,1507,-1203,1797],[14931,"S"],[15057,"B",-1298,1832,-918,2122],[15099,"B",-1528,2526,-1148,2816],[15099,"S"],[15141,"B",1441,2163,1821,2453],[15288,"F"],[15288,"B",811,2409,1181,2679],[15372,"B",823,2400,1193,2670],[15456,"B",1027,1921,1407,2211],[15498,"B",458,2645,838,2935],[15540,"B",-2859,-509,-2479,-219],[15645,"B",-2324,-1660,-1954,-1390],[15687,"B",-2143,-1622,-1773,-1352],[15729,"B",-1955,-2250,-1585,-1980],[15771,"B",60,-2677,440,-2387],[15771,"S"],[15834,"B",159,-2843,539,-2553],[15876,"B",620,-2489,1000,-2199],[15918,"B",-808,-2960,-428,-2670],[15918,"S"],[15960,"B",-742,-3185,-362,-2895],[16002,"B",389,2166,769,2456],[16149,"B",867,2519,1247,2809],[16191,"B",555,2647,935,2937],[16233,"F"],[16233,"B",576,2817,956,3107],[16275,"B",-288,2703,92,2993],[16317,"B",-226,2921,154,3211],[16359,"B",-649,2500,-279,2770],[16422,"B",-673,2506,-303,2776],[16464,"B",-684,2518,-314,2788],[16527,"B",-676,2556,-306,2826],[16569,"B",-1193,2730,-823,3000],[16611,"B",-1867,-1910,-1487,-1620],[16611,"S"],[16737,"B",-1921,-2621,-1541,-2331],[16779,"B",-1424,2069,-1044,2359],[16779,"S"],[16863,"B",1133,2251,1513,2541],[16989,"B",-1457,2110,-1077,2400],[17094,"B",1463,-2159,1843,-1869],[17094,"S"],[17199,"F"],[17241,"B",144,-886,514,-616],[17283,"B",-2434,1422,-2054,1712],[17367,"B",-2279,1620,-1909,1890],[17409,"B",-2185,1852,-1805,2142],[17451,"B",-2402,905,-2022,1195],[17493,"B",-846,-2151,-466,-1861],[17493,"S"],[17598,"B",-763,-2569,-383,-2279],[17640,"B",-895,-3221,-515,-2931],[17682,"B",924,1737,1304,2027],[17682,"S"],[17829,"B",1036,1947,1416,2237],[17871,"B",210,2556,590,2846],[17913,"B",336,2156,706,2426],[17955,"B",-137,2810,233,3080],[17997,"B",118,-2731,498,-2441],[17997,"S"],[18144,"B",161,-1435,531,-1165],[18186,"B",-1072,2411,-692,2701],[18186,"S"],[18312,"F"],[18312,"B",-603,2367,-233,2637],[18354,"B",99,2840,469,3110],[18396,"B",1547,1940,1917,2210],[18438,"B",353,-918,723,-648],[18501,"B",561,-1067,931,-797],[18543,"B",-761,-2548,-391,-2278],[18606,"B",-1326,-2457,-956,-2187],[18648,"B",-859,2966,-489,3236]]},
+{"v":1,"id":"featured_ai_fleet_ai-f03","featured":true,"title":"AI 人类舰队大师示范局（成功突围 248 艘）","titleEn":"AI Human Fleet Masterclass (248 Escaped!)","note":"纯标准操控实录：1 全军离心散开 + 2 垂直分流 + 120° 三角对角一键深海 + E 自动电磁卡位","noteEn":"100% legit commands: Radial Scatter + Split Vector + 120° Triangulated Deep-Sea + Auto Railgun stalls","author":"Antigravity AI","createdAt":1796447007278,"seed":"AI-F03","playerSide":"fleet","difficulty":"normal","totalTicks":16680,"exactTicks":16707,"summary":{"rank":"SSS","score":25798,"destroyed":1752,"escaped":248,"elapsedSec":278,"spearCuts":36,"deepSeaKills":277,"maxChain":427,"totalDistance":278148,"avgDistPerKill":159,"distanceBonus":0},"actions":[[900,"O",987,-446,1237,-236],[945,"O",988,94,1238,304],[945,"R"],[990,"O",-1262,-446,-1012,-236],[1305,"O",-1368,150,-1118,360],[1305,"H"],[1665,"O",1341,-312,1691,-22],[1890,"O",1191,566,1441,776],[2115,"H"],[2160,"O",-358,-810,-108,-600],[2700,"O",-2032,-370,-1782,-160],[2835,"O",1697,-146,2047,144],[2970,"R"],[3330,"O",-347,1299,3,1589],[3420,"Z"],[3780,"O",2238,705,2588,995],[3825,"H"],[4050,"R"],[4140,"O",-2859,-948,-2509,-658],[4410,"Z"],[4455,"O",917,-2090,1267,-1800],[4455,"H"],[4590,"O",532,2145,882,2435],[4770,"R"],[4950,"O",2589,281,2939,571],[5040,"H"],[5310,"O",-3030,148,-2680,438],[5445,"Z"],[6255,"O",783,-2859,1133,-2569],[6255,"H"],[6300,"O",-1911,-2205,-1561,-1915],[6525,"Z"],[6840,"O",-1971,1728,-1621,2018],[7020,"R"],[7065,"H"],[7470,"O",2303,1419,2653,1709],[7515,"O",-458,2740,-108,3030],[7695,"O",-3028,-477,-2678,-187],[7740,"Z"],[7785,"R"],[7920,"H"],[8415,"O",-473,-3017,-123,-2727],[8550,"O",2507,-937,2857,-647],[8550,"H"],[8685,"O",-2930,194,-2580,484],[8955,"Z"],[9225,"H"],[9585,"O",281,2475,631,2765],[9765,"O",2281,-1389,2631,-1099],[9810,"H"],[10035,"O",-1333,-2830,-983,-2540],[10305,"Z"],[10935,"O",-2582,982,-2232,1272],[10935,"H"],[11205,"O",806,2566,1156,2856],[11385,"O",-1216,-2382,-866,-2092],[11655,"Z"],[11700,"O",2511,-1097,2861,-807],[12060,"O",-1441,-2880,-1091,-2590],[12060,"R"],[12105,"O",731,1970,1081,2260],[12330,"O",-2153,1538,-1803,1828],[12465,"O",2645,-144,2995,146],[12510,"Z"],[12735,"O",652,-2904,1002,-2614],[12915,"H"],[13005,"O",1011,2625,1361,2915],[13050,"O",-2572,-1144,-2222,-854],[13545,"O",-1907,2399,-1557,2689],[13590,"Z"],[13770,"O",2309,1450,2659,1740],[13815,"O",543,-2756,893,-2466],[13860,"O",-2702,-1450,-2352,-1160],[13860,"R"],[14085,"O",-2425,1820,-2075,2110],[14130,"H"],[14355,"O",2574,-695,2924,-405],[14400,"O",1314,2351,1664,2641],[14445,"O",-32,2671,318,2961],[14580,"Z"],[14670,"O",-1679,-352,-1329,-62],[14760,"O",-1127,-2834,-777,-2544],[14985,"R"],[15165,"O",-2902,-164,-2552,126],[15165,"H"],[15210,"O",2374,350,2724,640],[15255,"O",-2740,-1967,-2390,-1677],[15390,"O",-1783,2281,-1433,2571],[15660,"H"],[15750,"O",1705,1837,2055,2127],[15795,"O",2863,27,3213,317],[15885,"O",-1380,-2404,-1030,-2114],[16020,"Z"],[16155,"O",-2765,-1560,-2415,-1270],[16200,"O",2353,1091,2703,1381],[16335,"H"],[16425,"O",-881,-2347,-531,-2057],[16515,"O",2259,1579,2609,1869],[16605,"O",2494,648,2844,938],[16695,"H"]]}
 ];
 
 // === main.js ===
