@@ -35,6 +35,7 @@ jobs:
       - name: Build bundle & verify dist/index.html is up to date
         run: |
           make build
+          make build-site
           if ! git diff --exit-code -- dist/index.html; then
             echo "::error::dist/index.html is out of date with src/. Run 'make build' and commit the updated dist/index.html."
             exit 1

@@ -1,10 +1,14 @@
-.PHONY: build play dev test test-update check playtest help
+.PHONY: build build-site play dev test test-update check playtest help
 
 PORT ?= 8080
 
 ## Build single-file offline bundle (dist/index.html)
 build:
 	node tools/build.mjs
+
+## Build Cloudflare Pages production site directory (site-dist/)
+build-site:
+	node tools/build.mjs --site
 
 ## Build and open dist/index.html in browser
 play: build
@@ -40,6 +44,7 @@ playtest: build
 help:
 	@echo "Available targets:"
 	@echo "  make build        Build single-file dist/index.html"
+	@echo "  make build-site   Build Cloudflare Pages production site (site-dist/)"
 	@echo "  make play         Build and open dist/index.html in browser"
 	@echo "  make dev          Serve src/ via HTTP (PORT=$(PORT))"
 	@echo "  make test         Run smoke + balance/replay/UI regression guard"

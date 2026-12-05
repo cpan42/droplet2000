@@ -1,4 +1,7 @@
 // Zero-dependency Node bundler: recursively resolves src/ ES modules into single self-contained dist/index.html
+// Also supports `--site` mode to build the Cloudflare Pages production directory (`site-dist/`)
+// with canonical/OpenGraph metadata, favicon, OG preview image, security headers, and www->apex redirects,
+// while keeping the standalone offline `dist/index.html` 100% zero-external-asset.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +10,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const srcDir = path.join(root, 'src');
 const distDir = path.join(root, 'dist');
+const siteSrcDir = path.join(root, 'site');
+const siteDistDir = path.join(root, 'site-dist');
+const isSiteMode = process.argv.includes('--site');
+const siteOrigin = (process.env.SITE_ORIGIN || 'https://droplet2000.com').replace(/\/+$/, '');
 
 const visited = new Set();
 const orderedFiles = [];
@@ -54,19 +61,74 @@ html = html.replace(
   `<script>\n${jsBundle}\n</script>`
 );
 
-fs.mkdirSync(distDir, { recursive: true });
-const outPath = path.join(distDir, 'index.html');
-fs.writeFileSync(outPath, html, 'utf8');
+if (!isSiteMode) {
+  fs.mkdirSync(distDir, { recursive: true });
+  const outPath = path.join(distDir, 'index.html');
+  fs.writeFileSync(outPath, html, 'utf8');
 
-const sizeKb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
-console.log(`Built single-file bundle: ${outPath} (${sizeKb} KB, ${orderedFiles.length} modules)`);
+  const sizeKb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
+  console.log(`Built single-file bundle: ${outPath} (${sizeKb} KB, ${orderedFiles.length} modules)`);
 
-// Self-contained hygiene check
-if (/<script[^>]+src=|<link[^>]+href=|https?:\/\//i.test(html)) {
-  console.error('ERROR: External asset/link reference detected in dist/index.html!');
-  process.exit(1);
+  // Self-contained hygiene check
+  if (/<script[^>]+src=|<link[^>]+href=|https?:\/\//i.test(html)) {
+    console.error('ERROR: External asset/link reference detected in dist/index.html!');
+    process.exit(1);
+  }
+  if (Number(sizeKb) > 300) {
+    console.warn(`WARNING: Bundle size ${sizeKb} KB exceeds 300 KB target!`);
+  }
+  console.log('Self-contained zero-external-asset verification PASSED!');
+} else {
+  const metaTags = [
+    '  <meta name="description" content="末日之战：水滴（DOOMSDAY: THE DROPLET）——一枚水滴，面对两千艘战舰。改编自刘慈欣《三体II：黑暗森林》，60Hz 确定性 2,000 舰实时模拟网页策略游戏。" />',
+    `  <link rel="canonical" href="${siteOrigin}/" />`,
+    '  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />',
+    '  <meta property="og:type" content="website" />',
+    `  <meta property="og:url" content="${siteOrigin}/" />`,
+    '  <meta property="og:title" content="末日之战：水滴 | DOOMSDAY: THE DROPLET" />',
+    '  <meta property="og:description" content="一枚水滴，面对两千艘战舰。One probe against 2,000 warships — pure HTML/JS 60Hz deterministic strategy game." />',
+    `  <meta property="og:image" content="${siteOrigin}/og-card.png" />`,
+    '  <meta property="og:image:width" content="1200" />',
+    '  <meta property="og:image:height" content="630" />',
+    '  <meta name="twitter:card" content="summary_large_image" />',
+    '  <meta name="twitter:title" content="末日之战：水滴 | DOOMSDAY: THE DROPLET" />',
+    '  <meta name="twitter:description" content="一枚水滴，面对两千艘战舰。One probe against 2,000 warships." />',
+    `  <meta name="twitter:image" content="${siteOrigin}/og-card.png" />`,
+  ].join('\n');
+
+  const siteHtml = html.replace('</head>', `${metaTags}\n</head>`);
+  fs.rmSync(siteDistDir, { recursive: true, force: true });
+  fs.mkdirSync(siteDistDir, { recursive: true });
+  const outPath = path.join(siteDistDir, 'index.html');
+  fs.writeFileSync(outPath, siteHtml, 'utf8');
+
+  // Copy static site config & assets (_headers, _redirects, robots.txt, sitemap.xml, favicon.svg, og-card.png)
+  if (!fs.existsSync(siteSrcDir)) {
+    console.error('ERROR: Missing site/ directory for --site build!');
+    process.exit(1);
+  }
+  const copied = [];
+  for (const entry of fs.readdirSync(siteSrcDir)) {
+    const src = path.join(siteSrcDir, entry);
+    const dst = path.join(siteDistDir, entry);
+    if (fs.statSync(src).isFile()) {
+      fs.copyFileSync(src, dst);
+      copied.push(entry);
+    }
+  }
+
+  // Verify zero external runtime scripts/stylesheets in production HTML
+  if (/<script[^>]+src=|<link[^>]+rel="stylesheet"/i.test(siteHtml)) {
+    console.error('ERROR: External script or stylesheet detected in site-dist/index.html!');
+    process.exit(1);
+  }
+  for (const reqFile of ['index.html', '_headers', '_redirects', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'og-card.png']) {
+    if (!fs.existsSync(path.join(siteDistDir, reqFile))) {
+      console.error(`ERROR: Missing required production file: site-dist/${reqFile}`);
+      process.exit(1);
+    }
+  }
+  const sizeKb = (Buffer.byteLength(siteHtml, 'utf8') / 1024).toFixed(1);
+  console.log(`Built production site bundle: ${siteDistDir} (index.html ${sizeKb} KB + [${copied.join(', ')}])`);
+  console.log('Production static site verification PASSED!');
 }
-if (Number(sizeKb) > 300) {
-  console.warn(`WARNING: Bundle size ${sizeKb} KB exceeds 300 KB target!`);
-}
-console.log('Self-contained zero-external-asset verification PASSED!');

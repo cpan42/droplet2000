@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://droplet2000.com/sitemap.xml
