@@ -158,7 +158,13 @@ async function runDesktopPlaytest() {
     await cdp.init(1440, 900, false);
     await cdp.navigate(DIST_URL);
 
-    // 0. Verify Immersive In-Battle Live Onboarding auto-opens inside a real Droplet match!
+    // 1. Capture Title Screen first (first-time visitors land directly on Title Screen)
+    const s1 = await cdp.screenshot('01-title-desktop.png');
+    console.log('Shot:', s1);
+
+    // 1b. Verify Immersive In-Battle Live Onboarding launches cleanly from Title Screen!
+    await cdp.clickSelector('#btn-onboarding');
+    await sleep(300);
     const s0a = await cdp.screenshot('00-live-onboarding-beat1.png');
     console.log('Shot:', s0a);
     await cdp.clickSelector('#btn-ob-cta'); // Beat 1 -> Beat 2 (Right-Drag Kill Box)
@@ -174,9 +180,7 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('#btn-ob-home'); // Return cleanly to Title Screen!
     await sleep(300);
 
-    // 1. Capture Title Screen + Test Illustrated Tutorial Modal (tabs + relaunch onboarding!)
-    const s1 = await cdp.screenshot('01-title-desktop.png');
-    console.log('Shot:', s1);
+    // 1c. Test Illustrated Tutorial Modal (tabs)
     await cdp.clickSelector('#btn-tutorial');
     await sleep(250);
     const s1b = await cdp.screenshot('01b-tutorial-overview.png');
@@ -289,7 +293,6 @@ async function runMobilePlaytest() {
   try {
     await cdp.init(390, 844, true);
     await cdp.navigate(DIST_URL);
-    await cdp.clickSelector('#btn-ob-home'); // Exit first-visit live onboarding cleanly to mobile Title!
     await sleep(250);
     await cdp.clickSelector('#btn-lang'); // Test bilingual EN switch on iPhone!
     await sleep(200);

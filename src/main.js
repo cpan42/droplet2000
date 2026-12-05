@@ -2031,10 +2031,6 @@ if (app.pendingSharedReplay) {
   startReplayPlayback(app.pendingSharedReplay);
   app.pendingSharedReplay = null;
 } else {
-  if (!platform.getStorage('dd_onboarding_done', false) && !app.challengeInfo) {
-    startLiveOnboarding(true);
-  } else {
-    initAttractBackground();
-  }
+  initAttractBackground();
 }
 requestAnimationFrame(frame);
