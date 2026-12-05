@@ -102,7 +102,7 @@ if (!isSiteMode) {
   const outPath = path.join(siteDistDir, 'index.html');
   fs.writeFileSync(outPath, siteHtml, 'utf8');
 
-  // Copy static site config & assets (_headers, _redirects, robots.txt, sitemap.xml, favicon.svg, og-card.png)
+  // Copy static site config & assets (_headers, robots.txt, sitemap.xml, favicon.svg, og-card.png)
   if (!fs.existsSync(siteSrcDir)) {
     console.error('ERROR: Missing site/ directory for --site build!');
     process.exit(1);
@@ -122,7 +122,7 @@ if (!isSiteMode) {
     console.error('ERROR: External script or stylesheet detected in site-dist/index.html!');
     process.exit(1);
   }
-  for (const reqFile of ['index.html', '_headers', '_redirects', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'og-card.png']) {
+  for (const reqFile of ['index.html', '_headers', 'robots.txt', 'sitemap.xml', 'favicon.svg', 'og-card.png']) {
     if (!fs.existsSync(path.join(siteDistDir, reqFile))) {
       console.error(`ERROR: Missing required production file: site-dist/${reqFile}`);
       process.exit(1);
