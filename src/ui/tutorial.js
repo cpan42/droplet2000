@@ -444,7 +444,7 @@ export function renderLiveOnboardingBeat(beatIdx, lang, fromFirstVisit = false) 
   if (skipBtn) skipBtn.textContent = en ? 'Skip training (Esc)' : '跳过教学 (Esc)';
   if (titleBtn) {
     titleBtn.textContent = en ? 'Title Screen' : '返回主界面';
-    titleBtn.classList.toggle('hidden', !fromFirstVisit && idx > 0 && !bt.isFinal);
+    titleBtn.classList.remove('hidden');
   }
   if (visualEl) {
     visualEl.innerHTML = bt.svg || '';
