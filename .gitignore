@@ -9,6 +9,7 @@ node_modules/
 *.log
 tmp/
 .tmp/
+site-dist/
 
 # Copyrighted novel reference text & raw early drafts (DO NOT PUBLISH)
 archive/
