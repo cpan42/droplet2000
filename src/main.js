@@ -30,7 +30,7 @@ import {
 import { updateDropletAI } from './ai/dropletAI.js';
 import { updateFleetAI } from './ai/fleetAI.js';
 import { createCoachState, stepDropletMasterCoach, stepFleetMasterCoach } from './ai/masterCoach.js';
-import { mountTitlePlate } from './render/titlePlate.js';
+import { drawTitleProbe } from './render/titlePlate.js';
 import { Camera2D } from './render/camera.js';
 import { FXSystem } from './render/fx.js';
 import { BattleRenderer } from './render/renderer.js';
@@ -372,6 +372,7 @@ function syncMinimapControlsUI() {
 }
 
 function resizeCanvas() {
+  lastTitleFrame = -Infinity;
   const vp = platform.getViewport();
   canvas.width = Math.floor(vp.width * vp.dpr);
   canvas.height = Math.floor(vp.height * vp.dpr);
@@ -383,8 +384,7 @@ function resizeCanvas() {
 
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
-  $('t-side-heading').textContent = t.t('chooseSide');
-  $('t-probe-caption').textContent = t.t('probeCaption');
+  document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
   $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
@@ -1860,10 +1860,40 @@ let lastTime = performance.now();
 let accumulator = 0;
 let hudCounter = 0;
 
+const titleMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let lastTitleFrame = -Infinity;
+
+function drawTitleBattle(now) {
+  if (document.hidden) return;
+  if (!app.world || app.world.finished) {
+    app.world = createWorld({ seed: app.seed, playerSide: 'spectator', difficulty: 'normal' });
+    fx.clear();
+    camera.resetForWorld(app.world);
+    lastTitleFrame = -Infinity;
+  }
+  // In reduced-motion mode, paint a still formation on entry and after a resize.
+  if (titleMotion.matches && Number.isFinite(lastTitleFrame)) return;
+  if (now - lastTitleFrame < 1000 / 30 - 1) return;
+  lastTitleFrame = now;
+  if (!titleMotion.matches) {
+    for (let step = 0; step < 2; step++) {
+      stepWorld(app.world, updateDropletAI, updateFleetAI);
+      fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
+      app.world.events.length = 0;
+    }
+    fx.update(2 * DT);
+  }
+  renderer.render(ctx, app.world, camera, fx, null, t);
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
+  if (app.screen === 'title') {
+    drawTitleBattle(now);
+    return;
+  }
 
   app.fpsSamples.push(1 / rawDt);
   if (app.fpsSamples.length > 45) {
@@ -2040,5 +2070,5 @@ if (app.pendingSharedReplay) {
   startReplayPlayback(app.pendingSharedReplay);
   app.pendingSharedReplay = null;
 }
-mountTitlePlate($('title-art'));
+drawTitleProbe($('title-art'));
 requestAnimationFrame(frame);
