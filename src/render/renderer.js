@@ -462,11 +462,11 @@ export class BattleRenderer {
     ctx.textAlign = 'center';
     ctx.fillStyle = `rgba(${INK}, 0.34)`;
     if (camera.portraitRotated) {
-      ctx.translate(-R - 40 / z, 0);
+      ctx.translate(-R + 28 / z, 0);
       ctx.rotate(-Math.PI * 0.5);
       ctx.fillText(rimLabel, 0, 0);
     } else {
-      ctx.fillText(rimLabel, 0, -R - 38 / z);
+      ctx.fillText(rimLabel, 0, -R + 28 / z);
     }
     ctx.restore();
 
@@ -1060,10 +1060,12 @@ export class BattleRenderer {
     ctx.fillRect(0, 0, W, H);
 
     // Fleet-side banners: a single quiet line of text between two hairlines.
+    const compactBanner = W < 680;
     const drawBanner = (msg, color, alpha, y) => {
+      if (compactBanner) y = camera.hudTopPad + 3;
       ctx.save();
       ctx.font = `400 11.5px ${MONO}`;
-      setSpacing(ctx, 2.5);
+      setSpacing(ctx, compactBanner ? 0.5 : 2.5);
       ctx.textAlign = 'center';
       const tw = ctx.measureText(msg).width;
       ctx.globalAlpha = alpha;
@@ -1085,11 +1087,11 @@ export class BattleRenderer {
     if (playerSide === 'fleet' && fleetState.phase === 0) {
       const remSec = Math.max(1, Math.ceil((fleetState.awakeTick - world.tick) / 60));
       const pulse = 0.7 + 0.3 * Math.sin(timeSec * 4);
-      drawBanner(t.t('fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);
+      drawBanner(t.t(compactBanner ? 'fleetHubrisShort' : 'fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);
     } else if (playerSide === 'fleet' && fleetState.endgameClimaxTriggered) {
       const isAlert = fleetState.endgameClimaxBannerTimer > 0;
       const pulse = isAlert ? 0.75 + 0.25 * Math.sin(timeSec * 7) : 0.6;
-      drawBanner(isAlert ? t.t('fleetClimaxBanner') : t.t('fleetClimaxBadge'), `rgb(${BRASS})`, pulse, camera.hudTopPad + 68);
+      drawBanner(isAlert ? t.t(compactBanner ? 'fleetClimaxShort' : 'fleetClimaxBanner') : t.t('fleetClimaxBadge'), `rgb(${BRASS})`, pulse, camera.hudTopPad + 68);
     }
 
     if (playerSide === 'droplet') {

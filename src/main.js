@@ -30,6 +30,7 @@ import {
 import { updateDropletAI } from './ai/dropletAI.js';
 import { updateFleetAI } from './ai/fleetAI.js';
 import { createCoachState, stepDropletMasterCoach, stepFleetMasterCoach } from './ai/masterCoach.js';
+import { mountTitlePlate } from './render/titlePlate.js';
 import { Camera2D } from './render/camera.js';
 import { FXSystem } from './render/fx.js';
 import { BattleRenderer } from './render/renderer.js';
@@ -259,7 +260,7 @@ function skipLiveOnboarding(returnToTitle = false) {
     $('hud').classList.add('hidden');
     $('pause-overlay').classList.add('hidden');
     $('title-overlay').classList.remove('hidden');
-    initAttractBackground();
+    app.world = null;
   } else if (app.world && !app.world.finished) {
     app.screen = 'playing';
   }
@@ -381,6 +382,8 @@ function resizeCanvas() {
 
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
+  $('t-side-heading').textContent = t.t('chooseSide');
+  $('t-probe-caption').textContent = t.t('probeCaption');
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
   $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
@@ -454,16 +457,6 @@ function applyI18n() {
   if (app.screen === 'playing') buildActionDock();
   if (app.screen === 'settlement' && app.summary) populateSettlementUI();
   syncPipControlsUI();
-}
-
-function initAttractBackground() {
-  app.world = createWorld({
-    seed: app.seed,
-    playerSide: 'spectator',
-    difficulty: 'normal',
-  });
-  fx.clear();
-  camera.resetForWorld(app.world);
 }
 
 function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false) {
@@ -1204,12 +1197,10 @@ $('btn-audio').addEventListener('click', () => {
 $('btn-daily-seed').addEventListener('click', () => {
   app.seed = dailySeedCode();
   $('inp-seed').value = app.seed;
-  if (app.screen === 'title') initAttractBackground();
 });
 $('btn-rand-seed').addEventListener('click', () => {
   app.seed = randomSeedCode();
   $('inp-seed').value = app.seed;
-  if (app.screen === 'title') initAttractBackground();
 });
 
 $('btn-start-droplet').addEventListener('click', () => startNewMatch('droplet', false));
@@ -1283,7 +1274,7 @@ $('btn-pause-title').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
   $('hud').classList.add('hidden');
   $('title-overlay').classList.remove('hidden');
-  initAttractBackground();
+  app.world = null;
 });
 
 $('chk-flash').checked = settings.reduceFlash;
@@ -1717,7 +1708,7 @@ function exitReplayPlayback() {
   } else {
     app.screen = 'title';
     $('title-overlay').classList.remove('hidden');
-    initAttractBackground();
+    app.world = null;
   }
 }
 
@@ -1884,9 +1875,9 @@ function frame(now) {
     if (app.introTimer <= 0) enterPlayingState();
   }
 
-  if ((app.screen === 'playing' || app.screen === 'title') && app.world) {
+  if (app.screen === 'playing' && app.world) {
     const rp = app.replayPlayer;
-    if (app.screen === 'playing' && rp.active) {
+    if (rp.active) {
       app.uiState.slowMoAlpha = 0;
       app.simTimeScale = 1.0;
       if (rp.lastActionAge > 0) rp.lastActionAge = Math.max(0, rp.lastActionAge - rawDt);
@@ -1979,15 +1970,12 @@ function frame(now) {
       while (accumulator >= DT && steps < 4) {
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
-        if (app.screen === 'playing') audio.consumeWorldEvents(app.world);
+        audio.consumeWorldEvents(app.world);
         app.world.events.length = 0;
         accumulator -= DT;
         steps++;
 
-        if (app.world.finished) {
-          if (app.screen === 'title') { initAttractBackground(); break; }
-          else if (app.screen === 'playing' && app.world.endSilenceTimer <= 0) { enterSettlement(); break; }
-        }
+        if (app.world.finished && app.world.endSilenceTimer <= 0) { enterSettlement(); break; }
       }
     }
 
@@ -2050,7 +2038,6 @@ applyI18n();
 if (app.pendingSharedReplay) {
   startReplayPlayback(app.pendingSharedReplay);
   app.pendingSharedReplay = null;
-} else {
-  initAttractBackground();
 }
+mountTitlePlate($('title-art'));
 requestAnimationFrame(frame);
