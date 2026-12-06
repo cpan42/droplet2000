@@ -678,7 +678,7 @@ export class BattleRenderer {
       }
 
       // Stage 1 (Blue Circle Prep) & Stage 2 (Yellow 3s Ignition Countdown Ring)!
-      if (isDeepSea && (playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
+      if (uiState && isDeepSea && (playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
         const stalled = s.deepSeaStallTimer > 0;
         const isReadyYellow = s.state === ShipState.DEEP_SEA_READY;
         const ringR = Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
@@ -718,7 +718,7 @@ export class BattleRenderer {
       }
 
       // Subtle golden landmark label for Quantum / Bronze Age / Ark (staggered vertically so they never collide!)
-      if (s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
+      if (uiState && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
         const yOff = s.heroId === 'bronze' ? 24 / camera.zoom : -18 / camera.zoom;
         drawWorldLabel(ctx, t.lang === 'en' ? s.nameEn : s.nameZh, s.x, s.y + yOff, camera.zoom, camera.portraitRotated, `rgba(${BRASS}, 0.78)`, 10, 400);
       }
@@ -925,7 +925,7 @@ export class BattleRenderer {
         ctx.lineWidth = (isClutchCrit ? 7 : isCrit || isSnapping ? 6 : isDragon ? 5.5 : 3.2) / zf;
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = `rgba(255, 255, 255, ${uiState ? 0.92 : 0.24})`;
         ctx.lineWidth = (isCrit || isSnapping || isDragon ? 1.8 : 1.0) / zf;
         ctx.stroke();
 
@@ -1030,19 +1030,21 @@ export class BattleRenderer {
       ctx.restore();
     }
 
-    for (let i = 0; i < fx.callouts.length; i++) {
-      const co = fx.callouts[i];
-      ctx.save();
-      ctx.translate(co.x, co.y);
-      if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-      ctx.globalAlpha = Math.max(0, 1 - co.age / co.maxAge);
-      const cz = Math.max(0.32, camera.zoom);
-      ctx.font = `500 ${Math.round((co.size * 0.72) / cz)}px ${MONO}`;
-      setSpacing(ctx, 1.5 / cz);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = co.color;
-      ctx.fillText(co.text, 0, 0);
-      ctx.restore();
+    if (uiState) {
+      for (let i = 0; i < fx.callouts.length; i++) {
+        const co = fx.callouts[i];
+        ctx.save();
+        ctx.translate(co.x, co.y);
+        if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
+        ctx.globalAlpha = Math.max(0, 1 - co.age / co.maxAge);
+        const cz = Math.max(0.32, camera.zoom);
+        ctx.font = `500 ${Math.round((co.size * 0.72) / cz)}px ${MONO}`;
+        setSpacing(ctx, 1.5 / cz);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = co.color;
+        ctx.fillText(co.text, 0, 0);
+        ctx.restore();
+      }
     }
 
     ctx.restore(); // end lighter
