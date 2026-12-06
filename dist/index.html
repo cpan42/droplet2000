@@ -614,6 +614,9 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 }
 
 .hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 28px;
   min-width: 28px;
   padding: 0 7px;
@@ -623,8 +626,23 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   font-family: var(--mono);
   font-size: 12px;
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s, border-color 0.2s, opacity 0.2s;
 }
+
+.hud-icon-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-icon-btn .ico-audio-off { display: none; }
+.hud-icon-btn.is-muted { opacity: 0.6; }
+.hud-icon-btn.is-muted .ico-audio-on { display: none; }
+.hud-icon-btn.is-muted .ico-audio-off { display: inline; }
 
 .hud-icon-btn:hover {
   color: var(--ink);
@@ -1969,7 +1987,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   .hud-metric { gap: 3px; }
   .hud-metric .m-lbl { font-size: 9px; letter-spacing: .04em; }
   .m-kills .m-val small { font-size: 9px; }
-  .hud-icon-btn { min-width: 26px; padding: 0 4px; }
+  .hud-icon-btn { min-width: 24px; padding: 0 3px; }
   .fleet-chip-txt { top: 6px; font-size: 10px; gap: 3px; letter-spacing: 0; }
   .fleet-chip-txt .f-dot { display: none; }
   .hud-telemetry { width: 62vw; top: calc(86px + var(--safe-top)); }
@@ -2118,6 +2136,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
           <span id="h-spd-val" class="m-val mono">30</span>
         </div>
         <div class="hud-btns">
+          <button id="btn-hud-audio" class="hud-icon-btn" title="音效：开" aria-label="音效：开" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6v4h2.8L9 13V3L5.3 6H2.5Z"/><g class="ico-audio-on"><path d="M11.3 5.7a3.4 3.4 0 0 1 0 4.6"/><path d="M13.2 3.9a5.8 5.8 0 0 1 0 8.2"/></g><g class="ico-audio-off"><path d="M11.2 6l3.3 4"/><path d="M14.5 6l-3.3 4"/></g></svg></button>
           <button id="btn-hud-tutorial" class="hud-icon-btn" title="战术手册 / Field manual">?</button>
           <button id="btn-hud-restart" class="hud-icon-btn" title="重开 / Restart (R)">R</button>
           <button id="btn-hud-pause" class="hud-icon-btn" title="暂停 / Pause (Esc)">II</button>
@@ -2183,6 +2202,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
       <h2 id="t-paused">暂停</h2>
       <div class="pause-actions">
         <button id="btn-resume" class="pill-btn primary">继续战斗</button>
+        <button id="btn-pause-audio" class="pill-btn">音效：开</button>
         <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
@@ -8942,14 +8962,8 @@ class BattleRenderer {
       }
     }
 
-    // Lifeboats
-    if (world.lifeboats.length > 0) {
-      ctx.fillStyle = `rgba(${INK}, 0.85)`;
-      const lb = Math.max(3, 2.2 / camera.zoom);
-      for (let i = 0; i < world.lifeboats.length; i++) {
-        ctx.fillRect(world.lifeboats[i].x - lb * 0.5, world.lifeboats[i].y - lb * 0.5, lb, lb);
-      }
-    }
+    // Lifeboats remain tracked in simulation/debrief stats, intentionally omitted from main canvas
+    // so stray white dots are never confused with active warships.
 
     // Layer 4: Active Kill Box + Optional Queued Next Kill Box (Shift + Right-Drag!)
     if (droplet.activeBox && playerSide === 'droplet') {
@@ -12414,6 +12428,25 @@ function resizeCanvas() {
   syncPipControlsUI();
 }
 
+function syncAudioButtonsUI() {
+  const label = settings.muted ? t.t('soundOff') : t.t('soundOn');
+  $('btn-audio').textContent = label;
+  $('btn-pause-audio').textContent = label;
+  const hudAudio = $('btn-hud-audio');
+  hudAudio.classList.toggle('is-muted', settings.muted);
+  hudAudio.title = label;
+  hudAudio.setAttribute('aria-label', label);
+  hudAudio.setAttribute('aria-pressed', settings.muted ? 'true' : 'false');
+}
+
+function toggleAudioMute() {
+  audio.unlock();
+  settings.muted = !settings.muted;
+  audio.setMuted(settings.muted);
+  platform.setStorage('dd_muted', settings.muted);
+  syncAudioButtonsUI();
+}
+
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
@@ -12429,7 +12462,7 @@ function applyI18n() {
   $('t-kicker-fleet').textContent = t.t('kickerFleet');
   $('t-subtitle').textContent = t.t('subtitle');
   $('btn-lang').textContent = t.lang === 'en' ? '中文' : 'EN';
-  $('btn-audio').textContent = settings.muted ? t.t('soundOff') : t.t('soundOn');
+  syncAudioButtonsUI();
   $('t-play-droplet').textContent = t.t('playDroplet');
   $('t-play-droplet-desc').textContent = t.t('playDropletDesc');
   $('t-play-fleet').textContent = t.t('playFleet');
@@ -13231,13 +13264,9 @@ $('btn-lang').addEventListener('click', () => {
   platform.setStorage('dd_lang', t.lang);
   applyI18n();
 });
-$('btn-audio').addEventListener('click', () => {
-  audio.unlock();
-  settings.muted = !settings.muted;
-  audio.setMuted(settings.muted);
-  platform.setStorage('dd_muted', settings.muted);
-  $('btn-audio').textContent = settings.muted ? t.t('soundOff') : t.t('soundOn');
-});
+$('btn-audio').addEventListener('click', toggleAudioMute);
+$('btn-hud-audio').addEventListener('click', toggleAudioMute);
+$('btn-pause-audio').addEventListener('click', toggleAudioMute);
 $('btn-daily-seed').addEventListener('click', () => {
   app.seed = dailySeedCode();
   $('inp-seed').value = app.seed;

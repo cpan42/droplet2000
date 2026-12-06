@@ -383,6 +383,25 @@ function resizeCanvas() {
   syncPipControlsUI();
 }
 
+function syncAudioButtonsUI() {
+  const label = settings.muted ? t.t('soundOff') : t.t('soundOn');
+  $('btn-audio').textContent = label;
+  $('btn-pause-audio').textContent = label;
+  const hudAudio = $('btn-hud-audio');
+  hudAudio.classList.toggle('is-muted', settings.muted);
+  hudAudio.title = label;
+  hudAudio.setAttribute('aria-label', label);
+  hudAudio.setAttribute('aria-pressed', settings.muted ? 'true' : 'false');
+}
+
+function toggleAudioMute() {
+  audio.unlock();
+  settings.muted = !settings.muted;
+  audio.setMuted(settings.muted);
+  platform.setStorage('dd_muted', settings.muted);
+  syncAudioButtonsUI();
+}
+
 function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
@@ -398,7 +417,7 @@ function applyI18n() {
   $('t-kicker-fleet').textContent = t.t('kickerFleet');
   $('t-subtitle').textContent = t.t('subtitle');
   $('btn-lang').textContent = t.lang === 'en' ? '中文' : 'EN';
-  $('btn-audio').textContent = settings.muted ? t.t('soundOff') : t.t('soundOn');
+  syncAudioButtonsUI();
   $('t-play-droplet').textContent = t.t('playDroplet');
   $('t-play-droplet-desc').textContent = t.t('playDropletDesc');
   $('t-play-fleet').textContent = t.t('playFleet');
@@ -1200,13 +1219,9 @@ $('btn-lang').addEventListener('click', () => {
   platform.setStorage('dd_lang', t.lang);
   applyI18n();
 });
-$('btn-audio').addEventListener('click', () => {
-  audio.unlock();
-  settings.muted = !settings.muted;
-  audio.setMuted(settings.muted);
-  platform.setStorage('dd_muted', settings.muted);
-  $('btn-audio').textContent = settings.muted ? t.t('soundOff') : t.t('soundOn');
-});
+$('btn-audio').addEventListener('click', toggleAudioMute);
+$('btn-hud-audio').addEventListener('click', toggleAudioMute);
+$('btn-pause-audio').addEventListener('click', toggleAudioMute);
 $('btn-daily-seed').addEventListener('click', () => {
   app.seed = dailySeedCode();
   $('inp-seed').value = app.seed;

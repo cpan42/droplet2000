@@ -724,14 +724,8 @@ export class BattleRenderer {
       }
     }
 
-    // Lifeboats
-    if (world.lifeboats.length > 0) {
-      ctx.fillStyle = `rgba(${INK}, 0.85)`;
-      const lb = Math.max(3, 2.2 / camera.zoom);
-      for (let i = 0; i < world.lifeboats.length; i++) {
-        ctx.fillRect(world.lifeboats[i].x - lb * 0.5, world.lifeboats[i].y - lb * 0.5, lb, lb);
-      }
-    }
+    // Lifeboats remain tracked in simulation/debrief stats, intentionally omitted from main canvas
+    // so stray white dots are never confused with active warships.
 
     // Layer 4: Active Kill Box + Optional Queued Next Kill Box (Shift + Right-Drag!)
     if (droplet.activeBox && playerSide === 'droplet') {

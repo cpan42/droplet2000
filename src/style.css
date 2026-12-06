@@ -604,6 +604,9 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 }
 
 .hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 28px;
   min-width: 28px;
   padding: 0 7px;
@@ -613,8 +616,23 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   font-family: var(--mono);
   font-size: 12px;
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
+  transition: color 0.2s, border-color 0.2s, opacity 0.2s;
 }
+
+.hud-icon-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-icon-btn .ico-audio-off { display: none; }
+.hud-icon-btn.is-muted { opacity: 0.6; }
+.hud-icon-btn.is-muted .ico-audio-on { display: none; }
+.hud-icon-btn.is-muted .ico-audio-off { display: inline; }
 
 .hud-icon-btn:hover {
   color: var(--ink);
@@ -1959,7 +1977,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   .hud-metric { gap: 3px; }
   .hud-metric .m-lbl { font-size: 9px; letter-spacing: .04em; }
   .m-kills .m-val small { font-size: 9px; }
-  .hud-icon-btn { min-width: 26px; padding: 0 4px; }
+  .hud-icon-btn { min-width: 24px; padding: 0 3px; }
   .fleet-chip-txt { top: 6px; font-size: 10px; gap: 3px; letter-spacing: 0; }
   .fleet-chip-txt .f-dot { display: none; }
   .hud-telemetry { width: 62vw; top: calc(86px + var(--safe-top)); }
