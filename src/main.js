@@ -1113,7 +1113,6 @@ function zoomWithWheel(e) {
     if (!app.world || e.ctrlKey || e.metaKey || e.target.closest('.seed-options')) return;
     // Short windows may need native scrolling to reach the menu controls.
     if (menu.scrollHeight > menu.clientHeight && e.target.closest('main, header, footer')) return;
-    lastTitleWheelAt = performance.now();
   } else if (app.screen !== 'playing') {
     return;
   }
@@ -1875,16 +1874,12 @@ let hudCounter = 0;
 
 const titleMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let lastTitleFrame = -Infinity;
-let lastTitleWheelAt = -Infinity;
-const titleFollowPauseMs = 800;
-const titleFollowEaseMs = 900;
 
 function fitTitleCamera() {
   // Tiny windows can be narrower than the gameplay camera's minimum diameter.
   const diameter = Math.min(camera.width, camera.height) * 0.96;
   camera.minZoom = Math.min(camera.minZoom, diameter / (2 * camera.escapeRadius));
-  // Frame the action in the open space above the title and faction buttons.
-  camera.centerY = camera.height * (camera.portraitRotated ? 0.18 : 0.23);
+  camera.centerY = camera.height * 0.5;
 }
 
 titleMotion.addEventListener('change', () => { lastTitleFrame = -Infinity; });
@@ -1898,8 +1893,6 @@ function drawTitleBattle(now) {
     if (enteringTitle) {
       camera.resetForWorld(app.world);
       fitTitleCamera();
-      camera.panToWorld(app.world.droplet.x, app.world.droplet.y, true);
-      lastTitleWheelAt = -Infinity;
     }
     lastTitleFrame = -Infinity;
   }
@@ -1915,9 +1908,6 @@ function drawTitleBattle(now) {
       fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
       app.world.events.length = 0;
     }
-    const follow = Math.max(0, Math.min(1, (now - lastTitleWheelAt - titleFollowPauseMs) / titleFollowEaseMs));
-    camera.panToWorld(app.world.droplet.x, app.world.droplet.y);
-    camera.updatePan(2 * DT * follow);
     camera.updateZoom(2 * DT);
     fx.update(2 * DT);
   }
