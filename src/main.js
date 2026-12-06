@@ -359,7 +359,8 @@ function syncMinimapControlsUI() {
   const rect = renderer.getMinimapRect(camera);
   if (app.uiState.minimapOpen) {
     wrap.style.left = `${rect.x}px`;
-    wrap.style.top = `${rect.y + rect.h + 5}px`;
+    const toggleY = camera.width < 820 ? rect.y - 26 : rect.y + rect.h + 5;
+    wrap.style.top = `${toggleY}px`;
     wrap.style.right = 'auto';
     bToggle.textContent = t.t('minimapHide');
   } else {
