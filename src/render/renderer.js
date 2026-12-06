@@ -455,20 +455,22 @@ export class BattleRenderer {
     ctx.lineWidth = 1 / z;
     ctx.stroke();
 
-    ctx.save();
-    const rimLabel = t.t('escapeRingLabel');
-    ctx.font = `400 ${Math.round(10 / Math.max(0.06, z))}px ${MONO}`;
-    setSpacing(ctx, 3 / Math.max(0.06, z));
-    ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(${INK}, 0.34)`;
-    if (camera.portraitRotated) {
-      ctx.translate(-R + 28 / z, 0);
-      ctx.rotate(-Math.PI * 0.5);
-      ctx.fillText(rimLabel, 0, 0);
-    } else {
-      ctx.fillText(rimLabel, 0, -R + 28 / z);
+    if (uiState) {
+      ctx.save();
+      const rimLabel = t.t('escapeRingLabel');
+      ctx.font = `400 ${Math.round(10 / Math.max(0.06, z))}px ${MONO}`;
+      setSpacing(ctx, 3 / Math.max(0.06, z));
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(${INK}, 0.34)`;
+      if (camera.portraitRotated) {
+        ctx.translate(-R + 28 / z, 0);
+        ctx.rotate(-Math.PI * 0.5);
+        ctx.fillText(rimLabel, 0, 0);
+      } else {
+        ctx.fillText(rimLabel, 0, -R + 28 / z);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // Layer 1: metallic debris clouds — dull rust ash that only burns when ignited.
     const clouds = world.debrisClouds;
@@ -1062,7 +1064,7 @@ export class BattleRenderer {
     // Fleet-side banners: a single quiet line of text between two hairlines.
     const compactBanner = W < 680;
     const drawBanner = (msg, color, alpha, y) => {
-      if (compactBanner) y = camera.hudTopPad + 3;
+      if (compactBanner) y = camera.hudTopPad + 20;
       ctx.save();
       ctx.font = `400 11.5px ${MONO}`;
       setSpacing(ctx, compactBanner ? 0.5 : 2.5);
