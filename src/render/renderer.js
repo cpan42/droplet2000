@@ -1,17 +1,47 @@
-// V2.0 Cinematic Procedural Canvas 2D Renderer
-// Features: Deep-Space Nebula HDR, Panicked Firefly Ships, Real-Time Kill-Box Postman Polyline Preview,
-// Sci-Fi Corner Brackets + Grade Badges, Mirror Droplet Reflection & Silver Dragon Comet Trail
+// Procedural Canvas 2D battle renderer — "Cold Silence" palette.
+// The void is near-black; the Droplet is the only pure mirror-white; destruction is the only warmth.
+// Escape signals keep their blue -> brass -> white progression, desaturated so they read as instruments.
 
 import { ShipState } from '../core/world.js';
 
+const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
+
+const INK = '232, 229, 222';
+const EMBER = '212, 87, 60';
+const BRASS = '214, 184, 116';
+const FROST = '159, 185, 204';
+const PREP = '127, 163, 196';
+const VIOLET = '169, 148, 200';
+
 const GRADE_COLORS = {
-  S: '#ffd740',
-  A: '#40e0ff',
-  B: '#90caf9',
-  C: '#ff7875',
-  T: '#ffab40',
-  '-': '#8aa7be',
+  S: '#f5f8fb',
+  A: '#c9cfd3',
+  B: '#8c9195',
+  C: '#d4573c',
+  T: '#b89a6a',
+  '-': '#6f7478',
 };
+
+const FLEET_TINTS = ['201, 180, 140', '143, 181, 166', '143, 168, 192'];
+
+function setSpacing(ctx, px) {
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`;
+}
+
+// World-space label with no plate: a soft dark halo keeps it legible over fire and ships.
+function drawWorldLabel(ctx, text, x, y, zoom, portrait, color, size = 11, weight = 500) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (portrait) ctx.rotate(-Math.PI * 0.5);
+  ctx.font = `${weight} ${Math.round(size / zoom)}px ${MONO}`;
+  setSpacing(ctx, 1.4 / zoom);
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = color;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
 
 export class BattleRenderer {
   constructor() {
@@ -27,7 +57,7 @@ export class BattleRenderer {
     this._initShipSprites();
   }
 
-  addMinimapPing(wx, wy, color = '#40f4ff') {
+  addMinimapPing(wx, wy, color = '#e8e5de') {
     this.minimapPings.push({ x: wx, y: wy, color, age: 0, maxAge: 0.75 });
     if (this.minimapPings.length > 8) this.minimapPings.shift();
   }
@@ -52,29 +82,29 @@ export class BattleRenderer {
   }
 
   // Pre-render 3 distinct sleek hard-sci-fi Fleet Warship architectures × 7 visual states (160x68 supersampled, zero external assets!)
-  // Fleet 0 = Asian Fleet (800): Split-Prow Catamaran Rail-Cruiser (Titanium + Amber-Gold trim)
-  // Fleet 2 = North American Fleet (650): Razor Needle-Dagger Dreadnought (Forged Steel + Ice-Blue trim)
-  // Fleet 1 = European Fleet (550): Swept-Wing Trimaran Cruiser (Pearl-Teal + Emerald-Mint trim)
+  // Fleet 0 = Asian Fleet (800): Split-Prow Catamaran Rail-Cruiser (Titanium + pale brass trim)
+  // Fleet 2 = North American Fleet (650): Razor Needle-Dagger Dreadnought (Forged Steel + slate-blue trim)
+  // Fleet 1 = European Fleet (550): Swept-Wing Trimaran Cruiser (Pearl grey + sage trim)
   _initShipSprites() {
     if (typeof document === 'undefined') return;
     const baseFleets = [
-      // 0: Asian Fleet — Warm Titanium & Imperial Amber-Gold
-      { lit: '#d8ccb8', mid: '#8e8474', dark: '#4c463e', accent: '#f6bd60', eng: '#78d8ff', rim: '#ffecd0' },
-      // 1: European Fleet — Sleek Pearl-Teal & Emerald-Cyan
-      { lit: '#c2e2de', mid: '#6f9c98', dark: '#355458', accent: '#48ebb8', eng: '#5ef2d6', rim: '#dcfaf4' },
-      // 2: North American Fleet — Forged Cool Steel & Ice-Blue
-      { lit: '#cfe0f4', mid: '#768ea8', dark: '#3c4e64', accent: '#62c4ff', eng: '#7ce2ff', rim: '#eaf4ff' },
+      // 0: Asian Fleet — warm titanium, pale brass trim
+      { lit: '#d2cabb', mid: '#817a6e', dark: '#3e3a34', accent: '#c9b48c', eng: '#efe6d2', rim: '#ede5d5' },
+      // 1: European Fleet — pearl grey, sage trim
+      { lit: '#c6d0cc', mid: '#6f7c77', dark: '#323a37', accent: '#8fb5a6', eng: '#dcebe4', rim: '#e3ece8' },
+      // 2: North American Fleet — cold steel, slate-blue trim
+      { lit: '#c8d0d9', mid: '#6d7785', dark: '#313843', accent: '#8fa8c0', eng: '#dde7f1', rim: '#e5ebf2' },
     ];
 
     const stateOverrides = {
       normal: null,
-      hero: { lit: '#ffe688', mid: '#c89e3c', dark: '#6d5118', accent: '#ffffff', eng: '#ffd740', rim: '#fff9d6' },
-      deepSeaPrep: { lit: '#74beff', mid: '#3a72b8', dark: '#1a3868', accent: '#38a3ff', eng: '#40c4ff', rim: '#c4ecff' },
-      deepSeaReady: { lit: '#fff1a8', mid: '#d89b24', dark: '#6e470c', accent: '#ffd740', eng: '#ffca28', rim: '#fff9d6' },
-      aheadFour: { lit: '#ffffff', mid: '#b6f0ff', dark: '#54a6cc', accent: '#ffffff', eng: '#ffffff', rim: '#ffffff' },
-      overGDead: { lit: '#f3e8ff', mid: '#9353d3', dark: '#3b0764', accent: '#d8b4fe', eng: '#c084fc', rim: '#f5d0fe' },
-      abandoned: { lit: '#5b6676', mid: '#3a424e', dark: '#1e232b', accent: '#6b7280', eng: '#262b33', rim: '#7b8798' },
-      redHot: { lit: '#ff7c64', mid: '#bd3a28', dark: '#5c1410', accent: '#ffe082', eng: '#ff5252', rim: '#ffd2c2' },
+      hero: { lit: '#e8dcbc', mid: '#a6915f', dark: '#52442a', accent: '#f4eddc', eng: '#ecd8a4', rim: '#f6efdb' },
+      deepSeaPrep: { lit: '#a2bbd3', mid: '#566f8a', dark: '#243246', accent: '#7fa3c4', eng: '#bcd3e8', rim: '#d8e5f0' },
+      deepSeaReady: { lit: '#ece0b8', mid: '#b09a62', dark: '#56482a', accent: '#d6b874', eng: '#f1dfab', rim: '#f6efd9' },
+      aheadFour: { lit: '#ffffff', mid: '#d6dee5', dark: '#7d8b97', accent: '#ffffff', eng: '#ffffff', rim: '#ffffff' },
+      overGDead: { lit: '#ded5ea', mid: '#83729b', dark: '#372d46', accent: '#a994c8', eng: '#c3b4dc', rim: '#ece6f4' },
+      abandoned: { lit: '#4f545b', mid: '#33373d', dark: '#1a1c20', accent: '#5a5f66', eng: '#22252a', rim: '#666b72' },
+      redHot: { lit: '#e2907a', mid: '#a5452f', dark: '#4a1a11', accent: '#f1c9a0', eng: '#e4603f', rim: '#f4d2c4' },
     };
 
     const W = 160;
@@ -85,9 +115,9 @@ export class BattleRenderer {
     const drawEngineGlow = (g, ex, ey, er, color) => {
       const eg = g.createRadialGradient(ex, ey, 0.5, ex - 4, ey, er * 3.1);
       eg.addColorStop(0, '#ffffff');
-      eg.addColorStop(0.32, color);
-      eg.addColorStop(0.72, color + '55');
-      eg.addColorStop(1, 'rgba(64, 200, 255, 0)');
+      eg.addColorStop(0.3, color);
+      eg.addColorStop(0.7, color + '40');
+      eg.addColorStop(1, 'rgba(0, 0, 0, 0)');
       g.fillStyle = eg;
       g.beginPath();
       g.arc(ex - 2, ey, er * 3.1, 0, Math.PI * 2);
@@ -100,8 +130,8 @@ export class BattleRenderer {
     const drawHullAura = (g, pal, isAbandoned) => {
       if (isAbandoned) return;
       const ag = g.createRadialGradient(-16, 0, 4, -16, 0, 44);
-      ag.addColorStop(0, pal.eng + '38');
-      ag.addColorStop(0.5, pal.accent + '1c');
+      ag.addColorStop(0, pal.eng + '26');
+      ag.addColorStop(0.5, pal.accent + '12');
       ag.addColorStop(1, 'rgba(0, 0, 0, 0)');
       g.fillStyle = ag;
       g.beginPath();
@@ -381,65 +411,66 @@ export class BattleRenderer {
 
     ctx.save();
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#03060d';
+    ctx.fillStyle = '#050506';
     ctx.fillRect(0, 0, W, H);
 
-    // Rich layered cosmic dust nebula
-    const neb1 = ctx.createRadialGradient(W * 0.28, H * 0.25, 20, W * 0.28, H * 0.25, Math.max(W, H) * 0.7);
-    neb1.addColorStop(0, `rgba(28, 62, 118, ${(0.22 * hdrDim).toFixed(3)})`);
-    neb1.addColorStop(0.5, `rgba(18, 30, 68, ${(0.10 * hdrDim).toFixed(3)})`);
-    neb1.addColorStop(1, 'rgba(3, 6, 13, 0)');
-    ctx.fillStyle = neb1;
+    // A barely-there cold falloff around the battlefield: the void, not a nebula.
+    const voidGlow = ctx.createRadialGradient(W * 0.5, camera.centerY, 10, W * 0.5, camera.centerY, Math.max(W, H) * 0.62);
+    voidGlow.addColorStop(0, `rgba(150, 158, 170, ${(0.05 * hdrDim).toFixed(3)})`);
+    voidGlow.addColorStop(1, 'rgba(5, 5, 6, 0)');
+    ctx.fillStyle = voidGlow;
     ctx.fillRect(0, 0, W, H);
-
-    const neb2 = ctx.createRadialGradient(W * 0.78, H * 0.76, 20, W * 0.78, H * 0.76, Math.max(W, H) * 0.62);
-    neb2.addColorStop(0, `rgba(74, 24, 62, ${(0.16 * hdrDim).toFixed(3)})`);
-    neb2.addColorStop(0.6, `rgba(16, 36, 62, ${(0.08 * hdrDim).toFixed(3)})`);
-    neb2.addColorStop(1, 'rgba(3, 6, 13, 0)');
-    ctx.fillStyle = neb2;
-    ctx.fillRect(0, 0, W, H);
-
-    // V4.5 Clean star-dot-free deep space nebula (zero background star dots so human warships NEVER blend into star noise at min zoom!)
-    ctx.globalAlpha = 1;
 
     // 2. Enter World Space Transform (with auto Portrait 90° rotation!)
     ctx.save();
     camera.applyTransform(ctx);
 
-    // Subtle polar tactical coordinate rings & Deep Space Escape Boundary
-    ctx.strokeStyle = 'rgba(92, 196, 245, 0.08)';
-    ctx.lineWidth = 1.5 / camera.zoom;
+    const z = camera.zoom;
+    ctx.strokeStyle = `rgba(${INK}, 0.045)`;
+    ctx.lineWidth = 1 / z;
     ctx.beginPath();
     ctx.arc(0, 0, 1600, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(64, 224, 255, 0.28)';
-    ctx.lineWidth = 2.6 / camera.zoom;
-    ctx.setLineDash([36 / camera.zoom, 22 / camera.zoom]);
+    // Escape boundary: a fine dashed hairline with a measured graticule, like an instrument dial.
+    const R = cfg.escapeRadius;
+    ctx.strokeStyle = `rgba(${INK}, 0.26)`;
+    ctx.lineWidth = 1.1 / z;
+    ctx.setLineDash([3 / z, 9 / z]);
     ctx.beginPath();
-    ctx.arc(0, 0, cfg.escapeRadius, 0, Math.PI * 2);
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Subtle sci-fi legend along the dashed Deep-Space Escape Line
+    ctx.beginPath();
+    for (let deg = 0; deg < 360; deg += 5) {
+      const a = (deg * Math.PI) / 180;
+      const major = deg % 30 === 0;
+      const r0 = R + 10 / z;
+      const r1 = R + (major ? 26 : 16) / z;
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+    }
+    ctx.strokeStyle = `rgba(${INK}, 0.14)`;
+    ctx.lineWidth = 1 / z;
+    ctx.stroke();
+
     ctx.save();
     const rimLabel = t.t('escapeRingLabel');
-    const rimFont = Math.round(11 / Math.max(0.06, camera.zoom));
-    ctx.font = `600 ${rimFont}px ui-monospace, Menlo, sans-serif`;
+    ctx.font = `400 ${Math.round(10 / Math.max(0.06, z))}px ${MONO}`;
+    setSpacing(ctx, 3 / Math.max(0.06, z));
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(102, 224, 255, 0.44)';
+    ctx.fillStyle = `rgba(${INK}, 0.34)`;
     if (camera.portraitRotated) {
-      ctx.save();
-      ctx.translate(-cfg.escapeRadius + 18 / camera.zoom, 0);
+      ctx.translate(-R - 40 / z, 0);
       ctx.rotate(-Math.PI * 0.5);
       ctx.fillText(rimLabel, 0, 0);
-      ctx.restore();
     } else {
-      ctx.fillText(rimLabel, 0, -cfg.escapeRadius + 18 / camera.zoom);
+      ctx.fillText(rimLabel, 0, -R - 38 / z);
     }
     ctx.restore();
 
-    // Layer 1: Expanding Molten Metallic Debris Clouds ("金属岩浆血河" + Silver Dragon Ignition!)
+    // Layer 1: metallic debris clouds — dull rust ash that only burns when ignited.
     const clouds = world.debrisClouds;
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
@@ -447,14 +478,14 @@ export class BattleRenderer {
       const ig = c.ignitedTimer > 0 ? Math.min(1, c.ignitedTimer / 1.0) : 0;
       const grad = ctx.createRadialGradient(c.x, c.y, c.r * 0.08, c.x, c.y, c.r * (1 + ig * 0.2));
       if (ig > 0.05) {
-        grad.addColorStop(0, `rgba(255, 250, 220, ${(0.72 * ig).toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(255, 165, 64, ${(0.55 * ig).toFixed(3)})`);
-        grad.addColorStop(0.8, `rgba(210, 62, 36, ${(0.30 * ig).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(90, 20, 20, 0)');
+        grad.addColorStop(0, `rgba(255, 246, 228, ${(0.66 * ig).toFixed(3)})`);
+        grad.addColorStop(0.45, `rgba(232, 150, 84, ${(0.48 * ig).toFixed(3)})`);
+        grad.addColorStop(0.8, `rgba(${EMBER}, ${(0.26 * ig).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(70, 20, 14, 0)');
       } else {
-        grad.addColorStop(0, `rgba(${Math.round(140 + 95 * hot)}, ${Math.round(52 + 34 * hot)}, 48, ${(c.alpha * 0.34).toFixed(3)})`);
-        grad.addColorStop(0.6, `rgba(92, 66, 68, ${(c.alpha * 0.18).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(40, 32, 38, 0)');
+        grad.addColorStop(0, `rgba(${Math.round(96 + 64 * hot)}, ${Math.round(72 + 14 * hot)}, ${Math.round(62 - 4 * hot)}, ${(c.alpha * 0.28).toFixed(3)})`);
+        grad.addColorStop(0.6, `rgba(70, 64, 60, ${(c.alpha * 0.14).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(30, 28, 28, 0)');
       }
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -467,9 +498,9 @@ export class BattleRenderer {
     if (playerSide === 'fleet' && canSeeDroplet) {
       // Red Kill Circle around Droplet once High Command identifies the threat
       const killR = droplet.speed * droplet.slowFactor * 2.5;
-      ctx.strokeStyle = 'rgba(255, 77, 79, 0.46)';
-      ctx.fillStyle = 'rgba(255, 77, 79, 0.04)';
-      ctx.lineWidth = 2.2 / camera.zoom;
+      ctx.strokeStyle = `rgba(${EMBER}, 0.38)`;
+      ctx.fillStyle = `rgba(${EMBER}, 0.03)`;
+      ctx.lineWidth = 1.2 / camera.zoom;
       ctx.beginPath();
       ctx.arc(droplet.x, droplet.y, killR, 0, Math.PI * 2);
       ctx.fill();
@@ -516,22 +547,22 @@ export class BattleRenderer {
         ctx.globalCompositeOperation = 'lighter';
         const lg = ctx.createLinearGradient(s.x, s.y, s.x - Math.cos(s.angle) * tailLen, s.y - Math.sin(s.angle) * tailLen);
         if (isOverG) {
-          lg.addColorStop(0, '#f5d0fe');
-          lg.addColorStop(0.30, 'rgba(192, 132, 252, 0.88)');
-          lg.addColorStop(0.72, 'rgba(139, 92, 246, 0.45)');
-          lg.addColorStop(1, 'rgba(126, 34, 206, 0)');
+          lg.addColorStop(0, '#ece6f4');
+          lg.addColorStop(0.30, `rgba(${VIOLET}, 0.8)`);
+          lg.addColorStop(0.72, `rgba(${VIOLET}, 0.32)`);
+          lg.addColorStop(1, `rgba(${VIOLET}, 0)`);
         } else if (isRedBoost) {
-          lg.addColorStop(0, '#ffe082');
-          lg.addColorStop(0.28, 'rgba(255, 82, 54, 0.94)');
-          lg.addColorStop(0.68, 'rgba(255, 56, 32, 0.55)');
-          lg.addColorStop(1, 'rgba(255, 40, 20, 0)');
+          lg.addColorStop(0, '#f6dcc0');
+          lg.addColorStop(0.28, `rgba(${EMBER}, 0.92)`);
+          lg.addColorStop(0.68, `rgba(${EMBER}, 0.45)`);
+          lg.addColorStop(1, `rgba(${EMBER}, 0)`);
         } else {
           lg.addColorStop(0, '#ffffff');
-          lg.addColorStop(0.28, 'rgba(64,224,255,0.92)');
-          lg.addColorStop(1, 'rgba(64,224,255,0)');
+          lg.addColorStop(0.28, `rgba(${FROST}, 0.85)`);
+          lg.addColorStop(1, `rgba(${FROST}, 0)`);
         }
         ctx.strokeStyle = lg;
-        ctx.lineWidth = (isRedBoost ? 3.2 + boostFrac * 2.0 : 4.4) / Math.max(0.35, camera.zoom);
+        ctx.lineWidth = (isRedBoost ? 2.6 + boostFrac * 1.6 : 3.4) / Math.max(0.35, camera.zoom);
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
         ctx.lineTo(s.x - Math.cos(s.angle) * tailLen, s.y - Math.sin(s.angle) * tailLen);
@@ -541,8 +572,8 @@ export class BattleRenderer {
         // Golden turbo escape ring when Human Fleet Ahead-Four triggers Clutch Escape Crit (+85%)!
         if (playerSide === 'fleet' && s.escapeCritTimer > 0) {
           ctx.save();
-          ctx.strokeStyle = '#ffd740';
-          ctx.lineWidth = 2.4 / camera.zoom;
+          ctx.strokeStyle = `rgba(${BRASS}, 0.9)`;
+          ctx.lineWidth = 1.4 / camera.zoom;
           ctx.beginPath();
           ctx.arc(s.x, s.y, (19 + 4 * Math.sin(timeSec * 18)) / camera.zoom, 0, Math.PI * 2);
           ctx.stroke();
@@ -553,12 +584,12 @@ export class BattleRenderer {
           const pulse = 1 + 0.22 * Math.sin(timeSec * 12 + i);
           ctx.save();
           if (isOverG) {
-            ctx.strokeStyle = '#c084fc';
+            ctx.strokeStyle = `rgba(${VIOLET}, 0.9)`;
             ctx.setLineDash([5 / camera.zoom, 4 / camera.zoom]);
           } else {
-            ctx.strokeStyle = isRedBoost ? '#ff7043' : '#ff4d4f';
+            ctx.strokeStyle = isRedBoost ? '#e07a5e' : `rgb(${EMBER})`;
           }
-          ctx.lineWidth = 1.8 / camera.zoom;
+          ctx.lineWidth = 1.3 / camera.zoom;
           ctx.beginPath();
           ctx.arc(s.x, s.y, (16 * pulse) / camera.zoom, 0, Math.PI * 2);
           ctx.stroke();
@@ -574,9 +605,9 @@ export class BattleRenderer {
         ctx.globalCompositeOperation = 'lighter';
         // Crisp crimson-gold lock-on line connecting kamikaze ship to The Droplet (solid bright during 0.18s warmup!)
         ctx.strokeStyle = isWarmup
-          ? (s.kamikazeCrit ? 'rgba(255, 232, 110, 0.88)' : 'rgba(255, 138, 80, 0.82)')
-          : (s.kamikazeCrit ? 'rgba(255, 215, 64, 0.56)' : 'rgba(255, 108, 54, 0.48)');
-        ctx.lineWidth = (isWarmup ? 2.6 : 1.7) / Math.max(0.25, camera.zoom);
+          ? (s.kamikazeCrit ? `rgba(${BRASS}, 0.85)` : `rgba(${EMBER}, 0.8)`)
+          : (s.kamikazeCrit ? `rgba(${BRASS}, 0.45)` : `rgba(${EMBER}, 0.38)`);
+        ctx.lineWidth = (isWarmup ? 1.6 : 1.0) / Math.max(0.25, camera.zoom);
         if (!isWarmup) ctx.setLineDash([12 / Math.max(0.25, camera.zoom), 10 / Math.max(0.25, camera.zoom)]);
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
@@ -587,12 +618,12 @@ export class BattleRenderer {
         // Blazing 120G Ahead-Four crimson-orange-gold comet plume
         const kg = ctx.createLinearGradient(s.x, s.y, s.x - Math.cos(s.angle) * kTail, s.y - Math.sin(s.angle) * kTail);
         kg.addColorStop(0, '#ffffff');
-        kg.addColorStop(0.16, '#ffd740');
-        kg.addColorStop(0.45, 'rgba(255, 88, 36, 0.94)');
-        kg.addColorStop(0.80, 'rgba(220, 38, 38, 0.48)');
-        kg.addColorStop(1, 'rgba(180, 20, 20, 0)');
+        kg.addColorStop(0.16, '#f1dfb4');
+        kg.addColorStop(0.45, `rgba(${EMBER}, 0.9)`);
+        kg.addColorStop(0.80, 'rgba(150, 40, 24, 0.4)');
+        kg.addColorStop(1, 'rgba(120, 24, 16, 0)');
         ctx.strokeStyle = kg;
-        ctx.lineWidth = (isWarmup ? 4.2 : 5.8) / Math.max(0.32, camera.zoom);
+        ctx.lineWidth = (isWarmup ? 3.2 : 4.4) / Math.max(0.32, camera.zoom);
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
         ctx.lineTo(s.x - Math.cos(s.angle) * kTail, s.y - Math.sin(s.angle) * kTail);
@@ -600,8 +631,8 @@ export class BattleRenderer {
 
         // Incandescent pulsing suicide halo around hull
         const kPulse = 1 + 0.28 * Math.sin(timeSec * 24 + i);
-        ctx.strokeStyle = isWarmup ? '#ffd740' : (s.kamikazeCrit ? '#ffd740' : '#ff7043');
-        ctx.lineWidth = (isWarmup ? 2.8 : 2.2) / Math.max(0.32, camera.zoom);
+        ctx.strokeStyle = isWarmup || s.kamikazeCrit ? `rgb(${BRASS})` : `rgb(${EMBER})`;
+        ctx.lineWidth = (isWarmup ? 1.8 : 1.4) / Math.max(0.32, camera.zoom);
         ctx.beginPath();
         ctx.arc(s.x, s.y, ((isWarmup ? 22 : 17) * kPulse) / Math.max(0.32, camera.zoom), 0, Math.PI * 2);
         ctx.stroke();
@@ -627,8 +658,8 @@ export class BattleRenderer {
       // Abandoned derelict hull indicator: muted dashed slate ring so player knows it's powerless & can't escape!
       if (isAbandoned && camera.zoom >= 0.22) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)';
-        ctx.lineWidth = 1.2 / camera.zoom;
+        ctx.strokeStyle = `rgba(${INK}, 0.22)`;
+        ctx.lineWidth = 1 / camera.zoom;
         ctx.setLineDash([4 / camera.zoom, 4 / camera.zoom]);
         ctx.beginPath();
         ctx.arc(s.x, s.y, Math.max(shipW * 0.58, 9 / Math.max(0.32, camera.zoom)), 0, Math.PI * 2);
@@ -640,7 +671,7 @@ export class BattleRenderer {
       if (!isAbandoned && s.state !== ShipState.RED_HOT && (camera.zoom < 0.22 || (s.state === ShipState.MANEUVER && ((i + world.tick) & 7) < 3))) {
         const tailOff = shipW * 0.42;
         const gSz = camera.zoom < 0.22 ? Math.max(2.6, 2.0 / Math.max(0.08, camera.zoom)) : Math.max(2.4, 2.0 / Math.max(0.16, camera.zoom));
-        ctx.fillStyle = s.fleet === 0 ? 'rgba(255, 214, 130, 0.80)' : s.fleet === 1 ? 'rgba(110, 245, 210, 0.80)' : 'rgba(130, 224, 255, 0.80)';
+        ctx.fillStyle = `rgba(${FLEET_TINTS[s.fleet] || FLEET_TINTS[2]}, 0.78)`;
         ctx.fillRect(s.x - Math.cos(s.angle) * tailOff - gSz * 0.5, s.y - Math.sin(s.angle) * tailOff - gSz * 0.5, gSz, gSz);
       }
 
@@ -651,33 +682,32 @@ export class BattleRenderer {
         const ringR = Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
         ctx.save();
         // Faint guide track so countdown circle reads unmistakably at any zoom
-        ctx.strokeStyle = isReadyYellow ? 'rgba(255, 215, 64, 0.25)' : stalled ? 'rgba(255, 215, 64, 0.22)' : 'rgba(56, 163, 255, 0.22)';
-        ctx.lineWidth = 1.1 / camera.zoom;
+        ctx.strokeStyle = isReadyYellow || stalled ? `rgba(${BRASS}, 0.2)` : `rgba(${PREP}, 0.2)`;
+        ctx.lineWidth = 1 / camera.zoom;
         ctx.beginPath();
         ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
         ctx.stroke();
 
         if (stalled) {
-          // Dashed amber-gold stun arc when suppressed by E Deep-Sea Flare!
-          ctx.setLineDash([5 / camera.zoom, 4 / camera.zoom]);
-          ctx.strokeStyle = '#ffd740';
-          ctx.lineWidth = 2.0 / camera.zoom;
+          ctx.setLineDash([4 / camera.zoom, 4 / camera.zoom]);
+          ctx.strokeStyle = `rgb(${BRASS})`;
+          ctx.lineWidth = 1.4 / camera.zoom;
           ctx.beginPath();
           ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.12, s.prepProgress));
           ctx.stroke();
         } else if (isReadyYellow) {
           // Stage 2: Pulsing YELLOW shrinking 3-second pre-ignition countdown ring!
           const frac = Math.max(0.08, (s.readyCountdown || 0) / Math.max(0.1, cfg.deepSeaIgniteTime || 3.0));
-          const pulse = 1 + 0.14 * Math.sin(timeSec * 14 + i);
-          ctx.strokeStyle = '#ffd740';
-          ctx.lineWidth = 2.4 / camera.zoom;
+          const pulse = 1 + 0.1 * Math.sin(timeSec * 14 + i);
+          ctx.strokeStyle = `rgb(${BRASS})`;
+          ctx.lineWidth = 1.8 / camera.zoom;
           ctx.beginPath();
           ctx.arc(s.x, s.y, ringR * pulse, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
           ctx.stroke();
         } else {
           // Stage 1: Crisp BLUE circular fluid-injection progress ring!
-          ctx.strokeStyle = '#38a3ff';
-          ctx.lineWidth = (droplet.flareTimer > 0 ? 2.2 : 1.7) / camera.zoom;
+          ctx.strokeStyle = `rgb(${PREP})`;
+          ctx.lineWidth = (droplet.flareTimer > 0 ? 1.8 : 1.3) / camera.zoom;
           ctx.beginPath();
           ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.08, s.prepProgress));
           ctx.stroke();
@@ -687,23 +717,17 @@ export class BattleRenderer {
 
       // Subtle golden landmark label for Quantum / Bronze Age / Ark (staggered vertically so they never collide!)
       if (s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
-        ctx.save();
         const yOff = s.heroId === 'bronze' ? 24 / camera.zoom : -18 / camera.zoom;
-        ctx.translate(s.x, s.y + yOff);
-        if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-        ctx.font = `600 ${Math.round(10.5 / camera.zoom)}px ui-monospace, Menlo, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = 'rgba(255, 224, 130, 0.90)';
-        ctx.fillText(t.lang === 'en' ? s.nameEn : s.nameZh, 0, 0);
-        ctx.restore();
+        drawWorldLabel(ctx, t.lang === 'en' ? s.nameEn : s.nameZh, s.x, s.y + yOff, camera.zoom, camera.portraitRotated, `rgba(${BRASS}, 0.78)`, 10, 400);
       }
     }
 
     // Lifeboats
     if (world.lifeboats.length > 0) {
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = `rgba(${INK}, 0.85)`;
+      const lb = Math.max(3, 2.2 / camera.zoom);
       for (let i = 0; i < world.lifeboats.length; i++) {
-        ctx.fillRect(world.lifeboats[i].x - 2, world.lifeboats[i].y - 2, 4, 4);
+        ctx.fillRect(world.lifeboats[i].x - lb * 0.5, world.lifeboats[i].y - lb * 0.5, lb, lb);
       }
     }
 
@@ -726,144 +750,89 @@ export class BattleRenderer {
       if (fleetState.cloudCage) {
         const cg = fleetState.cloudCage;
         const frac = Math.max(0.05, cg.timer / Math.max(0.1, cg.maxTimer));
-        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 10);
+        const pulse = 0.7 + 0.3 * Math.sin(timeSec * 8);
+        const z = camera.zoom;
         ctx.save();
         const grad = ctx.createRadialGradient(cg.x, cg.y, cg.r * 0.12, cg.x, cg.y, cg.r);
-        grad.addColorStop(0, cg.isCrit ? 'rgba(255, 215, 64, 0.30)' : 'rgba(255, 118, 48, 0.28)');
-        grad.addColorStop(0.55, 'rgba(215, 52, 32, 0.18)');
-        grad.addColorStop(1, 'rgba(120, 18, 18, 0)');
+        grad.addColorStop(0, cg.isCrit ? `rgba(${BRASS}, 0.26)` : `rgba(${EMBER}, 0.24)`);
+        grad.addColorStop(0.55, 'rgba(120, 44, 30, 0.14)');
+        grad.addColorStop(1, 'rgba(60, 18, 14, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(cg.x, cg.y, cg.r, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rotating inner electromagnetic interference ring
-        ctx.strokeStyle = cg.isCrit ? 'rgba(255, 224, 102, 0.45)' : 'rgba(255, 145, 77, 0.40)';
-        ctx.lineWidth = 2.0 / camera.zoom;
-        ctx.setLineDash([16 / camera.zoom, 18 / camera.zoom]);
+        ctx.strokeStyle = `rgba(${EMBER}, 0.3)`;
+        ctx.lineWidth = 1 / z;
+        ctx.setLineDash([10 / z, 14 / z]);
         ctx.beginPath();
-        ctx.arc(cg.x, cg.y, cg.r * 0.66, timeSec * 1.4, timeSec * 1.4 + Math.PI * 1.65);
+        ctx.arc(cg.x, cg.y, cg.r * 0.66, timeSec * 1.2, timeSec * 1.2 + Math.PI * 1.65);
         ctx.stroke();
 
-        // Outer countdown ring
-        ctx.strokeStyle = cg.isCrit ? `rgba(255, 215, 64, ${(0.90 * pulse).toFixed(2)})` : `rgba(255, 112, 67, ${(0.88 * pulse).toFixed(2)})`;
-        ctx.lineWidth = 3.4 / camera.zoom;
-        ctx.setLineDash([24 / camera.zoom, 12 / camera.zoom]);
+        ctx.strokeStyle = cg.isCrit ? `rgba(${BRASS}, ${(0.85 * pulse).toFixed(2)})` : `rgba(${EMBER}, ${(0.85 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 1.6 / z;
+        ctx.setLineDash([]);
         ctx.beginPath();
         ctx.arc(cg.x, cg.y, cg.r, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
         ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.translate(cg.x, cg.y - cg.r - 18 / camera.zoom);
-        if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-        const fSz = Math.round(13.5 / camera.zoom);
-        ctx.font = `800 ${fSz}px ui-monospace, Menlo, sans-serif`;
-        ctx.textAlign = 'center';
-        const cLbl = t.lang === 'en'
-          ? `⚠ SENSOR BLACKOUT · ${cg.timer.toFixed(1)}s · BLIND WANDER`
-          : `⚠ 致盲迷航 · ${cg.timer.toFixed(1)}s · 传感失灵乱撞`;
-        const tw = ctx.measureText(cLbl).width + 18 / camera.zoom;
-        const th = 23 / camera.zoom;
-        ctx.fillStyle = 'rgba(32, 8, 8, 0.90)';
-        ctx.fillRect(-tw * 0.5, -th * 0.78, tw, th);
-        ctx.fillStyle = cg.isCrit ? '#ffd740' : '#ffab40';
-        ctx.fillText(cLbl, 0, 0);
         ctx.restore();
+
+        const cLbl = t.lang === 'en'
+          ? `SENSOR BLACKOUT  ${cg.timer.toFixed(1)}s`
+          : `致盲迷航  ${cg.timer.toFixed(1)}s`;
+        drawWorldLabel(ctx, cLbl, cg.x, cg.y - cg.r - 16 / z, z, camera.portraitRotated, cg.isCrit ? `rgb(${BRASS})` : '#e9a48f', 11.5);
       }
 
-      // 2) Feint Decoy Beacon (E 声东击西 — blazing crimson-amber radar taunt!)
+      // Legacy V4.0 overlays (kept for old replays that still trigger them)
       if (fleetState.feintBeacon) {
         const fb = fleetState.feintBeacon;
-        const wave1 = ((timeSec * 1.4) % 1) * 320;
-        const wave2 = (((timeSec * 1.4) + 0.5) % 1) * 320;
+        const wave = ((timeSec * 1.2) % 1) * 320;
         ctx.save();
-        ctx.strokeStyle = `rgba(255, 171, 64, ${(1 - wave1 / 320).toFixed(2)})`;
-        ctx.lineWidth = 2.6 / camera.zoom;
+        ctx.strokeStyle = `rgba(${BRASS}, ${(0.6 * (1 - wave / 320)).toFixed(2)})`;
+        ctx.lineWidth = 1.2 / camera.zoom;
         ctx.beginPath();
-        ctx.arc(fb.x, fb.y, 40 + wave1, 0, Math.PI * 2);
+        ctx.arc(fb.x, fb.y, 40 + wave, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = `rgba(255, 82, 82, ${(1 - wave2 / 320).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, 40 + wave2, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ffd740';
-        ctx.lineWidth = 2.2 / camera.zoom;
+        ctx.strokeStyle = `rgba(${BRASS}, 0.7)`;
         ctx.beginPath();
         ctx.arc(fb.x, fb.y, 130, 0, Math.PI * 2);
         ctx.stroke();
-
-        ctx.translate(fb.x, fb.y - 150);
-        if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-        const fSz = Math.round(13 / camera.zoom);
-        ctx.font = `800 ${fSz}px ui-monospace, Menlo, sans-serif`;
-        ctx.textAlign = 'center';
-        const fLbl = t.lang === 'en'
-          ? `⚠ FEINT DECOY · ${fb.timer.toFixed(1)}s · LURING DROPLET`
-          : `⚠ 声东击西 · 佯动诱饵 ${fb.timer.toFixed(1)}s`;
-        const tw = ctx.measureText(fLbl).width + 16 / camera.zoom;
-        const th = 22 / camera.zoom;
-        ctx.fillStyle = 'rgba(32, 10, 8, 0.88)';
-        ctx.fillRect(-tw * 0.5, -th * 0.78, tw, th);
-        ctx.fillStyle = '#ffd740';
-        ctx.fillText(fLbl, 0, 0);
         ctx.restore();
+        drawWorldLabel(ctx, t.lang === 'en' ? `FEINT  ${fb.timer.toFixed(1)}s` : `佯动诱饵  ${fb.timer.toFixed(1)}s`, fb.x, fb.y - 150, camera.zoom, camera.portraitRotated, `rgb(${BRASS})`);
       }
 
-      // 3) Active 🔴 Sacrifice Pin Circle (martyrs converging on Droplet to slow & forge clouds!)
       if (fleetState.sacrificeBox) {
         const sb = fleetState.sacrificeBox;
-        const pulse = 0.65 + 0.35 * Math.sin(timeSec * 12);
         ctx.save();
-        ctx.strokeStyle = `rgba(255, 82, 82, ${(0.82 * pulse).toFixed(2)})`;
-        ctx.fillStyle = 'rgba(255, 64, 64, 0.07)';
-        ctx.lineWidth = 2.6 / camera.zoom;
-        ctx.setLineDash([12 / camera.zoom, 8 / camera.zoom]);
+        ctx.strokeStyle = `rgba(${EMBER}, 0.7)`;
+        ctx.fillStyle = `rgba(${EMBER}, 0.04)`;
+        ctx.lineWidth = 1.2 / camera.zoom;
+        ctx.setLineDash([10 / camera.zoom, 8 / camera.zoom]);
         ctx.beginPath();
         ctx.arc(sb.cx, sb.cy, 250, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.translate(sb.cx, sb.cy + 275);
-        if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-        ctx.font = `800 ${Math.round(12 / camera.zoom)}px ui-monospace, Menlo, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#ff8a80';
-        ctx.fillText(
-          t.lang === 'en' ? `🔴 SACRIFICE PIN · ${sb.timer.toFixed(1)}s` : `🔴 死士合围筑云 · ${sb.timer.toFixed(1)}s`,
-          0,
-          0
-        );
         ctx.restore();
+        drawWorldLabel(ctx, t.lang === 'en' ? `SACRIFICE PIN  ${sb.timer.toFixed(1)}s` : `死士合围  ${sb.timer.toFixed(1)}s`, sb.cx, sb.cy + 275, camera.zoom, camera.portraitRotated, '#e9a48f');
       }
 
       const activeBoxes = fleetState.breakoutBoxes || [];
       if (activeBoxes.length >= 2) {
         ctx.save();
-        ctx.setLineDash([12 / camera.zoom, 8 / camera.zoom]);
-        ctx.lineWidth = 1.6 / camera.zoom;
+        ctx.setLineDash([2 / camera.zoom, 8 / camera.zoom]);
+        ctx.lineWidth = 1 / camera.zoom;
         for (let i = 0; i < activeBoxes.length; i++) {
           for (let j = i + 1; j < activeBoxes.length; j++) {
             const a = activeBoxes[i];
             const b = activeBoxes[j];
             const dist = Math.hypot(a.cx - b.cx, a.cy - b.cy);
             const wide = dist >= 2400;
-            ctx.strokeStyle = wide ? 'rgba(255, 215, 64, 0.42)' : 'rgba(64, 224, 255, 0.32)';
+            ctx.strokeStyle = wide ? `rgba(${INK}, 0.34)` : `rgba(${INK}, 0.16)`;
             ctx.beginPath();
             ctx.moveTo(a.cx, a.cy);
             ctx.lineTo(b.cx, b.cy);
             ctx.stroke();
-
-            const mx = (a.cx + b.cx) * 0.5;
-            const my = (a.cy + b.cy) * 0.5;
-            ctx.save();
-            ctx.translate(mx, my);
-            if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-            ctx.font = `700 ${Math.round(10 / camera.zoom)}px ui-monospace, Menlo, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.fillStyle = wide ? 'rgba(255, 224, 120, 0.88)' : 'rgba(128, 228, 255, 0.78)';
-            ctx.fillText(`${(dist / 1000).toFixed(1)}k km`, 0, -4 / camera.zoom);
-            ctx.restore();
+            drawWorldLabel(ctx, `${(dist / 1000).toFixed(1)}k km`, (a.cx + b.cx) * 0.5, (a.cy + b.cy) * 0.5 - 4 / camera.zoom, camera.zoom, camera.portraitRotated, wide ? `rgba(${INK}, 0.7)` : `rgba(${INK}, 0.42)`, 9.5, 400);
           }
         }
         ctx.restore();
@@ -905,15 +874,15 @@ export class BattleRenderer {
       const sw = fx.shockwaves[i];
       const p = sw.age / sw.maxAge;
       ctx.strokeStyle = sw.color;
-      ctx.globalAlpha = (1 - p) * 0.85;
-      ctx.lineWidth = 3.2 / Math.max(0.3, camera.zoom);
+      ctx.globalAlpha = (1 - p) * 0.7;
+      ctx.lineWidth = 1.8 / Math.max(0.3, camera.zoom);
       ctx.beginPath();
       ctx.arc(sw.x, sw.y, sw.maxR * p, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
-    // Blazing 3-Stage Nuclear Suns
+    // Detonations: white core -> pale fire -> ember. The only warmth on the battlefield.
     for (let i = 0; i < fx.fireballs.length; i++) {
       const fb = fx.fireballs[i];
       const p = fb.age / fb.maxAge;
@@ -922,14 +891,14 @@ export class BattleRenderer {
       const g = ctx.createRadialGradient(fb.x, fb.y, 0, fb.x, fb.y, r);
       if (fb.isSpearCut) {
         g.addColorStop(0, `rgba(255, 255, 255, ${(grow * 0.98).toFixed(2)})`);
-        g.addColorStop(0.35, `rgba(110, 244, 255, ${(grow * 0.88).toFixed(2)})`);
-        g.addColorStop(0.7, `rgba(255, 110, 50, ${(grow * 0.55).toFixed(2)})`);
-        g.addColorStop(1, 'rgba(180, 25, 25, 0)');
+        g.addColorStop(0.35, `rgba(226, 236, 244, ${(grow * 0.75).toFixed(2)})`);
+        g.addColorStop(0.7, `rgba(${EMBER}, ${(grow * 0.45).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(110, 22, 14, 0)');
       } else {
-        g.addColorStop(0, `rgba(255, 255, 255, ${(grow * 0.96).toFixed(2)})`);
-        g.addColorStop(0.30, `rgba(255, 218, 105, ${(grow * 0.84).toFixed(2)})`);
-        g.addColorStop(0.68, `rgba(255, 88, 32, ${(grow * 0.48).toFixed(2)})`);
-        g.addColorStop(1, 'rgba(150, 20, 20, 0)');
+        g.addColorStop(0, `rgba(255, 252, 244, ${(grow * 0.95).toFixed(2)})`);
+        g.addColorStop(0.30, `rgba(246, 210, 150, ${(grow * 0.78).toFixed(2)})`);
+        g.addColorStop(0.68, `rgba(${EMBER}, ${(grow * 0.42).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(100, 20, 14, 0)');
       }
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -937,131 +906,116 @@ export class BattleRenderer {
       ctx.fill();
     }
 
-    // Droplet Embroidery Polyline Trail, Propulsion Halos & Mirror Body
+    // The Droplet: embroidery-needle trail, propulsion rings, mirror body
     if (canSeeDroplet) {
       const trail = droplet.trail;
       const isDragon = droplet.dragonTimer > 0;
       const isCrit = droplet.critTimer > 0;
       const isClutchCrit = isCrit && droplet.critType === 'clutch';
       const isSnapping = Boolean(droplet.snapDash && droplet.snapDash.active);
+      const zf = Math.max(0.3, camera.zoom);
       if (trail.length > 1) {
-        // Outer luminous aura
         ctx.beginPath();
         ctx.moveTo(trail[0].x, trail[0].y);
         for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
         ctx.lineTo(droplet.x, droplet.y);
-        ctx.strokeStyle = isClutchCrit
-          ? 'rgba(255, 224, 64, 0.96)'
-          : isCrit
-            ? 'rgba(255, 215, 96, 0.90)'
-            : isSnapping
-              ? 'rgba(160, 248, 255, 0.92)'
-              : isDragon
-                ? 'rgba(255, 198, 92, 0.84)'
-                : 'rgba(105, 215, 255, 0.48)';
-        ctx.lineWidth = (isClutchCrit ? 11.5 : isCrit || isSnapping ? 9.5 : isDragon ? 8.5 : 4.2) / Math.max(0.3, camera.zoom);
+        ctx.strokeStyle = isCrit
+          ? `rgba(${BRASS}, ${isClutchCrit ? 0.75 : 0.6})`
+          : isSnapping
+            ? 'rgba(235, 243, 250, 0.7)'
+            : isDragon
+              ? `rgba(${BRASS}, 0.55)`
+              : 'rgba(220, 230, 240, 0.22)';
+        ctx.lineWidth = (isClutchCrit ? 7 : isCrit || isSnapping ? 6 : isDragon ? 5.5 : 3.2) / zf;
         ctx.stroke();
 
-        // Razor-sharp white embroidery core
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = (isCrit || isSnapping || isDragon ? 2.9 : 1.5) / Math.max(0.3, camera.zoom);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = (isCrit || isSnapping || isDragon ? 1.8 : 1.0) / zf;
         ctx.stroke();
 
-        // Acute turn diamond glints
         ctx.fillStyle = '#ffffff';
         for (let i = Math.max(0, trail.length - 28); i < trail.length; i++) {
           if (trail[i].snap) {
-            const s = 5.5 / Math.max(0.3, camera.zoom);
+            const s = 3.5 / zf;
             ctx.fillRect(trail[i].x - s * 0.5, trail[i].y - s * 0.5, s, s);
           }
         }
       }
 
-      // Apex Snap razor-sharp piercing lance & destination lock!
       if (isSnapping) {
         const dash = droplet.snapDash;
-        ctx.strokeStyle = 'rgba(128, 244, 255, 0.85)';
-        ctx.lineWidth = 6.5 / Math.max(0.3, camera.zoom);
+        ctx.strokeStyle = 'rgba(235, 243, 250, 0.55)';
+        ctx.lineWidth = 4 / zf;
         ctx.beginPath();
         ctx.moveTo(dash.startX, dash.startY);
         ctx.lineTo(droplet.x, droplet.y);
         ctx.stroke();
 
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.4 / Math.max(0.3, camera.zoom);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 1.2 / zf;
         ctx.beginPath();
         ctx.moveTo(dash.startX, dash.startY);
         ctx.lineTo(dash.targetX, dash.targetY);
         ctx.stroke();
 
-        ctx.strokeStyle = '#80f4ff';
-        ctx.lineWidth = 2.0 / Math.max(0.3, camera.zoom);
+        ctx.lineWidth = 1 / zf;
         ctx.beginPath();
-        ctx.arc(dash.targetX, dash.targetY, 22 / Math.max(0.35, camera.zoom), 0, Math.PI * 2);
+        ctx.arc(dash.targetX, dash.targetY, 20 / Math.max(0.35, camera.zoom), 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Crit Surge supersonic electric-gold resonance ring around Droplet!
       if (isCrit) {
-        const critR = (isClutchCrit ? 34 : 26) / Math.max(0.32, camera.zoom);
+        const critR = (isClutchCrit ? 32 : 24) / Math.max(0.32, camera.zoom);
         const maxDur = droplet.critType === 'sweep' ? 3.0 : 2.2;
         const frac = Math.max(0.05, droplet.critTimer / maxDur);
-        ctx.save();
-        ctx.strokeStyle = isClutchCrit ? '#ffd740' : '#ffe57f';
-        ctx.lineWidth = (isClutchCrit ? 3.2 : 2.4) / Math.max(0.35, camera.zoom);
+        ctx.strokeStyle = `rgba(${BRASS}, 0.9)`;
+        ctx.lineWidth = (isClutchCrit ? 1.8 : 1.3) / Math.max(0.35, camera.zoom);
         ctx.beginPath();
         ctx.arc(droplet.x, droplet.y, critR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
         ctx.stroke();
-        ctx.restore();
       }
 
-      // Silver Dragon molten thermal resonance ring around Droplet!
       if (isDragon) {
-        const pulseR = world.cfg.dragonOverheatRadius * (0.92 + 0.12 * Math.sin(timeSec * 16));
-        ctx.strokeStyle = 'rgba(255, 210, 96, 0.68)';
-        ctx.lineWidth = 2.4 / Math.max(0.3, camera.zoom);
+        const pulseR = world.cfg.dragonOverheatRadius * (0.94 + 0.08 * Math.sin(timeSec * 16));
+        ctx.strokeStyle = `rgba(${BRASS}, 0.45)`;
+        ctx.lineWidth = 1.2 / zf;
         ctx.beginPath();
         ctx.arc(droplet.x, droplet.y, pulseR, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Blue -> Yellow -> Red tail propulsion rings
+      // Propulsion rings: frost -> brass -> ember as each ring expands and fades
       for (let i = 0; i < fx.halos.length; i++) {
         const h = fx.halos[i];
         const p = h.age / h.maxAge;
         const r = 5 + h.maxR * p;
-        const color = p < 0.35 ? `rgba(64, 196, 255, ${(1 - p).toFixed(2)})`
-          : p < 0.70 ? `rgba(255, 215, 64, ${(1 - p).toFixed(2)})`
-          : `rgba(255, 82, 82, ${(1 - p).toFixed(2)})`;
+        const a = ((1 - p) * 0.8).toFixed(2);
+        const color = p < 0.35 ? `rgba(${FROST}, ${a})` : p < 0.7 ? `rgba(${BRASS}, ${a})` : `rgba(${EMBER}, ${a})`;
         ctx.save();
         ctx.translate(h.x, h.y);
         ctx.rotate(h.angle);
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2.6 / Math.max(0.35, camera.zoom);
+        ctx.lineWidth = 1.5 / Math.max(0.35, camera.zoom);
         ctx.beginPath();
         ctx.ellipse(0, 0, r * 0.42, r, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      // Mirror Teardrop Body (sleek needle relative to towering Star Destroyers, with crisp beacon aura!)
       ctx.save();
       ctx.translate(droplet.x, droplet.y);
       ctx.rotate(droplet.angle);
       const dScale = Math.max(0.42, Math.min(1.18, 0.24 / Math.max(0.14, camera.zoom)));
       const energyFrac = Math.max(0.25, droplet.energy / Math.max(1, world.cfg.energyMax));
-      const auraR = Math.max(16 * dScale, 14 / Math.max(0.14, camera.zoom));
+      const auraR = Math.max(16 * dScale, 14 / Math.max(0.14, camera.zoom)) * (0.9 + 0.35 * energyFrac);
 
-      const aura = ctx.createRadialGradient(0, 0, 1.5, 0, 0, auraR * (0.9 + 0.35 * energyFrac));
-      aura.addColorStop(0, 'rgba(255, 255, 255, 0.90)');
-      aura.addColorStop(
-        0.35,
-        isDragon ? 'rgba(255, 200, 96, 0.55)' : `rgba(80, 215, 255, ${(0.24 + 0.30 * energyFrac).toFixed(2)})`
-      );
-      aura.addColorStop(1, 'rgba(80, 210, 255, 0)');
+      const aura = ctx.createRadialGradient(0, 0, 1.5, 0, 0, auraR);
+      aura.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+      aura.addColorStop(0.3, isDragon ? `rgba(${BRASS}, 0.42)` : `rgba(225, 235, 245, ${(0.14 + 0.18 * energyFrac).toFixed(2)})`);
+      aura.addColorStop(1, 'rgba(225, 235, 245, 0)');
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, 0, auraR * (0.9 + 0.35 * energyFrac), 0, Math.PI * 2);
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.beginPath();
@@ -1070,23 +1024,25 @@ export class BattleRenderer {
       ctx.bezierCurveTo(1.5 * dScale, -5.8 * dScale, 9.5 * dScale, -5.2 * dScale, 9.5 * dScale, 0);
       ctx.closePath();
 
-      const bodyGrad = ctx.createRadialGradient(2.5 * dScale, -1.2 * dScale, 0.8, 0, 0, 11 * dScale);
+      const bodyGrad = ctx.createLinearGradient(0, -5.5 * dScale, 0, 5.5 * dScale);
       bodyGrad.addColorStop(0, '#ffffff');
-      bodyGrad.addColorStop(0.55, droplet.lastReflectionColor || '#c0eeff');
-      bodyGrad.addColorStop(1, '#3c5876');
+      bodyGrad.addColorStop(0.42, droplet.lastReflectionColor === '#ff6b3d' ? '#d6aa9a' : '#b6c3cf');
+      bodyGrad.addColorStop(0.62, '#2a3139');
+      bodyGrad.addColorStop(1, '#c9d3dc');
       ctx.fillStyle = bodyGrad;
       ctx.fill();
       ctx.restore();
     }
 
-    // Floating Callouts
     for (let i = 0; i < fx.callouts.length; i++) {
       const co = fx.callouts[i];
       ctx.save();
       ctx.translate(co.x, co.y);
       if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
       ctx.globalAlpha = Math.max(0, 1 - co.age / co.maxAge);
-      ctx.font = `800 ${Math.round(co.size / Math.max(0.32, camera.zoom))}px ui-monospace, Menlo, sans-serif`;
+      const cz = Math.max(0.32, camera.zoom);
+      ctx.font = `500 ${Math.round((co.size * 0.72) / cz)}px ${MONO}`;
+      setSpacing(ctx, 1.5 / cz);
       ctx.textAlign = 'center';
       ctx.fillStyle = co.color;
       ctx.fillText(co.text, 0, 0);
@@ -1096,91 +1052,73 @@ export class BattleRenderer {
     ctx.restore(); // end lighter
     ctx.restore(); // end world transform
 
-    // Screen-Space Canon 15s Hubris Lock Banner for Human Fleet (Phase 0 — Droplet Invisible!)
+    // Screen-space edge falloff: the battlefield sinks into the dark at its borders.
+    const vig = ctx.createRadialGradient(W * 0.5, camera.centerY, Math.min(W, H) * 0.42, W * 0.5, camera.centerY, Math.hypot(W, H) * 0.62);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.5)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // Fleet-side banners: a single quiet line of text between two hairlines.
+    const drawBanner = (msg, color, alpha, y) => {
+      ctx.save();
+      ctx.font = `400 11.5px ${MONO}`;
+      setSpacing(ctx, 2.5);
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(msg).width;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.5 - tw * 0.5 - 52, y - 4);
+      ctx.lineTo(W * 0.5 - tw * 0.5 - 16, y - 4);
+      ctx.moveTo(W * 0.5 + tw * 0.5 + 16, y - 4);
+      ctx.lineTo(W * 0.5 + tw * 0.5 + 52, y - 4);
+      ctx.stroke();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = color;
+      ctx.fillText(msg, W * 0.5, y);
+      ctx.restore();
+    };
+
     if (playerSide === 'fleet' && fleetState.phase === 0) {
       const remSec = Math.max(1, Math.ceil((fleetState.awakeTick - world.tick) / 60));
-      const msg = t.t('fleetHubrisBanner', { s: remSec });
-      ctx.save();
-      ctx.font = '700 13px ui-monospace, Menlo, sans-serif';
-      const tw = ctx.measureText(msg).width + 32;
-      const bx = W * 0.5 - tw * 0.5;
-      const by = camera.hudTopPad + 14;
-      const pulse = 0.72 + 0.28 * Math.sin(timeSec * 6.5);
-      ctx.fillStyle = 'rgba(28, 8, 12, 0.88)';
-      ctx.strokeStyle = `rgba(255, 82, 82, ${pulse.toFixed(2)})`;
-      ctx.lineWidth = 1.6;
-      ctx.fillRect(bx, by, tw, 30);
-      ctx.strokeRect(bx, by, tw, 30);
-      ctx.fillStyle = '#ff9e9e';
-      ctx.textAlign = 'center';
-      ctx.fillText(msg, W * 0.5, by + 19.5);
-      ctx.restore();
+      const pulse = 0.7 + 0.3 * Math.sin(timeSec * 4);
+      drawBanner(t.t('fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);
     } else if (playerSide === 'fleet' && fleetState.endgameClimaxTriggered) {
-      // V4.3 Last-Stand Climax Banner (dramatic 6.5s alert -> sleek persistent overdrive badge!)
       const isAlert = fleetState.endgameClimaxBannerTimer > 0;
-      const msg = isAlert ? t.t('fleetClimaxBanner') : t.t('fleetClimaxBadge');
-      ctx.save();
-      ctx.font = isAlert ? '800 13px ui-monospace, Menlo, sans-serif' : '700 11.5px ui-monospace, Menlo, sans-serif';
-      const tw = ctx.measureText(msg).width + (isAlert ? 34 : 24);
-      const th = isAlert ? 30 : 22;
-      const bx = W * 0.5 - tw * 0.5;
-      const by = camera.hudTopPad + (isAlert ? 14 : 10);
-      const pulse = 0.65 + 0.35 * Math.sin(timeSec * (isAlert ? 9.0 : 4.5));
-      ctx.fillStyle = isAlert ? 'rgba(34, 18, 6, 0.90)' : 'rgba(14, 16, 28, 0.80)';
-      ctx.strokeStyle = isAlert ? `rgba(255, 215, 64, ${pulse.toFixed(2)})` : `rgba(255, 196, 64, ${(0.55 * pulse).toFixed(2)})`;
-      ctx.lineWidth = isAlert ? 1.8 : 1.2;
-      ctx.fillRect(bx, by, tw, th);
-      ctx.strokeRect(bx, by, tw, th);
-      ctx.fillStyle = isAlert ? '#ffd740' : '#ffe082';
-      ctx.textAlign = 'center';
-      ctx.fillText(msg, W * 0.5, by + (isAlert ? 19.5 : 14.5));
-      ctx.restore();
+      const pulse = isAlert ? 0.75 + 0.25 * Math.sin(timeSec * 7) : 0.6;
+      drawBanner(isAlert ? t.t('fleetClimaxBanner') : t.t('fleetClimaxBadge'), `rgb(${BRASS})`, pulse, camera.hudTopPad + 68);
     }
 
-    // Screen-Space Directional Threat Pointers for Droplet (when Flare reveals Deep-Sea OR Ahead-Four active!)
     if (playerSide === 'droplet') {
       this._drawThreatPointers(ctx, world, camera, timeSec, t);
     }
 
-    // Left-Side Continuous Zoom-Synced Optical PiP Scope
     if ((playerSide === 'droplet' || playerSide === 'fleet') && uiState && uiState.pipOpen) {
       this._drawOpticalPiP(ctx, world, camera, fx, uiState, canSeeDroplet, timeSec, t);
     }
 
-    // Bottom-Right Warcraft III-Style RTS Tactical Minimap
     if ((playerSide === 'droplet' || playerSide === 'fleet') && uiState && uiState.minimapOpen) {
       this._drawMinimap(ctx, world, camera, uiState, canSeeDroplet, timeSec, t);
     }
 
-    // V2.8 Tactical Slow-Mo (Bullet-Time) Subtle Ice-Blue Focus Frame & Badge while Dragging!
+    // Tactical slow-mo: the world dims at the edges and time is written down, nothing more.
     if (uiState && uiState.slowMoAlpha > 0.04) {
       const a = Math.min(1, uiState.slowMoAlpha);
       ctx.save();
-      const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.34, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-      vig.addColorStop(0, 'rgba(64, 210, 255, 0)');
-      vig.addColorStop(1, `rgba(28, 128, 188, ${(0.22 * a).toFixed(3)})`);
-      ctx.fillStyle = vig;
+      const sv = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.3, W * 0.5, H * 0.5, Math.max(W, H) * 0.7);
+      sv.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      sv.addColorStop(1, `rgba(0, 0, 0, ${(0.42 * a).toFixed(3)})`);
+      ctx.fillStyle = sv;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = `rgba(110, 232, 255, ${(0.42 * a).toFixed(3)})`;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(2, 2, W - 4, H - 4);
-
-      const badgeTxt = t.t('slowMoBadge');
-      ctx.font = '700 11px ui-monospace, Menlo, sans-serif';
-      const bw = ctx.measureText(badgeTxt).width + 20;
-      const bx = W * 0.5 - bw * 0.5;
-      const by = camera.hudTopPad + 8;
-      ctx.globalAlpha = a;
-      ctx.fillStyle = 'rgba(6, 18, 34, 0.86)';
-      ctx.strokeStyle = 'rgba(92, 225, 230, 0.72)';
-      ctx.lineWidth = 1.2;
-      ctx.fillRect(bx, by, bw, 22);
-      ctx.strokeRect(bx, by, bw, 22);
-      ctx.fillStyle = '#80f4ff';
-      ctx.textAlign = 'center';
-      ctx.fillText(badgeTxt, W * 0.5, by + 14.5);
+      ctx.strokeStyle = `rgba(${INK}, ${(0.14 * a).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(10.5, 10.5, W - 21, H - 21);
       ctx.restore();
+      drawBanner(t.t('slowMoBadge'), `rgba(${INK}, 0.85)`, a, camera.hudTopPad + 46);
     }
 
     if (fx.flashAlpha > 0.01) {
@@ -1298,155 +1236,134 @@ export class BattleRenderer {
 
       const color =
         m.kind === 'a4'
-          ? '#ff4d4f'
+          ? `rgb(${EMBER})`
           : m.kind === 'boost'
-            ? '#ff7043'
+            ? '#e07a5e'
             : m.kind === 'overg'
-              ? '#d8b4fe'
-              : m.kind === 'ready'
-                ? '#ffd740'
-                : m.kind === 'stalled'
-                  ? '#ffca28'
-                  : m.kind === 'abandoned'
-                    ? '#94a3b8'
-                    : '#38a3ff';
-      const pulse = m.kind === 'abandoned' ? 0.72 : 0.82 + 0.18 * Math.sin(timeSec * 10 + i);
+              ? `rgb(${VIOLET})`
+              : m.kind === 'ready' || m.kind === 'stalled'
+                ? `rgb(${BRASS})`
+                : m.kind === 'abandoned'
+                  ? `rgba(${INK}, 0.4)`
+                  : `rgb(${PREP})`;
+      const pulse = m.kind === 'abandoned' ? 0.7 : 0.78 + 0.22 * Math.sin(timeSec * 7 + i);
       ctx.globalAlpha = pulse;
 
       if (offScreen) {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(ang);
-        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(11, 0);
-        ctx.lineTo(-7, -7);
-        ctx.lineTo(-4, 0);
-        ctx.lineTo(-7, 7);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(-6, -6);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(-6, 6);
+        ctx.stroke();
         ctx.restore();
       } else if (m.kind !== 'a4') {
-        // Crisp tactical bracket arrow + clear stage label!
-        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(px, py + 7);
-        ctx.lineTo(px - 5.5, py - 2.5);
-        ctx.lineTo(px + 5.5, py - 2.5);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(px, py + 6);
+        ctx.lineTo(px, py - 4);
+        ctx.stroke();
 
         let tag = '';
         if (m.kind === 'boost') {
-          tag = t.lang === 'en' ? `IGNITING · ${m.remSec}s` : `红焰加速 · ${m.remSec}s`;
+          tag = t.lang === 'en' ? `IGNITING  ${m.remSec}s` : `点火加速  ${m.remSec}s`;
         } else if (m.kind === 'overg') {
-          tag = t.lang === 'en' ? 'OVER-G DEAD · EMPTY' : '过载死舰 · 全员阵亡';
+          tag = t.lang === 'en' ? 'OVER-G · NO SURVIVORS' : '过载死舰 · 无人生还';
         } else if (m.kind === 'ready') {
-          tag = t.lang === 'en' ? `LAUNCH×${m.count} · ${m.remSec}s` : `点火倒计时×${m.count} · ${m.remSec}s`;
+          tag = t.lang === 'en' ? `LAUNCH ×${m.count}  ${m.remSec}s` : `点火 ×${m.count}  ${m.remSec}s`;
         } else if (m.kind === 'stalled') {
-          tag = t.lang === 'en' ? `FLARE HELD · ${Math.ceil(m.stalledSec)}s` : `强光压制 · 停${Math.ceil(m.stalledSec)}s`;
+          tag = t.lang === 'en' ? `FLARE HELD  ${Math.ceil(m.stalledSec)}s` : `强光压制  ${Math.ceil(m.stalledSec)}s`;
         } else if (m.kind === 'abandoned') {
-          tag = t.lang === 'en' ? `DERELICT×${m.count} · SAFE` : `已弃舰×${m.count} · 失能`;
+          tag = t.lang === 'en' ? `DERELICT ×${m.count}` : `已弃舰 ×${m.count}`;
         } else {
-          tag = t.lang === 'en' ? `DS PREP×${m.count} · ${m.remSec}s` : `深海注液×${m.count} · ${m.remSec}s`;
+          tag = t.lang === 'en' ? `DEEP-SEA ×${m.count}  ${m.remSec}s` : `深海注液 ×${m.count}  ${m.remSec}s`;
         }
-        ctx.font = '700 10.5px ui-monospace, Menlo, sans-serif';
-        const tw = ctx.measureText(tag).width + 10;
-        ctx.fillStyle = m.kind === 'abandoned' ? 'rgba(15, 20, 30, 0.72)' : 'rgba(4, 12, 24, 0.86)';
-        ctx.fillRect(px - tw * 0.5, py - 19, tw, 15);
-        ctx.fillStyle = color;
+        ctx.font = `500 10px ${MONO}`;
+        setSpacing(ctx, 1.2);
         ctx.textAlign = 'center';
-        ctx.fillText(tag, px, py - 8);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = color;
+        ctx.fillText(tag, px, py - 9);
+        ctx.shadowBlur = 0;
       }
     }
     ctx.restore();
   }
 
   _drawQueuedKillBox(ctx, activeBox, qBox, camera, t) {
-    const color = '#c49bff';
-    const lw = 2.0 / camera.zoom;
+    const z = camera.zoom;
+    const color = `rgba(${INK}, 0.55)`;
     ctx.save();
-    // Dotted handoff connector arrow from Active Box -> Queued Next Box
     if (activeBox) {
-      ctx.strokeStyle = 'rgba(196, 155, 255, 0.65)';
-      ctx.lineWidth = 1.8 / camera.zoom;
-      ctx.setLineDash([12 / camera.zoom, 8 / camera.zoom]);
+      ctx.strokeStyle = `rgba(${INK}, 0.28)`;
+      ctx.lineWidth = 1 / z;
+      ctx.setLineDash([2 / z, 7 / z]);
       ctx.beginPath();
       ctx.moveTo(activeBox.cx, activeBox.cy);
       ctx.lineTo(qBox.cx, qBox.cy);
       ctx.stroke();
-      ctx.setLineDash([]);
     }
-    ctx.fillStyle = 'rgba(180, 120, 255, 0.06)';
-    ctx.fillRect(qBox.minX, qBox.minY, qBox.w, qBox.h);
     ctx.strokeStyle = color;
-    ctx.lineWidth = lw;
-    ctx.setLineDash([10 / camera.zoom, 7 / camera.zoom]);
+    ctx.lineWidth = 1 / z;
+    ctx.setLineDash([6 / z, 6 / z]);
     ctx.strokeRect(qBox.minX, qBox.minY, qBox.w, qBox.h);
     ctx.setLineDash([]);
-
-    ctx.translate(qBox.cx, qBox.minY - 14 / camera.zoom);
-    if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-    const fontSize = Math.round(12 / camera.zoom);
-    ctx.font = `700 ${fontSize}px ui-monospace, Menlo, sans-serif`;
-    ctx.textAlign = 'center';
-    const label = `${t.t('boxQueued')} [${qBox.grade}] · ${t.t('boxShips', { n: qBox.count })}`;
-    const tw = ctx.measureText(label).width + 14 / camera.zoom;
-    const th = 20 / camera.zoom;
-    ctx.fillStyle = 'rgba(16, 10, 32, 0.85)';
-    ctx.fillRect(-tw * 0.5, -th * 0.78, tw, th);
-    ctx.fillStyle = color;
-    ctx.fillText(label, 0, 0);
     ctx.restore();
+    const label = `${t.t('boxQueued')}  ${qBox.grade}  ·  ${t.t('boxShips', { n: qBox.count })}`;
+    drawWorldLabel(ctx, label, qBox.cx, qBox.minY - 12 / z, z, camera.portraitRotated, color, 10.5);
+  }
+
+  // Shared frame language for kill boxes and breakout boxes: faint full outline, firm corner marks.
+  _strokeBracketFrame(ctx, box, color, z, cornerPx = 22) {
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.26;
+    ctx.lineWidth = 1 / z;
+    ctx.strokeRect(box.minX, box.minY, box.w, box.h);
+    ctx.globalAlpha = 1;
+    const cLen = Math.min(box.w * 0.22, box.h * 0.22, cornerPx / z);
+    ctx.lineWidth = 1.6 / z;
+    ctx.beginPath();
+    ctx.moveTo(box.minX, box.minY + cLen); ctx.lineTo(box.minX, box.minY); ctx.lineTo(box.minX + cLen, box.minY);
+    ctx.moveTo(box.maxX - cLen, box.minY); ctx.lineTo(box.maxX, box.minY); ctx.lineTo(box.maxX, box.minY + cLen);
+    ctx.moveTo(box.minX, box.maxY - cLen); ctx.lineTo(box.minX, box.maxY); ctx.lineTo(box.minX + cLen, box.maxY);
+    ctx.moveTo(box.maxX - cLen, box.maxY); ctx.lineTo(box.maxX, box.maxY); ctx.lineTo(box.maxX, box.maxY - cLen);
+    ctx.stroke();
   }
 
   _drawKillBox(ctx, box, camera, timeSec, t, isPreview, isQueuePreview = false) {
+    const z = camera.zoom;
     const color = isQueuePreview
-      ? '#c49bff'
+      ? `rgba(${INK}, 0.6)`
       : box.isAuto
-        ? 'rgba(130, 210, 255, 0.58)'
-        : (GRADE_COLORS[box.grade] || '#40e0ff');
-    const lw = (isPreview ? 2.6 : 2.0) / camera.zoom;
+        ? `rgba(${INK}, 0.4)`
+        : (GRADE_COLORS[box.grade] || GRADE_COLORS['-']);
 
     ctx.save();
-    // Subtle translucent tactical fill
     ctx.fillStyle = isPreview
-      ? (isQueuePreview ? 'rgba(196, 155, 255, 0.11)' : box.grade === 'S' ? 'rgba(255, 215, 64, 0.09)' : box.grade === 'C' ? 'rgba(255, 77, 79, 0.09)' : 'rgba(64, 224, 255, 0.08)')
-      : (box.isAuto ? 'rgba(64, 224, 255, 0.03)' : 'rgba(255, 215, 64, 0.05)');
+      ? (box.grade === 'C' && !isQueuePreview ? `rgba(${EMBER}, 0.05)` : `rgba(${INK}, 0.035)`)
+      : `rgba(${INK}, ${box.isAuto ? 0.012 : 0.022})`;
     ctx.fillRect(box.minX, box.minY, box.w, box.h);
 
-    // Border (dashed for auto-sweep, sharp corner brackets for player Kill Box)
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lw;
-    if (box.isAuto) {
-      ctx.setLineDash([14 / camera.zoom, 10 / camera.zoom]);
+    if (box.isAuto || isQueuePreview) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1 / z;
+      ctx.setLineDash([6 / z, 8 / z]);
       ctx.strokeRect(box.minX, box.minY, box.w, box.h);
       ctx.setLineDash([]);
     } else {
-      ctx.globalAlpha = 0.35;
-      ctx.strokeRect(box.minX, box.minY, box.w, box.h);
-      ctx.globalAlpha = 1.0;
+      this._strokeBracketFrame(ctx, box, color, z);
 
-      // Glowing sci-fi corner L-brackets
-      const cLen = Math.min(box.w * 0.28, box.h * 0.28, 36 / camera.zoom);
-      ctx.lineWidth = lw * 1.65;
-      ctx.beginPath();
-      // TL
-      ctx.moveTo(box.minX, box.minY + cLen); ctx.lineTo(box.minX, box.minY); ctx.lineTo(box.minX + cLen, box.minY);
-      // TR
-      ctx.moveTo(box.maxX - cLen, box.minY); ctx.lineTo(box.maxX, box.minY); ctx.lineTo(box.maxX, box.minY + cLen);
-      // BL
-      ctx.moveTo(box.minX, box.maxY - cLen); ctx.lineTo(box.minX, box.maxY); ctx.lineTo(box.minX + cLen, box.maxY);
-      // BR
-      ctx.moveTo(box.maxX - cLen, box.maxY); ctx.lineTo(box.maxX, box.maxY); ctx.lineTo(box.maxX, box.maxY - cLen);
-      ctx.stroke();
-
-      // Animated subtle radar scanline sweeping through active Kill Box
       if (!isPreview) {
-        const scanY = box.minY + ((timeSec * 0.6) % 1) * box.h;
+        const scanY = box.minY + ((timeSec * 0.5) % 1) * box.h;
         ctx.strokeStyle = color;
-        ctx.globalAlpha = 0.22;
-        ctx.lineWidth = 1.5 / camera.zoom;
+        ctx.globalAlpha = 0.1;
+        ctx.lineWidth = 1 / z;
         ctx.beginPath();
         ctx.moveTo(box.minX, scanY);
         ctx.lineTo(box.maxX, scanY);
@@ -1455,11 +1372,11 @@ export class BattleRenderer {
       }
     }
 
-    // LIVE POSTMAN POLYLINE PREVIEW INSIDE DRAGGED BOX!
     if (isPreview && box.previewPath && box.previewPath.length > 1) {
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2.0 / camera.zoom;
-      ctx.setLineDash([8 / camera.zoom, 6 / camera.zoom]);
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 1 / z;
+      ctx.setLineDash([4 / z, 5 / z]);
       ctx.beginPath();
       ctx.moveTo(box.previewPath[0].x, box.previewPath[0].y);
       for (let i = 1; i < box.previewPath.length; i++) {
@@ -1467,105 +1384,67 @@ export class BattleRenderer {
       }
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
     }
+    ctx.restore();
 
-    // Floating Grade & Count Tag above box (upright even in portrait 90° mode!)
-    const tagX = box.cx;
-    const tagY = box.minY - 14 / camera.zoom;
-    ctx.save();
-    ctx.translate(tagX, tagY);
-    if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-    const fontSize = Math.round(13 / camera.zoom);
-    ctx.font = `700 ${fontSize}px ui-monospace, Menlo, sans-serif`;
-    ctx.textAlign = 'center';
     const label = isPreview
-      ? `${isQueuePreview ? `${t.t('boxQueued')} · ` : ''}${t.t('boxShips', { n: box.count })} · ${t.t(box.gradeKey)}`
-      : `${box.isAuto ? t.t('boxAuto') : `${t.t('boxActive')} [${box.grade}]`} · ${t.t('boxShips', { n: box.remainingCount })}`;
-
-    const tw = ctx.measureText(label).width + 14 / camera.zoom;
-    const th = 22 / camera.zoom;
-    ctx.fillStyle = 'rgba(4, 10, 20, 0.82)';
-    ctx.fillRect(-tw * 0.5, -th * 0.78, tw, th);
-    ctx.fillStyle = color;
-    ctx.fillText(label, 0, 0);
-    ctx.restore();
-
-    ctx.restore();
+      ? `${isQueuePreview ? `${t.t('boxQueued')}  ·  ` : ''}${t.t('boxShips', { n: box.count })}  ·  ${t.t(box.gradeKey)}`
+      : `${box.isAuto ? t.t('boxAuto') : `${t.t('boxActive')}  ${box.grade}`}  ·  ${t.t('boxShips', { n: box.remainingCount })}`;
+    drawWorldLabel(ctx, label, box.cx, box.minY - 12 / z, z, camera.portraitRotated, color, 11);
   }
 
   _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview) {
+    const z = camera.zoom;
     const isSacrifice = box.kind === 'sacrifice';
     const color = isSacrifice
-      ? '#ff5252'
+      ? `rgb(${EMBER})`
       : box.isAuto
-        ? 'rgba(130, 210, 255, 0.65)'
-        : (GRADE_COLORS[box.grade] || '#40e0ff');
-    const lw = (isPreview ? 2.6 : 2.0) / camera.zoom;
+        ? `rgba(${INK}, 0.42)`
+        : (GRADE_COLORS[box.grade] || GRADE_COLORS['-']);
 
     ctx.save();
     ctx.fillStyle = isSacrifice
-      ? 'rgba(255, 72, 66, 0.14)'
+      ? `rgba(${EMBER}, 0.06)`
       : isPreview
-        ? (box.grade === 'S' ? 'rgba(255, 215, 64, 0.11)' : box.grade === 'C' ? 'rgba(255, 120, 117, 0.10)' : 'rgba(64, 224, 255, 0.10)')
-        : (box.isAuto ? 'rgba(64, 224, 255, 0.04)' : box.readyCount > 0 ? 'rgba(255, 215, 64, 0.09)' : 'rgba(56, 163, 255, 0.06)');
+        ? (box.grade === 'C' ? `rgba(${EMBER}, 0.05)` : `rgba(${INK}, 0.035)`)
+        : box.readyCount > 0 ? `rgba(${BRASS}, 0.045)` : `rgba(${PREP}, 0.03)`;
     ctx.fillRect(box.minX, box.minY, box.w, box.h);
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lw;
     if (box.isAuto) {
-      ctx.setLineDash([12 / camera.zoom, 9 / camera.zoom]);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1 / z;
+      ctx.setLineDash([6 / z, 8 / z]);
       ctx.strokeRect(box.minX, box.minY, box.w, box.h);
       ctx.setLineDash([]);
     } else {
-      ctx.globalAlpha = 0.36;
-      ctx.strokeRect(box.minX, box.minY, box.w, box.h);
-      ctx.globalAlpha = 1.0;
-
-      // Glowing sci-fi corner L-brackets (exact visual mirror of Droplet Kill-Box!)
-      const cLen = Math.min(box.w * 0.28, box.h * 0.28, 34 / camera.zoom);
-      ctx.lineWidth = lw * 1.65;
-      ctx.beginPath();
-      ctx.moveTo(box.minX, box.minY + cLen); ctx.lineTo(box.minX, box.minY); ctx.lineTo(box.minX + cLen, box.minY);
-      ctx.moveTo(box.maxX - cLen, box.minY); ctx.lineTo(box.maxX, box.minY); ctx.lineTo(box.maxX, box.minY + cLen);
-      ctx.moveTo(box.minX, box.maxY - cLen); ctx.lineTo(box.minX, box.maxY); ctx.lineTo(box.minX + cLen, box.maxY);
-      ctx.moveTo(box.maxX - cLen, box.maxY); ctx.lineTo(box.maxX, box.maxY); ctx.lineTo(box.maxX, box.maxY - cLen);
-      ctx.stroke();
-
-      // Live Deep-Sea charge progress bar along bottom edge of active Breakout Box
-      if (!isPreview) {
-        const prog = Math.max(0.02, Math.min(1, box.maxPrep || 0));
-        const barH = 4.5 / camera.zoom;
-        ctx.fillStyle = 'rgba(4, 14, 28, 0.72)';
-        ctx.fillRect(box.minX, box.maxY - barH, box.w, barH);
-        ctx.fillStyle = box.readyCount > 0 ? '#ffd740' : '#40e0ff';
-        ctx.fillRect(box.minX, box.maxY - barH, box.w * prog, barH);
-
-        // Pulsing red-amber heat-aggro warning border on oversized B/C boxes so player feels the threat / bait!
-        if ((box.aggro || 0) >= 1.8) {
-          const hp = 0.35 + 0.35 * Math.sin(timeSec * 8);
-          ctx.strokeStyle = `rgba(255, 92, 92, ${hp.toFixed(2)})`;
-          ctx.lineWidth = 2.4 / camera.zoom;
-          ctx.setLineDash([14 / camera.zoom, 10 / camera.zoom]);
-          ctx.strokeRect(box.minX - 10 / camera.zoom, box.minY - 10 / camera.zoom, box.w + 20 / camera.zoom, box.h + 20 / camera.zoom);
-          ctx.setLineDash([]);
-        }
-      }
+      this._strokeBracketFrame(ctx, box, color, z, 20);
     }
 
-    // Floating Grade, Ship Count & Progress Tag above box
-    const tagX = box.cx;
-    const tagY = box.minY - 14 / camera.zoom;
-    ctx.save();
-    ctx.translate(tagX, tagY);
-    if (camera.portraitRotated) ctx.rotate(-Math.PI * 0.5);
-    const fontSize = Math.round(12.5 / camera.zoom);
-    ctx.font = `700 ${fontSize}px ui-monospace, Menlo, sans-serif`;
-    ctx.textAlign = 'center';
+    // Deep-sea charge progress along the bottom edge
+    if (!isPreview) {
+      const prog = Math.max(0.02, Math.min(1, box.maxPrep || 0));
+      const barH = 2 / z;
+      ctx.fillStyle = `rgba(${INK}, 0.08)`;
+      ctx.fillRect(box.minX, box.maxY + 4 / z, box.w, barH);
+      ctx.fillStyle = box.readyCount > 0 ? `rgb(${BRASS})` : `rgb(${PREP})`;
+      ctx.fillRect(box.minX, box.maxY + 4 / z, box.w * prog, barH);
+
+      if (!box.isAuto && (box.aggro || 0) >= 1.8) {
+        const hp = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(timeSec * 6));
+        ctx.strokeStyle = `rgba(${EMBER}, ${hp.toFixed(2)})`;
+        ctx.lineWidth = 1 / z;
+        ctx.setLineDash([3 / z, 6 / z]);
+        const pad = 10 / z;
+        ctx.strokeRect(box.minX - pad, box.minY - pad, box.w + pad * 2, box.h + pad * 2);
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+
     let label = '';
     if (isPreview && isSacrifice) {
-      label = box.count === 0
-        ? t.t('boxEmpty')
-        : t.t('sacrificePinPreview', { n: box.count });
+      label = box.count === 0 ? t.t('boxEmpty') : t.t('sacrificePinPreview', { n: box.count });
     } else if (isPreview) {
       const gKey =
         box.grade === 'S'
@@ -1577,29 +1456,16 @@ export class BattleRenderer {
               : box.grade === 'T'
                 ? 'breakoutGradeT'
                 : 'breakoutGradeC';
-      label = box.count === 0
-        ? t.t('boxEmpty')
-        : `${t.t('boxShips', { n: box.count })} · ${t.t(gKey)}`;
+      label = box.count === 0 ? t.t('boxEmpty') : `${t.t('boxShips', { n: box.count })}  ·  ${t.t(gKey)}`;
     } else {
       const pct = Math.round((box.maxPrep || 0) * 100);
-      const statusTxt = box.readyCount > 0
-        ? (t.lang === 'en' ? 'IGNITING!' : '即将点火!')
-        : `${pct}%`;
-      const heatTag = !box.isAuto && (box.aggro || 0) >= 1.8 ? (t.lang === 'en' ? ' ⚠BEACON' : ' ⚠高热引敌') : '';
+      const statusTxt = box.readyCount > 0 ? (t.lang === 'en' ? 'IGNITION' : '即将点火') : `${pct}%`;
+      const heatTag = !box.isAuto && (box.aggro || 0) >= 1.8 ? (t.lang === 'en' ? '  ·  BEACON' : '  ·  高热引敌') : '';
       label = box.isAuto
-        ? `${t.t('breakoutBoxAuto')} · ${t.t('boxShips', { n: box.aliveCount })} · ${statusTxt}`
-        : `${t.t('breakoutBoxActive')} [${box.grade}] · ${t.t('boxShips', { n: box.aliveCount })} · ${statusTxt}${heatTag}`;
+        ? `${t.t('breakoutBoxAuto')}  ·  ${t.t('boxShips', { n: box.aliveCount })}  ·  ${statusTxt}`
+        : `${t.t('breakoutBoxActive')}  ${box.grade}  ·  ${t.t('boxShips', { n: box.aliveCount })}  ·  ${statusTxt}${heatTag}`;
     }
-
-    const tw = ctx.measureText(label).width + 14 / camera.zoom;
-    const th = 22 / camera.zoom;
-    ctx.fillStyle = 'rgba(4, 10, 20, 0.84)';
-    ctx.fillRect(-tw * 0.5, -th * 0.78, tw, th);
-    ctx.fillStyle = !isPreview && box.readyCount > 0 ? '#ffd740' : color;
-    ctx.fillText(label, 0, 0);
-    ctx.restore();
-
-    ctx.restore();
+    drawWorldLabel(ctx, label, box.cx, box.minY - 12 / z, z, camera.portraitRotated, !isPreview && box.readyCount > 0 ? `rgb(${BRASS})` : color, 10.5);
   }
 
   getPipRect(camera) {
@@ -1618,8 +1484,7 @@ export class BattleRenderer {
     const rect = this.getPipRect(camera);
     const { x, y, w, h } = rect;
     const { droplet } = world;
-    const headerH = 22;
-    const footerH = 20;
+    const en = t.lang === 'en';
 
     // Continuous zoom synchronization: PiP ALWAYS renders the REAL world around The Droplet,
     // zooming deeper seamlessly as the player zooms in (capped at 2.45 so nearby warships & collisions stay squarely in frame!)
@@ -1628,99 +1493,73 @@ export class BattleRenderer {
     const isMacro = pipZoom >= 1.55;
 
     ctx.save();
-    const rad = 10;
     ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.lineTo(x + w - rad, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-    ctx.lineTo(x + w, y + h - rad);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    ctx.lineTo(x + rad, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-    ctx.lineTo(x, y + rad);
-    ctx.quadraticCurveTo(x, y, x + rad, y);
-    ctx.closePath();
-
-    ctx.fillStyle = 'rgba(3, 8, 18, 0.90)';
+    ctx.rect(x, y, w, h);
+    ctx.fillStyle = 'rgba(5, 5, 6, 0.94)';
     ctx.fill();
-
     ctx.save();
     ctx.clip();
 
     if (!canSeeDroplet) {
-      ctx.fillStyle = '#040914';
+      ctx.fillStyle = '#050506';
       ctx.fillRect(x, y, w, h);
-      const scanY = y + ((timeSec * 0.55) % 1) * h;
-      ctx.strokeStyle = 'rgba(64, 224, 255, 0.25)';
-      ctx.lineWidth = 1.5;
+      const scanY = y + ((timeSec * 0.4) % 1) * h;
+      ctx.strokeStyle = `rgba(${INK}, 0.12)`;
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, scanY);
       ctx.lineTo(x + w, scanY);
       ctx.stroke();
-      ctx.font = '700 11px ui-monospace, Menlo, sans-serif';
+      ctx.font = `400 10px ${MONO}`;
+      setSpacing(ctx, 2);
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(130, 195, 235, 0.72)';
-      ctx.fillText(t.lang === 'en' ? 'NO OPTICAL LOCK' : '光学未锁定目标', x + w * 0.5, y + h * 0.5);
+      ctx.fillStyle = `rgba(${INK}, 0.4)`;
+      ctx.fillText(en ? 'NO OPTICAL LOCK' : '光学未锁定', x + w * 0.5, y + h * 0.5);
     } else {
       this._drawPipRealWorld(ctx, world, fx, rect, pipZoom, timeSec);
     }
+    ctx.restore();
 
-    // Subtle optical scanline glass sheen
-    ctx.fillStyle = 'rgba(120, 210, 255, 0.03)';
-    for (let sy = y + headerH; sy < y + h - footerH; sy += 4) {
-      ctx.fillRect(x, sy, w, 1);
-    }
-
-    // Top optical header bar showing real-time synchronized magnification!
-    ctx.fillStyle = 'rgba(4, 10, 22, 0.78)';
-    ctx.fillRect(x, y, w, headerH);
-    ctx.font = '700 10px ui-monospace, Menlo, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = isMacro ? '#ffd740' : '#5ce1e6';
+    // Instrument labels sit inside the frame corners, no header bars.
     const magStr = `${(pipZoom * 10).toFixed(0)}×`;
-    const modeTitle = isMacro
-      ? (t.lang === 'en' ? `CAM · MACRO ${magStr}` : `实景微距 · ${magStr}`)
-      : (t.lang === 'en' ? `CAM · FOLLOW ${magStr}` : `实景随动 · ${magStr}`);
-    ctx.fillText((uiState.pipBoost ? '◆ ' : '● ') + modeTitle, x + 8, y + 14.5);
-
-    // Bottom optical telemetry strip
-    ctx.fillStyle = 'rgba(4, 10, 22, 0.80)';
-    ctx.fillRect(x, y + h - footerH, w, footerH);
-    ctx.font = '700 9.5px ui-monospace, Menlo, sans-serif';
+    ctx.font = `400 9.5px ${MONO}`;
+    setSpacing(ctx, 1.6);
     ctx.textAlign = 'left';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = isMacro ? `rgba(${BRASS}, 0.85)` : `rgba(${INK}, 0.55)`;
+    ctx.fillText(isMacro ? (en ? `MACRO ${magStr}` : `微距 ${magStr}`) : (en ? `OPTICAL ${magStr}` : `光学 ${magStr}`), x + 9, y + 15);
 
     const underFire = droplet.deflectTimer > 0;
     const inDragon = droplet.dragonTimer > 0;
     const isSnapping = Boolean(droplet.snapDash && droplet.snapDash.active);
     let statusTxt = !canSeeDroplet
-      ? (t.lang === 'en' ? 'SIGNAL LOST · FOG' : '光学搜索中 · 未锁定')
-      : (t.lang === 'en' ? '2.7K · DMG 0.000%' : '表温 2.7K · 损伤 0.000%');
-    let statusColor = !canSeeDroplet ? '#7fa0ba' : '#9bd8f5';
+      ? (en ? 'SEARCHING' : '搜索中')
+      : (en ? '2.7 K · DAMAGE 0.000%' : '表温 2.7 K · 损伤 0.000%');
+    let statusColor = `rgba(${INK}, 0.42)`;
     if (canSeeDroplet && underFire) {
-      statusTxt = t.lang === 'en' ? 'DEFLECTED · 0.000% DMG' : '弹幕弹开 · 0.000% 损伤';
-      statusColor = (Math.floor(timeSec * 8) & 1) === 0 ? '#ffd740' : '#ff9e80';
+      statusTxt = en ? 'DEFLECTED · 0.000%' : '弹幕弹开 · 0.000%';
+      statusColor = `rgba(${BRASS}, 0.9)`;
     } else if (canSeeDroplet && isSnapping) {
-      statusTxt = t.lang === 'en' ? 'APEX SNAP · MACH∞' : '锐角穿刺 · 极速贯通';
-      statusColor = '#80f4ff';
+      statusTxt = en ? 'APEX SNAP' : '锐角穿刺';
+      statusColor = 'rgba(245, 248, 251, 0.9)';
     } else if (canSeeDroplet && inDragon) {
-      statusTxt = t.lang === 'en' ? 'SILVER DRAGON · IGNITE' : '银光巨龙 · 残骸引燃';
-      statusColor = '#ffd740';
+      statusTxt = en ? 'SILVER DRAGON' : '银光巨龙';
+      statusColor = `rgba(${BRASS}, 0.9)`;
     } else if (canSeeDroplet && droplet.flareTimer > 0) {
-      statusTxt = t.lang === 'en' ? 'SOLAR FLARE · SCAN' : '强光扫描 · 深海压制';
-      statusColor = '#e0f7ff';
+      statusTxt = en ? 'SOLAR FLARE' : '强光扫描';
+      statusColor = 'rgba(245, 248, 251, 0.85)';
     }
     ctx.fillStyle = statusColor;
-    ctx.fillText(statusTxt, x + 8, y + h - 6.5);
+    ctx.fillText(statusTxt, x + 9, y + h - 9);
+    ctx.shadowBlur = 0;
 
-    ctx.restore(); // end inner clip
+    ctx.strokeStyle = underFire ? `rgba(${BRASS}, 0.55)` : `rgba(${INK}, 0.16)`;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 
-    ctx.strokeStyle = droplet.deflectTimer > 0 ? 'rgba(255, 196, 80, 0.75)' : 'rgba(92, 225, 230, 0.45)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    const bLen = 12;
-    ctx.strokeStyle = isMacro ? '#ffd740' : '#5ce1e6';
-    ctx.lineWidth = 2.0;
+    const bLen = 9;
+    ctx.strokeStyle = isMacro ? `rgba(${BRASS}, 0.8)` : `rgba(${INK}, 0.6)`;
     ctx.beginPath();
     ctx.moveTo(x, y + bLen); ctx.lineTo(x, y); ctx.lineTo(x + bLen, y);
     ctx.moveTo(x + w - bLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + bLen);
@@ -1758,11 +1597,11 @@ export class BattleRenderer {
     const cloudHeat = Math.min(1, droplet.inCloudDensity * 1.15 + (droplet.dragonTimer > 0 ? 0.55 : 0));
     if (cloudHeat > 0.12) {
       const bg = ctx.createRadialGradient(cx, cy, 8, cx, cy, w * 0.72);
-      bg.addColorStop(0, `rgba(${Math.round(35 + 75 * cloudHeat)}, ${Math.round(16 + 24 * cloudHeat)}, 26, 1)`);
-      bg.addColorStop(1, '#030711');
+      bg.addColorStop(0, `rgba(${Math.round(18 + 60 * cloudHeat)}, ${Math.round(12 + 20 * cloudHeat)}, ${Math.round(12 + 10 * cloudHeat)}, 1)`);
+      bg.addColorStop(1, '#050506');
       ctx.fillStyle = bg;
     } else {
-      ctx.fillStyle = '#030711';
+      ctx.fillStyle = '#050506';
     }
     ctx.fillRect(x, y, w, h);
 
@@ -1779,7 +1618,7 @@ export class BattleRenderer {
     const gEndX = this.pipCamX + halfSpan;
     const gStartY = Math.floor((this.pipCamY - halfSpan) / gridStep) * gridStep;
     const gEndY = this.pipCamY + halfSpan;
-    ctx.strokeStyle = 'rgba(72, 165, 220, 0.08)';
+    ctx.strokeStyle = `rgba(${INK}, 0.035)`;
     ctx.lineWidth = 1 / pipZoom;
     ctx.beginPath();
     for (let gx = gStartX; gx <= gEndX; gx += gridStep) {
@@ -1799,11 +1638,11 @@ export class BattleRenderer {
       const ig = c.ignitedTimer > 0 ? Math.min(1, c.ignitedTimer) : 0;
       const g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, c.r);
       if (ig > 0.05) {
-        g.addColorStop(0, `rgba(255, 245, 205, ${(0.65 * ig).toFixed(2)})`);
-        g.addColorStop(0.5, `rgba(255, 130, 50, ${(0.45 * ig).toFixed(2)})`);
+        g.addColorStop(0, `rgba(255, 244, 226, ${(0.6 * ig).toFixed(2)})`);
+        g.addColorStop(0.5, `rgba(${EMBER}, ${(0.4 * ig).toFixed(2)})`);
         g.addColorStop(1, 'rgba(100, 20, 20, 0)');
       } else {
-        g.addColorStop(0, `rgba(185, 70, 56, ${(c.alpha * 0.34).toFixed(2)})`);
+        g.addColorStop(0, `rgba(150, 82, 66, ${(c.alpha * 0.3).toFixed(2)})`);
         g.addColorStop(1, 'rgba(40, 25, 32, 0)');
       }
       ctx.fillStyle = g;
@@ -1815,8 +1654,8 @@ export class BattleRenderer {
     // Active Kill-Box boundary visible inside PiP
     if (droplet.activeBox) {
       const b = droplet.activeBox;
-      ctx.strokeStyle = b.isAuto ? 'rgba(130, 210, 255, 0.32)' : (GRADE_COLORS[b.grade] || '#40e0ff');
-      ctx.lineWidth = 1.5 / pipZoom;
+      ctx.strokeStyle = b.isAuto ? `rgba(${INK}, 0.25)` : (GRADE_COLORS[b.grade] || GRADE_COLORS['-']);
+      ctx.lineWidth = 1 / pipZoom;
       ctx.setLineDash([8 / pipZoom, 6 / pipZoom]);
       ctx.strokeRect(b.minX, b.minY, b.w, b.h);
       ctx.setLineDash([]);
@@ -1853,16 +1692,16 @@ export class BattleRenderer {
         const sternX = -shipW * 0.42;
         const tg = ctx.createLinearGradient(sternX, 0, sternX - tail, 0);
         if (isOverG) {
-          tg.addColorStop(0, '#f5d0fe');
-          tg.addColorStop(0.35, 'rgba(192, 132, 252, 0.90)');
-          tg.addColorStop(1, 'rgba(126, 34, 206, 0)');
+          tg.addColorStop(0, '#ece6f4');
+          tg.addColorStop(0.35, `rgba(${VIOLET}, 0.85)`);
+          tg.addColorStop(1, `rgba(${VIOLET}, 0)`);
         } else if (isRedBoost) {
-          tg.addColorStop(0, '#ffe082');
-          tg.addColorStop(0.35, 'rgba(255, 82, 54, 0.92)');
-          tg.addColorStop(1, 'rgba(255, 40, 20, 0)');
+          tg.addColorStop(0, '#f6dcc0');
+          tg.addColorStop(0.35, `rgba(${EMBER}, 0.9)`);
+          tg.addColorStop(1, `rgba(${EMBER}, 0)`);
         } else {
-          tg.addColorStop(0, isA4 ? '#ffffff' : 'rgba(128, 228, 255, 0.88)');
-          tg.addColorStop(1, 'rgba(64, 180, 255, 0)');
+          tg.addColorStop(0, isA4 ? '#ffffff' : `rgba(${FROST}, 0.8)`);
+          tg.addColorStop(1, `rgba(${FROST}, 0)`);
         }
         ctx.strokeStyle = tg;
         ctx.lineWidth = isA4 ? 4.4 : 2.2;
@@ -1879,7 +1718,7 @@ export class BattleRenderer {
       ctx.restore();
 
       if (isDS) {
-        ctx.strokeStyle = s.deepSeaStallTimer > 0 ? '#ffd740' : '#40e0ff';
+        ctx.strokeStyle = s.deepSeaStallTimer > 0 || s.state === ShipState.DEEP_SEA_READY ? `rgb(${BRASS})` : `rgb(${PREP})`;
         ctx.lineWidth = 1.4 / Math.sqrt(pipZoom);
         ctx.beginPath();
         ctx.arc(s.x, s.y, shipW * 0.62, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.1, s.prepProgress));
@@ -1934,8 +1773,8 @@ export class BattleRenderer {
       const r = Math.max(2, fb.maxR * grow * (isMacro ? 0.52 : 0.65));
       const g = ctx.createRadialGradient(fb.x, fb.y, 0, fb.x, fb.y, r);
       g.addColorStop(0, `rgba(255, 255, 255, ${(grow * 0.96).toFixed(2)})`);
-      g.addColorStop(0.35, fb.isSpearCut ? `rgba(110, 244, 255, ${(grow * 0.85).toFixed(2)})` : `rgba(255, 210, 96, ${(grow * 0.82).toFixed(2)})`);
-      g.addColorStop(1, 'rgba(180, 30, 20, 0)');
+      g.addColorStop(0.35, fb.isSpearCut ? `rgba(226, 236, 244, ${(grow * 0.75).toFixed(2)})` : `rgba(246, 210, 150, ${(grow * 0.78).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(110, 22, 14, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(fb.x, fb.y, r, 0, Math.PI * 2);
@@ -1950,11 +1789,11 @@ export class BattleRenderer {
       ctx.moveTo(trail[startIdx].x, trail[startIdx].y);
       for (let i = startIdx + 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
       ctx.lineTo(droplet.x, droplet.y);
-      ctx.strokeStyle = droplet.dragonTimer > 0 ? 'rgba(255, 205, 96, 0.82)' : 'rgba(110, 225, 255, 0.68)';
-      ctx.lineWidth = 4.0 / Math.sqrt(pipZoom);
+      ctx.strokeStyle = droplet.dragonTimer > 0 ? `rgba(${BRASS}, 0.6)` : 'rgba(220, 230, 240, 0.28)';
+      ctx.lineWidth = 3.0 / Math.sqrt(pipZoom);
       ctx.stroke();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5 / Math.sqrt(pipZoom);
+      ctx.lineWidth = 1.0 / Math.sqrt(pipZoom);
       ctx.stroke();
     }
 
@@ -1967,8 +1806,8 @@ export class BattleRenderer {
       ctx.save();
       ctx.translate(hl.x, hl.y);
       ctx.rotate(hl.angle);
-      ctx.strokeStyle = p < 0.35 ? `rgba(64,196,255,${(1 - p).toFixed(2)})` : p < 0.7 ? `rgba(255,215,64,${(1 - p).toFixed(2)})` : `rgba(255,82,82,${(1 - p).toFixed(2)})`;
-      ctx.lineWidth = 1.8 / Math.sqrt(pipZoom);
+      ctx.strokeStyle = p < 0.35 ? `rgba(${FROST},${((1 - p) * 0.8).toFixed(2)})` : p < 0.7 ? `rgba(${BRASS},${((1 - p) * 0.8).toFixed(2)})` : `rgba(${EMBER},${((1 - p) * 0.8).toFixed(2)})`;
+      ctx.lineWidth = 1.2 / Math.sqrt(pipZoom);
       ctx.beginPath();
       ctx.ellipse(0, 0, r * 0.38, r, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -1983,7 +1822,7 @@ export class BattleRenderer {
     ctx.restore(); // end world transform
 
     // Subtle optical center reticle ticks
-    ctx.strokeStyle = 'rgba(92, 225, 230, 0.20)';
+    ctx.strokeStyle = `rgba(${INK}, 0.16)`;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(cx - 16, cy); ctx.lineTo(cx - 7, cy);
@@ -2026,7 +1865,7 @@ export class BattleRenderer {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const aura = ctx.createRadialGradient(2, 0, 1, 0, 0, 20);
-    aura.addColorStop(0, isDragon ? 'rgba(255, 196, 86, 0.45)' : isSnapping ? 'rgba(130, 248, 255, 0.50)' : 'rgba(95, 215, 255, 0.28)');
+    aura.addColorStop(0, isDragon ? `rgba(${BRASS}, 0.4)` : isSnapping ? 'rgba(240, 246, 252, 0.45)' : 'rgba(220, 232, 244, 0.2)');
     aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
@@ -2040,12 +1879,12 @@ export class BattleRenderer {
     ctx.clip();
 
     const baseGrad = ctx.createLinearGradient(0, -7.5, 0, 7.5);
-    baseGrad.addColorStop(0.0, '#d8f4ff');
+    baseGrad.addColorStop(0.0, '#e9eef3');
     baseGrad.addColorStop(0.20, '#ffffff');
-    baseGrad.addColorStop(0.38, '#5882aa');
-    baseGrad.addColorStop(0.54, '#0c1829');
-    baseGrad.addColorStop(0.78, '#284668');
-    baseGrad.addColorStop(1.0, '#c8eeff');
+    baseGrad.addColorStop(0.38, '#8494a3');
+    baseGrad.addColorStop(0.54, '#0b0e12');
+    baseGrad.addColorStop(0.78, '#3a434d');
+    baseGrad.addColorStop(1.0, '#d6dee6');
     ctx.fillStyle = baseGrad;
     ctx.fillRect(-18, -9, 32, 18);
 
@@ -2082,7 +1921,7 @@ export class BattleRenderer {
 
     // Fresnel chrome rim
     traceHull();
-    ctx.strokeStyle = impact > 0.2 ? '#fff4d0' : 'rgba(225, 248, 255, 0.90)';
+    ctx.strokeStyle = impact > 0.2 ? '#fff4e4' : 'rgba(240, 245, 250, 0.9)';
     ctx.lineWidth = Math.max(0.4, 1.1 / pipZoom);
     ctx.stroke();
 
@@ -2092,7 +1931,7 @@ export class BattleRenderer {
 
     // Human Laser Glare reflecting off mirror dome
     if (glare > 0.05) {
-      ctx.strokeStyle = `rgba(145, 246, 255, ${(0.80 * glare).toFixed(2)})`;
+      ctx.strokeStyle = `rgba(230, 240, 248, ${(0.8 * glare).toFixed(2)})`;
       ctx.lineWidth = 1.4 / Math.sqrt(pipZoom);
       ctx.beginPath();
       ctx.moveTo(26, -16);
@@ -2102,7 +1941,7 @@ export class BattleRenderer {
 
       const fg = ctx.createRadialGradient(9, -3, 0, 9, -3, 7 * glare);
       fg.addColorStop(0, `rgba(255, 255, 255, ${(0.95 * glare).toFixed(2)})`);
-      fg.addColorStop(1, 'rgba(128, 240, 255, 0)');
+      fg.addColorStop(1, 'rgba(230, 240, 248, 0)');
       ctx.fillStyle = fg;
       ctx.beginPath();
       ctx.arc(9, -3, 7 * glare, 0, Math.PI * 2);
@@ -2120,7 +1959,7 @@ export class BattleRenderer {
           const tIn = phase / 0.42;
           const sx = hx + 18 * (1 - tIn);
           const sy = hy + side * 13 * (1 - tIn);
-          ctx.strokeStyle = `rgba(255, 224, 130, ${(0.9 * deflect).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(${BRASS}, ${(0.9 * deflect).toFixed(2)})`;
           ctx.lineWidth = 1.2 / Math.sqrt(pipZoom);
           ctx.beginPath();
           ctx.moveTo(sx, sy);
@@ -2137,7 +1976,7 @@ export class BattleRenderer {
             const ang = side * (0.55 + sp * 0.48) + 0.3;
             const d0 = 1.2 + tOut * 8;
             const d1 = d0 + 2.8;
-            ctx.strokeStyle = sp % 2 === 0 ? `rgba(255, 215, 96, ${a.toFixed(2)})` : `rgba(255, 112, 67, ${a.toFixed(2)})`;
+            ctx.strokeStyle = sp % 2 === 0 ? `rgba(${BRASS}, ${a.toFixed(2)})` : `rgba(${EMBER}, ${a.toFixed(2)})`;
             ctx.lineWidth = 0.9 / Math.sqrt(pipZoom);
             ctx.beginPath();
             ctx.moveTo(hx + Math.cos(ang) * d0, hy + Math.sin(ang) * d0);
@@ -2150,8 +1989,8 @@ export class BattleRenderer {
 
     // Silver Dragon plasma / Apex Snap shock cone
     if (isDragon) {
-      ctx.strokeStyle = 'rgba(255, 210, 96, 0.72)';
-      ctx.lineWidth = 1.1 / Math.sqrt(pipZoom);
+      ctx.strokeStyle = `rgba(${BRASS}, 0.65)`;
+      ctx.lineWidth = 1.0 / Math.sqrt(pipZoom);
       ctx.beginPath();
       ctx.moveTo(14.5, 0);
       ctx.bezierCurveTo(10, -8.5 - Math.sin(timeSec * 18) * 0.8, -3, -7.2, -17, -1.6);
@@ -2159,7 +1998,7 @@ export class BattleRenderer {
       ctx.bezierCurveTo(10, 8.5 + Math.cos(timeSec * 18) * 0.8, -3, 7.2, -17, 1.6);
       ctx.stroke();
     } else if (isSnapping) {
-      ctx.strokeStyle = 'rgba(150, 248, 255, 0.88)';
+      ctx.strokeStyle = 'rgba(240, 246, 252, 0.85)';
       ctx.lineWidth = 1.3 / Math.sqrt(pipZoom);
       ctx.beginPath();
       ctx.moveTo(15, 0); ctx.lineTo(-11, -10);
@@ -2231,66 +2070,45 @@ export class BattleRenderer {
     const toMy = (wy) => cy + wy * scale;
 
     ctx.save();
-    const rad = 10;
-    const traceFrame = () => {
-      ctx.beginPath();
-      ctx.moveTo(x + rad, y);
-      ctx.lineTo(x + w - rad, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-      ctx.lineTo(x + w, y + h - rad);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-      ctx.lineTo(x + rad, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-      ctx.lineTo(x, y + rad);
-      ctx.quadraticCurveTo(x, y, x + rad, y);
-      ctx.closePath();
-    };
-
-    traceFrame();
-    ctx.fillStyle = 'rgba(3, 9, 19, 0.90)';
-    ctx.fill();
+    ctx.fillStyle = 'rgba(5, 5, 6, 0.92)';
+    ctx.fillRect(x, y, w, h);
 
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
     ctx.clip();
 
-    // Radar plot backdrop
-    ctx.fillStyle = '#040a16';
-    ctx.fillRect(plotX, plotY, plotSize, plotSize);
-
-    // Subtle tactical grid & polar range rings
-    ctx.strokeStyle = 'rgba(72, 165, 220, 0.12)';
+    ctx.strokeStyle = `rgba(${INK}, 0.05)`;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(cx, plotY); ctx.lineTo(cx, plotY + plotSize);
-    ctx.moveTo(plotX, cy); ctx.lineTo(plotX + plotSize, cy);
+    ctx.moveTo(cx, plotY + 4); ctx.lineTo(cx, plotY + plotSize - 4);
+    ctx.moveTo(plotX + 4, cy); ctx.lineTo(plotX + plotSize - 4, cy);
+    ctx.stroke();
+    ctx.beginPath();
     ctx.arc(cx, cy, 1600 * scale, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Dashed Deep-Space Escape Line (r = 3600)
-    ctx.strokeStyle = 'rgba(64, 224, 255, 0.42)';
-    ctx.lineWidth = 1.25;
-    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = `rgba(${INK}, 0.3)`;
+    ctx.setLineDash([2, 3]);
     ctx.beginPath();
     ctx.arc(cx, cy, cfg.escapeRadius * scale, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Molten debris clouds (warm faint mist)
     for (let i = 0; i < debrisClouds.length; i++) {
       const c = debrisClouds[i];
       const cr = Math.max(2, c.r * scale);
-      ctx.fillStyle = c.ignitedTimer > 0 ? 'rgba(255, 196, 80, 0.35)' : `rgba(195, 72, 52, ${(c.alpha * 0.24).toFixed(2)})`;
+      ctx.fillStyle = c.ignitedTimer > 0 ? `rgba(${EMBER}, 0.35)` : `rgba(150, 82, 66, ${(c.alpha * 0.2).toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(toMx(c.x), toMy(c.y), cr, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // All living ships plotted cleanly by Three-Fleet signature tint & tactical state
     let aliveShips = 0;
     const aheadFourList = [];
     const deepSeaList = [];
     const heroList = [];
-    const fleetMiniColors = ['rgba(246, 204, 134, 0.88)', 'rgba(130, 238, 212, 0.88)', 'rgba(176, 218, 255, 0.88)'];
+    const fleetMiniColors = FLEET_TINTS.map((c) => `rgba(${c}, 0.82)`);
 
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
@@ -2299,14 +2117,14 @@ export class BattleRenderer {
       if (s.state === ShipState.AHEAD_FOUR || s.kamikazeTimer > 0) {
         aheadFourList.push(s);
       } else if (s.state === ShipState.ABANDONED) {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.52)';
+        ctx.fillStyle = `rgba(${INK}, 0.25)`;
         ctx.fillRect(toMx(s.x) - 0.7, toMy(s.y) - 0.7, 1.4, 1.4);
       } else if (s.state === ShipState.DEEP_SEA_READY || s.state === ShipState.DEEP_SEA_PREP) {
         const showDS = playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.35;
         if (showDS) deepSeaList.push(s);
         else {
           ctx.fillStyle = fleetMiniColors[s.fleet] || fleetMiniColors[2];
-          ctx.fillRect(toMx(s.x) - 0.8, toMy(s.y) - 0.8, 1.6, 1.6);
+          ctx.fillRect(toMx(s.x) - 0.75, toMy(s.y) - 0.75, 1.5, 1.5);
         }
       } else if (s.heroId) {
         heroList.push(s);
@@ -2316,89 +2134,82 @@ export class BattleRenderer {
       }
     }
 
-    // Highlighted Hero flagships (gold pips)
-    if (heroList.length > 0) {
-      ctx.fillStyle = '#ffd740';
-      for (let i = 0; i < heroList.length; i++) {
-        const s = heroList[i];
-        ctx.fillRect(toMx(s.x) - 1.5, toMy(s.y) - 1.5, 3, 3);
-      }
+    ctx.fillStyle = `rgb(${BRASS})`;
+    for (let i = 0; i < heroList.length; i++) {
+      const s = heroList[i];
+      ctx.fillRect(toMx(s.x) - 1.25, toMy(s.y) - 1.25, 2.5, 2.5);
     }
 
-    // Highlighted Deep-Sea ships (Stage 1 Blue prep vs Stage 2 Yellow 3s Ignition!)
     if (deepSeaList.length > 0) {
-      const blink = (Math.floor(timeSec * 6) & 1) === 0;
+      const blink = (Math.floor(timeSec * 4) & 1) === 0;
       for (let i = 0; i < deepSeaList.length; i++) {
         const s = deepSeaList[i];
-        ctx.fillStyle =
-          s.state === ShipState.DEEP_SEA_READY
-            ? (blink ? '#ffd740' : '#ffab00')
-            : (blink ? '#40c4ff' : '#2979ff');
-        ctx.fillRect(toMx(s.x) - 1.5, toMy(s.y) - 1.5, 3.0, 3.0);
+        const base = s.state === ShipState.DEEP_SEA_READY ? BRASS : PREP;
+        ctx.fillStyle = `rgba(${base}, ${blink ? 1 : 0.55})`;
+        ctx.fillRect(toMx(s.x) - 1.4, toMy(s.y) - 1.4, 2.8, 2.8);
       }
     }
 
-    // Urgent Ahead-Four breakout spears (blazing red for living ships; bright violet for Over-G dead ghost hulls!)
     for (let i = 0; i < aheadFourList.length; i++) {
       const s = aheadFourList[i];
       const mx = toMx(s.x);
       const my = toMy(s.y);
-      ctx.strokeStyle = s.kamikazeTimer > 0 ? '#ff9100' : s.overGDead ? '#c084fc' : '#ff4d4f';
-      ctx.lineWidth = s.kamikazeTimer > 0 ? 2.0 : 1.6;
+      const isK = s.kamikazeTimer > 0;
+      ctx.strokeStyle = isK ? `rgb(${BRASS})` : s.overGDead ? `rgb(${VIOLET})` : `rgb(${EMBER})`;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(mx, my);
-      ctx.lineTo(mx - Math.cos(s.angle) * (s.kamikazeTimer > 0 ? 9 : 7), my - Math.sin(s.angle) * (s.kamikazeTimer > 0 ? 9 : 7));
+      ctx.lineTo(mx - Math.cos(s.angle) * (isK ? 9 : 7), my - Math.sin(s.angle) * (isK ? 9 : 7));
       ctx.stroke();
-      ctx.fillStyle = s.kamikazeTimer > 0 ? '#ffd740' : s.overGDead ? '#f5d0fe' : '#ffffff';
-      ctx.fillRect(mx - 1.6, my - 1.6, 3.2, 3.2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mx - 1.3, my - 1.3, 2.6, 2.6);
     }
 
-    // Active & Queued Droplet Kill-Box outlines on minimap
     if (playerSide === 'droplet' && droplet.activeBox) {
       const b = droplet.activeBox;
-      ctx.strokeStyle = b.isAuto ? 'rgba(128, 210, 255, 0.55)' : (GRADE_COLORS[b.grade] || '#ffd740');
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = b.isAuto ? `rgba(${INK}, 0.4)` : (GRADE_COLORS[b.grade] || GRADE_COLORS['-']);
+      ctx.lineWidth = 1;
       ctx.strokeRect(toMx(b.minX), toMy(b.minY), b.w * scale, b.h * scale);
     }
     if (playerSide === 'droplet' && droplet.queuedBox) {
       const qb = droplet.queuedBox;
-      ctx.strokeStyle = 'rgba(196, 155, 255, 0.85)';
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = `rgba(${INK}, 0.5)`;
+      ctx.setLineDash([2, 2]);
       ctx.strokeRect(toMx(qb.minX), toMy(qb.minY), qb.w * scale, qb.h * scale);
+      ctx.setLineDash([]);
     }
     if (playerSide === 'fleet' && world.fleetState.breakoutBoxes && world.fleetState.breakoutBoxes.length > 0) {
       const bbs = world.fleetState.breakoutBoxes;
       for (let i = 0; i < bbs.length; i++) {
         const bb = bbs[i];
-        ctx.strokeStyle = bb.isAuto ? 'rgba(128, 210, 255, 0.6)' : (GRADE_COLORS[bb.grade] || '#40e0ff');
-        ctx.lineWidth = 1.15;
+        ctx.strokeStyle = bb.isAuto ? `rgba(${INK}, 0.4)` : (GRADE_COLORS[bb.grade] || GRADE_COLORS['-']);
+        ctx.lineWidth = 1;
         ctx.strokeRect(toMx(bb.minX), toMy(bb.minY), bb.w * scale, bb.h * scale);
       }
     }
     if (playerSide === 'fleet' && world.fleetState.feintBeacon) {
       const fb = world.fleetState.feintBeacon;
-      ctx.strokeStyle = '#ffd740';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `rgb(${BRASS})`;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(toMx(fb.x), toMy(fb.y), 6.5, 0, Math.PI * 2);
+      ctx.arc(toMx(fb.x), toMy(fb.y), 6, 0, Math.PI * 2);
       ctx.stroke();
     }
     if (playerSide === 'fleet' && world.fleetState.cloudCage) {
       const cg = world.fleetState.cloudCage;
-      ctx.strokeStyle = 'rgba(255, 112, 67, 0.9)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `rgba(${EMBER}, 0.85)`;
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(toMx(cg.x), toMy(cg.y), cg.r * scale, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Droplet position & brief razor tail (respects Fleet fog of war!)
     if (canSeeDroplet) {
       const tr = droplet.trail;
       const tStart = Math.max(0, tr.length - 28);
       if (tr.length - tStart > 1) {
-        ctx.strokeStyle = droplet.dragonTimer > 0 ? 'rgba(255, 210, 96, 0.78)' : 'rgba(110, 232, 255, 0.72)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = droplet.dragonTimer > 0 ? `rgba(${BRASS}, 0.7)` : 'rgba(235, 242, 248, 0.55)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(toMx(tr[tStart].x), toMy(tr[tStart].y));
         for (let i = tStart + 1; i < tr.length; i++) ctx.lineTo(toMx(tr[i].x), toMy(tr[i].y));
@@ -2407,19 +2218,18 @@ export class BattleRenderer {
       }
       const dmx = toMx(droplet.x);
       const dmy = toMy(droplet.y);
-      const pulse = 3.2 + 1.2 * Math.sin(timeSec * 10);
-      ctx.strokeStyle = playerSide === 'fleet' ? 'rgba(255, 77, 79, 0.85)' : 'rgba(128, 240, 255, 0.85)';
-      ctx.lineWidth = 1.2;
+      const pulse = 3.4 + 1.0 * Math.sin(timeSec * 6);
+      ctx.strokeStyle = playerSide === 'fleet' ? `rgba(${EMBER}, 0.85)` : 'rgba(245, 248, 251, 0.6)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(dmx, dmy, pulse, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(dmx, dmy, 2.2, 0, Math.PI * 2);
+      ctx.arc(dmx, dmy, 1.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Minimap tactical click pings (Warcraft III style expanding ring!)
     for (let i = this.minimapPings.length - 1; i >= 0; i--) {
       const p = this.minimapPings[i];
       p.age += 1 / 60;
@@ -2430,22 +2240,22 @@ export class BattleRenderer {
       const prog = p.age / p.maxAge;
       ctx.strokeStyle = p.color;
       ctx.globalAlpha = 1 - prog;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(toMx(p.x), toMy(p.y), 2 + prog * 14, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
 
-    // Classic Warcraft III White Camera Viewport Box (clamped cleanly inside radar plot bounds!)
+    // Camera viewport outline (clamped to the plot)
     const clampMx = (v) => Math.max(plotX + 1, Math.min(plotX + plotSize - 1, v));
     const clampMy = (v) => Math.max(plotY + 1, Math.min(plotY + plotSize - 1, v));
     const c0 = camera.screenToWorld(0, camera.hudTopPad);
     const c1 = camera.screenToWorld(camera.width, camera.hudTopPad);
     const c2 = camera.screenToWorld(camera.width, camera.height - camera.hudBottomPad);
     const c3 = camera.screenToWorld(0, camera.height - camera.hudBottomPad);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = `rgba(${INK}, 0.62)`;
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(clampMx(toMx(c0.x)), clampMy(toMy(c0.y)));
     ctx.lineTo(clampMx(toMx(c1.x)), clampMy(toMy(c1.y)));
@@ -2454,36 +2264,26 @@ export class BattleRenderer {
     ctx.closePath();
     ctx.stroke();
 
-    // Header bar
-    ctx.fillStyle = 'rgba(4, 10, 22, 0.84)';
-    ctx.fillRect(x, y, w, headerH);
-    ctx.font = '700 9.5px ui-monospace, Menlo, sans-serif';
+    ctx.font = `400 9px ${MONO}`;
+    setSpacing(ctx, 1.6);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#5ce1e6';
-    ctx.fillText(t.t('minimapTitle'), x + 8, y + 13.5);
+    ctx.fillStyle = `rgba(${INK}, 0.5)`;
+    ctx.fillText(t.t('minimapTitle'), x + 8, y + headerH - 6);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#a8cce6';
-    ctx.fillText(`${aliveShips}`, x + w - 8, y + 13.5);
-
-    // Footer interaction hint
-    ctx.fillStyle = 'rgba(4, 10, 22, 0.84)';
-    ctx.fillRect(x, y + h - footerH, w, footerH);
-    ctx.font = '600 9px ui-monospace, Menlo, sans-serif';
+    ctx.fillStyle = `rgba(${INK}, 0.72)`;
+    ctx.fillText(`${aliveShips}`, x + w - 8, y + headerH - 6);
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(170, 214, 240, 0.85)';
-    ctx.fillText(playerSide === 'droplet' ? t.t('minimapHintDroplet') : t.t('minimapHintFleet'), x + w * 0.5, y + h - 5.5);
+    ctx.fillStyle = `rgba(${INK}, 0.3)`;
+    ctx.fillText(playerSide === 'droplet' ? t.t('minimapHintDroplet') : t.t('minimapHintFleet'), x + w * 0.5, y + h - footerH * 0.32);
 
     ctx.restore(); // end clip
 
-    // Outer frame + sci-fi corner L-brackets (re-trace frame path after clip restore!)
-    traceFrame();
-    ctx.strokeStyle = 'rgba(92, 225, 230, 0.45)';
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
+    ctx.strokeStyle = `rgba(${INK}, 0.16)`;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 
-    const bLen = 11;
-    ctx.strokeStyle = '#5ce1e6';
-    ctx.lineWidth = 1.9;
+    const bLen = 8;
+    ctx.strokeStyle = `rgba(${INK}, 0.55)`;
     ctx.beginPath();
     ctx.moveTo(x, y + bLen); ctx.lineTo(x, y); ctx.lineTo(x + bLen, y);
     ctx.moveTo(x + w - bLen, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + bLen);

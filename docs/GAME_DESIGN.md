@@ -25,9 +25,9 @@
 
 | Fleet | Ships (Share) | Sector | Procedural Hard-Sci-Fi Hull (`160×68`) | Primary Accent |
 | :--- | :---: | :--- | :--- | :--- |
-| **Asian Fleet** | **800** (40.0%) | Left 16 squads | Twin-Prong Railgun Battlecruiser | Warm Titanium + Amber Gold `#f6bd60` |
-| **North American Fleet** | **650** (32.5%) | Center 13 squads | Needle-Tip Heavy Star Destroyer | Cold Forged Steel + Ice Blue `#62c4ff` |
-| **European Fleet** | **550** (27.5%) | Right 11 squads | Swept-Wing Trimaran Fast Cruiser | Platinum Cyan + Emerald Teal `#48ebb8` |
+| **Asian Fleet** | **800** (40.0%) | Left 16 squads | Twin-Prong Railgun Battlecruiser | Warm Titanium + Pale Brass `#c9b48c` |
+| **North American Fleet** | **650** (32.5%) | Center 13 squads | Needle-Tip Heavy Star Destroyer | Cold Forged Steel + Slate Blue `#8fa8c0` |
+| **European Fleet** | **550** (27.5%) | Right 11 squads | Swept-Wing Trimaran Fast Cruiser | Pearl Grey + Sage `#8fb5a6` |
 
 ---
 

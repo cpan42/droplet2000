@@ -182,6 +182,9 @@ function closeTutorialModal(keepPaused = false) {
   if (!keepPaused && app.modalPrevScreen === 'playing') {
     app.screen = 'playing';
     app.modalPrevScreen = null;
+  } else if (app.modalPrevScreen === 'pauseMenu') {
+    app.modalPrevScreen = null;
+    if (!keepPaused && app.screen === 'paused') $('pause-overlay').classList.remove('hidden');
   }
 }
 
@@ -361,7 +364,7 @@ function syncMinimapControlsUI() {
   } else {
     wrap.style.left = 'auto';
     wrap.style.right = '12px';
-    wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (camera.width < 820 ? camera.hudBottomPad + 30 : 36))}px`;
+    wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (camera.width < 820 ? camera.hudBottomPad + 60 : 36))}px`;
     bToggle.textContent = t.t('minimapShow');
   }
 }
@@ -384,7 +387,10 @@ function applyI18n() {
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
   $('t-settle-breakdown').textContent = t.t('lossDetails');
   $('t-settle-share').textContent = t.t('shareOptions');
-  $('t-title').textContent = t.t('title');
+  $('t-title').innerHTML = `<span class="t-pre">${escapeHtml(t.t('titlePre'))}</span><span class="t-main">${escapeHtml(t.t('titleMain'))}</span>`;
+  $('t-title').setAttribute('aria-label', t.t('title'));
+  $('t-kicker-droplet').textContent = t.t('kickerDroplet');
+  $('t-kicker-fleet').textContent = t.t('kickerFleet');
   $('t-subtitle').textContent = t.t('subtitle');
   $('btn-lang').textContent = t.lang === 'en' ? '中文' : 'EN';
   $('btn-audio').textContent = settings.muted ? t.t('soundOff') : t.t('soundOn');
@@ -557,7 +563,11 @@ function buildActionDock() {
     const b = document.createElement('button');
     b.id = id;
     b.className = 'act-btn';
-    b.innerHTML = `<span>${text}</span><span class="sub mono">${sub}</span>`;
+    const keyMatch = /\s*\(([^)]+)\)\s*$/.exec(text);
+    const key = keyMatch ? keyMatch[1] : '';
+    const name = keyMatch ? text.slice(0, keyMatch.index) : text;
+    b.innerHTML = `<span class="k">${escapeHtml(key === 'Space' ? '␣' : key)}</span><span class="n">${escapeHtml(name)}</span><span class="sub">${sub}</span>`;
+    b.title = text;
     b.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       audio.unlock();
@@ -567,21 +577,27 @@ function buildActionDock() {
     dock.appendChild(b);
   };
 
+  let tickCosts;
   if (app.playerSide === 'droplet') {
     $('touch-tip').textContent = isMobile ? t.t('dropletTipMobile') : t.t('dropletTip');
     $('energy-bar-wrap').classList.remove('hidden');
     const cfg = app.world.cfg;
-    addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ⚡`, () => dispatchPlayerAction(app.world, app.recorder, 'S'));
-    addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ⚡`, () => dispatchPlayerAction(app.world, app.recorder, 'D'));
-    addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ⚡`, () => dispatchPlayerAction(app.world, app.recorder, 'F'));
+    addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'S'));
+    addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'D'));
+    addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'F'));
+    tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
   } else {
     $('touch-tip').textContent = isMobile ? t.t('fleetTipMobile') : t.t('fleetTip');
-    // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30⚡) | E Overpressure (35⚡) | Space Kamikaze Cloud (50⚡ · 14s CD)!
+    // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30ϟ) | E Overpressure (35ϟ) | Space Kamikaze Cloud (50ϟ · 14s CD)!
     $('energy-bar-wrap').classList.remove('hidden');
-    addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ⚡', () => dispatchPlayerAction(app.world, app.recorder, 'H'));
-    addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ⚡', () => dispatchPlayerAction(app.world, app.recorder, 'R'));
-    addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ⚡', () => dispatchPlayerAction(app.world, app.recorder, 'Z'));
+    addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'H'));
+    addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'R'));
+    addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'Z'));
+    tickCosts = [30, 35, 50];
   }
+  document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick, i) => {
+    tick.style.left = `${tickCosts[i] ?? 0}%`;
+  });
 }
 
 function updateHudDom() {
@@ -594,22 +610,22 @@ function updateHudDom() {
   $('h-time-val').textContent = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
 
   $('h-kills-lbl').textContent = t.t('destroyed');
-  $('h-kills-val').textContent = `${stats.destroyed}/${stats.totalShips}`;
+  $('h-kills-val').innerHTML = `${stats.destroyed}<small>/ ${stats.totalShips}</small>`;
   $('h-esc-lbl').textContent = t.t('escaped');
   $('h-esc-val').textContent = String(stats.escaped);
 
   if (playerSide === 'droplet') {
     const eNow = Math.floor(droplet.energy);
     $('h-res-lbl').textContent = t.t('energy');
-    $('h-res-val').textContent = `${eNow}/${cfg.energyMax}`;
+    $('h-res-val').innerHTML = `${eNow}<small>ϟ</small>`;
     $('h-spd-lbl').textContent = t.t('speed');
     const isSnapping = Boolean(droplet.snapDash && droplet.snapDash.active);
     const kmSpd = isSnapping ? 165 : droplet.tier === 2 ? 120 : droplet.tier === 1 ? 65 : 32;
     const mult = isSnapping ? 1.0 : (droplet.activeBox ? droplet.activeBox.speedMult : 1.0) * (droplet.dragonTimer > 0 ? cfg.dragonSpeedMult : 1.0);
-    $('h-spd-val').textContent = `${Math.round(kmSpd * mult * (droplet.dragonTimer > 0 || isSnapping ? 1.0 : droplet.slowFactor))} km/s`;
+    $('h-spd-val').innerHTML = `${Math.round(kmSpd * mult * (droplet.dragonTimer > 0 || isSnapping ? 1.0 : droplet.slowFactor))}<small>km/s</small>`;
 
     $('energy-bar-lbl').textContent = t.t('energy');
-    $('energy-bar-val').textContent = `${eNow} / ${cfg.energyMax} ⚡`;
+    $('energy-bar-val').textContent = `${eNow} / ${cfg.energyMax} ϟ`;
     $('energy-bar-fill').style.width = `${Math.min(100, (droplet.energy / cfg.energyMax) * 100).toFixed(1)}%`;
 
     const bSnap = $('act-snap');
@@ -618,7 +634,7 @@ function updateHudDom() {
       bSnap.classList.toggle('active', isSnapping);
       bSnap.classList.toggle('ready', canSnap);
       bSnap.classList.toggle('insufficient', !canSnap && !isSnapping);
-      bSnap.querySelector('.sub').textContent = isSnapping ? 'PIERCE!' : `${cfg.skillCostSnap} ⚡`;
+      bSnap.querySelector('.sub').textContent = isSnapping ? (t.lang === 'en' ? 'PIERCING' : '贯穿中') : `${cfg.skillCostSnap} ϟ`;
     }
     const bDragon = $('act-dragon');
     if (bDragon) {
@@ -630,8 +646,8 @@ function updateHudDom() {
         droplet.dragonTimer > 0
           ? `${droplet.dragonTimer.toFixed(1)}s`
           : droplet.dragonCd > 0
-            ? `${Math.ceil(droplet.dragonCd)}s · ${cfg.skillCostDragon}⚡`
-            : `${cfg.skillCostDragon} ⚡`;
+            ? `${Math.ceil(droplet.dragonCd)}s · ${cfg.skillCostDragon}ϟ`
+            : `${cfg.skillCostDragon} ϟ`;
     }
     const bFlare = $('act-flare');
     if (bFlare) {
@@ -643,8 +659,8 @@ function updateHudDom() {
         droplet.flareTimer > 0
           ? `${droplet.flareTimer.toFixed(1)}s`
           : droplet.flareCd > 0
-            ? `${Math.ceil(droplet.flareCd)}s · ${cfg.skillCostFlare}⚡`
-            : `${cfg.skillCostFlare} ⚡`;
+            ? `${Math.ceil(droplet.flareCd)}s · ${cfg.skillCostFlare}ϟ`
+            : `${cfg.skillCostFlare} ϟ`;
     }
   } else {
     const activeBoxes = getActiveBreakoutBoxes(w);
@@ -658,12 +674,12 @@ function updateHudDom() {
     $('h-res-lbl').textContent = t.t('deepSeaSlots');
     $('h-res-val').textContent = locked ? `${lockRem}s` : `${freeSlots}/${maxSlots}`;
     $('h-spd-lbl').textContent = t.t('commandPower');
-    $('h-spd-val').textContent = `${eNow}/${eMax}`;
+    $('h-spd-val').innerHTML = `${eNow}<small>ϟ</small>`;
 
     $('energy-bar-lbl').textContent = fleetState.endgameClimaxTriggered
-      ? (t.lang === 'en' ? `🔥 ${t.t('commandPower')} · OVERDRIVE` : `🔥 ${t.t('commandPower')} · 绝境超频`)
+      ? (t.lang === 'en' ? `${t.t('commandPower')} · OVERDRIVE` : `${t.t('commandPower')} · 绝境超频`)
       : t.t('commandPower');
-    $('energy-bar-val').textContent = `${eNow} / ${eMax} ⚡`;
+    $('energy-bar-val').textContent = `${eNow} / ${eMax} ϟ`;
     $('energy-bar-fill').style.width = `${Math.min(100, (eNow / eMax) * 100).toFixed(1)}%`;
 
     const bPin = $('act-fleet-pin');
@@ -675,8 +691,8 @@ function updateHudDom() {
       bPin.querySelector('.sub').textContent = locked
         ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
         : fleetState.pinSkillCd > 0
-          ? `${Math.ceil(fleetState.pinSkillCd)}s · 30⚡`
-          : '30 ⚡';
+          ? `${Math.ceil(fleetState.pinSkillCd)}s · 30ϟ`
+          : '30 ϟ';
     }
     const bOver = $('act-fleet-overpress');
     if (bOver) {
@@ -688,10 +704,10 @@ function updateHudDom() {
       bOver.querySelector('.sub').textContent = locked
         ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
         : fleetState.overpressSkillCd > 0
-          ? `${Math.ceil(fleetState.overpressSkillCd)}s · 35⚡`
+          ? `${Math.ceil(fleetState.overpressSkillCd)}s · 35ϟ`
           : !hasDS
             ? (t.lang === 'en' ? 'NEED BOX' : '需先拉突围框')
-            : '35 ⚡';
+            : '35 ϟ';
     }
     const bCage = $('act-fleet-cage');
     if (bCage) {
@@ -705,8 +721,8 @@ function updateHudDom() {
         : isActive
           ? `${fleetState.cloudCage.timer.toFixed(1)}s`
           : fleetState.cageSkillCd > 0
-            ? `${Math.ceil(fleetState.cageSkillCd)}s · 50⚡`
-            : '50 ⚡';
+            ? `${Math.ceil(fleetState.cageSkillCd)}s · 50ϟ`
+            : '50 ϟ';
     }
   }
 
@@ -801,20 +817,23 @@ function populateSettlementUI() {
   const rankInfo = rankMap[s.rank] || rankMap.D;
 
   $('settle-seed-badge').textContent = `#${s.seedCode}`;
-  $('settle-rank').textContent = s.rank;
+  const rankEl = $('settle-rank');
+  rankEl.textContent = s.rank;
+  rankEl.classList.toggle('r-top', s.rank === 'SSS' || s.rank === 'S');
+  rankEl.classList.toggle('r-low', s.rank === 'C' || s.rank === 'D');
   $('settle-rank-title').textContent = rankInfo.title;
-  $('settle-score').textContent = `${t.t('statScore')}: ${s.score.toLocaleString()}`;
+  $('settle-score').textContent = `${t.t('statScore')}  ${s.score.toLocaleString()}`;
   $('settle-quote').textContent = rankInfo.quote;
 
   const ratio = s.escaped >= 2 ? `${Math.round((s.escaped / 2) * 100)}%` : `${s.escaped}/2`;
   $('settle-history').textContent = s.playerSide === 'fleet'
     ? t.t('historyCompareFleet', { e: s.escaped, ratio })
-    : t.t('historyCompareDroplet', { k: s.destroyed, total: s.totalShips });
+    : t.t('historyCompareDroplet', { k: s.destroyed, total: s.totalShips, time: formatClock(s.elapsedSec) });
 
   $('st-k-lbl').textContent = t.t('statKills');
   $('st-k-val').textContent = `${s.destroyed}/${s.totalShips}`;
   $('st-e-lbl').textContent = t.t('statEscapes');
-  $('st-e-val').textContent = s.overGEscaped > 0 ? `${s.escaped} (+${s.overGEscaped}☠)` : `${s.escaped}`;
+  $('st-e-val').textContent = s.overGEscaped > 0 ? `${s.escaped} (+${s.overGEscaped}†)` : `${s.escaped}`;
   $('st-c-lbl').textContent = t.t('statMaxChain');
   $('st-c-val').textContent = `×${s.maxChain}`;
   $('st-s-lbl').textContent = s.playerSide === 'droplet' ? t.t('statSBoxes') : t.t('statSpearCuts');
@@ -917,10 +936,10 @@ canvas.addEventListener('pointerdown', (e) => {
     if (e.button === 2 && !app.replayPlayer.active) {
       if (app.playerSide === 'droplet') {
         dispatchPlayerAction(app.world, app.recorder, 'Q', mWorld.x, mWorld.y);
-        renderer.addMinimapPing(mWorld.x, mWorld.y, '#40f4ff');
+        renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
       } else if (app.world.fleetState.phase > 0) {
         dispatchPlayerAction(app.world, app.recorder, 'O', mWorld.x - 135, mWorld.y - 115, mWorld.x + 135, mWorld.y + 115);
-        renderer.addMinimapPing(mWorld.x, mWorld.y, '#40f4ff');
+        renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
       }
       return;
     }
@@ -1149,7 +1168,7 @@ window.addEventListener('keydown', (e) => {
     else if (e.code === 'Space') { e.preventDefault(); dispatchPlayerAction(app.world, app.recorder, 'D'); advanceLiveGuide('skill'); }
     else if (e.code === 'KeyE') { dispatchPlayerAction(app.world, app.recorder, 'F'); advanceLiveGuide('skill'); }
   } else {
-    // V4.4 Zero-Overlap Hotkeys: Q (EM Brake 30⚡), E (Overpressure 35⚡), Space (Kamikaze Cloud 50⚡)!
+    // V4.4 Zero-Overlap Hotkeys: Q (EM Brake 30ϟ), E (Overpressure 35ϟ), Space (Kamikaze Cloud 50ϟ)!
     if (e.code === 'KeyQ') { dispatchPlayerAction(app.world, app.recorder, 'H'); advanceLiveGuide('skill'); }
     else if (e.code === 'KeyE') { dispatchPlayerAction(app.world, app.recorder, 'R'); advanceLiveGuide('skill'); }
     else if (e.code === 'Space') { e.preventDefault(); dispatchPlayerAction(app.world, app.recorder, 'Z'); advanceLiveGuide('skill'); }
@@ -1205,6 +1224,7 @@ $('btn-hud-pause').addEventListener('click', () => { app.screen = 'paused'; $('p
 $('btn-pause-tutorial').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
   openTutorialModal('overview');
+  if (app.screen === 'paused' && !app.obActive) app.modalPrevScreen = 'pauseMenu';
 });
 $('btn-pause-onboarding').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
@@ -1461,7 +1481,7 @@ function renderBattlesList() {
   if (!listEl) return;
   const items = getAllBattles();
   if (items.length === 0) {
-    listEl.innerHTML = `<div class="battle-empty">暂无战局录像</div>`;
+    listEl.innerHTML = `<div class="battle-empty">${escapeHtml(t.t('battlesEmpty'))}</div>`;
     return;
   }
 
@@ -1486,22 +1506,22 @@ function renderBattlesList() {
     row.className = `battle-item${rec.featured ? ' featured' : ''}`;
     row.innerHTML = `
       <div class="battle-left">
-        <div class="battle-rank mono">${sm.rank || 'S'}</div>
+        <div class="battle-rank">${escapeHtml(sm.rank || 'S')}</div>
         <div class="battle-info">
           <div class="battle-name">
-            ${rec.featured ? `<span class="battle-tag gold">${t.t('badgeFeatured')}</span>` : ''}
-            <span class="battle-tag">${sideTxt}</span>
-            <span>${title}</span>
+            ${rec.featured ? `<span class="battle-tag gold">${escapeHtml(t.t('badgeFeatured'))}</span>` : ''}
+            <span class="battle-tag">${escapeHtml(sideTxt)}</span>
+            <span>${escapeHtml(title)}</span>
           </div>
-          <div class="battle-meta mono">${meta}</div>
-          ${note ? `<div class="battle-note">${note}</div>` : ''}
+          <div class="battle-meta mono">${escapeHtml(meta)}</div>
+          ${note ? `<div class="battle-note">${escapeHtml(note)}</div>` : ''}
         </div>
       </div>
       <div class="battle-actions">
-        <button class="pill-btn primary btn-rep-watch" style="font-size:11.5px;padding:6px 11px;">${t.t('btnPlay')}</button>
-        <button class="pill-btn btn-rep-share" style="font-size:11.5px;padding:6px 10px;">${t.t('btnShare')}</button>
-        <button class="pill-btn btn-rep-exp" style="font-size:11.5px;padding:6px 10px;">${t.t('btnExport')}</button>
-        ${rec.featured ? '' : '<button class="pill-btn btn-rep-del" style="font-size:11.5px;padding:6px 9px;color:#ff9e9e;">🗑</button>'}
+        <button class="pill-btn primary btn-rep-watch">${escapeHtml(t.t('btnPlay'))}</button>
+        <button class="pill-btn btn-rep-share">${escapeHtml(t.t('btnShare'))}</button>
+        <button class="pill-btn btn-rep-exp">${escapeHtml(t.t('btnExport'))}</button>
+        ${rec.featured ? '' : `<button class="pill-btn btn-rep-del" title="${escapeHtml(t.t('btnDelete'))}">✕</button>`}
       </div>
     `;
     row.querySelector('.btn-rep-watch').addEventListener('click', () => startReplayPlayback(rec));
@@ -1704,7 +1724,7 @@ function exitReplayPlayback() {
 function updateReplayDockDom() {
   const rp = app.replayPlayer;
   if (!rp.active || !app.world) return;
-  $('btn-rep-play').textContent = rp.paused || app.world.finished ? '▶' : '⏸';
+  $('btn-rep-play').textContent = rp.paused || app.world.finished ? '▶' : 'II';
   if (rp.liveCoach) {
     $('rep-time-txt').textContent = `${formatClock(app.world.tick / 60)} · LIVE`;
   } else if (rp.record) {
@@ -1904,7 +1924,7 @@ function frame(now) {
                 const tk = inferReplayCoachTip(act, app.playerSide);
                 if (tk) { rp.coachTipKey = tk; rp.coachTipAge = 4.5; }
               }
-              if (act[1] === 'Q') renderer.addMinimapPing(act[2], act[3], '#40f4ff');
+              if (act[1] === 'Q') renderer.addMinimapPing(act[2], act[3], '#e8e5de');
               rp.actionIdx++;
             }
           }
