@@ -7702,7 +7702,7 @@ class Camera2D {
     const lerp = 1 - Math.exp(-7 * dt);
     this.x += (this.userPanX - this.x) * lerp;
     this.y += (this.userPanY - this.y) * lerp;
-    this.zoom += (this.targetZoom - this.zoom) * (1 - Math.exp(-6 * dt));
+    this.updateZoom(dt);
 
     if (this.shakeAmp > 0.1) {
       this.shakeX = (fxRng.next() * 2 - 1) * this.shakeAmp;
@@ -7759,6 +7759,10 @@ class Camera2D {
       this.x = this.userPanX;
       this.y = this.userPanY;
     }
+  }
+
+  updateZoom(dt) {
+    this.zoom += (this.targetZoom - this.zoom) * (1 - Math.exp(-6 * dt));
   }
 
   zoomBy(factor) {
@@ -12397,7 +12401,8 @@ function resizeCanvas() {
   canvas.height = Math.floor(vp.height * vp.dpr);
   ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
   camera.resize(vp.width, vp.height);
-  if (app.world) camera.resetForWorld(app.world);
+  if (app.screen === 'title') fitTitleCamera();
+  else if (app.world) camera.resetForWorld(app.world);
   syncPipControlsUI();
 }
 
@@ -13124,13 +13129,25 @@ function handlePointerEnd(e) {
 canvas.addEventListener('pointerup', handlePointerEnd);
 canvas.addEventListener('pointercancel', handlePointerEnd);
 
-canvas.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  if (app.screen === 'playing') {
-    camera.zoomBy(e.deltaY > 0 ? 0.90 : 1.11);
-    advanceLiveGuide('camera');
+function zoomWithWheel(e) {
+  if (!e.deltaY) return;
+  if (app.screen === 'title') {
+    const menu = e.currentTarget;
+    if (!app.world || e.ctrlKey || e.metaKey || e.target.closest('.seed-options')) return;
+    // Short windows may need native scrolling to reach the menu controls.
+    if (menu.scrollHeight > menu.clientHeight && e.target.closest('main, header, footer')) return;
+    titleZoomManual = true;
+  } else if (app.screen !== 'playing') {
+    return;
   }
-}, { passive: false });
+  e.preventDefault();
+  camera.zoomBy(e.deltaY > 0 ? 0.90 : 1.11);
+  if (app.screen === 'playing') advanceLiveGuide('camera');
+  else if (titleMotion.matches) lastTitleFrame = -Infinity;
+}
+
+canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
+$('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
@@ -13881,20 +13898,41 @@ let hudCounter = 0;
 
 const titleMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let lastTitleFrame = -Infinity;
+let titleZoomManual = false;
+const titleZoomStep = Math.exp(-0.1 * 2 * DT);
+
+function fitTitleCamera() {
+  // Tiny windows can be narrower than the gameplay camera's minimum diameter.
+  const diameter = Math.min(camera.width, camera.height) * 0.96;
+  camera.minZoom = Math.min(camera.minZoom, diameter / (2 * camera.escapeRadius));
+  camera.centerY = camera.height * 0.5;
+}
+
+titleMotion.addEventListener('change', () => { lastTitleFrame = -Infinity; });
 
 function drawTitleBattle(now) {
   if (document.hidden) return;
   if (!app.world || app.world.finished) {
+    const enteringTitle = !app.world;
     app.world = createWorld({ seed: app.seed, playerSide: 'spectator', difficulty: 'normal' });
     fx.clear();
-    camera.resetForWorld(app.world);
+    if (enteringTitle) {
+      camera.resetForWorld(app.world);
+      fitTitleCamera();
+      titleZoomManual = false;
+    }
     lastTitleFrame = -Infinity;
   }
-  // In reduced-motion mode, paint a still formation on entry and after a resize.
+  // The still formation only needs repainting after entry, resize or user input.
   if (titleMotion.matches && Number.isFinite(lastTitleFrame)) return;
   if (now - lastTitleFrame < 1000 / 30 - 1) return;
   lastTitleFrame = now;
-  if (!titleMotion.matches) {
+  if (titleMotion.matches) {
+    if (!titleZoomManual) camera.targetZoom = camera.minZoom;
+    camera.zoom = camera.targetZoom;
+  } else {
+    if (!titleZoomManual) camera.zoomBy(titleZoomStep);
+    camera.updateZoom(2 * DT);
     for (let step = 0; step < 2; step++) {
       stepWorld(app.world, updateDropletAI, updateFleetAI);
       fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);

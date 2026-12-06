@@ -76,7 +76,7 @@ export class Camera2D {
     const lerp = 1 - Math.exp(-7 * dt);
     this.x += (this.userPanX - this.x) * lerp;
     this.y += (this.userPanY - this.y) * lerp;
-    this.zoom += (this.targetZoom - this.zoom) * (1 - Math.exp(-6 * dt));
+    this.updateZoom(dt);
 
     if (this.shakeAmp > 0.1) {
       this.shakeX = (fxRng.next() * 2 - 1) * this.shakeAmp;
@@ -133,6 +133,10 @@ export class Camera2D {
       this.x = this.userPanX;
       this.y = this.userPanY;
     }
+  }
+
+  updateZoom(dt) {
+    this.zoom += (this.targetZoom - this.zoom) * (1 - Math.exp(-6 * dt));
   }
 
   zoomBy(factor) {
