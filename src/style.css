@@ -236,14 +236,18 @@ input.pill-input::placeholder {
 .dialog-disclosure summary:hover { color: var(--ink); }
 .dialog-disclosure .controls-row { margin: 0 0 8px; }
 
-/* Title screen over a live spectator battle. Keep the fleet visible beside the type. */
+/* Title screen over a live spectator battle — depth-of-field separation keeps foreground type sharp. */
+body.is-title #game-canvas {
+  opacity: 0.37;
+  filter: blur(0.2px);
+}
 .title-screen {
   --gutter: clamp(18px, 4.5vw, 84px);
   --copper: #e39a7a;
   padding: max(0px, var(--safe-top)) max(var(--gutter), var(--safe-right)) max(12px, var(--safe-bottom)) max(var(--gutter), var(--safe-left));
   align-items: stretch;
   justify-content: flex-start;
-  background: radial-gradient(ellipse at center, rgba(5,6,8,.82) 0%, rgba(5,6,8,.65) 28%, rgba(5,6,8,.32) 63%, rgba(5,6,8,.7) 100%);
+  background: radial-gradient(ellipse 46% 52% at 50% 50%, rgba(5,6,8,.70) 0%, rgba(5,6,8,.56) 38%, rgba(5,6,8,.14) 68%, rgba(5,6,8,.74) 100%);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   animation: none;
@@ -290,7 +294,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .side-btn {
   --signal: #d2a997;
   display: grid; position: relative; align-content: center; padding: 17px 34px 19px 22px;
-  border: 0; color: var(--ink); background: rgba(5,7,9,.64);
+  border: 0; color: var(--ink); background: rgba(6,8,11,.84);
   font: inherit; text-align: left; cursor: pointer; transition: background-color .2s;
 }
 .side-btn.fleet { --signal: #a3b6c2; border-left: 1px solid var(--hair-2); }

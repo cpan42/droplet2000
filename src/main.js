@@ -1933,7 +1933,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
-  if (app.screen === 'title') {
+  const isTitle = app.screen === 'title';
+  document.body.classList.toggle('is-title', isTitle);
+  if (isTitle) {
     drawTitleBattle(now);
     return;
   }
