@@ -248,8 +248,8 @@ input.pill-input::placeholder {
 
 /* Title screen over a live spectator battle — depth-of-field separation keeps foreground type sharp. */
 body.is-title #game-canvas {
-  opacity: 0.50;
-  filter: blur(0.9px);
+  opacity: 0.37;
+  filter: blur(0.2px);
 }
 .title-screen {
   --gutter: clamp(18px, 4.5vw, 84px);
@@ -257,7 +257,7 @@ body.is-title #game-canvas {
   padding: max(0px, var(--safe-top)) max(var(--gutter), var(--safe-right)) max(12px, var(--safe-bottom)) max(var(--gutter), var(--safe-left));
   align-items: stretch;
   justify-content: flex-start;
-  background: radial-gradient(ellipse 46% 52% at 50% 50%, rgba(5,6,8,.90) 0%, rgba(5,6,8,.78) 38%, rgba(5,6,8,.34) 68%, rgba(5,6,8,.78) 100%);
+  background: radial-gradient(ellipse 46% 52% at 50% 50%, rgba(5,6,8,.70) 0%, rgba(5,6,8,.56) 38%, rgba(5,6,8,.14) 68%, rgba(5,6,8,.74) 100%);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   animation: none;
@@ -9167,7 +9167,7 @@ class BattleRenderer {
         ctx.lineWidth = (isClutchCrit ? 7 : isCrit || isSnapping ? 6 : isDragon ? 5.5 : 3.2) / zf;
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(255, 255, 255, ${uiState ? 0.92 : 0.24})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${uiState ? 0.92 : 0.20})`;
         ctx.lineWidth = (isCrit || isSnapping || isDragon ? 1.8 : 1.0) / zf;
         ctx.stroke();
 

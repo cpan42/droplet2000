@@ -925,7 +925,7 @@ export class BattleRenderer {
         ctx.lineWidth = (isClutchCrit ? 7 : isCrit || isSnapping ? 6 : isDragon ? 5.5 : 3.2) / zf;
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(255, 255, 255, ${uiState ? 0.92 : 0.24})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${uiState ? 0.92 : 0.20})`;
         ctx.lineWidth = (isCrit || isSnapping || isDragon ? 1.8 : 1.0) / zf;
         ctx.stroke();
 
