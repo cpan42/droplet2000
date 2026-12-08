@@ -42,6 +42,8 @@ function formatEntryRow(row, position, myTokenHash) {
   return {
     position,
     id: row.id,
+    dailyKey: row.daily_key || '',
+    seed: row.seed || '',
     nickname: row.nickname,
     country: row.country || '',
     rank: row.rank,
@@ -56,6 +58,45 @@ function formatEntryRow(row, position, myTokenHash) {
     isMe: Boolean(myTokenHash && row.player_token_hash === myTokenHash),
     createdAt: row.created_at,
   };
+}
+
+async function computeAllTimeRankPosition(db, { engineVer, side, entry }) {
+  if (side === 'droplet') {
+    const row = await db
+      .prepare(
+        `SELECT COUNT(*) AS better_cnt
+         FROM daily_entries
+         WHERE engine_ver = ?1 AND player_side = 'droplet'
+           AND verify_status = 'verified'
+           AND (
+             escaped < ?2
+             OR (escaped = ?2 AND score > ?3)
+             OR (escaped = ?2 AND score = ?3 AND avg_dist_km < ?4)
+             OR (escaped = ?2 AND score = ?3 AND avg_dist_km = ?4 AND elapsed_sec < ?5)
+             OR (escaped = ?2 AND score = ?3 AND avg_dist_km = ?4 AND elapsed_sec = ?5 AND created_at < ?6)
+           )`
+      )
+      .bind(engineVer, entry.escaped, entry.score, entry.avg_dist_km, entry.elapsed_sec, entry.created_at)
+      .first();
+    return Number(row?.better_cnt || 0) + 1;
+  }
+
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS better_cnt
+       FROM daily_entries
+       WHERE engine_ver = ?1 AND player_side = 'fleet'
+         AND verify_status = 'verified'
+         AND (
+           escaped > ?2
+           OR (escaped = ?2 AND score > ?3)
+           OR (escaped = ?2 AND score = ?3 AND elapsed_sec < ?4)
+           OR (escaped = ?2 AND score = ?3 AND elapsed_sec = ?4 AND created_at < ?5)
+         )`
+    )
+    .bind(engineVer, entry.escaped, entry.score, entry.elapsed_sec, entry.created_at)
+    .first();
+  return Number(row?.better_cnt || 0) + 1;
 }
 
 async function computeRankPosition(db, { engineVer, dailyKey, side, entry }) {
@@ -97,16 +138,17 @@ async function computeRankPosition(db, { engineVer, dailyKey, side, entry }) {
   return Number(row?.better_cnt || 0) + 1;
 }
 
-// GET /api/daily?day=YYYY-MM-DD&side=droplet|fleet&token=<optional>
+// GET /api/daily?day=YYYY-MM-DD&side=droplet|fleet&mode=day|alltime&token=<optional>
 export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
   const todayKey = utcDateKey(nowMs);
+  const mode = url.searchParams.get('mode') === 'alltime' ? 'alltime' : 'day';
   const rawDay = url.searchParams.get('day') || todayKey;
   const side = url.searchParams.get('side') || 'droplet';
   const rawToken = url.searchParams.get('token') || '';
   const limitParam = Number(url.searchParams.get('limit') || 20);
   const limit = Math.max(1, Math.min(50, Number.isFinite(limitParam) ? Math.floor(limitParam) : 20));
 
-  if (!isValidDayKey(rawDay)) {
+  if (mode === 'day' && !isValidDayKey(rawDay)) {
     return jsonResponse({ error: 'Invalid day parameter (expected YYYY-MM-DD)' }, { status: 400 });
   }
   if (!isValidSide(side)) {
@@ -116,9 +158,94 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
   const validToken = rawToken ? validatePlayerToken(rawToken) : '';
   const myTokenHash = validToken ? await sha256Hex(validToken) : '';
 
+  if (mode === 'alltime') {
+    const [listRes, countRow, myRow] = await Promise.all([
+      env.DB.prepare(
+        `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+                avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+         FROM daily_entries
+         WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified'
+         ORDER BY ${orderByClause(side)}
+         LIMIT ?3`
+      )
+        .bind(ENGINE_VER, side, limit)
+        .all(),
+
+      env.DB.prepare(
+        `SELECT COUNT(*) AS total_entries, COUNT(DISTINCT daily_key) AS total_days, AVG(escaped) AS avg_escaped
+         FROM daily_entries
+         WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified'`
+      )
+        .bind(ENGINE_VER, side)
+        .first(),
+
+      myTokenHash
+        ? env.DB.prepare(
+            `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+                    avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+             FROM daily_entries
+             WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified' AND player_token_hash = ?3
+             ORDER BY ${orderByClause(side)}
+             LIMIT 1`
+          )
+            .bind(ENGINE_VER, side, myTokenHash)
+            .first()
+        : Promise.resolve(null),
+    ]);
+
+    const rows = listRes?.results || [];
+    const leaderboard = rows.map((row, idx) => formatEntryRow(row, idx + 1, myTokenHash));
+
+    let myEntry = null;
+    if (myRow) {
+      const inTop = leaderboard.find((e) => e.id === myRow.id);
+      if (inTop) {
+        myEntry = inTop;
+      } else {
+        const pos = await computeAllTimeRankPosition(env.DB, {
+          engineVer: ENGINE_VER,
+          side,
+          entry: myRow,
+        });
+        myEntry = formatEntryRow(myRow, pos, myTokenHash);
+      }
+    }
+
+    const totalEntries = Number(countRow?.total_entries || 0);
+    const totalDays = Number(countRow?.total_days || 0);
+    const avgEscaped =
+      countRow && countRow.avg_escaped !== null && countRow.avg_escaped !== undefined
+        ? Math.round(Number(countRow.avg_escaped) * 10) / 10
+        : null;
+
+    return jsonResponse(
+      {
+        serverUtcNow: nowMs,
+        todayKey,
+        todaySeed: dailySeedFromKey(todayKey),
+        nextResetUtcMs: nextUtcResetMs(nowMs),
+        mode: 'alltime',
+        day: '',
+        seed: '',
+        side,
+        engineVer: ENGINE_VER,
+        stats: {
+          entries: totalEntries,
+          days: totalDays,
+          avgEscaped,
+        },
+        leaderboard,
+        myEntry,
+      },
+      {
+        cacheControl: myTokenHash ? 'no-store' : 'public, max-age=30',
+      }
+    );
+  }
+
   const [listRes, countRow, statRow, myRow] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+      `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
               avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
        FROM daily_entries
        WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
@@ -148,7 +275,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
 
     myTokenHash
       ? env.DB.prepare(
-          `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+          `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
                   avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
            FROM daily_entries
            WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
@@ -189,6 +316,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
       todayKey,
       todaySeed: dailySeedFromKey(todayKey),
       nextResetUtcMs: nextUtcResetMs(nowMs),
+      mode: 'day',
       day: rawDay,
       seed: dailySeedFromKey(rawDay),
       side,
@@ -205,6 +333,79 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
       cacheControl: myTokenHash ? 'no-store' : 'public, max-age=15',
     }
   );
+}
+
+async function claimUniqueCallsign(db, { nickname, playerTokenHash, autoNickname, nowMs }) {
+  const tryClaim = async (candidate) => {
+    const lower = candidate.toLowerCase();
+    const existing = await db
+      .prepare('SELECT nickname, player_token_hash FROM callsigns WHERE nickname_lower = ?1')
+      .bind(lower)
+      .first();
+
+    if (existing) {
+      if (existing.player_token_hash === playerTokenHash) {
+        if (existing.nickname !== candidate) {
+          await db
+            .prepare('UPDATE callsigns SET nickname = ?1, updated_at = ?2 WHERE nickname_lower = ?3')
+            .bind(candidate, nowMs, lower)
+            .run();
+        }
+        return { ok: true, nickname: candidate };
+      }
+      return { ok: false, taken: true };
+    }
+
+    const res = await db
+      .prepare(
+        `INSERT INTO callsigns (nickname_lower, nickname, player_token_hash, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?4)
+         ON CONFLICT(nickname_lower) DO NOTHING`
+      )
+      .bind(lower, candidate, playerTokenHash, nowMs)
+      .run();
+
+    if (res?.meta?.changes) {
+      return { ok: true, nickname: candidate };
+    }
+    return { ok: false, taken: true };
+  };
+
+  const firstTry = await tryClaim(nickname);
+  if (firstTry.ok) {
+    return { ok: true, nickname: firstTry.nickname, reassigned: false };
+  }
+
+  if (!autoNickname) {
+    return {
+      ok: false,
+      status: 409,
+      code: 'CALLSIGN_TAKEN',
+      error: 'Callsign already taken — choose another or add a number.',
+    };
+  }
+
+  // Auto-generated callsign collision: smoothly bump to the next clean numbered callsign (e.g. Singer-74 -> Singer-75).
+  const m = /^([A-Za-z0-9 _-]+?)-(\d{1,4})$/.exec(nickname);
+  const rawBase = m ? m[1] : nickname;
+  const startNum = m ? Number(m[2]) : 10;
+  const base = rawBase.slice(0, 11);
+
+  for (let i = 1; i <= 16; i++) {
+    const suffix = i <= 6 ? (((startNum - 10 + i) % 990) + 990) % 990 + 10 : Math.floor(Math.random() * 8999) + 1000;
+    const candidate = `${base.slice(0, 15 - String(suffix).length)}-${suffix}`;
+    const nextTry = await tryClaim(candidate);
+    if (nextTry.ok) {
+      return { ok: true, nickname: nextTry.nickname, reassigned: true };
+    }
+  }
+
+  return {
+    ok: false,
+    status: 409,
+    code: 'CALLSIGN_TAKEN',
+    error: 'Callsign already taken — please roll a new callsign.',
+  };
 }
 
 // POST /api/daily/submit
@@ -241,10 +442,11 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     return jsonResponse({ error: 'Invalid playerSide' }, { status: 400 });
   }
 
-  const nickname = sanitizeNickname(body.nickname);
-  if (!nickname) {
-    return jsonResponse({ error: 'Nickname must be 2 to 16 valid characters' }, { status: 400 });
+  const rawNickname = sanitizeNickname(body.nickname);
+  if (!rawNickname) {
+    return jsonResponse({ error: 'Callsign must be 2 to 16 English characters (A-Z, 0-9, -, _)' }, { status: 400 });
   }
+  const autoNickname = body.autoNickname === true;
 
   const playerToken = validatePlayerToken(body.playerToken);
   if (!playerToken) {
@@ -269,7 +471,7 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
   // Idempotent duplicate replay check
   const dupRow = await env.DB.prepare(
-    `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+    `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_entries
      WHERE replay_hash = ?1`
@@ -291,13 +493,26 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     return jsonResponse({
       duplicate: true,
       improved: false,
+      claimedNickname: dupRow.nickname,
+      reassigned: false,
       totalEntries: Number(countRow?.total_entries || 1),
       entry: formatEntryRow(dupRow, pos, playerTokenHash),
     });
   }
 
+  const claim = await claimUniqueCallsign(env.DB, {
+    nickname: rawNickname,
+    playerTokenHash,
+    autoNickname,
+    nowMs,
+  });
+  if (!claim.ok) {
+    return jsonResponse({ error: claim.error, code: claim.code }, { status: claim.status || 409 });
+  }
+  const nickname = claim.nickname;
+
   const existing = await env.DB.prepare(
-    `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+    `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_entries
      WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
@@ -352,6 +567,8 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
     savedRow = {
       id,
+      daily_key: dailyKey,
+      seed: expectedSeed,
       nickname,
       country,
       rank: sm.rank,
@@ -461,6 +678,8 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     {
       duplicate: false,
       improved,
+      claimedNickname: nickname,
+      reassigned: claim.reassigned,
       totalEntries: Number(countRow?.total_entries || 1),
       entry: formatEntryRow(savedRow, pos, playerTokenHash),
     },
