@@ -16,6 +16,9 @@
     "directory": "./site-dist",
     "binding": "ASSETS"
   },
+  "vars": {
+    "TURNSTILE_HOSTNAMES": "droplet2000.com,www.droplet2000.com"
+  },
   "d1_databases": [
     {
       "binding": "DB",

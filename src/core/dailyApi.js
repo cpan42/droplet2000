@@ -34,6 +34,12 @@ export function isDailyOnlineEnabled() {
   return Boolean(typeof window !== 'undefined' && window.__DROPLET_ONLINE__ === true);
 }
 
+export function getTurnstileSitekey() {
+  if (typeof window === 'undefined') return '';
+  const k = window.__DROPLET_TURNSTILE_SITEKEY__;
+  return typeof k === 'string' ? k.trim() : '';
+}
+
 function generateSecureToken() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID().replace(/-/g, '');
@@ -132,7 +138,10 @@ export async function fetchDailyBoard(platform, { day, side, mode = 'day' }) {
   return data;
 }
 
-export async function submitDailyScore(platform, { dailyKey, playerSide, nickname, autoNickname = false, replayDdr1 }) {
+export async function submitDailyScore(
+  platform,
+  { dailyKey, playerSide, nickname, autoNickname = false, replayDdr1, turnstileToken = '' }
+) {
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
@@ -148,6 +157,7 @@ export async function submitDailyScore(platform, { dailyKey, playerSide, nicknam
       autoNickname: Boolean(autoNickname),
       playerToken,
       replayDdr1,
+      'cf-turnstile-response': turnstileToken || '',
     }),
   });
   const data = await res.json().catch(() => null);

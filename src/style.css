@@ -2307,6 +2307,16 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   color: #e9a48f;
 }
 
+.daily-turnstile-slot:empty {
+  display: none;
+}
+
+.daily-turnstile-slot {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+
 @media (max-width: 680px) {
   .daily-controls-bar {
     flex-direction: column;

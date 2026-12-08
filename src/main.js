@@ -52,6 +52,7 @@ import { FEATURED_REPLAYS } from './core/featuredReplays.js';
 import {
   DAILY_ENGINE_VER,
   isDailyOnlineEnabled,
+  getTurnstileSitekey,
   sanitizeClientCallsign,
   getOrCreateDailyNickname,
   rollNewDailyNickname,
@@ -1006,6 +1007,7 @@ function populateSettlementUI() {
       const subBtn = $('btn-daily-submit');
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
+      ensureDailyTurnstileRendered();
     }
   }
 }
@@ -2078,6 +2080,99 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
   }
 }
 
+const dailyTurnstile = {
+  widgetId: null,
+  token: '',
+  waiters: [],
+  pollTimer: null,
+};
+
+function resolveDailyTurnstileWaiters(token) {
+  const list = dailyTurnstile.waiters.splice(0);
+  for (const fn of list) fn(token);
+}
+
+function ensureDailyTurnstileRendered() {
+  const sitekey = getTurnstileSitekey();
+  if (!sitekey || !isDailyOnlineEnabled()) return;
+  const slot = $('daily-turnstile-slot');
+  if (!slot) return;
+
+  if (dailyTurnstile.widgetId !== null) {
+    if (typeof window !== 'undefined' && window.turnstile && !dailyTurnstile.token) {
+      const existing = window.turnstile.getResponse(dailyTurnstile.widgetId);
+      if (existing) dailyTurnstile.token = existing;
+    }
+    return;
+  }
+
+  const tryRender = () => {
+    if (dailyTurnstile.widgetId !== null) return true;
+    if (typeof window === 'undefined' || !window.turnstile || typeof window.turnstile.render !== 'function') {
+      return false;
+    }
+    dailyTurnstile.widgetId = window.turnstile.render(slot, {
+      sitekey,
+      action: 'daily_submit',
+      theme: 'dark',
+      appearance: 'interaction-only',
+      callback(tok) {
+        dailyTurnstile.token = String(tok || '');
+        resolveDailyTurnstileWaiters(dailyTurnstile.token);
+      },
+      'expired-callback'() {
+        dailyTurnstile.token = '';
+      },
+      'error-callback'() {
+        dailyTurnstile.token = '';
+        resolveDailyTurnstileWaiters('');
+      },
+    });
+    return true;
+  };
+
+  if (tryRender()) return;
+  if (dailyTurnstile.pollTimer) return;
+  let attempts = 0;
+  dailyTurnstile.pollTimer = setInterval(() => {
+    attempts++;
+    if (tryRender() || attempts >= 50) {
+      clearInterval(dailyTurnstile.pollTimer);
+      dailyTurnstile.pollTimer = null;
+      if (dailyTurnstile.widgetId === null) resolveDailyTurnstileWaiters('');
+    }
+  }, 150);
+}
+
+function resetDailyTurnstile() {
+  dailyTurnstile.token = '';
+  if (dailyTurnstile.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
+    try {
+      window.turnstile.reset(dailyTurnstile.widgetId);
+    } catch {
+      // ignore widget reset errors if DOM was detached
+    }
+  }
+}
+
+function acquireDailyTurnstileToken() {
+  const sitekey = getTurnstileSitekey();
+  if (!sitekey || !isDailyOnlineEnabled()) return Promise.resolve('');
+  ensureDailyTurnstileRendered();
+  if (dailyTurnstile.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
+    const current = window.turnstile.getResponse(dailyTurnstile.widgetId) || dailyTurnstile.token;
+    if (current) return Promise.resolve(current);
+  }
+  if (dailyTurnstile.token) return Promise.resolve(dailyTurnstile.token);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(''), 8000);
+    dailyTurnstile.waiters.push((tok) => {
+      clearTimeout(timer);
+      resolve(tok || '');
+    });
+  });
+}
+
 async function handleDailyScoreSubmit() {
   if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
   const nickInput = $('inp-daily-nick');
@@ -2102,6 +2197,13 @@ async function handleDailyScoreSubmit() {
   statusEl.classList.add('hidden');
 
   try {
+    const turnstileToken = await acquireDailyTurnstileToken();
+    if (getTurnstileSitekey() && !turnstileToken) {
+      const err = new Error('turnstile_timeout');
+      err.code = 'TURNSTILE_FAILED';
+      err.status = 403;
+      throw err;
+    }
     const replayDdr1 = encodeReplayToShareCode(app.lastSavedRecord);
     const res = await submitDailyScore(platform, {
       dailyKey: app.dailyMatchKey,
@@ -2109,6 +2211,7 @@ async function handleDailyScoreSubmit() {
       nickname,
       autoNickname,
       replayDdr1,
+      turnstileToken,
     });
     app.dailySubmitted = true;
     const finalName = res.claimedNickname || res.entry?.nickname || nickname;
@@ -2125,12 +2228,17 @@ async function handleDailyScoreSubmit() {
     subBtn.disabled = false;
     subBtn.textContent = t.t('dailySubmitBtn');
     const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
+    const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
     statusEl.textContent = isTaken
       ? t.t('dailySubmitTakenErr')
-      : t.t('dailySubmitFail', { err: err?.message || 'error' });
+      : isTurnstile
+        ? t.t('dailySubmitTurnstileErr')
+        : t.t('dailySubmitFail', { err: err?.message || 'error' });
     statusEl.classList.remove('hidden', 'ok');
     statusEl.classList.add('err');
     if (isTaken) nickInput.focus();
+  } finally {
+    resetDailyTurnstile();
   }
 }
 

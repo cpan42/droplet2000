@@ -19,7 +19,15 @@ import {
   readBoundedJson,
 } from '../worker/validate.js';
 import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
-import { encodeReplayToShareCode } from '../src/core/replay.js';
+import {
+  createReplayRecorder,
+  dispatchPlayerAction,
+  finalizeReplayRecord,
+  encodeReplayToShareCode,
+} from '../src/core/replay.js';
+import { MATCH_TICKS, createWorld, stepWorld, computeMatchSummary } from '../src/core/world.js';
+import { updateDropletAI } from '../src/ai/dropletAI.js';
+import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { verifySingleDailyItem } from './verifyDailyReplays.mjs';
 
 function makeDdr1({
@@ -698,7 +706,67 @@ async function runTests() {
   assert.equal(hall.stats.entries, 2);
   assert.equal(hall.stats.days, 2);
 
-  // 14. Deterministic 60Hz Replay Verifier (valid Droplet & Fleet replays pass, tampered score rejected)
+  // 14. Turnstile server-side Siteverify enforcement (fail-closed on missing/invalid/action/hostname)
+  const tsEnv = {
+    ...env,
+    TURNSTILE_SECRET: 'dummy-turnstile-secret-for-unit-test',
+    TURNSTILE_HOSTNAMES: 'droplet2000.com,www.droplet2000.com',
+  };
+  const origFetch = globalThis.fetch;
+  let mockTurnstileReply = { success: true, action: 'daily_submit', hostname: 'droplet2000.com' };
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('challenges.cloudflare.com/turnstile/v0/siteverify')) {
+      return new Response(JSON.stringify(mockTurnstileReply), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return origFetch(url, init);
+  };
+  try {
+    const p5Token = 'player_five_token_0005';
+    const tsDdr1 = makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 15, destroyed: 1983, overGEscaped: 2, score: 12800 });
+    const postTs = (tok) =>
+      worker.fetch(
+        new Request('https://droplet2000.com/api/daily/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '6.6.6.6' },
+          body: JSON.stringify({
+            engineVer: ENGINE_VER,
+            dailyKey: today,
+            playerSide: 'droplet',
+            nickname: 'LuoJi-88',
+            autoNickname: true,
+            playerToken: p5Token,
+            replayDdr1: tsDdr1,
+            'cf-turnstile-response': tok,
+          }),
+        }),
+        tsEnv,
+        dummyCtx
+      );
+
+    // Missing token -> 403
+    assert.equal((await postTs('')).status, 403);
+    // Siteverify success=false -> 403
+    mockTurnstileReply = { success: false, 'error-codes': ['invalid-input-response'] };
+    assert.equal((await postTs('tok-bad')).status, 403);
+    // Wrong action -> 403
+    mockTurnstileReply = { success: true, action: 'wrong_action', hostname: 'droplet2000.com' };
+    assert.equal((await postTs('tok-wrong-act')).status, 403);
+    // Wrong hostname (localhost rejected in prod allowlist!) -> 403
+    mockTurnstileReply = { success: true, action: 'daily_submit', hostname: 'localhost' };
+    assert.equal((await postTs('tok-localhost')).status, 403);
+    // Valid Turnstile response -> 201!
+    mockTurnstileReply = { success: true, action: 'daily_submit', hostname: 'droplet2000.com' };
+    const tsOkRes = await postTs('tok-valid-live');
+    assert.equal(tsOkRes.status, 201);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+
+  // 15. Deterministic 60Hz Replay Verifier:
+  // (a) Built-in masterCoach replays (exact & near-clones) are automatically REJECTED!
   for (const rec of FEATURED_REPLAYS) {
     const ddr1 = encodeReplayToShareCode(rec);
     const baseItem = {
@@ -718,15 +786,57 @@ async function runTests() {
         exactTicks: rec.exactTicks,
       },
     };
-    const validVerdict = verifySingleDailyItem(baseItem);
-    assert.equal(validVerdict.status, 'verified', `Expected ${rec.id} to verify, got: ${validVerdict.error}`);
 
-    const tamperedVerdict = verifySingleDailyItem({
-      ...baseItem,
-      claimed: { ...baseItem.claimed, score: baseItem.claimed.score + 500 },
-    });
+    // Default rejectBuiltinCoach=true rejects built-in AI Coach clones!
+    const aiCloneVerdict = verifySingleDailyItem(baseItem);
+    assert.equal(aiCloneVerdict.status, 'rejected', `Expected built-in AI replay ${rec.id} to be rejected`);
+    assert.ok(aiCloneVerdict.error.includes('Matches built-in AI Coach'));
+
+    // With rejectBuiltinCoach=false, bit-exact replay verification passes & tampered score fails
+    const exactVerdict = verifySingleDailyItem(baseItem, { rejectBuiltinCoach: false });
+    assert.equal(exactVerdict.status, 'verified', `Expected ${rec.id} bit-exact verify, got: ${exactVerdict.error}`);
+
+    const tamperedVerdict = verifySingleDailyItem(
+      { ...baseItem, claimed: { ...baseItem.claimed, score: baseItem.claimed.score + 500 } },
+      { rejectBuiltinCoach: false }
+    );
     assert.equal(tamperedVerdict.status, 'rejected');
     assert.ok(tamperedVerdict.error.includes('Mismatch on score'));
+  }
+
+  // (b) Genuine non-AI human-style run passes full verification (with rejectBuiltinCoach=true)!
+  {
+    const hSeed = 'D-20261208';
+    const w = createWorld({ seed: hSeed, playerSide: 'droplet', difficulty: 'normal' });
+    const recorder = createReplayRecorder({ seed: hSeed, playerSide: 'droplet', difficulty: 'normal' });
+    while (!w.finished && w.tick < MATCH_TICKS + 10) {
+      if (w.tick === 120) dispatchPlayerAction(w, recorder, 'B', -300, -250, 300, 250);
+      if (w.tick === 600) dispatchPlayerAction(w, recorder, 'S');
+      if (w.tick === 1500) dispatchPlayerAction(w, recorder, 'F');
+      stepWorld(w, updateDropletAI, updateFleetAI);
+      w.events.length = 0;
+    }
+    const sm = computeMatchSummary(w);
+    const hRec = finalizeReplayRecord(recorder, sm, { exactTicks: w.tick, author: 'HumanTest' });
+    const hDdr1 = encodeReplayToShareCode(hRec);
+    const hVerdict = verifySingleDailyItem({
+      id: 'human_run_1',
+      dailyKey: '2026-12-08',
+      seed: hSeed,
+      playerSide: 'droplet',
+      replayDdr1: hDdr1,
+      claimed: {
+        rank: sm.rank,
+        score: sm.score,
+        destroyed: sm.destroyed,
+        escaped: sm.escaped,
+        overGEscaped: sm.overGEscaped || 0,
+        avgDistKm: sm.avgDistPerKill || 0,
+        elapsedSec: sm.elapsedSec,
+        exactTicks: w.tick,
+      },
+    });
+    assert.equal(hVerdict.status, 'verified', `Expected genuine human-style run to verify, got: ${hVerdict.error}`);
   }
 
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');
