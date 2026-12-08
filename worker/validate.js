@@ -59,12 +59,10 @@ export function isValidSide(side) {
 
 export function sanitizeNickname(raw) {
   if (typeof raw !== 'string') return '';
-  const cleaned = raw
-    .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
-    .replace(/[<>&"'`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
   if (cleaned.length < 2 || cleaned.length > 16) return '';
+  if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{1,15}$/.test(cleaned)) return '';
+  if (!/[A-Za-z0-9]/.test(cleaned)) return '';
   return cleaned;
 }
 

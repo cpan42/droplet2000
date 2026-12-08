@@ -97,17 +97,18 @@ try {
   const initData = await initRes.json();
   assert.equal(initData.todaySeed, seed);
 
-  // 3. Record a REAL valid run on today's UTC seed + create a TAMPERED copy
+  // 3. Record a REAL valid run on today's UTC seed + create a unique TAMPERED copy
   const { rec: realRec, ddr1: realDdr1 } = recordRealDropletRun(seed);
   const tamperedRec = {
     ...realRec,
-    summary: { ...realRec.summary, score: realRec.summary.score + 777 },
+    summary: { ...realRec.summary, score: realRec.summary.score + 700 + Math.floor(Math.random() * 250) },
   };
   const tamperedDdr1 = encodeReplayToShareCode(tamperedRec);
 
   const realToken = `e2e_real_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
   const fakeToken = `e2e_fake_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
+  const realNick = `Singer-${Math.floor(Math.random() * 800) + 100}`;
   // 4. Submit REAL run -> 201 pending
   const subRealRes = await fetch(`${BASE}/api/daily/submit`, {
     method: 'POST',
@@ -116,7 +117,8 @@ try {
       engineVer: ENGINE_VER,
       dailyKey: today,
       playerSide: 'droplet',
-      nickname: 'RealVerifier',
+      nickname: realNick,
+      autoNickname: true,
       playerToken: realToken,
       replayDdr1: realDdr1,
     }),
@@ -124,8 +126,25 @@ try {
   assert.ok(subRealRes.status === 201 || subRealRes.status === 200);
   const subReal = await subRealRes.json();
   const realId = subReal.entry.id;
+  const claimedRealNick = subReal.claimedNickname;
 
-  // 5. Submit TAMPERED run -> 201 pending
+  // 5. Submit TAMPERED run with SAME callsign & autoNickname=false -> 409 CALLSIGN_TAKEN!
+  const takenRes = await fetch(`${BASE}/api/daily/submit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      engineVer: ENGINE_VER,
+      dailyKey: today,
+      playerSide: 'droplet',
+      nickname: claimedRealNick,
+      autoNickname: false,
+      playerToken: fakeToken,
+      replayDdr1: tamperedDdr1,
+    }),
+  });
+  assert.equal(takenRes.status, 409);
+
+  // 5b. Submit TAMPERED run with SAME callsign & autoNickname=true -> auto-bumps to next clean number!
   const subFakeRes = await fetch(`${BASE}/api/daily/submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -133,13 +152,18 @@ try {
       engineVer: ENGINE_VER,
       dailyKey: today,
       playerSide: 'droplet',
-      nickname: 'TamperedCheat',
+      nickname: claimedRealNick,
+      autoNickname: true,
       playerToken: fakeToken,
       replayDdr1: tamperedDdr1,
     }),
   });
   assert.ok(subFakeRes.status === 201 || subFakeRes.status === 200);
   const subFake = await subFakeRes.json();
+  if (!subFake.duplicate) {
+    assert.equal(subFake.reassigned, true);
+    assert.notEqual(subFake.claimedNickname.toLowerCase(), claimedRealNick.toLowerCase());
+  }
   const fakeId = subFake.entry.id;
 
   // 6. Run REAL deterministic replay verifier against local Wrangler + D1!
@@ -156,8 +180,13 @@ try {
   const afterRealRes = await fetch(`${BASE}/api/daily?day=${today}&side=droplet&token=${realToken}`);
   assert.equal(afterRealRes.status, 200);
   const afterReal = await afterRealRes.json();
-  assert.equal(afterReal.myEntry.verifyStatus, 'verified');
-  assert.equal(afterReal.myEntry.isMe, true);
+  const realEntry = afterReal.leaderboard.find((e) => e.id === realId);
+  assert.ok(realEntry, 'Expected real verified run on daily leaderboard');
+  assert.equal(realEntry.verifyStatus, 'verified');
+  if (!subReal.duplicate) {
+    assert.equal(afterReal.myEntry.verifyStatus, 'verified');
+    assert.equal(afterReal.myEntry.isMe, true);
+  }
 
   const repRealRes = await fetch(`${BASE}/api/daily/replay/${realId}`);
   assert.equal(repRealRes.status, 200);
@@ -174,7 +203,15 @@ try {
   const repFakeRes = await fetch(`${BASE}/api/daily/replay/${fakeId}`);
   assert.equal(repFakeRes.status, 404);
 
-  console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER E2E TEST PASSED!');
+  // 9. Confirm All-Time Top 20 (mode=alltime) contains verified real run and excludes rejected run
+  const hallRes = await fetch(`${BASE}/api/daily?mode=alltime&side=droplet&token=${realToken}`);
+  assert.equal(hallRes.status, 200);
+  const hall = await hallRes.json();
+  assert.equal(hall.mode, 'alltime');
+  assert.ok(hall.leaderboard.some((e) => e.id === realId && e.verifyStatus === 'verified' && e.dailyKey === today));
+  assert.ok(!hall.leaderboard.some((e) => e.id === fakeId));
+
+  console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER + ALL-TIME TOP 20 E2E TEST PASSED!');
 } catch (err) {
   console.error('E2E FAILED:', err);
   console.error('wrangler logs:\n', logs.slice(-2000));

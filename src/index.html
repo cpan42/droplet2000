@@ -281,7 +281,8 @@
           <span id="daily-submit-seed" class="mono daily-submit-seed"></span>
         </div>
         <div id="daily-submit-form" class="daily-submit-form">
-          <input id="inp-daily-nick" class="pill-input" maxlength="16" autocomplete="nickname" placeholder="输入指挥官代号 (2–16字)" />
+          <input id="inp-daily-nick" class="pill-input mono" maxlength="16" autocomplete="nickname" placeholder="英文代号 (2–16位 A-Z / 0-9 / -)" />
+          <button id="btn-daily-roll-nick" type="button" class="pill-btn daily-roll-btn" title="随机更换三体英文代号">↻</button>
           <button id="btn-daily-submit" class="pill-btn primary">提交至今日日榜</button>
         </div>
         <div id="daily-submit-status" class="daily-submit-status hidden"></div>
@@ -349,6 +350,7 @@
         <div class="daily-tab-group">
           <button id="btn-daily-day-today" class="pill-btn daily-tab active" data-day-mode="today">今日</button>
           <button id="btn-daily-day-yesterday" class="pill-btn daily-tab" data-day-mode="yesterday">昨日</button>
+          <button id="btn-daily-day-alltime" class="pill-btn daily-tab" data-day-mode="alltime">历史 20 强</button>
         </div>
       </div>
 
@@ -358,7 +360,14 @@
         <span id="daily-seed-pill" class="daily-seed-pill mono"></span>
       </div>
 
-      <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
+      <div class="daily-meta-row">
+        <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
+        <div id="daily-callsign-bar" class="daily-callsign-bar mono">
+          <span id="t-daily-callsign-lbl">当前代号</span>
+          <span id="daily-callsign-val" class="daily-callsign-val"></span>
+          <button id="btn-daily-roll-modal" type="button" class="daily-roll-mini" title="随机更换三体英文代号">↻</button>
+        </div>
+      </div>
       <div id="daily-board-wrap" class="daily-board-wrap">
         <div id="daily-board-body" class="daily-board-body"></div>
       </div>

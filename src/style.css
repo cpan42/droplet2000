@@ -2061,10 +2061,57 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   color: var(--ink-3);
 }
 
+.daily-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
 .daily-stats-bar {
   font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--ink-3);
+}
+
+.daily-callsign-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.daily-callsign-val {
+  color: var(--ink);
+  padding: 1px 6px;
+  border: 1px solid var(--hair);
+}
+
+.daily-roll-mini {
+  background: transparent;
+  border: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.daily-roll-mini:hover {
+  color: var(--ink);
+  border-color: var(--hair-2);
+}
+
+.daily-roll-btn {
+  padding: 0 10px;
+  min-width: 34px;
+  font-family: var(--mono);
+  font-size: 14px;
 }
 
 .daily-board-wrap {
@@ -2145,6 +2192,15 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .daily-country {
   font-family: var(--mono);
   font-size: 10px;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.daily-date-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid var(--hair);
   color: var(--ink-3);
   flex-shrink: 0;
 }

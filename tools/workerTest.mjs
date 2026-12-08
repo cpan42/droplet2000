@@ -56,6 +56,7 @@ function createMockD1() {
   const entries = [];
   const stats = new Map();
   const rateLimits = new Map();
+  const callsigns = new Map();
 
   function sortRows(rows, side) {
     return rows.slice().sort((a, b) => {
@@ -89,19 +90,24 @@ function createMockD1() {
             rateLimits.set(key, next);
             return { cnt: next };
           }
+          if (q.startsWith('SELECT nickname, player_token_hash FROM callsigns WHERE nickname_lower = ?1')) {
+            return callsigns.get(args[0]) || null;
+          }
           if (q.includes('SELECT COUNT(*) AS better_cnt FROM daily_entries')) {
-            const [engineVer, dailyKey] = args;
+            const isAllTime = !q.includes('AND daily_key = ?2');
             const isDroplet = q.includes("player_side = 'droplet'");
+            const engineVer = args[0];
+            const dailyKey = isAllTime ? null : args[1];
             const pool = entries.filter(
               (e) =>
                 e.engine_ver === engineVer &&
-                e.daily_key === dailyKey &&
-                e.player_side === (isDroplet ? 'droplet' : 'fleet') &&
-                (e.verify_status === 'verified' || e.verify_status === 'pending')
+                (isAllTime ? e.verify_status === 'verified' : e.daily_key === dailyKey && (e.verify_status === 'verified' || e.verify_status === 'pending')) &&
+                e.player_side === (isDroplet ? 'droplet' : 'fleet')
             );
+            const off = isAllTime ? 1 : 2;
             const cnt = pool.filter((e) => {
               if (isDroplet) {
-                const [, , esc, sc, dist, sec, ts] = args;
+                const esc = args[off], sc = args[off + 1], dist = args[off + 2], sec = args[off + 3], ts = args[off + 4];
                 return (
                   e.escaped < esc ||
                   (e.escaped === esc && e.score > sc) ||
@@ -110,7 +116,7 @@ function createMockD1() {
                   (e.escaped === esc && e.score === sc && e.avg_dist_km === dist && e.elapsed_sec === sec && e.created_at < ts)
                 );
               }
-              const [, , esc, sc, sec, ts] = args;
+              const esc = args[off], sc = args[off + 1], sec = args[off + 2], ts = args[off + 3];
               return (
                 e.escaped > esc ||
                 (e.escaped === esc && e.score > sc) ||
@@ -119,6 +125,15 @@ function createMockD1() {
               );
             }).length;
             return { better_cnt: cnt };
+          }
+          if (q.includes('SELECT COUNT(*) AS total_entries, COUNT(DISTINCT daily_key) AS total_days')) {
+            const [engineVer, side] = args;
+            const pool = entries.filter(
+              (e) => e.engine_ver === engineVer && e.player_side === side && e.verify_status === 'verified'
+            );
+            const days = new Set(pool.map((e) => e.daily_key)).size;
+            const avg = pool.length ? pool.reduce((s, e) => s + e.escaped, 0) / pool.length : null;
+            return { total_entries: pool.length, total_days: days, avg_escaped: avg };
           }
           if (q.includes('SELECT COUNT(*) AS total_entries, AVG(escaped) AS avg_escaped')) {
             const [engineVer, dailyKey, side] = args;
@@ -150,6 +165,17 @@ function createMockD1() {
           if (q.includes('WHERE replay_hash = ?1')) {
             return entries.find((e) => e.replay_hash === args[0]) || null;
           }
+          if (q.includes("AND verify_status = 'verified' AND player_token_hash = ?3")) {
+            const [engineVer, side, hash] = args;
+            const pool = entries.filter(
+              (e) =>
+                e.engine_ver === engineVer &&
+                e.player_side === side &&
+                e.verify_status === 'verified' &&
+                e.player_token_hash === hash
+            );
+            return sortRows(pool, side)[0] || null;
+          }
           if (q.includes('AND player_token_hash = ?4')) {
             return (
               entries.find(
@@ -179,6 +205,13 @@ function createMockD1() {
               .slice(0, limit);
             return { results: rows };
           }
+          if (q.includes("FROM daily_entries WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified'")) {
+            const [engineVer, side, limit] = args;
+            const pool = entries.filter(
+              (e) => e.engine_ver === engineVer && e.player_side === side && e.verify_status === 'verified'
+            );
+            return { results: sortRows(pool, side).slice(0, limit) };
+          }
           if (q.includes('FROM daily_entries WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3')) {
             const [engineVer, dailyKey, side, limit] = args;
             const pool = entries.filter(
@@ -193,6 +226,19 @@ function createMockD1() {
           throw new Error(`Unhandled mock D1 all(): ${q}`);
         },
         async run() {
+          if (q.startsWith('INSERT INTO callsigns')) {
+            const lower = args[0];
+            if (callsigns.has(lower)) return { meta: { changes: 0 } };
+            callsigns.set(lower, { nickname: args[1], player_token_hash: args[2], created_at: args[3], updated_at: args[3] });
+            return { meta: { changes: 1 } };
+          }
+          if (q.startsWith('UPDATE callsigns SET nickname = ?1')) {
+            const cur = callsigns.get(args[2]);
+            if (!cur) return { meta: { changes: 0 } };
+            cur.nickname = args[0];
+            cur.updated_at = args[1];
+            return { meta: { changes: 1 } };
+          }
           if (q.startsWith('DELETE FROM daily_rate_limits')) {
             const cutoff = args[0];
             for (const k of rateLimits.keys()) {
@@ -295,11 +341,15 @@ const dummyCtx = {
 };
 
 async function runTests() {
-  // 1. Validate SQL migration file presence & required tables
+  // 1. Validate SQL migration files presence & required tables
   const sql = fs.readFileSync('migrations/0001_daily_battle.sql', 'utf8');
   assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS daily_entries'));
   assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS daily_stats'));
   assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS daily_rate_limits'));
+  const sql2 = fs.readFileSync('migrations/0002_hall_of_fame_and_callsigns.sql', 'utf8');
+  assert.ok(sql2.includes('CREATE TABLE IF NOT EXISTS callsigns'));
+  assert.ok(sql2.includes('idx_daily_alltime_droplet'));
+  assert.ok(sql2.includes('idx_daily_alltime_fleet'));
 
   // 2. Pure validation tests
   const tMidnight = Date.UTC(2026, 11, 8, 0, 10, 0); // 10 min after UTC midnight
@@ -312,10 +362,13 @@ async function runTests() {
   assert.equal(isAllowedSubmitDay('2026-12-07', tMidnight), true); // within 15-min grace
   assert.equal(isAllowedSubmitDay('2026-12-07', Date.UTC(2026, 11, 8, 0, 20, 0)), false); // past grace
 
-  assert.equal(sanitizeNickname('  <b>Luo Ji</b>  '), 'bLuo Ji/b');
-  assert.equal(sanitizeNickname('<script>'), 'script');
+  assert.equal(sanitizeNickname('  <b>Luo Ji</b>  '), '');
+  assert.equal(sanitizeNickname('<script>'), '');
   assert.equal(sanitizeNickname('a'), '');
-  assert.equal(sanitizeNickname('  丁仪  '), '丁仪');
+  assert.equal(sanitizeNickname('  丁仪  '), '');
+  assert.equal(sanitizeNickname('  Singer-74  '), 'Singer-74');
+  assert.equal(sanitizeNickname('YunTianming-233'), 'YunTianming-233');
+  assert.equal(sanitizeNickname('Commander  Pan'), 'Commander Pan');
   assert.equal(validatePlayerToken('short'), '');
   assert.equal(validatePlayerToken('valid_player_token_123456'), 'valid_player_token_123456');
 
@@ -548,6 +601,102 @@ async function runTests() {
     dummyCtx
   );
   assert.equal(rejRepRes.status, 404);
+
+  // 13b. Global unique callsign enforcement:
+  // - Custom callsign already taken by another player -> 409 CALLSIGN_TAKEN
+  const p3Token = 'player_three_token_0003';
+  const takenRes = await worker.fetch(
+    new Request('https://droplet2000.com/api/daily/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '3.3.3.3' },
+      body: JSON.stringify({
+        engineVer: ENGINE_VER,
+        dailyKey: today,
+        playerSide: 'droplet',
+        nickname: 'dingyi', // case-insensitive collision with Player 1 'DingYi'
+        autoNickname: false,
+        playerToken: p3Token,
+        replayDdr1: makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 12, destroyed: 1986, overGEscaped: 2, score: 13000 }),
+      }),
+    }),
+    env,
+    dummyCtx
+  );
+  assert.equal(takenRes.status, 409);
+  const takenBody = await takenRes.json();
+  assert.equal(takenBody.code, 'CALLSIGN_TAKEN');
+
+  // - Auto-generated callsign collision -> silently bumped to next clean number!
+  const p4Token = 'player_four_token_0004';
+  const auto1Res = await worker.fetch(
+    new Request('https://droplet2000.com/api/daily/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '4.4.4.4' },
+      body: JSON.stringify({
+        engineVer: ENGINE_VER,
+        dailyKey: today,
+        playerSide: 'droplet',
+        nickname: 'Singer-74',
+        autoNickname: true,
+        playerToken: p3Token,
+        replayDdr1: makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 12, destroyed: 1986, overGEscaped: 2, score: 13100 }),
+      }),
+    }),
+    env,
+    dummyCtx
+  );
+  assert.equal(auto1Res.status, 201);
+  assert.equal((await auto1Res.json()).claimedNickname, 'Singer-74');
+
+  const auto2Res = await worker.fetch(
+    new Request('https://droplet2000.com/api/daily/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '5.5.5.5' },
+      body: JSON.stringify({
+        engineVer: ENGINE_VER,
+        dailyKey: today,
+        playerSide: 'droplet',
+        nickname: 'Singer-74',
+        autoNickname: true,
+        playerToken: p4Token,
+        replayDdr1: makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 14, destroyed: 1984, overGEscaped: 2, score: 12900 }),
+      }),
+    }),
+    env,
+    dummyCtx
+  );
+  assert.equal(auto2Res.status, 201);
+  const auto2Body = await auto2Res.json();
+  assert.equal(auto2Body.reassigned, true);
+  assert.equal(auto2Body.claimedNickname, 'Singer-75');
+  assert.equal(auto2Body.entry.nickname, 'Singer-75');
+
+  // 13c. All-Time Top 20 (mode=alltime): verified-only, excludes pending/rejected, allows multi-day same-player entries!
+  db._entries.push({
+    ...db._entries[0],
+    id: 'historical_verified_day2',
+    daily_key: '2026-12-07',
+    seed: 'D-20261207',
+    escaped: 1,
+    score: 16900,
+    verify_status: 'verified',
+    replay_hash: 'hist_hash_1',
+  });
+  const hallRes = await worker.fetch(
+    new Request(`https://droplet2000.com/api/daily?mode=alltime&side=droplet&token=${p1Token}`),
+    env,
+    dummyCtx
+  );
+  assert.equal(hallRes.status, 200);
+  const hall = await hallRes.json();
+  assert.equal(hall.mode, 'alltime');
+  assert.equal(hall.leaderboard.length, 2); // Only the 2 verified entries (pending Singer-74/75 & rejected ZhangBeihai excluded!)
+  assert.equal(hall.leaderboard[0].nickname, 'DingYi');
+  assert.equal(hall.leaderboard[0].dailyKey, today);
+  assert.equal(hall.leaderboard[1].nickname, 'DingYi'); // Same player allowed across multiple dates!
+  assert.equal(hall.leaderboard[1].dailyKey, '2026-12-07');
+  assert.equal(hall.stats.entries, 2);
+  assert.equal(hall.stats.days, 2);
 
   // 14. Deterministic 60Hz Replay Verifier (valid Droplet & Fleet replays pass, tampered score rejected)
   for (const rec of FEATURED_REPLAYS) {

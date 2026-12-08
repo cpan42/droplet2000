@@ -2071,10 +2071,57 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   color: var(--ink-3);
 }
 
+.daily-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
 .daily-stats-bar {
   font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--ink-3);
+}
+
+.daily-callsign-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.daily-callsign-val {
+  color: var(--ink);
+  padding: 1px 6px;
+  border: 1px solid var(--hair);
+}
+
+.daily-roll-mini {
+  background: transparent;
+  border: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.daily-roll-mini:hover {
+  color: var(--ink);
+  border-color: var(--hair-2);
+}
+
+.daily-roll-btn {
+  padding: 0 10px;
+  min-width: 34px;
+  font-family: var(--mono);
+  font-size: 14px;
 }
 
 .daily-board-wrap {
@@ -2155,6 +2202,15 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .daily-country {
   font-family: var(--mono);
   font-size: 10px;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.daily-date-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border: 1px solid var(--hair);
   color: var(--ink-3);
   flex-shrink: 0;
 }
@@ -2580,7 +2636,8 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
           <span id="daily-submit-seed" class="mono daily-submit-seed"></span>
         </div>
         <div id="daily-submit-form" class="daily-submit-form">
-          <input id="inp-daily-nick" class="pill-input" maxlength="16" autocomplete="nickname" placeholder="输入指挥官代号 (2–16字)" />
+          <input id="inp-daily-nick" class="pill-input mono" maxlength="16" autocomplete="nickname" placeholder="英文代号 (2–16位 A-Z / 0-9 / -)" />
+          <button id="btn-daily-roll-nick" type="button" class="pill-btn daily-roll-btn" title="随机更换三体英文代号">↻</button>
           <button id="btn-daily-submit" class="pill-btn primary">提交至今日日榜</button>
         </div>
         <div id="daily-submit-status" class="daily-submit-status hidden"></div>
@@ -2648,6 +2705,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
         <div class="daily-tab-group">
           <button id="btn-daily-day-today" class="pill-btn daily-tab active" data-day-mode="today">今日</button>
           <button id="btn-daily-day-yesterday" class="pill-btn daily-tab" data-day-mode="yesterday">昨日</button>
+          <button id="btn-daily-day-alltime" class="pill-btn daily-tab" data-day-mode="alltime">历史 20 强</button>
         </div>
       </div>
 
@@ -2657,7 +2715,14 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
         <span id="daily-seed-pill" class="daily-seed-pill mono"></span>
       </div>
 
-      <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
+      <div class="daily-meta-row">
+        <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
+        <div id="daily-callsign-bar" class="daily-callsign-bar mono">
+          <span id="t-daily-callsign-lbl">当前代号</span>
+          <span id="daily-callsign-val" class="daily-callsign-val"></span>
+          <button id="btn-daily-roll-modal" type="button" class="daily-roll-mini" title="随机更换三体英文代号">↻</button>
+        </div>
+      </div>
       <div id="daily-board-wrap" class="daily-board-wrap">
         <div id="daily-board-body" class="daily-board-body"></div>
       </div>
@@ -3177,6 +3242,13 @@ const I18N = {
     dailyModalSub: '全球统一 UTC 种子 · 距下次刷新 {t}',
     dailyTabToday: '今日',
     dailyTabYesterday: '昨日',
+    dailyTabAllTime: '历史 20 强',
+    dailyAllTimeSub: '全历史 60Hz 确定性验算通过 · 按单局战绩排行',
+    dailyAllTimeStats: '共 {n} 局认证战绩 · 横跨 {d} 天 · 平均逃逸 {avg} 艘',
+    dailyAllTimeEmpty: '暂无已通过 60Hz 验算的历史战局。完成今日战局并提交，验算通过后即可载入历史殿堂。',
+    dailyMyAllTimeLabel: '我的历史最佳认证战局',
+    dailyCallsignLbl: '当前代号',
+    dailyRollNickTip: '随机更换三体英文代号',
     dailyPlayDroplet: '出战今日水滴',
     dailyPlayFleet: '出战今日舰队',
     dailyPlayArchiveDroplet: '演练此日水滴',
@@ -3199,13 +3271,14 @@ const I18N = {
     dailyReplayBtn: '回放',
     dailyReplayErr: '无法加载该录像。',
     dailySubmitTitle: '今日每日战局成绩',
-    dailyNickPlaceholder: '输入指挥官代号 (2–16字)',
+    dailyNickPlaceholder: '英文代号 (2–16位 A-Z / 0-9 / -)',
     dailySubmitBtn: '提交至今日日榜',
     dailySubmitting: '提交中…',
-    dailySubmitOkNew: '已上榜 · 今日第 {pos} / {total} 名（后台验算后点亮 ✓）',
-    dailySubmitOkSame: '已记录本次挑战 · 仍保留你的更佳成绩（今日第 {pos} / {total} 名）',
+    dailySubmitOkNew: '已以 {name} 上榜 · 今日第 {pos} / {total} 名（后台验算后点亮 ✓）',
+    dailySubmitOkSame: '已记录本次挑战 · 仍保留 {name} 的更佳成绩（今日第 {pos} / {total} 名）',
     dailyViewBoardBtn: '查看今日榜单',
-    dailySubmitNickErr: '请输入 2–16 个有效字符作为代号。',
+    dailySubmitNickErr: '请输入 2–16 位英文代号（支持 A-Z、0-9、-、_）。',
+    dailySubmitTakenErr: '该英文代号已被其他指挥官占用，请换一个或加上数字后缀。',
     dailySubmitFail: '提交失败：{err}',
     dailyBadgePrefix: '每日战局',
     dailyResDroplet: '{e} 逃 · {km}km/舰',
@@ -3503,6 +3576,13 @@ const I18N = {
     dailyModalSub: 'Shared global UTC seed · Resets in {t}',
     dailyTabToday: 'Today',
     dailyTabYesterday: 'Yesterday',
+    dailyTabAllTime: 'All-Time 20',
+    dailyAllTimeSub: 'Verified 60Hz runs across all dates · Ranked per battle',
+    dailyAllTimeStats: '{n} verified battles · {d} days · avg {avg} escaped',
+    dailyAllTimeEmpty: "No verified battles yet. Finish today's battle and submit — once 60Hz-verified, it enters the Hall of Fame.",
+    dailyMyAllTimeLabel: 'Your Best Verified Battle',
+    dailyCallsignLbl: 'Callsign',
+    dailyRollNickTip: 'Roll a new Three-Body callsign',
     dailyPlayDroplet: 'Play Today · Droplet',
     dailyPlayFleet: 'Play Today · Fleet',
     dailyPlayArchiveDroplet: 'Practice · Droplet',
@@ -3525,13 +3605,14 @@ const I18N = {
     dailyReplayBtn: 'Watch',
     dailyReplayErr: 'Unable to load replay.',
     dailySubmitTitle: 'Daily Battle Submission',
-    dailyNickPlaceholder: 'Commander callsign (2-16 chars)',
+    dailyNickPlaceholder: 'English callsign (2-16 A-Z/0-9/-)',
     dailySubmitBtn: 'Submit to Daily Board',
     dailySubmitting: 'Submitting…',
-    dailySubmitOkNew: 'Ranked #{pos} of {total} today (✓ lights up after verification)',
-    dailySubmitOkSame: 'Run logged · keeping your better PB (#{pos} of {total} today)',
+    dailySubmitOkNew: 'Ranked #{pos} of {total} as {name} (✓ lights up after verification)',
+    dailySubmitOkSame: 'Run logged · keeping {name} better PB (#{pos} of {total} today)',
     dailyViewBoardBtn: 'View Daily Board',
-    dailySubmitNickErr: 'Please enter 2-16 valid characters.',
+    dailySubmitNickErr: 'Use 2-16 English characters (A-Z, 0-9, -, _).',
+    dailySubmitTakenErr: 'Callsign already taken — choose another or add a number.',
     dailySubmitFail: 'Submission failed: {err}',
     dailyBadgePrefix: 'DAILY',
     dailyResDroplet: '{e} esc · {km}km/kill',
@@ -12508,11 +12589,36 @@ const FEATURED_REPLAYS = [
 ];
 
 // === core/dailyApi.js ===
-// Thin same-origin API client for Daily Battle (droplet2000.com).
+// Thin same-origin API client for Daily Battle & Hall of Fame (droplet2000.com).
 // Automatically disabled (zero network calls) in offline standalone dist/index.html builds!
 const DAILY_ENGINE_VER = 'V4.8';
 const DAILY_TOKEN_KEY = 'dd_daily_token_v1';
 const DAILY_NICK_KEY = 'dd_daily_nick_v1';
+const DAILY_NICK_AUTO_KEY = 'dd_daily_nick_auto_v1';
+
+// Official English Three-Body character callsigns (<= 11 chars so Name-NNN always stays <= 15 chars).
+const THREE_BODY_CALLSIGNS = [
+  'Singer',
+  'YunTianming',
+  'LuoJi',
+  'ZhangBeihai',
+  'DingYi',
+  'ShiQiang',
+  'YeWenjie',
+  'WangMiao',
+  'ChengXin',
+  'ThomasWade',
+  'Sophon',
+  'Dongfang',
+  'ChangWeisi',
+  'GuanYifan',
+  'ReyDiaz',
+  'BillHines',
+  'MikeEvans',
+  'ChuYan',
+  'AiAA',
+  'FredTaylor',
+];
 function isDailyOnlineEnabled() {
   return Boolean(typeof window !== 'undefined' && window.__DROPLET_ONLINE__ === true);
 }
@@ -12528,6 +12634,35 @@ function generateSecureToken() {
   }
   return `tok_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
+
+function randomInt(min, max) {
+  const span = max - min + 1;
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return min + (arr[0] % span);
+  }
+  return min + Math.floor(Math.random() * span);
+}
+function sanitizeClientCallsign(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (cleaned.length < 2 || cleaned.length > 16) return '';
+  if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{1,15}$/.test(cleaned)) return '';
+  if (!/[A-Za-z0-9]/.test(cleaned)) return '';
+  return cleaned;
+}
+function generateDailyCallsign(avoidName = '') {
+  for (let i = 0; i < 6; i++) {
+    const base = THREE_BODY_CALLSIGNS[randomInt(0, THREE_BODY_CALLSIGNS.length - 1)];
+    const num = randomInt(10, 999);
+    const candidate = `${base}-${num}`;
+    if (candidate.toLowerCase() !== String(avoidName || '').toLowerCase()) {
+      return candidate;
+    }
+  }
+  return `Singer-${randomInt(10, 999)}`;
+}
 function getDailyPlayerToken(platform) {
   let tok = platform.getStorage(DAILY_TOKEN_KEY, '');
   if (typeof tok !== 'string' || tok.length < 16) {
@@ -12538,15 +12673,34 @@ function getDailyPlayerToken(platform) {
 }
 function getSavedDailyNickname(platform) {
   const val = platform.getStorage(DAILY_NICK_KEY, '');
-  return typeof val === 'string' ? val : '';
+  return sanitizeClientCallsign(typeof val === 'string' ? val : '');
 }
-function setSavedDailyNickname(platform, name) {
-  platform.setStorage(DAILY_NICK_KEY, String(name || '').trim().slice(0, 16));
+function isAutoDailyNickname(platform) {
+  return Boolean(platform.getStorage(DAILY_NICK_AUTO_KEY, true));
 }
-async function fetchDailyBoard(platform, { day, side }) {
+function setSavedDailyNickname(platform, name, isAuto = false) {
+  const clean = sanitizeClientCallsign(name);
+  if (!clean) return '';
+  platform.setStorage(DAILY_NICK_KEY, clean);
+  platform.setStorage(DAILY_NICK_AUTO_KEY, Boolean(isAuto));
+  return clean;
+}
+function getOrCreateDailyNickname(platform) {
+  const existing = getSavedDailyNickname(platform);
+  if (existing) return existing;
+  const fresh = generateDailyCallsign();
+  return setSavedDailyNickname(platform, fresh, true);
+}
+function rollNewDailyNickname(platform) {
+  const cur = getSavedDailyNickname(platform);
+  const fresh = generateDailyCallsign(cur);
+  return setSavedDailyNickname(platform, fresh, true);
+}
+async function fetchDailyBoard(platform, { day, side, mode = 'day' }) {
   if (!isDailyOnlineEnabled()) return { offline: true };
   const token = getDailyPlayerToken(platform);
-  const qs = new URLSearchParams({ day, side, token });
+  const params = mode === 'alltime' ? { mode: 'alltime', side, token } : { day, side, token };
+  const qs = new URLSearchParams(params);
   const res = await fetch(`/api/daily?${qs.toString()}`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
@@ -12557,12 +12711,11 @@ async function fetchDailyBoard(platform, { day, side }) {
   }
   return data;
 }
-async function submitDailyScore(platform, { dailyKey, playerSide, nickname, replayDdr1 }) {
+async function submitDailyScore(platform, { dailyKey, playerSide, nickname, autoNickname = false, replayDdr1 }) {
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
   const playerToken = getDailyPlayerToken(platform);
-  setSavedDailyNickname(platform, nickname);
   const res = await fetch('/api/daily/submit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -12571,14 +12724,20 @@ async function submitDailyScore(platform, { dailyKey, playerSide, nickname, repl
       dailyKey,
       playerSide,
       nickname,
+      autoNickname: Boolean(autoNickname),
       playerToken,
       replayDdr1,
     }),
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) {
-    throw new Error(data?.error || `HTTP ${res.status}`);
+    const err = new Error(data?.error || `HTTP ${res.status}`);
+    err.code = data?.code || '';
+    err.status = res.status;
+    throw err;
   }
+  const finalNick = data.claimedNickname || data.entry?.nickname || nickname;
+  setSavedDailyNickname(platform, finalNick, Boolean(autoNickname));
   return data;
 }
 async function fetchDailyReplay(id) {
@@ -12597,7 +12756,7 @@ async function fetchDailyReplay(id) {
 }
 
 // === ui/dailyModal.js ===
-// Cold Silence Daily Battle Modal Renderer (pure DOM, zero external assets, strict HTML escaping).
+// Cold Silence Daily Battle & Hall of Fame Modal Renderer (pure DOM, zero external assets, strict HTML escaping).
 
 function dailyEsc(str) {
   return String(str ?? '')
@@ -12614,7 +12773,7 @@ function formatUtcCountdown(nextResetMs, nowMs = Date.now()) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function buildDailyRowHtml(entry, side, t) {
+function buildDailyRowHtml(entry, side, isAllTime, t) {
   const topCls = entry.position <= 3 ? ' top3' : '';
   const meCls = entry.isMe ? ' is-me' : '';
   const rankCls = entry.rank === 'SSS' || entry.rank === 'S' ? ' r-top' : '';
@@ -12627,18 +12786,22 @@ function buildDailyRowHtml(entry, side, t) {
       ? `<span class="daily-verify verified" title="${dailyEsc(t.t('dailyVerifiedTip'))}">✓</span>`
       : `<span class="daily-verify pending" title="${dailyEsc(t.t('dailyPendingTip'))}">·</span>`;
   const countryHtml = entry.country ? `<span class="daily-country">${dailyEsc(entry.country)}</span>` : '';
+  const dateHtml =
+    isAllTime && entry.dailyKey
+      ? `<span class="daily-date-tag">${dailyEsc(entry.dailyKey.slice(5))}</span>`
+      : '';
   const meTagHtml = entry.isMe ? `<span class="daily-me-tag">${dailyEsc(t.t('dailyMeTag'))}</span>` : '';
 
   return `<div class="daily-row${topCls}${meCls}">
     <span class="daily-pos">#${entry.position}</span>
-    <span class="daily-name"><span class="daily-name-txt">${dailyEsc(entry.nickname)}</span>${verifyBadge}${countryHtml}${meTagHtml}</span>
+    <span class="daily-name"><span class="daily-name-txt">${dailyEsc(entry.nickname)}</span>${verifyBadge}${countryHtml}${dateHtml}${meTagHtml}</span>
     <span class="daily-rank-cell${rankCls}">${dailyEsc(entry.rank)}</span>
     <span class="daily-col-result mono">${dailyEsc(resText)}</span>
     <span class="daily-col-score mono">${Number(entry.score || 0).toLocaleString()}</span>
     <span><button class="pill-btn btn-daily-watch" data-entry-id="${dailyEsc(entry.id)}">${dailyEsc(t.t('dailyReplayBtn'))}</button></span>
   </div>`;
 }
-function renderDailyBoardModal({ data, side, loading, errorMsg, offline, t, onWatchReplay }) {
+function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMsg, offline, t, onWatchReplay }) {
   const statsEl = document.getElementById('daily-stats-bar');
   const bodyEl = document.getElementById('daily-board-body');
   const myRowEl = document.getElementById('daily-my-row');
@@ -12667,15 +12830,24 @@ function renderDailyBoardModal({ data, side, loading, errorMsg, offline, t, onWa
 
   const entries = Array.isArray(data.leaderboard) ? data.leaderboard : [];
   const total = data.stats?.entries || entries.length;
-  const subs = data.stats?.submissions || total;
   const avg = data.stats?.avgEscaped;
-  statsEl.textContent =
-    total > 0
-      ? t.t('dailyStatsLine', { n: total, s: subs, avg: avg !== null && avg !== undefined ? avg : '-' })
-      : t.t('dailyStatsEmpty');
+
+  if (isAllTime) {
+    const days = data.stats?.days || 0;
+    statsEl.textContent =
+      total > 0
+        ? t.t('dailyAllTimeStats', { n: total, d: days, avg: avg !== null && avg !== undefined ? avg : '-' })
+        : t.t('dailyAllTimeEmpty');
+  } else {
+    const subs = data.stats?.submissions || total;
+    statsEl.textContent =
+      total > 0
+        ? t.t('dailyStatsLine', { n: total, s: subs, avg: avg !== null && avg !== undefined ? avg : '-' })
+        : t.t('dailyStatsEmpty');
+  }
 
   if (entries.length === 0) {
-    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyStatsEmpty'))}</div>`;
+    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t(isAllTime ? 'dailyAllTimeEmpty' : 'dailyStatsEmpty'))}</div>`;
     return;
   }
 
@@ -12688,12 +12860,13 @@ function renderDailyBoardModal({ data, side, loading, errorMsg, offline, t, onWa
     <span>${dailyEsc(t.t('dailyColAction'))}</span>
   </div>`;
 
-  bodyEl.innerHTML = headerHtml + entries.map((e) => buildDailyRowHtml(e, side, t)).join('');
+  bodyEl.innerHTML = headerHtml + entries.map((e) => buildDailyRowHtml(e, side, isAllTime, t)).join('');
 
   if (data.myEntry && !entries.some((e) => e.id === data.myEntry.id)) {
+    const myLbl = isAllTime ? t.t('dailyMyAllTimeLabel') : t.t('dailyMyBestLabel');
     myRowEl.innerHTML =
-      `<div class="daily-my-row-lbl">${dailyEsc(t.t('dailyMyBestLabel'))}</div>` +
-      buildDailyRowHtml(data.myEntry, side, t);
+      `<div class="daily-my-row-lbl">${dailyEsc(myLbl)}</div>` +
+      buildDailyRowHtml(data.myEntry, side, isAllTime, t);
     myRowEl.classList.remove('hidden');
   }
 
@@ -13113,6 +13286,12 @@ function applyI18n() {
   $('btn-daily-tab-fleet').textContent = t.t('playFleet');
   $('btn-daily-day-today').textContent = t.t('dailyTabToday');
   $('btn-daily-day-yesterday').textContent = t.t('dailyTabYesterday');
+  $('btn-daily-day-alltime').textContent = t.t('dailyTabAllTime');
+  $('t-daily-callsign-lbl').textContent = t.t('dailyCallsignLbl');
+  $('btn-daily-roll-modal').title = t.t('dailyRollNickTip');
+  $('btn-daily-roll-modal').setAttribute('aria-label', t.t('dailyRollNickTip'));
+  $('btn-daily-roll-nick').title = t.t('dailyRollNickTip');
+  $('btn-daily-roll-nick').setAttribute('aria-label', t.t('dailyRollNickTip'));
   $('t-daily-submit-title').textContent = t.t('dailySubmitTitle');
   $('inp-daily-nick').placeholder = t.t('dailyNickPlaceholder');
   $('btn-daily-submit').textContent = t.t('dailySubmitBtn');
@@ -13663,7 +13842,7 @@ function populateSettlementUI() {
       statusEl.textContent = '';
       $('btn-daily-open-board').classList.add('hidden');
       const nickInput = $('inp-daily-nick');
-      if (!nickInput.value) nickInput.value = getSavedDailyNickname(platform);
+      if (!nickInput.value) nickInput.value = getOrCreateDailyNickname(platform);
       const subBtn = $('btn-daily-submit');
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
@@ -14591,6 +14770,15 @@ function getDailyNowMs() {
   return Date.now() + (app.dailyModal.serverOffsetMs || 0);
 }
 
+function syncDailyCallsignUI(forceInput = false) {
+  const nick = getOrCreateDailyNickname(platform);
+  $('daily-callsign-val').textContent = nick;
+  const nickInput = $('inp-daily-nick');
+  if (forceInput || !nickInput.value) {
+    nickInput.value = nick;
+  }
+}
+
 function getDailyModalDayKey() {
   const nowMs = getDailyNowMs();
   return app.dailyModal.dayMode === 'yesterday' ? prevUtcDateKey(nowMs) : utcDateKey(nowMs);
@@ -14600,28 +14788,40 @@ function syncDailyModalChrome() {
   const nowMs = getDailyNowMs();
   const dayKey = getDailyModalDayKey();
   const isToday = app.dailyModal.dayMode === 'today';
-  const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
-  $('t-daily-sub').textContent = t.t('dailyModalSub', { t: countdown });
+  const isYesterday = app.dailyModal.dayMode === 'yesterday';
+  const isAllTime = app.dailyModal.dayMode === 'alltime';
+
+  if (isAllTime) {
+    $('t-daily-sub').textContent = t.t('dailyAllTimeSub');
+  } else {
+    const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
+    $('t-daily-sub').textContent = t.t('dailyModalSub', { t: countdown });
+  }
 
   $('btn-daily-tab-droplet').classList.toggle('active', app.dailyModal.side === 'droplet');
   $('btn-daily-tab-fleet').classList.toggle('active', app.dailyModal.side === 'fleet');
   $('btn-daily-day-today').classList.toggle('active', isToday);
-  $('btn-daily-day-yesterday').classList.toggle('active', !isToday);
+  $('btn-daily-day-yesterday').classList.toggle('active', isYesterday);
+  $('btn-daily-day-alltime').classList.toggle('active', isAllTime);
 
   const playDroplet = $('btn-daily-play-droplet');
   const playFleet = $('btn-daily-play-fleet');
-  playDroplet.textContent = isToday ? t.t('dailyPlayDroplet') : t.t('dailyPlayArchiveDroplet');
-  playFleet.textContent = isToday ? t.t('dailyPlayFleet') : t.t('dailyPlayArchiveFleet');
+  playDroplet.textContent = isYesterday ? t.t('dailyPlayArchiveDroplet') : t.t('dailyPlayDroplet');
+  playFleet.textContent = isYesterday ? t.t('dailyPlayArchiveFleet') : t.t('dailyPlayFleet');
   playDroplet.classList.toggle('primary', app.dailyModal.side === 'droplet');
   playFleet.classList.toggle('primary', app.dailyModal.side === 'fleet');
 
-  $('daily-seed-pill').textContent = `#${dailySeedCode(dayKey)} · ${dayKey} UTC`;
+  $('daily-seed-pill').textContent = isAllTime
+    ? `${DAILY_ENGINE_VER} · TOP 20`
+    : `#${dailySeedCode(dayKey)} · ${dayKey} UTC`;
+  syncDailyCallsignUI(false);
 }
 
 function renderCurrentDailyBoard() {
   renderDailyBoardModal({
     data: app.dailyModal.data,
     side: app.dailyModal.side,
+    isAllTime: app.dailyModal.dayMode === 'alltime',
     loading: app.dailyModal.loading,
     errorMsg: app.dailyModal.errorMsg,
     offline: !isDailyOnlineEnabled(),
@@ -14647,6 +14847,7 @@ async function refreshDailyModal() {
     const data = await fetchDailyBoard(platform, {
       day: getDailyModalDayKey(),
       side: app.dailyModal.side,
+      mode: app.dailyModal.dayMode === 'alltime' ? 'alltime' : 'day',
     });
     if (reqSeq !== app.dailyModal.reqSeq) return;
     if (data && Number.isFinite(Number(data.serverUtcNow))) {
@@ -14686,10 +14887,10 @@ function closeDailyModal() {
 }
 
 function startDailyMatch(side) {
-  const dayKey = getDailyModalDayKey();
-  const isToday = app.dailyModal.dayMode === 'today';
+  const isYesterday = app.dailyModal.dayMode === 'yesterday';
+  const dayKey = isYesterday ? prevUtcDateKey(getDailyNowMs()) : utcDateKey(getDailyNowMs());
   app.challengeInfo = null;
-  app.dailyMatchKey = isToday ? dayKey : null;
+  app.dailyMatchKey = isYesterday ? null : dayKey;
   app.seed = dailySeedCode(dayKey);
   $('inp-seed').value = app.seed;
   closeDailyModal();
@@ -14722,15 +14923,19 @@ async function handleDailyScoreSubmit() {
   const nickInput = $('inp-daily-nick');
   const statusEl = $('daily-submit-status');
   const subBtn = $('btn-daily-submit');
-  const nickname = String(nickInput.value || '').trim();
+  const nickname = sanitizeClientCallsign(nickInput.value);
 
-  if (nickname.length < 2) {
+  if (!nickname) {
     statusEl.textContent = t.t('dailySubmitNickErr');
     statusEl.classList.remove('hidden', 'ok');
     statusEl.classList.add('err');
     nickInput.focus();
     return;
   }
+  nickInput.value = nickname;
+
+  const autoNickname =
+    isAutoDailyNickname(platform) && nickname === getOrCreateDailyNickname(platform);
 
   subBtn.disabled = true;
   subBtn.textContent = t.t('dailySubmitting');
@@ -14742,23 +14947,30 @@ async function handleDailyScoreSubmit() {
       dailyKey: app.dailyMatchKey,
       playerSide: app.summary.playerSide,
       nickname,
+      autoNickname,
       replayDdr1,
     });
     app.dailySubmitted = true;
+    const finalName = res.claimedNickname || res.entry?.nickname || nickname;
+    syncDailyCallsignUI(true);
     $('daily-submit-form').classList.add('hidden');
     const pos = res.entry?.position ?? res.position ?? 1;
     statusEl.textContent = res.improved
-      ? t.t('dailySubmitOkNew', { pos, total: res.totalEntries })
-      : t.t('dailySubmitOkSame', { pos, total: res.totalEntries });
+      ? t.t('dailySubmitOkNew', { name: finalName, pos, total: res.totalEntries })
+      : t.t('dailySubmitOkSame', { name: finalName, pos, total: res.totalEntries });
     statusEl.classList.remove('hidden', 'err');
     statusEl.classList.add('ok');
     $('btn-daily-open-board').classList.remove('hidden');
   } catch (err) {
     subBtn.disabled = false;
     subBtn.textContent = t.t('dailySubmitBtn');
-    statusEl.textContent = t.t('dailySubmitFail', { err: err?.message || 'error' });
+    const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
+    statusEl.textContent = isTaken
+      ? t.t('dailySubmitTakenErr')
+      : t.t('dailySubmitFail', { err: err?.message || 'error' });
     statusEl.classList.remove('hidden', 'ok');
     statusEl.classList.add('err');
+    if (isTaken) nickInput.focus();
   }
 }
 
@@ -14786,6 +14998,19 @@ $('btn-daily-day-yesterday').addEventListener('click', () => {
   if (app.dailyModal.dayMode === 'yesterday') return;
   app.dailyModal.dayMode = 'yesterday';
   refreshDailyModal();
+});
+$('btn-daily-day-alltime').addEventListener('click', () => {
+  if (app.dailyModal.dayMode === 'alltime') return;
+  app.dailyModal.dayMode = 'alltime';
+  refreshDailyModal();
+});
+$('btn-daily-roll-modal').addEventListener('click', () => {
+  rollNewDailyNickname(platform);
+  syncDailyCallsignUI(true);
+});
+$('btn-daily-roll-nick').addEventListener('click', () => {
+  rollNewDailyNickname(platform);
+  syncDailyCallsignUI(true);
 });
 $('btn-daily-play-droplet').addEventListener('click', () => startDailyMatch('droplet'));
 $('btn-daily-play-fleet').addEventListener('click', () => startDailyMatch('fleet'));
@@ -15099,7 +15324,9 @@ if (app.pendingSharedReplay) {
   app.pendingSharedReplay = null;
 } else if (app.pendingDailyHash !== null) {
   const val = app.pendingDailyHash.toLowerCase();
-  if (val === 'yesterday' || val === prevUtcDateKey(utcDateKey())) {
+  if (val === 'alltime' || val === 'top20' || val === 'hall') {
+    app.dailyModal.dayMode = 'alltime';
+  } else if (val === 'yesterday' || val === prevUtcDateKey(utcDateKey())) {
     app.dailyModal.dayMode = 'yesterday';
   }
   app.pendingDailyHash = null;
