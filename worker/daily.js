@@ -461,6 +461,48 @@ async function verifyTurnstileToken(token, request, env) {
   }
 }
 
+async function triggerVerifyWorkflow(env, nowMs) {
+  const token = String(env.GITHUB_DISPATCH_TOKEN || '').trim();
+  const repo = String(env.GITHUB_REPO || '').trim();
+  if (!token || !repo || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+    return;
+  }
+
+  try {
+    // Global 15-second edge dedup bucket in existing daily_rate_limits table (auto-pruned after 5 min).
+    const bucket15s = Math.floor(nowMs / 15_000);
+    const windowMin = Math.floor(nowMs / 60_000);
+    const row = await env.DB.prepare(
+      `INSERT INTO daily_rate_limits (ip_hash, window_min, cnt)
+       VALUES (?1, ?2, 1)
+       ON CONFLICT(ip_hash, window_min) DO UPDATE SET cnt = cnt + 1
+       RETURNING cnt`
+    )
+      .bind(`gh_dispatch:${bucket15s}`, windowMin)
+      .first();
+
+    if (Number(row?.cnt || 0) > 1) return;
+
+    await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/verify-daily.yml/dispatches`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'droplet2000-worker',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Content-Type': 'application/json',
+        },
+        signal: AbortSignal.timeout(5_000),
+        body: JSON.stringify({ ref: 'main' }),
+      }
+    );
+  } catch (err) {
+    console.warn('verify workflow dispatch skipped:', String(err?.message || err));
+  }
+}
+
 // POST /api/daily/submit
 export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
   const rl = await checkRateLimit(env.DB, ctx, request, env, { limitPerMin: 6, nowMs });
@@ -734,6 +776,10 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
       .bind(ENGINE_VER, dailyKey, playerSide)
       .first(),
   ]);
+
+  if ((isNewPlayer || improved) && env.GITHUB_DISPATCH_TOKEN && ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(triggerVerifyWorkflow(env, nowMs));
+  }
 
   return jsonResponse(
     {

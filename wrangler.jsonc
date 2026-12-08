@@ -17,7 +17,8 @@
     "binding": "ASSETS"
   },
   "vars": {
-    "TURNSTILE_HOSTNAMES": "droplet2000.com,www.droplet2000.com"
+    "TURNSTILE_HOSTNAMES": "droplet2000.com,www.droplet2000.com",
+    "GITHUB_REPO": "cpan42/droplet2000"
   },
   "d1_databases": [
     {
