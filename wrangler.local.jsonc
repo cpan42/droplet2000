@@ -1,0 +1,25 @@
+// Local Wrangler configuration for Daily Battle Worker + local D1 development & testing.
+// Production wrangler.jsonc stays untouched until the remote D1 database is provisioned.
+{
+  "name": "droplet2000-local",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-08",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./site-dist",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "droplet2000-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

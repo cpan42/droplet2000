@@ -1,0 +1,42 @@
+// Stateless D1-backed per-minute rate limiter using salted IP hashes (no plaintext IPs stored).
+
+import { sha256Hex } from './validate.js';
+
+export async function checkRateLimit(db, ctx, request, env, { limitPerMin = 6, nowMs = Date.now() } = {}) {
+  const ip =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'local-dev';
+  const salt = env.IP_HASH_SALT || 'droplet2000-local-salt';
+  const windowMin = Math.floor(nowMs / 60_000);
+  const keyHash = await sha256Hex(`${salt}:${ip}`);
+
+  const row = await db
+    .prepare(
+      `INSERT INTO daily_rate_limits (key_hash, window_min, cnt)
+       VALUES (?1, ?2, 1)
+       ON CONFLICT(key_hash, window_min) DO UPDATE SET cnt = cnt + 1
+       RETURNING cnt`
+    )
+    .bind(keyHash, windowMin)
+    .first();
+
+  // Opportunistically prune stale minute buckets off the critical response path.
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(
+      db
+        .prepare('DELETE FROM daily_rate_limits WHERE window_min < ?1')
+        .bind(windowMin - 5)
+        .run()
+        .catch(() => {})
+    );
+  }
+
+  const count = Number(row?.cnt || 0);
+  return {
+    allowed: count <= limitPerMin,
+    count,
+    limit: limitPerMin,
+    retryAfterSec: 60 - Math.floor((nowMs / 1000) % 60),
+  };
+}
