@@ -28,20 +28,31 @@ export function randomSeedCode() {
   return out;
 }
 
-export function dailySeedCode() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  const h = hashSeed(`DOOMSDAY-${y}${m}${day}`);
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let suffix = '';
-  let v = h;
-  for (let i = 0; i < 4; i++) {
-    suffix += chars[v % chars.length];
-    v = Math.floor(v / chars.length);
+export function utcDateKey(now = Date.now()) {
+  const d = now instanceof Date ? now : new Date(now);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function prevUtcDateKey(input = Date.now()) {
+  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input)) {
+    const ms = Date.parse(`${input}T00:00:00Z`);
+    return utcDateKey(ms - 86400000);
   }
-  return `DAY-${suffix}`;
+  const ms = input instanceof Date ? input.getTime() : Number(input);
+  return utcDateKey(ms - 86400000);
+}
+
+export function nextUtcResetMs(now = Date.now()) {
+  const d = now instanceof Date ? now : new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0, 0, 0);
+}
+
+export function dailySeedCode(dayKey = utcDateKey()) {
+  const clean = String(dayKey || utcDateKey()).replace(/[^0-9]/g, '').slice(0, 8);
+  return `D-${clean}`;
 }
 
 export function createSeededRNG(seedStr) {

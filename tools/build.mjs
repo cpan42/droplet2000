@@ -94,6 +94,7 @@ if (!isSiteMode) {
     '  <meta name="twitter:title" content="末日之战：水滴 | DOOMSDAY: THE DROPLET" />',
     '  <meta name="twitter:description" content="一枚水滴，面对两千艘战舰。One probe against 2,000 warships." />',
     `  <meta name="twitter:image" content="${siteOrigin}/og-card.png" />`,
+    '  <script>window.__DROPLET_ONLINE__ = true;</script>',
   ].join('\n');
 
   const siteHtml = html.replace('</head>', `${metaTags}\n</head>`);

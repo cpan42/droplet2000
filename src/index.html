@@ -47,6 +47,7 @@
       </div>
 
       <nav class="menu-links">
+        <button id="btn-daily-battle" class="pill-btn daily-link-btn">每日战局</button>
         <button id="btn-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-watch-ai-demo" class="pill-btn">AI 示范</button>
@@ -274,6 +275,19 @@
         </section>
       </div>
 
+      <div id="daily-submit-bar" class="daily-submit-bar hidden">
+        <div class="daily-submit-head">
+          <span id="t-daily-submit-title" class="daily-submit-title">今日每日战局成绩</span>
+          <span id="daily-submit-seed" class="mono daily-submit-seed"></span>
+        </div>
+        <div id="daily-submit-form" class="daily-submit-form">
+          <input id="inp-daily-nick" class="pill-input" maxlength="16" autocomplete="nickname" placeholder="输入指挥官代号 (2–16字)" />
+          <button id="btn-daily-submit" class="pill-btn primary">提交至今日日榜</button>
+        </div>
+        <div id="daily-submit-status" class="daily-submit-status hidden"></div>
+        <button id="btn-daily-open-board" class="pill-btn hidden">查看今日榜单</button>
+      </div>
+
       <div class="controls-row settle-actions">
         <div class="settle-actions-main">
           <button id="btn-settle-replay" class="pill-btn primary"></button>
@@ -313,6 +327,42 @@
       </div>
 
       <div id="battles-list" class="battles-list"></div>
+    </div>
+  </div>
+
+  <!-- Daily Battle -->
+  <div id="daily-overlay" class="overlay hidden">
+    <div class="settlement-card daily-card" role="dialog" aria-labelledby="t-daily-title">
+      <div class="top-bar-row">
+        <div>
+          <h2 id="t-daily-title">每日战局</h2>
+          <div id="t-daily-sub" class="modal-sub mono"></div>
+        </div>
+        <button id="btn-close-daily" class="pill-btn close-btn">✕</button>
+      </div>
+
+      <div class="daily-controls-bar">
+        <div class="daily-tab-group" role="tablist">
+          <button id="btn-daily-tab-droplet" class="pill-btn daily-tab active" data-side="droplet">三体水滴</button>
+          <button id="btn-daily-tab-fleet" class="pill-btn daily-tab" data-side="fleet">人类联合舰队</button>
+        </div>
+        <div class="daily-tab-group">
+          <button id="btn-daily-day-today" class="pill-btn daily-tab active" data-day-mode="today">今日</button>
+          <button id="btn-daily-day-yesterday" class="pill-btn daily-tab" data-day-mode="yesterday">昨日</button>
+        </div>
+      </div>
+
+      <div class="daily-launch-row">
+        <button id="btn-daily-play-droplet" class="pill-btn primary">出战今日水滴</button>
+        <button id="btn-daily-play-fleet" class="pill-btn">出战今日舰队</button>
+        <span id="daily-seed-pill" class="daily-seed-pill mono"></span>
+      </div>
+
+      <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
+      <div id="daily-board-wrap" class="daily-board-wrap">
+        <div id="daily-board-body" class="daily-board-body"></div>
+      </div>
+      <div id="daily-my-row" class="daily-my-row hidden"></div>
     </div>
   </div>
 

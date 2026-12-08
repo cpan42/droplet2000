@@ -180,6 +180,7 @@ export function finalizeReplayRecord(recorder, summary, meta = {}) {
       score: summary.score,
       destroyed: summary.destroyed,
       escaped: summary.escaped,
+      overGEscaped: summary.overGEscaped || 0,
       elapsedSec: summary.elapsedSec,
       spearCuts: summary.spearCuts || 0,
       deepSeaKills: summary.deepSeaKills || 0,

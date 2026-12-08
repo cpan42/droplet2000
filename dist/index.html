@@ -2009,6 +2009,295 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   .battle-actions { justify-content: flex-start; padding-left: 60px; }
 }
 
+/* =========================================================================
+   Daily Battle Modal & Settlement Submission (Cold Silence aesthetic)
+   ========================================================================= */
+.menu-links .daily-link-btn {
+  color: var(--brass);
+}
+.menu-links .daily-link-btn:hover {
+  color: #fff;
+}
+
+.daily-card {
+  width: min(860px, 94vw);
+  max-width: 860px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.daily-card .top-bar-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.daily-card .close-btn {
+  flex-shrink: 0;
+}
+
+.daily-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.daily-tab-group {
+  display: flex;
+  gap: 6px;
+}
+
+.daily-tab.active {
+  color: var(--ink);
+  border-color: var(--hair-2);
+  background: rgba(232, 229, 222, 0.08);
+}
+
+.daily-launch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.daily-seed-pill {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+}
+
+.daily-stats-bar {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.daily-board-wrap {
+  flex: 1;
+  min-height: 180px;
+  max-height: 46vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.daily-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1.25fr) 46px minmax(0, 1.05fr) 72px 68px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.btn-daily-watch {
+  padding: 4px 10px;
+  min-height: 28px;
+  font-size: 11px;
+}
+
+.daily-col-result {
+  white-space: nowrap;
+}
+
+.daily-row:last-child {
+  border-bottom: 0;
+}
+
+.daily-row.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding-block: 8px;
+}
+
+.daily-row.is-me {
+  background: rgba(214, 184, 116, 0.08);
+  color: var(--ink);
+}
+
+.daily-pos {
+  font-family: var(--mono);
+  color: var(--ink-3);
+}
+
+.daily-row.top3 .daily-pos {
+  color: var(--brass);
+}
+
+.daily-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.daily-name-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-country {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.daily-me-tag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border: 1px solid rgba(214, 184, 116, 0.45);
+  color: var(--brass);
+  flex-shrink: 0;
+}
+
+.daily-verify {
+  font-family: var(--mono);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.daily-verify.verified {
+  color: var(--brass);
+}
+
+.daily-verify.pending {
+  color: var(--ink-4);
+}
+
+.daily-rank-cell {
+  font-family: var(--serif);
+  color: var(--ink);
+}
+
+.daily-rank-cell.r-top {
+  color: var(--brass);
+}
+
+.daily-my-row {
+  border: 1px solid rgba(214, 184, 116, 0.36);
+  background: rgba(214, 184, 116, 0.06);
+}
+
+.daily-my-row-lbl {
+  padding: 6px 12px 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--brass);
+}
+
+.daily-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.daily-submit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(214, 184, 116, 0.32);
+  background: rgba(214, 184, 116, 0.04);
+}
+
+.daily-submit-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.daily-submit-title {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.daily-submit-seed {
+  font-size: 11px;
+  color: var(--brass);
+  letter-spacing: 0.1em;
+}
+
+.daily-submit-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-submit-form .pill-input {
+  width: 210px;
+}
+
+.daily-submit-status {
+  font-size: 12px;
+  color: var(--brass);
+}
+
+.daily-submit-status.err {
+  color: #e9a48f;
+}
+
+@media (max-width: 680px) {
+  .daily-controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .daily-tab-group {
+    justify-content: center;
+  }
+  .daily-launch-row {
+    flex-wrap: wrap;
+  }
+  .daily-seed-pill {
+    margin-left: 0;
+    width: 100%;
+  }
+  .daily-row {
+    grid-template-columns: 32px minmax(0, 1fr) 44px auto;
+    gap: 6px;
+    padding: 9px 8px;
+  }
+  .daily-col-score,
+  .daily-col-result {
+    display: none;
+  }
+  .daily-submit-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .daily-submit-form {
+    width: 100%;
+  }
+  .daily-submit-form .pill-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -2057,6 +2346,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
       </div>
 
       <nav class="menu-links">
+        <button id="btn-daily-battle" class="pill-btn daily-link-btn">每日战局</button>
         <button id="btn-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-watch-ai-demo" class="pill-btn">AI 示范</button>
@@ -2284,6 +2574,19 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
         </section>
       </div>
 
+      <div id="daily-submit-bar" class="daily-submit-bar hidden">
+        <div class="daily-submit-head">
+          <span id="t-daily-submit-title" class="daily-submit-title">今日每日战局成绩</span>
+          <span id="daily-submit-seed" class="mono daily-submit-seed"></span>
+        </div>
+        <div id="daily-submit-form" class="daily-submit-form">
+          <input id="inp-daily-nick" class="pill-input" maxlength="16" autocomplete="nickname" placeholder="输入指挥官代号 (2–16字)" />
+          <button id="btn-daily-submit" class="pill-btn primary">提交至今日日榜</button>
+        </div>
+        <div id="daily-submit-status" class="daily-submit-status hidden"></div>
+        <button id="btn-daily-open-board" class="pill-btn hidden">查看今日榜单</button>
+      </div>
+
       <div class="controls-row settle-actions">
         <div class="settle-actions-main">
           <button id="btn-settle-replay" class="pill-btn primary"></button>
@@ -2323,6 +2626,42 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
       </div>
 
       <div id="battles-list" class="battles-list"></div>
+    </div>
+  </div>
+
+  <!-- Daily Battle -->
+  <div id="daily-overlay" class="overlay hidden">
+    <div class="settlement-card daily-card" role="dialog" aria-labelledby="t-daily-title">
+      <div class="top-bar-row">
+        <div>
+          <h2 id="t-daily-title">每日战局</h2>
+          <div id="t-daily-sub" class="modal-sub mono"></div>
+        </div>
+        <button id="btn-close-daily" class="pill-btn close-btn">✕</button>
+      </div>
+
+      <div class="daily-controls-bar">
+        <div class="daily-tab-group" role="tablist">
+          <button id="btn-daily-tab-droplet" class="pill-btn daily-tab active" data-side="droplet">三体水滴</button>
+          <button id="btn-daily-tab-fleet" class="pill-btn daily-tab" data-side="fleet">人类联合舰队</button>
+        </div>
+        <div class="daily-tab-group">
+          <button id="btn-daily-day-today" class="pill-btn daily-tab active" data-day-mode="today">今日</button>
+          <button id="btn-daily-day-yesterday" class="pill-btn daily-tab" data-day-mode="yesterday">昨日</button>
+        </div>
+      </div>
+
+      <div class="daily-launch-row">
+        <button id="btn-daily-play-droplet" class="pill-btn primary">出战今日水滴</button>
+        <button id="btn-daily-play-fleet" class="pill-btn">出战今日舰队</button>
+        <span id="daily-seed-pill" class="daily-seed-pill mono"></span>
+      </div>
+
+      <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
+      <div id="daily-board-wrap" class="daily-board-wrap">
+        <div id="daily-board-body" class="daily-board-body"></div>
+      </div>
+      <div id="daily-my-row" class="daily-my-row hidden"></div>
     </div>
   </div>
 
@@ -2833,6 +3172,44 @@ const I18N = {
     replayImportOk: '录像导入成功，正在回放！',
     copiedToast: '战报电文与同局挑战链接已复制！',
     savedToast: '1080×1440 星图战报海报已导出！',
+    btnDailyBattle: '每日战局',
+    dailyModalTitle: '每日战局',
+    dailyModalSub: '全球统一 UTC 种子 · 距下次刷新 {t}',
+    dailyTabToday: '今日',
+    dailyTabYesterday: '昨日',
+    dailyPlayDroplet: '出战今日水滴',
+    dailyPlayFleet: '出战今日舰队',
+    dailyPlayArchiveDroplet: '演练此日水滴',
+    dailyPlayArchiveFleet: '演练此日舰队',
+    dailyStatsLine: '{n} 位指挥官上榜 · 共 {s} 局 · 平均逃逸 {avg} 艘',
+    dailyStatsEmpty: '该日尚无上榜战绩，成为第一位上榜指挥官。',
+    dailyColRank: '#',
+    dailyColName: '指挥官',
+    dailyColGrade: '评级',
+    dailyColResult: '核心战绩',
+    dailyColScore: '得分',
+    dailyColAction: '录像',
+    dailyVerifiedTip: '已通过 60Hz 确定性重演认证',
+    dailyPendingTip: '等待后台确定性重演认证',
+    dailyMeTag: '我',
+    dailyMyBestLabel: '我的当日最佳',
+    dailyLoading: '正在读取每日榜单…',
+    dailyOfflineNote: '当前为离线单文件模式，可直接游玩今日 UTC 统一种子；全球日榜仅在 droplet2000.com 启用。',
+    dailyLoadErr: '暂时无法连接榜单服务，仍可直接开始今日战局。',
+    dailyReplayBtn: '回放',
+    dailyReplayErr: '无法加载该录像。',
+    dailySubmitTitle: '今日每日战局成绩',
+    dailyNickPlaceholder: '输入指挥官代号 (2–16字)',
+    dailySubmitBtn: '提交至今日日榜',
+    dailySubmitting: '提交中…',
+    dailySubmitOkNew: '已上榜 · 今日第 {pos} / {total} 名（后台验算后点亮 ✓）',
+    dailySubmitOkSame: '已记录本次挑战 · 仍保留你的更佳成绩（今日第 {pos} / {total} 名）',
+    dailyViewBoardBtn: '查看今日榜单',
+    dailySubmitNickErr: '请输入 2–16 个有效字符作为代号。',
+    dailySubmitFail: '提交失败：{err}',
+    dailyBadgePrefix: '每日战局',
+    dailyResDroplet: '{e} 逃 · {km}km/舰',
+    dailyResFleet: '{e} 舰突围',
 
     ranksDroplet: {
       SSS: { title: '毁灭你，与你有何相干', quote: '“人类的太空武装力量全军覆没，宇宙暗夜中只剩漫长的金属带。”' },
@@ -3121,6 +3498,44 @@ const I18N = {
     replayImportOk: 'Replay imported — starting playback!',
     copiedToast: 'Debrief & Challenge URL copied!',
     savedToast: '1080×1440 Star-Map Poster exported!',
+    btnDailyBattle: 'Daily Battle',
+    dailyModalTitle: 'Daily Battle',
+    dailyModalSub: 'Shared global UTC seed · Resets in {t}',
+    dailyTabToday: 'Today',
+    dailyTabYesterday: 'Yesterday',
+    dailyPlayDroplet: 'Play Today · Droplet',
+    dailyPlayFleet: 'Play Today · Fleet',
+    dailyPlayArchiveDroplet: 'Practice · Droplet',
+    dailyPlayArchiveFleet: 'Practice · Fleet',
+    dailyStatsLine: '{n} ranked · {s} runs · avg {avg} escaped',
+    dailyStatsEmpty: 'No submissions yet — claim the first spot.',
+    dailyColRank: '#',
+    dailyColName: 'Commander',
+    dailyColGrade: 'Rank',
+    dailyColResult: 'Result',
+    dailyColScore: 'Score',
+    dailyColAction: 'Replay',
+    dailyVerifiedTip: 'Verified via 60Hz deterministic replay',
+    dailyPendingTip: 'Awaiting background replay verification',
+    dailyMeTag: 'YOU',
+    dailyMyBestLabel: 'Your Best',
+    dailyLoading: 'Loading daily leaderboard…',
+    dailyOfflineNote: "Offline standalone mode: play today's UTC seed locally; global leaderboard is active on droplet2000.com.",
+    dailyLoadErr: "Unable to reach leaderboard right now. You can still launch today's battle.",
+    dailyReplayBtn: 'Watch',
+    dailyReplayErr: 'Unable to load replay.',
+    dailySubmitTitle: 'Daily Battle Submission',
+    dailyNickPlaceholder: 'Commander callsign (2-16 chars)',
+    dailySubmitBtn: 'Submit to Daily Board',
+    dailySubmitting: 'Submitting…',
+    dailySubmitOkNew: 'Ranked #{pos} of {total} today (✓ lights up after verification)',
+    dailySubmitOkSame: 'Run logged · keeping your better PB (#{pos} of {total} today)',
+    dailyViewBoardBtn: 'View Daily Board',
+    dailySubmitNickErr: 'Please enter 2-16 valid characters.',
+    dailySubmitFail: 'Submission failed: {err}',
+    dailyBadgePrefix: 'DAILY',
+    dailyResDroplet: '{e} esc · {km}km/kill',
+    dailyResFleet: '{e} escaped',
 
     ranksDroplet: {
       SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '"Humanity\'s space forces are annihilated. Only a silent metallic band remains."' },
@@ -3189,20 +3604,28 @@ function randomSeedCode() {
   }
   return out;
 }
-function dailySeedCode() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  const h = hashSeed(`DOOMSDAY-${y}${m}${day}`);
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let suffix = '';
-  let v = h;
-  for (let i = 0; i < 4; i++) {
-    suffix += chars[v % chars.length];
-    v = Math.floor(v / chars.length);
+function utcDateKey(now = Date.now()) {
+  const d = now instanceof Date ? now : new Date(now);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function prevUtcDateKey(input = Date.now()) {
+  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input)) {
+    const ms = Date.parse(`${input}T00:00:00Z`);
+    return utcDateKey(ms - 86400000);
   }
-  return `DAY-${suffix}`;
+  const ms = input instanceof Date ? input.getTime() : Number(input);
+  return utcDateKey(ms - 86400000);
+}
+function nextUtcResetMs(now = Date.now()) {
+  const d = now instanceof Date ? now : new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0, 0, 0);
+}
+function dailySeedCode(dayKey = utcDateKey()) {
+  const clean = String(dayKey || utcDateKey()).replace(/[^0-9]/g, '').slice(0, 8);
+  return `D-${clean}`;
 }
 function createSeededRNG(seedStr) {
   const normalized = (seedStr || randomSeedCode()).trim().toUpperCase().slice(0, 16);
@@ -11947,6 +12370,7 @@ function finalizeReplayRecord(recorder, summary, meta = {}) {
       score: summary.score,
       destroyed: summary.destroyed,
       escaped: summary.escaped,
+      overGEscaped: summary.overGEscaped || 0,
       elapsedSec: summary.elapsedSec,
       spearCuts: summary.spearCuts || 0,
       deepSeaKills: summary.deepSeaKills || 0,
@@ -12083,8 +12507,212 @@ const FEATURED_REPLAYS = [
 {"v":1,"id":"featured_ai_fleet_ai-f03","featured":true,"title":"AI 人类舰队大师示范局（成功突围 248 艘）","titleEn":"AI Human Fleet Masterclass (248 Escaped!)","note":"纯标准操控实录：多槽深海突围框 + Q 电磁急停 + E 超压注液 + Space 舍身铸云致盲，终盘绝境超频突围 248 艘","noteEn":"100% legit commands: multi-slot Deep-Sea Breakout Boxes + Q EM Brake + E Overpressure + Space Kamikaze Cloud blackout (248 escaped)","author":"Antigravity AI","createdAt":1796447007278,"seed":"AI-F03","playerSide":"fleet","difficulty":"normal","totalTicks":16680,"exactTicks":16707,"summary":{"rank":"SSS","score":25798,"destroyed":1752,"escaped":248,"elapsedSec":278,"spearCuts":36,"deepSeaKills":277,"maxChain":427,"totalDistance":278148,"avgDistPerKill":159,"distanceBonus":0},"actions":[[900,"O",987,-446,1237,-236],[945,"O",988,94,1238,304],[945,"R"],[990,"O",-1262,-446,-1012,-236],[1305,"O",-1368,150,-1118,360],[1305,"H"],[1665,"O",1341,-312,1691,-22],[1890,"O",1191,566,1441,776],[2115,"H"],[2160,"O",-358,-810,-108,-600],[2700,"O",-2032,-370,-1782,-160],[2835,"O",1697,-146,2047,144],[2970,"R"],[3330,"O",-347,1299,3,1589],[3420,"Z"],[3780,"O",2238,705,2588,995],[3825,"H"],[4050,"R"],[4140,"O",-2859,-948,-2509,-658],[4410,"Z"],[4455,"O",917,-2090,1267,-1800],[4455,"H"],[4590,"O",532,2145,882,2435],[4770,"R"],[4950,"O",2589,281,2939,571],[5040,"H"],[5310,"O",-3030,148,-2680,438],[5445,"Z"],[6255,"O",783,-2859,1133,-2569],[6255,"H"],[6300,"O",-1911,-2205,-1561,-1915],[6525,"Z"],[6840,"O",-1971,1728,-1621,2018],[7020,"R"],[7065,"H"],[7470,"O",2303,1419,2653,1709],[7515,"O",-458,2740,-108,3030],[7695,"O",-3028,-477,-2678,-187],[7740,"Z"],[7785,"R"],[7920,"H"],[8415,"O",-473,-3017,-123,-2727],[8550,"O",2507,-937,2857,-647],[8550,"H"],[8685,"O",-2930,194,-2580,484],[8955,"Z"],[9225,"H"],[9585,"O",281,2475,631,2765],[9765,"O",2281,-1389,2631,-1099],[9810,"H"],[10035,"O",-1333,-2830,-983,-2540],[10305,"Z"],[10935,"O",-2582,982,-2232,1272],[10935,"H"],[11205,"O",806,2566,1156,2856],[11385,"O",-1216,-2382,-866,-2092],[11655,"Z"],[11700,"O",2511,-1097,2861,-807],[12060,"O",-1441,-2880,-1091,-2590],[12060,"R"],[12105,"O",731,1970,1081,2260],[12330,"O",-2153,1538,-1803,1828],[12465,"O",2645,-144,2995,146],[12510,"Z"],[12735,"O",652,-2904,1002,-2614],[12915,"H"],[13005,"O",1011,2625,1361,2915],[13050,"O",-2572,-1144,-2222,-854],[13545,"O",-1907,2399,-1557,2689],[13590,"Z"],[13770,"O",2309,1450,2659,1740],[13815,"O",543,-2756,893,-2466],[13860,"O",-2702,-1450,-2352,-1160],[13860,"R"],[14085,"O",-2425,1820,-2075,2110],[14130,"H"],[14355,"O",2574,-695,2924,-405],[14400,"O",1314,2351,1664,2641],[14445,"O",-32,2671,318,2961],[14580,"Z"],[14670,"O",-1679,-352,-1329,-62],[14760,"O",-1127,-2834,-777,-2544],[14985,"R"],[15165,"O",-2902,-164,-2552,126],[15165,"H"],[15210,"O",2374,350,2724,640],[15255,"O",-2740,-1967,-2390,-1677],[15390,"O",-1783,2281,-1433,2571],[15660,"H"],[15750,"O",1705,1837,2055,2127],[15795,"O",2863,27,3213,317],[15885,"O",-1380,-2404,-1030,-2114],[16020,"Z"],[16155,"O",-2765,-1560,-2415,-1270],[16200,"O",2353,1091,2703,1381],[16335,"H"],[16425,"O",-881,-2347,-531,-2057],[16515,"O",2259,1579,2609,1869],[16605,"O",2494,648,2844,938],[16695,"H"]]}
 ];
 
+// === core/dailyApi.js ===
+// Thin same-origin API client for Daily Battle (droplet2000.com).
+// Automatically disabled (zero network calls) in offline standalone dist/index.html builds!
+const DAILY_ENGINE_VER = 'V4.8';
+const DAILY_TOKEN_KEY = 'dd_daily_token_v1';
+const DAILY_NICK_KEY = 'dd_daily_nick_v1';
+function isDailyOnlineEnabled() {
+  return Boolean(typeof window !== 'undefined' && window.__DROPLET_ONLINE__ === true);
+}
+
+function generateSecureToken() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '');
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint8Array(16);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `tok_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+function getDailyPlayerToken(platform) {
+  let tok = platform.getStorage(DAILY_TOKEN_KEY, '');
+  if (typeof tok !== 'string' || tok.length < 16) {
+    tok = generateSecureToken();
+    platform.setStorage(DAILY_TOKEN_KEY, tok);
+  }
+  return tok;
+}
+function getSavedDailyNickname(platform) {
+  const val = platform.getStorage(DAILY_NICK_KEY, '');
+  return typeof val === 'string' ? val : '';
+}
+function setSavedDailyNickname(platform, name) {
+  platform.setStorage(DAILY_NICK_KEY, String(name || '').trim().slice(0, 16));
+}
+async function fetchDailyBoard(platform, { day, side }) {
+  if (!isDailyOnlineEnabled()) return { offline: true };
+  const token = getDailyPlayerToken(platform);
+  const qs = new URLSearchParams({ day, side, token });
+  const res = await fetch(`/api/daily?${qs.toString()}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    throw new Error(data?.error || `HTTP ${res.status}`);
+  }
+  return data;
+}
+async function submitDailyScore(platform, { dailyKey, playerSide, nickname, replayDdr1 }) {
+  if (!isDailyOnlineEnabled()) {
+    throw new Error('Offline mode');
+  }
+  const playerToken = getDailyPlayerToken(platform);
+  setSavedDailyNickname(platform, nickname);
+  const res = await fetch('/api/daily/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      engineVer: DAILY_ENGINE_VER,
+      dailyKey,
+      playerSide,
+      nickname,
+      playerToken,
+      replayDdr1,
+    }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    throw new Error(data?.error || `HTTP ${res.status}`);
+  }
+  return data;
+}
+async function fetchDailyReplay(id) {
+  if (!isDailyOnlineEnabled()) {
+    throw new Error('Offline mode');
+  }
+  const res = await fetch(`/api/daily/replay/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    throw new Error(data?.error || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+// === ui/dailyModal.js ===
+// Cold Silence Daily Battle Modal Renderer (pure DOM, zero external assets, strict HTML escaping).
+
+function dailyEsc(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+function formatUtcCountdown(nextResetMs, nowMs = Date.now()) {
+  const remSec = Math.max(0, Math.floor((nextResetMs - nowMs) / 1000));
+  const h = Math.floor(remSec / 3600);
+  const m = Math.floor((remSec % 3600) / 60);
+  const s = remSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function buildDailyRowHtml(entry, side, t) {
+  const topCls = entry.position <= 3 ? ' top3' : '';
+  const meCls = entry.isMe ? ' is-me' : '';
+  const rankCls = entry.rank === 'SSS' || entry.rank === 'S' ? ' r-top' : '';
+  const resText =
+    side === 'droplet'
+      ? t.t('dailyResDroplet', { e: entry.escaped, km: entry.avgDistKm || 0 })
+      : t.t('dailyResFleet', { e: entry.escaped });
+  const verifyBadge =
+    entry.verifyStatus === 'verified'
+      ? `<span class="daily-verify verified" title="${dailyEsc(t.t('dailyVerifiedTip'))}">✓</span>`
+      : `<span class="daily-verify pending" title="${dailyEsc(t.t('dailyPendingTip'))}">·</span>`;
+  const countryHtml = entry.country ? `<span class="daily-country">${dailyEsc(entry.country)}</span>` : '';
+  const meTagHtml = entry.isMe ? `<span class="daily-me-tag">${dailyEsc(t.t('dailyMeTag'))}</span>` : '';
+
+  return `<div class="daily-row${topCls}${meCls}">
+    <span class="daily-pos">#${entry.position}</span>
+    <span class="daily-name"><span class="daily-name-txt">${dailyEsc(entry.nickname)}</span>${verifyBadge}${countryHtml}${meTagHtml}</span>
+    <span class="daily-rank-cell${rankCls}">${dailyEsc(entry.rank)}</span>
+    <span class="daily-col-result mono">${dailyEsc(resText)}</span>
+    <span class="daily-col-score mono">${Number(entry.score || 0).toLocaleString()}</span>
+    <span><button class="pill-btn btn-daily-watch" data-entry-id="${dailyEsc(entry.id)}">${dailyEsc(t.t('dailyReplayBtn'))}</button></span>
+  </div>`;
+}
+function renderDailyBoardModal({ data, side, loading, errorMsg, offline, t, onWatchReplay }) {
+  const statsEl = document.getElementById('daily-stats-bar');
+  const bodyEl = document.getElementById('daily-board-body');
+  const myRowEl = document.getElementById('daily-my-row');
+  if (!bodyEl || !statsEl || !myRowEl) return;
+
+  myRowEl.classList.add('hidden');
+  myRowEl.innerHTML = '';
+
+  if (offline) {
+    statsEl.textContent = '';
+    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyOfflineNote'))}</div>`;
+    return;
+  }
+
+  if (loading) {
+    statsEl.textContent = '';
+    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyLoading'))}</div>`;
+    return;
+  }
+
+  if (errorMsg || !data) {
+    statsEl.textContent = '';
+    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyLoadErr'))}</div>`;
+    return;
+  }
+
+  const entries = Array.isArray(data.leaderboard) ? data.leaderboard : [];
+  const total = data.stats?.entries || entries.length;
+  const subs = data.stats?.submissions || total;
+  const avg = data.stats?.avgEscaped;
+  statsEl.textContent =
+    total > 0
+      ? t.t('dailyStatsLine', { n: total, s: subs, avg: avg !== null && avg !== undefined ? avg : '-' })
+      : t.t('dailyStatsEmpty');
+
+  if (entries.length === 0) {
+    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyStatsEmpty'))}</div>`;
+    return;
+  }
+
+  const headerHtml = `<div class="daily-row head">
+    <span>${dailyEsc(t.t('dailyColRank'))}</span>
+    <span>${dailyEsc(t.t('dailyColName'))}</span>
+    <span>${dailyEsc(t.t('dailyColGrade'))}</span>
+    <span class="daily-col-result">${dailyEsc(t.t('dailyColResult'))}</span>
+    <span class="daily-col-score">${dailyEsc(t.t('dailyColScore'))}</span>
+    <span>${dailyEsc(t.t('dailyColAction'))}</span>
+  </div>`;
+
+  bodyEl.innerHTML = headerHtml + entries.map((e) => buildDailyRowHtml(e, side, t)).join('');
+
+  if (data.myEntry && !entries.some((e) => e.id === data.myEntry.id)) {
+    myRowEl.innerHTML =
+      `<div class="daily-my-row-lbl">${dailyEsc(t.t('dailyMyBestLabel'))}</div>` +
+      buildDailyRowHtml(data.myEntry, side, t);
+    myRowEl.classList.remove('hidden');
+  }
+
+  const bindWatch = (root) => {
+    root.querySelectorAll('.btn-daily-watch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-entry-id');
+        if (id && onWatchReplay) onWatchReplay(id, btn);
+      });
+    });
+  };
+  bindWatch(bodyEl);
+  bindWatch(myRowEl);
+}
+
 // === main.js ===
 // V2.0 Main Application Controller — Single Focused Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape
+
+
 
 
 
@@ -12132,6 +12760,21 @@ const app = {
   recorder: null,
   lastSavedRecord: null,
   pendingSharedReplay: null,
+  pendingDailyHash: null,
+  dailyMatchKey: null,
+  dailySubmitted: false,
+  dailyModal: {
+    open: false,
+    side: 'droplet',
+    dayMode: 'today',
+    data: null,
+    loading: false,
+    errorMsg: '',
+    timer: null,
+    returnScreen: 'title',
+    serverOffsetMs: 0,
+    reqSeq: 0,
+  },
   battlesReturnScreen: 'title',
   replayPlayer: {
     active: false,
@@ -12367,6 +13010,9 @@ function hydrateFromUrl() {
     }
   }
   const params = platform.parseUrlHash();
+  if (hash && (hash === '#daily' || params.daily !== undefined)) {
+    app.pendingDailyHash = String(params.daily || 'today');
+  }
   if (params.seed) app.seed = params.seed.toUpperCase().slice(0, 12);
   if (params.side === 'droplet' || params.side === 'fleet') app.playerSide = params.side;
   if (params.target) app.challengeInfo = { seed: app.seed, score: params.target };
@@ -12460,6 +13106,17 @@ function applyI18n() {
   $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-close-daily').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-daily-battle').textContent = t.t('btnDailyBattle');
+  $('t-daily-title').textContent = t.t('dailyModalTitle');
+  $('btn-daily-tab-droplet').textContent = t.t('playDroplet');
+  $('btn-daily-tab-fleet').textContent = t.t('playFleet');
+  $('btn-daily-day-today').textContent = t.t('dailyTabToday');
+  $('btn-daily-day-yesterday').textContent = t.t('dailyTabYesterday');
+  $('t-daily-submit-title').textContent = t.t('dailySubmitTitle');
+  $('inp-daily-nick').placeholder = t.t('dailyNickPlaceholder');
+  $('btn-daily-submit').textContent = t.t('dailySubmitBtn');
+  $('btn-daily-open-board').textContent = t.t('dailyViewBoardBtn');
   $('t-settle-breakdown').textContent = t.t('lossDetails');
   $('t-settle-share').textContent = t.t('shareOptions');
   $('t-title').innerHTML = `<span class="t-pre">${escapeHtml(t.t('titlePre'))}</span><span class="t-main">${escapeHtml(t.t('titleMain'))}</span>`;
@@ -12528,20 +13185,36 @@ function applyI18n() {
   }
   if (app.screen === 'playing') buildActionDock();
   if (app.screen === 'settlement' && app.summary) populateSettlementUI();
+  if (app.dailyModal.open) {
+    syncDailyModalChrome();
+    renderCurrentDailyBoard();
+  }
   syncPipControlsUI();
 }
 
 function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false) {
   audio.unlock();
+  closeDailyModal();
   app.replayPlayer.active = false;
   app.replayPlayer.record = null;
+  app.dailySubmitted = false;
   app.playerSide = side;
   if (rollFreshSeed && !app.challengeInfo) {
-    app.seed = randomSeedCode();
+    if (app.dailyMatchKey) {
+      app.seed = dailySeedCode(app.dailyMatchKey);
+    } else {
+      app.seed = randomSeedCode();
+    }
     $('inp-seed').value = app.seed;
   } else {
     app.seed = ($('inp-seed').value || randomSeedCode()).trim().toUpperCase();
     $('inp-seed').value = app.seed;
+    const todayKey = utcDateKey();
+    if (app.seed === dailySeedCode(todayKey)) {
+      app.dailyMatchKey = todayKey;
+    } else if (app.dailyMatchKey && app.seed !== dailySeedCode(app.dailyMatchKey)) {
+      app.dailyMatchKey = null;
+    }
   }
   app.difficulty = 'normal'; // V2.9 One True Standard Mode (unified global leaderboard & comparison scale!)
   app.fleetMobileMode = 'select';
@@ -12881,7 +13554,10 @@ function populateSettlementUI() {
   const rankMap = s.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
   const rankInfo = rankMap[s.rank] || rankMap.D;
 
-  $('settle-seed-badge').textContent = `#${s.seedCode}`;
+  const isDailyMatch = Boolean(app.dailyMatchKey && s.seedCode === dailySeedCode(app.dailyMatchKey));
+  $('settle-seed-badge').textContent = isDailyMatch
+    ? `${t.t('dailyBadgePrefix')} · #${s.seedCode}`
+    : `#${s.seedCode}`;
   const rankEl = $('settle-rank');
   rankEl.textContent = s.rank;
   rankEl.classList.toggle('r-top', s.rank === 'SSS' || s.rank === 'S');
@@ -12967,6 +13643,32 @@ function populateSettlementUI() {
 
   $('btn-snap-esc').classList.toggle('hidden', !s.replay.pivotalFirstEscape);
   $('btn-snap-chain').classList.toggle('hidden', !s.replay.pivotalMaxChain);
+
+  const dailyBar = $('daily-submit-bar');
+  const canSubmitDaily =
+    isDailyOnlineEnabled() &&
+    Boolean(app.dailyMatchKey) &&
+    Boolean(app.lastSavedRecord) &&
+    !app.replayPlayer.active &&
+    s.seedCode === dailySeedCode(app.dailyMatchKey) &&
+    (app.lastSavedRecord.actions?.length || 0) > 0;
+  dailyBar.classList.toggle('hidden', !canSubmitDaily);
+  if (canSubmitDaily) {
+    $('daily-submit-seed').textContent = `${app.dailyMatchKey} UTC · #${s.seedCode}`;
+    if (!app.dailySubmitted) {
+      $('daily-submit-form').classList.remove('hidden');
+      const statusEl = $('daily-submit-status');
+      statusEl.classList.add('hidden');
+      statusEl.classList.remove('ok', 'err');
+      statusEl.textContent = '';
+      $('btn-daily-open-board').classList.add('hidden');
+      const nickInput = $('inp-daily-nick');
+      if (!nickInput.value) nickInput.value = getSavedDailyNickname(platform);
+      const subBtn = $('btn-daily-submit');
+      subBtn.disabled = false;
+      subBtn.textContent = t.t('dailySubmitBtn');
+    }
+  }
 }
 
 // =========================================================================
@@ -13210,6 +13912,8 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (app.dailyModal.open) { closeDailyModal(); return; }
+    if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.obActive) { skipLiveOnboarding(false); return; }
     if (app.tutOpen) { closeTutorialModal(); return; }
     if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); }
@@ -13274,10 +13978,13 @@ $('btn-audio').addEventListener('click', toggleAudioMute);
 $('btn-hud-audio').addEventListener('click', toggleAudioMute);
 $('btn-pause-audio').addEventListener('click', toggleAudioMute);
 $('btn-daily-seed').addEventListener('click', () => {
-  app.seed = dailySeedCode();
+  const todayKey = utcDateKey();
+  app.seed = dailySeedCode(todayKey);
+  app.dailyMatchKey = todayKey;
   $('inp-seed').value = app.seed;
 });
 $('btn-rand-seed').addEventListener('click', () => {
+  app.dailyMatchKey = null;
   app.seed = randomSeedCode();
   $('inp-seed').value = app.seed;
 });
@@ -13349,6 +14056,7 @@ $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pau
 $('btn-pause-restart').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
 $('btn-pause-title').addEventListener('click', () => {
   if (app.obActive) { skipLiveOnboarding(true); return; }
+  app.dailyMatchKey = null;
   app.screen = 'title';
   $('pause-overlay').classList.add('hidden');
   $('hud').classList.add('hidden');
@@ -13781,10 +14489,20 @@ function exitReplayPlayback() {
   $('touch-tip').classList.remove('hidden');
   $('hud').classList.add('hidden');
 
-  if (app.battlesReturnScreen === 'settlement' && app.summary) {
+  if (app.battlesReturnScreen === 'daily-settlement' && app.summary) {
+    app.screen = 'settlement';
+    $('settlement-overlay').classList.remove('hidden');
+    openDailyModal('settlement');
+  } else if (app.battlesReturnScreen === 'daily-title') {
+    app.screen = 'title';
+    $('title-overlay').classList.remove('hidden');
+    app.world = null;
+    openDailyModal('title');
+  } else if (app.battlesReturnScreen === 'settlement' && app.summary) {
     app.screen = 'settlement';
     $('settlement-overlay').classList.remove('hidden');
   } else {
+    app.dailyMatchKey = null;
     app.screen = 'title';
     $('title-overlay').classList.remove('hidden');
     app.world = null;
@@ -13865,6 +14583,220 @@ $('btn-rep-challenge').addEventListener('click', () => {
 $('btn-my-battles').addEventListener('click', () => openBattlesModal('title'));
 $('btn-settle-battles').addEventListener('click', () => openBattlesModal('settlement'));
 $('btn-close-battles').addEventListener('click', closeBattlesModal);
+
+// =========================================================================
+// Daily Battle (每日战局) Modal & Leaderboard Controller
+// =========================================================================
+function getDailyNowMs() {
+  return Date.now() + (app.dailyModal.serverOffsetMs || 0);
+}
+
+function getDailyModalDayKey() {
+  const nowMs = getDailyNowMs();
+  return app.dailyModal.dayMode === 'yesterday' ? prevUtcDateKey(nowMs) : utcDateKey(nowMs);
+}
+
+function syncDailyModalChrome() {
+  const nowMs = getDailyNowMs();
+  const dayKey = getDailyModalDayKey();
+  const isToday = app.dailyModal.dayMode === 'today';
+  const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
+  $('t-daily-sub').textContent = t.t('dailyModalSub', { t: countdown });
+
+  $('btn-daily-tab-droplet').classList.toggle('active', app.dailyModal.side === 'droplet');
+  $('btn-daily-tab-fleet').classList.toggle('active', app.dailyModal.side === 'fleet');
+  $('btn-daily-day-today').classList.toggle('active', isToday);
+  $('btn-daily-day-yesterday').classList.toggle('active', !isToday);
+
+  const playDroplet = $('btn-daily-play-droplet');
+  const playFleet = $('btn-daily-play-fleet');
+  playDroplet.textContent = isToday ? t.t('dailyPlayDroplet') : t.t('dailyPlayArchiveDroplet');
+  playFleet.textContent = isToday ? t.t('dailyPlayFleet') : t.t('dailyPlayArchiveFleet');
+  playDroplet.classList.toggle('primary', app.dailyModal.side === 'droplet');
+  playFleet.classList.toggle('primary', app.dailyModal.side === 'fleet');
+
+  $('daily-seed-pill').textContent = `#${dailySeedCode(dayKey)} · ${dayKey} UTC`;
+}
+
+function renderCurrentDailyBoard() {
+  renderDailyBoardModal({
+    data: app.dailyModal.data,
+    side: app.dailyModal.side,
+    loading: app.dailyModal.loading,
+    errorMsg: app.dailyModal.errorMsg,
+    offline: !isDailyOnlineEnabled(),
+    t,
+    onWatchReplay: watchDailyLeaderboardReplay,
+  });
+}
+
+async function refreshDailyModal() {
+  syncDailyModalChrome();
+  if (!isDailyOnlineEnabled()) {
+    app.dailyModal.loading = false;
+    app.dailyModal.data = null;
+    app.dailyModal.errorMsg = '';
+    renderCurrentDailyBoard();
+    return;
+  }
+  const reqSeq = ++app.dailyModal.reqSeq;
+  app.dailyModal.loading = true;
+  app.dailyModal.errorMsg = '';
+  renderCurrentDailyBoard();
+  try {
+    const data = await fetchDailyBoard(platform, {
+      day: getDailyModalDayKey(),
+      side: app.dailyModal.side,
+    });
+    if (reqSeq !== app.dailyModal.reqSeq) return;
+    if (data && data.serverTime) {
+      const serverMs = Date.parse(data.serverTime);
+      if (Number.isFinite(serverMs)) {
+        app.dailyModal.serverOffsetMs = serverMs - Date.now();
+      }
+    }
+    app.dailyModal.data = data;
+    app.dailyModal.loading = false;
+    syncDailyModalChrome();
+    renderCurrentDailyBoard();
+  } catch (err) {
+    if (reqSeq !== app.dailyModal.reqSeq) return;
+    app.dailyModal.loading = false;
+    app.dailyModal.errorMsg = String(err?.message || 'load_failed');
+    renderCurrentDailyBoard();
+  }
+}
+
+function openDailyModal(returnScreen = app.screen, initialSide = null) {
+  app.dailyModal.open = true;
+  app.dailyModal.returnScreen = returnScreen;
+  if (initialSide === 'droplet' || initialSide === 'fleet') {
+    app.dailyModal.side = initialSide;
+  }
+  $('daily-overlay').classList.remove('hidden');
+  clearInterval(app.dailyModal.timer);
+  app.dailyModal.timer = setInterval(() => {
+    if (app.dailyModal.open) syncDailyModalChrome();
+  }, 1000);
+  refreshDailyModal();
+}
+
+function closeDailyModal() {
+  app.dailyModal.open = false;
+  clearInterval(app.dailyModal.timer);
+  app.dailyModal.timer = null;
+  $('daily-overlay').classList.add('hidden');
+}
+
+function startDailyMatch(side) {
+  const dayKey = getDailyModalDayKey();
+  const isToday = app.dailyModal.dayMode === 'today';
+  app.challengeInfo = null;
+  app.dailyMatchKey = isToday ? dayKey : null;
+  app.seed = dailySeedCode(dayKey);
+  $('inp-seed').value = app.seed;
+  closeDailyModal();
+  startNewMatch(side, false, false);
+}
+
+async function watchDailyLeaderboardReplay(entryId, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetchDailyReplay(entryId);
+    const rec = decodeReplayInput(res.replayDdr1);
+    if (!rec) throw new Error('decode_failed');
+    rec.title = `${res.nickname} · ${res.dailyKey} (${res.rank})`;
+    rec.titleEn = `${res.nickname} · ${res.dailyKey} (${res.rank})`;
+    const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
+    closeDailyModal();
+    app.battlesReturnScreen = ret;
+    startReplayPlayback(rec);
+  } catch {
+    showToast(t.t('dailyReplayErr'));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleDailyScoreSubmit() {
+  if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
+  const nickInput = $('inp-daily-nick');
+  const statusEl = $('daily-submit-status');
+  const subBtn = $('btn-daily-submit');
+  const nickname = String(nickInput.value || '').trim();
+
+  if (nickname.length < 2) {
+    statusEl.textContent = t.t('dailySubmitNickErr');
+    statusEl.classList.remove('hidden', 'ok');
+    statusEl.classList.add('err');
+    nickInput.focus();
+    return;
+  }
+
+  subBtn.disabled = true;
+  subBtn.textContent = t.t('dailySubmitting');
+  statusEl.classList.add('hidden');
+
+  try {
+    const replayDdr1 = encodeReplayToShareCode(app.lastSavedRecord);
+    const res = await submitDailyScore(platform, {
+      dailyKey: app.dailyMatchKey,
+      playerSide: app.summary.playerSide,
+      nickname,
+      replayDdr1,
+    });
+    app.dailySubmitted = true;
+    $('daily-submit-form').classList.add('hidden');
+    statusEl.textContent = res.improved
+      ? t.t('dailySubmitOkNew', { pos: res.position, total: res.totalEntries })
+      : t.t('dailySubmitOkSame', { pos: res.position, total: res.totalEntries });
+    statusEl.classList.remove('hidden', 'err');
+    statusEl.classList.add('ok');
+    $('btn-daily-open-board').classList.remove('hidden');
+  } catch (err) {
+    subBtn.disabled = false;
+    subBtn.textContent = t.t('dailySubmitBtn');
+    statusEl.textContent = t.t('dailySubmitFail', { err: err?.message || 'error' });
+    statusEl.classList.remove('hidden', 'ok');
+    statusEl.classList.add('err');
+  }
+}
+
+$('btn-daily-battle').addEventListener('click', () => openDailyModal('title'));
+$('btn-close-daily').addEventListener('click', closeDailyModal);
+$('daily-overlay').addEventListener('click', (e) => {
+  if (e.target === $('daily-overlay')) closeDailyModal();
+});
+$('btn-daily-tab-droplet').addEventListener('click', () => {
+  if (app.dailyModal.side === 'droplet') return;
+  app.dailyModal.side = 'droplet';
+  refreshDailyModal();
+});
+$('btn-daily-tab-fleet').addEventListener('click', () => {
+  if (app.dailyModal.side === 'fleet') return;
+  app.dailyModal.side = 'fleet';
+  refreshDailyModal();
+});
+$('btn-daily-day-today').addEventListener('click', () => {
+  if (app.dailyModal.dayMode === 'today') return;
+  app.dailyModal.dayMode = 'today';
+  refreshDailyModal();
+});
+$('btn-daily-day-yesterday').addEventListener('click', () => {
+  if (app.dailyModal.dayMode === 'yesterday') return;
+  app.dailyModal.dayMode = 'yesterday';
+  refreshDailyModal();
+});
+$('btn-daily-play-droplet').addEventListener('click', () => startDailyMatch('droplet'));
+$('btn-daily-play-fleet').addEventListener('click', () => startDailyMatch('fleet'));
+$('btn-daily-submit').addEventListener('click', handleDailyScoreSubmit);
+$('inp-daily-nick').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleDailyScoreSubmit();
+});
+$('btn-daily-open-board').addEventListener('click', () => {
+  app.dailyModal.dayMode = 'today';
+  openDailyModal('settlement', app.summary ? app.summary.playerSide : 'droplet');
+});
 $('btn-watch-this-replay').addEventListener('click', () => {
   if (app.lastSavedRecord) {
     app.battlesReturnScreen = 'settlement';
@@ -14165,6 +15097,13 @@ applyI18n();
 if (app.pendingSharedReplay) {
   startReplayPlayback(app.pendingSharedReplay);
   app.pendingSharedReplay = null;
+} else if (app.pendingDailyHash !== null) {
+  const val = app.pendingDailyHash.toLowerCase();
+  if (val === 'yesterday' || val === prevUtcDateKey(utcDateKey())) {
+    app.dailyModal.dayMode = 'yesterday';
+  }
+  app.pendingDailyHash = null;
+  openDailyModal('title', app.playerSide);
 }
 drawTitleProbe($('title-art'));
 requestAnimationFrame(frame);
