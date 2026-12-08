@@ -1,0 +1,584 @@
+// Daily Battle API handlers for Cloudflare Workers + D1 SQLite.
+
+import {
+  ENGINE_VER,
+  MAX_SUBMIT_BYTES,
+  utcDateKey,
+  nextUtcResetMs,
+  dailySeedFromKey,
+  isValidDayKey,
+  isAllowedSubmitDay,
+  isValidSide,
+  sanitizeNickname,
+  validatePlayerToken,
+  decodeAndValidateDdr1,
+  isBetterEntry,
+  sha256Hex,
+  timingSafeEqualStrings,
+  readBoundedJson,
+} from './validate.js';
+import { checkRateLimit } from './rateLimit.js';
+
+export function jsonResponse(body, { status = 200, cacheControl = 'no-store', extraHeaders = {} } = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
+      ...extraHeaders,
+    },
+  });
+}
+
+function orderByClause(side) {
+  if (side === 'droplet') {
+    return 'escaped ASC, score DESC, avg_dist_km ASC, elapsed_sec ASC, created_at ASC';
+  }
+  return 'escaped DESC, score DESC, elapsed_sec ASC, created_at ASC';
+}
+
+function formatEntryRow(row, position, myTokenHash) {
+  return {
+    position,
+    id: row.id,
+    nickname: row.nickname,
+    country: row.country || '',
+    rank: row.rank,
+    score: row.score,
+    destroyed: row.destroyed,
+    escaped: row.escaped,
+    overGEscaped: row.over_g_escaped,
+    avgDistKm: row.avg_dist_km,
+    elapsedSec: row.elapsed_sec,
+    verifyStatus: row.verify_status,
+    attempts: row.attempts,
+    isMe: Boolean(myTokenHash && row.player_token_hash === myTokenHash),
+    createdAt: row.created_at,
+  };
+}
+
+async function computeRankPosition(db, { engineVer, dailyKey, side, entry }) {
+  if (side === 'droplet') {
+    const row = await db
+      .prepare(
+        `SELECT COUNT(*) AS better_cnt
+         FROM daily_entries
+         WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = 'droplet'
+           AND verify_status IN ('verified', 'pending')
+           AND (
+             escaped < ?3
+             OR (escaped = ?3 AND score > ?4)
+             OR (escaped = ?3 AND score = ?4 AND avg_dist_km < ?5)
+             OR (escaped = ?3 AND score = ?4 AND avg_dist_km = ?5 AND elapsed_sec < ?6)
+             OR (escaped = ?3 AND score = ?4 AND avg_dist_km = ?5 AND elapsed_sec = ?6 AND created_at < ?7)
+           )`
+      )
+      .bind(engineVer, dailyKey, entry.escaped, entry.score, entry.avg_dist_km, entry.elapsed_sec, entry.created_at)
+      .first();
+    return Number(row?.better_cnt || 0) + 1;
+  }
+
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS better_cnt
+       FROM daily_entries
+       WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = 'fleet'
+         AND verify_status IN ('verified', 'pending')
+         AND (
+           escaped > ?3
+           OR (escaped = ?3 AND score > ?4)
+           OR (escaped = ?3 AND score = ?4 AND elapsed_sec < ?5)
+           OR (escaped = ?3 AND score = ?4 AND elapsed_sec = ?5 AND created_at < ?6)
+         )`
+    )
+    .bind(engineVer, dailyKey, entry.escaped, entry.score, entry.elapsed_sec, entry.created_at)
+    .first();
+  return Number(row?.better_cnt || 0) + 1;
+}
+
+// GET /api/daily?day=YYYY-MM-DD&side=droplet|fleet&token=<optional>
+export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
+  const todayKey = utcDateKey(nowMs);
+  const rawDay = url.searchParams.get('day') || todayKey;
+  const side = url.searchParams.get('side') || 'droplet';
+  const rawToken = url.searchParams.get('token') || '';
+  const limitParam = Number(url.searchParams.get('limit') || 20);
+  const limit = Math.max(1, Math.min(50, Number.isFinite(limitParam) ? Math.floor(limitParam) : 20));
+
+  if (!isValidDayKey(rawDay)) {
+    return jsonResponse({ error: 'Invalid day parameter (expected YYYY-MM-DD)' }, { status: 400 });
+  }
+  if (!isValidSide(side)) {
+    return jsonResponse({ error: 'Invalid side parameter (expected droplet or fleet)' }, { status: 400 });
+  }
+
+  const validToken = rawToken ? validatePlayerToken(rawToken) : '';
+  const myTokenHash = validToken ? await sha256Hex(validToken) : '';
+
+  const [listRes, countRow, statRow, myRow] = await Promise.all([
+    env.DB.prepare(
+      `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+              avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+       FROM daily_entries
+       WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
+         AND verify_status IN ('verified', 'pending')
+       ORDER BY ${orderByClause(side)}
+       LIMIT ?4`
+    )
+      .bind(ENGINE_VER, rawDay, side, limit)
+      .all(),
+
+    env.DB.prepare(
+      `SELECT COUNT(*) AS total_entries, AVG(escaped) AS avg_escaped
+       FROM daily_entries
+       WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
+         AND verify_status IN ('verified', 'pending')`
+    )
+      .bind(ENGINE_VER, rawDay, side)
+      .first(),
+
+    env.DB.prepare(
+      `SELECT submissions, unique_players, sum_escaped, sum_score
+       FROM daily_stats
+       WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3`
+    )
+      .bind(ENGINE_VER, rawDay, side)
+      .first(),
+
+    myTokenHash
+      ? env.DB.prepare(
+          `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+                  avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+           FROM daily_entries
+           WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
+        )
+          .bind(ENGINE_VER, rawDay, side, myTokenHash)
+          .first()
+      : Promise.resolve(null),
+  ]);
+
+  const rows = listRes?.results || [];
+  const leaderboard = rows.map((row, idx) => formatEntryRow(row, idx + 1, myTokenHash));
+
+  let myEntry = null;
+  if (myRow && myRow.verify_status !== 'rejected') {
+    const inTop = leaderboard.find((e) => e.id === myRow.id);
+    if (inTop) {
+      myEntry = inTop;
+    } else {
+      const pos = await computeRankPosition(env.DB, {
+        engineVer: ENGINE_VER,
+        dailyKey: rawDay,
+        side,
+        entry: myRow,
+      });
+      myEntry = formatEntryRow(myRow, pos, myTokenHash);
+    }
+  }
+
+  const totalEntries = Number(countRow?.total_entries || 0);
+  const avgEscaped =
+    countRow && countRow.avg_escaped !== null && countRow.avg_escaped !== undefined
+      ? Math.round(Number(countRow.avg_escaped) * 10) / 10
+      : null;
+
+  return jsonResponse(
+    {
+      serverUtcNow: nowMs,
+      todayKey,
+      todaySeed: dailySeedFromKey(todayKey),
+      nextResetUtcMs: nextUtcResetMs(nowMs),
+      day: rawDay,
+      seed: dailySeedFromKey(rawDay),
+      side,
+      engineVer: ENGINE_VER,
+      stats: {
+        entries: totalEntries,
+        submissions: Number(statRow?.submissions || totalEntries),
+        avgEscaped,
+      },
+      leaderboard,
+      myEntry,
+    },
+    {
+      cacheControl: myTokenHash ? 'no-store' : 'public, max-age=15',
+    }
+  );
+}
+
+// POST /api/daily/submit
+export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
+  const rl = await checkRateLimit(env.DB, ctx, request, env, { limitPerMin: 6, nowMs });
+  if (!rl.allowed) {
+    return jsonResponse(
+      { error: 'Too many submissions, please wait a moment.' },
+      { status: 429, extraHeaders: { 'Retry-After': String(rl.retryAfterSec) } }
+    );
+  }
+
+  const parsed = await readBoundedJson(request, MAX_SUBMIT_BYTES);
+  if (!parsed.ok) {
+    return jsonResponse({ error: parsed.error }, { status: parsed.status });
+  }
+  const body = parsed.data;
+  if (!body || typeof body !== 'object') {
+    return jsonResponse({ error: 'Invalid JSON object' }, { status: 400 });
+  }
+
+  const engineVer = String(body.engineVer || '');
+  if (engineVer !== ENGINE_VER) {
+    return jsonResponse({ error: `Engine version mismatch (expected ${ENGINE_VER})` }, { status: 400 });
+  }
+
+  const dailyKey = String(body.dailyKey || '');
+  if (!isAllowedSubmitDay(dailyKey, nowMs)) {
+    return jsonResponse({ error: 'Submission day is outside the active UTC daily window' }, { status: 400 });
+  }
+
+  const playerSide = String(body.playerSide || '');
+  if (!isValidSide(playerSide)) {
+    return jsonResponse({ error: 'Invalid playerSide' }, { status: 400 });
+  }
+
+  const nickname = sanitizeNickname(body.nickname);
+  if (!nickname) {
+    return jsonResponse({ error: 'Nickname must be 2 to 16 valid characters' }, { status: 400 });
+  }
+
+  const playerToken = validatePlayerToken(body.playerToken);
+  if (!playerToken) {
+    return jsonResponse({ error: 'Invalid playerToken' }, { status: 400 });
+  }
+
+  const expectedSeed = dailySeedFromKey(dailyKey);
+  const replayCheck = decodeAndValidateDdr1(body.replayDdr1, {
+    expectedSeed,
+    expectedSide: playerSide,
+  });
+  if (!replayCheck.ok) {
+    return jsonResponse({ error: replayCheck.error }, { status: 400 });
+  }
+
+  const sm = replayCheck.summary;
+  const country = String(request.cf?.country || '').toUpperCase().slice(0, 2);
+  const [playerTokenHash, replayHash] = await Promise.all([
+    sha256Hex(playerToken),
+    sha256Hex(body.replayDdr1),
+  ]);
+
+  // Idempotent duplicate replay check
+  const dupRow = await env.DB.prepare(
+    `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+            avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+     FROM daily_entries
+     WHERE replay_hash = ?1`
+  )
+    .bind(replayHash)
+    .first();
+
+  if (dupRow) {
+    const [pos, countRow] = await Promise.all([
+      computeRankPosition(env.DB, { engineVer: ENGINE_VER, dailyKey, side: playerSide, entry: dupRow }),
+      env.DB.prepare(
+        `SELECT COUNT(*) AS total_entries FROM daily_entries
+         WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
+           AND verify_status IN ('verified', 'pending')`
+      )
+        .bind(ENGINE_VER, dailyKey, playerSide)
+        .first(),
+    ]);
+    return jsonResponse({
+      duplicate: true,
+      improved: false,
+      totalEntries: Number(countRow?.total_entries || 1),
+      entry: formatEntryRow(dupRow, pos, playerTokenHash),
+    });
+  }
+
+  const existing = await env.DB.prepare(
+    `SELECT id, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+            avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+     FROM daily_entries
+     WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
+  )
+    .bind(ENGINE_VER, dailyKey, playerSide, playerTokenHash)
+    .first();
+
+  let savedRow;
+  let improved = false;
+  let isNewPlayer = false;
+
+  if (!existing) {
+    isNewPlayer = true;
+    improved = true;
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO daily_entries (
+         id, engine_ver, daily_key, seed, player_side, player_token_hash,
+         nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+         avg_dist_km, elapsed_sec, exact_ticks, action_count,
+         replay_ddr1, replay_hash, verify_status, verify_error, attempts, created_at, updated_at
+       ) VALUES (
+         ?1, ?2, ?3, ?4, ?5, ?6,
+         ?7, ?8, ?9, ?10, ?11, ?12, ?13,
+         ?14, ?15, ?16, ?17,
+         ?18, ?19, 'pending', '', 1, ?20, ?20
+       )`
+    )
+      .bind(
+        id,
+        ENGINE_VER,
+        dailyKey,
+        expectedSeed,
+        playerSide,
+        playerTokenHash,
+        nickname,
+        country,
+        sm.rank,
+        sm.score,
+        sm.destroyed,
+        sm.escaped,
+        sm.overGEscaped,
+        sm.avgDistKm,
+        sm.elapsedSec,
+        sm.exactTicks,
+        sm.actionCount,
+        body.replayDdr1,
+        replayHash,
+        nowMs
+      )
+      .run();
+
+    savedRow = {
+      id,
+      nickname,
+      country,
+      rank: sm.rank,
+      score: sm.score,
+      destroyed: sm.destroyed,
+      escaped: sm.escaped,
+      over_g_escaped: sm.overGEscaped,
+      avg_dist_km: sm.avgDistKm,
+      elapsed_sec: sm.elapsedSec,
+      verify_status: 'pending',
+      attempts: 1,
+      player_token_hash: playerTokenHash,
+      created_at: nowMs,
+    };
+  } else {
+    const existingComparable = {
+      escaped: existing.escaped,
+      score: existing.score,
+      avgDistKm: existing.avg_dist_km,
+      elapsedSec: existing.elapsed_sec,
+    };
+    const shouldReplace = existing.verify_status === 'rejected' || isBetterEntry(sm, existingComparable, playerSide);
+
+    if (shouldReplace) {
+      improved = true;
+      await env.DB.prepare(
+        `UPDATE daily_entries
+         SET nickname = ?1, country = ?2, rank = ?3, score = ?4, destroyed = ?5,
+             escaped = ?6, over_g_escaped = ?7, avg_dist_km = ?8, elapsed_sec = ?9,
+             exact_ticks = ?10, action_count = ?11, replay_ddr1 = ?12, replay_hash = ?13,
+             verify_status = 'pending', verify_error = '', attempts = attempts + 1, updated_at = ?14
+         WHERE id = ?15`
+      )
+        .bind(
+          nickname,
+          country,
+          sm.rank,
+          sm.score,
+          sm.destroyed,
+          sm.escaped,
+          sm.overGEscaped,
+          sm.avgDistKm,
+          sm.elapsedSec,
+          sm.exactTicks,
+          sm.actionCount,
+          body.replayDdr1,
+          replayHash,
+          nowMs,
+          existing.id
+        )
+        .run();
+
+      savedRow = {
+        ...existing,
+        nickname,
+        country,
+        rank: sm.rank,
+        score: sm.score,
+        destroyed: sm.destroyed,
+        escaped: sm.escaped,
+        over_g_escaped: sm.overGEscaped,
+        avg_dist_km: sm.avgDistKm,
+        elapsed_sec: sm.elapsedSec,
+        verify_status: 'pending',
+        attempts: existing.attempts + 1,
+      };
+    } else {
+      improved = false;
+      await env.DB.prepare(
+        `UPDATE daily_entries SET nickname = ?1, attempts = attempts + 1, updated_at = ?2 WHERE id = ?3`
+      )
+        .bind(nickname, nowMs, existing.id)
+        .run();
+      savedRow = {
+        ...existing,
+        nickname,
+        attempts: existing.attempts + 1,
+      };
+    }
+  }
+
+  // Update daily macro stats
+  await env.DB.prepare(
+    `INSERT INTO daily_stats (engine_ver, daily_key, player_side, submissions, unique_players, sum_escaped, sum_score)
+     VALUES (?1, ?2, ?3, 1, ?4, ?5, ?6)
+     ON CONFLICT(engine_ver, daily_key, player_side) DO UPDATE SET
+       submissions = submissions + 1,
+       unique_players = unique_players + ?4,
+       sum_escaped = sum_escaped + ?5,
+       sum_score = sum_score + ?6`
+  )
+    .bind(ENGINE_VER, dailyKey, playerSide, isNewPlayer ? 1 : 0, sm.escaped, sm.score)
+    .run();
+
+  const [pos, countRow] = await Promise.all([
+    computeRankPosition(env.DB, { engineVer: ENGINE_VER, dailyKey, side: playerSide, entry: savedRow }),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS total_entries FROM daily_entries
+       WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
+         AND verify_status IN ('verified', 'pending')`
+    )
+      .bind(ENGINE_VER, dailyKey, playerSide)
+      .first(),
+  ]);
+
+  return jsonResponse(
+    {
+      duplicate: false,
+      improved,
+      totalEntries: Number(countRow?.total_entries || 1),
+      entry: formatEntryRow(savedRow, pos, playerTokenHash),
+    },
+    { status: isNewPlayer ? 201 : 200 }
+  );
+}
+
+// GET /api/daily/replay/:id
+export async function handleGetReplay(_request, env, id) {
+  if (!id || !/^[a-zA-Z0-9_-]{8,64}$/.test(id)) {
+    return jsonResponse({ error: 'Invalid replay id' }, { status: 400 });
+  }
+  const row = await env.DB.prepare(
+    `SELECT id, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
+     FROM daily_entries
+     WHERE id = ?1 AND verify_status IN ('verified', 'pending')`
+  )
+    .bind(id)
+    .first();
+
+  if (!row) {
+    return jsonResponse({ error: 'Replay not found' }, { status: 404 });
+  }
+
+  return jsonResponse(
+    {
+      id: row.id,
+      dailyKey: row.daily_key,
+      seed: row.seed,
+      playerSide: row.player_side,
+      nickname: row.nickname,
+      verifyStatus: row.verify_status,
+      replayDdr1: row.replay_ddr1,
+    },
+    { cacheControl: 'public, max-age=3600' }
+  );
+}
+
+async function authorizeInternal(request, env) {
+  const expected = env.VERIFY_ADMIN_TOKEN || '';
+  if (!expected) return false;
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return false;
+  const provided = auth.slice(7).trim();
+  return timingSafeEqualStrings(provided, expected);
+}
+
+// GET /api/internal/pending?limit=25
+export async function handleInternalPending(request, env, url) {
+  if (!(await authorizeInternal(request, env))) {
+    return jsonResponse({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const limitParam = Number(url.searchParams.get('limit') || 25);
+  const limit = Math.max(1, Math.min(50, Number.isFinite(limitParam) ? Math.floor(limitParam) : 25));
+
+  const res = await env.DB.prepare(
+    `SELECT id, engine_ver, daily_key, seed, player_side, rank, score,
+            destroyed, escaped, over_g_escaped, avg_dist_km, elapsed_sec,
+            exact_ticks, action_count, replay_ddr1, created_at
+     FROM daily_entries
+     WHERE verify_status = 'pending' AND engine_ver = ?1
+     ORDER BY created_at ASC
+     LIMIT ?2`
+  )
+    .bind(ENGINE_VER, limit)
+    .all();
+
+  return jsonResponse({
+    engineVer: ENGINE_VER,
+    items: (res?.results || []).map((r) => ({
+      id: r.id,
+      dailyKey: r.daily_key,
+      seed: r.seed,
+      playerSide: r.player_side,
+      replayDdr1: r.replay_ddr1,
+      claimed: {
+        rank: r.rank,
+        score: r.score,
+        destroyed: r.destroyed,
+        escaped: r.escaped,
+        overGEscaped: r.over_g_escaped,
+        avgDistKm: r.avg_dist_km,
+        elapsedSec: r.elapsed_sec,
+        exactTicks: r.exact_ticks,
+        actionCount: r.action_count,
+      },
+    })),
+  });
+}
+
+// POST /api/internal/verify-results
+export async function handleInternalVerifyResults(request, env, nowMs = Date.now()) {
+  if (!(await authorizeInternal(request, env))) {
+    return jsonResponse({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const parsed = await readBoundedJson(request, 64 * 1024);
+  if (!parsed.ok) {
+    return jsonResponse({ error: parsed.error }, { status: parsed.status });
+  }
+  const results = parsed.data?.results;
+  if (!Array.isArray(results) || results.length === 0 || results.length > 50) {
+    return jsonResponse({ error: 'results must be a non-empty array (max 50)' }, { status: 400 });
+  }
+
+  let updated = 0;
+  for (const item of results) {
+    if (!item || typeof item.id !== 'string') continue;
+    if (item.status !== 'verified' && item.status !== 'rejected') continue;
+    const errText = typeof item.error === 'string' ? item.error.slice(0, 200) : '';
+    const r = await env.DB.prepare(
+      `UPDATE daily_entries
+       SET verify_status = ?1, verify_error = ?2, updated_at = ?3
+       WHERE id = ?4 AND verify_status = 'pending'`
+    )
+      .bind(item.status, errText, nowMs, item.id)
+      .run();
+    if (r?.meta?.changes) updated += Number(r.meta.changes);
+  }
+
+  return jsonResponse({ ok: true, updated });
+}

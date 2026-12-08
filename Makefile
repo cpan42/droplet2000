@@ -24,10 +24,21 @@ play: build
 dev:
 	python3 -m http.server $(PORT) --directory src
 
-## Run full deterministic smoke + balance/replay/UI regression guard
+## Run full deterministic smoke + balance/replay/UI/worker regression guard
 test:
 	node tools/smokeTest.mjs
 	node tools/regressionTest.mjs
+	node tools/workerTest.mjs
+
+## Apply local D1 migrations and run real Wrangler local E2E test
+test-worker-local: build-site
+	CI=1 wrangler d1 migrations apply droplet2000-db --local --config wrangler.local.jsonc
+	node tools/workerLocalE2E.mjs
+
+## Run local Cloudflare Worker + D1 dev server on port 8787
+dev-worker: build-site
+	CI=1 wrangler d1 migrations apply droplet2000-db --local --config wrangler.local.jsonc
+	wrangler dev --local --config wrangler.local.jsonc
 
 ## Explicitly refresh balance baseline ONLY after intentional balance tuning
 test-update:
