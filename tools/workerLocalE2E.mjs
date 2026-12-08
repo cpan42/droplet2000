@@ -254,7 +254,44 @@ try {
     assert.ok(!hall.leaderboard.some((e) => e.id === coachId), 'Built-in AI Coach clone must be rejected and hidden');
   }
 
-  console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER + ALL-TIME TOP 20 E2E TEST PASSED!');
+  // 10. Shareable Battle Short URLs (/api/replays/share, /api/replays/:code, /r/:code dynamic OG)
+  const verifiedEntry = hall.leaderboard.find((e) => e.id === realId);
+  assert.ok(verifiedEntry.shareCode && verifiedEntry.shareCode.length >= 6, 'Daily entry must include shareCode');
+
+  const dailyShortPage = await fetch(`${BASE}/r/${verifiedEntry.shareCode}`);
+  assert.equal(dailyShortPage.status, 200);
+  const dailyShortHtml = await dailyShortPage.text();
+  assert.ok(dailyShortHtml.includes(`window.__DROPLET_SHARED_REPLAY_CODE__ = "${verifiedEntry.shareCode}"`));
+  assert.ok(dailyShortHtml.includes(verifiedEntry.nickname));
+
+  const customSeed = `DF-E2E${Math.floor(Math.random() * 90) + 10}`;
+  const { ddr1: customDdr1 } = recordHumanStyleDropletRun(customSeed, 5);
+  const shareRes = await fetch(`${BASE}/api/replays/share`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      engineVer: ENGINE_VER,
+      nickname: 'E2ESharer-88',
+      replayDdr1: customDdr1,
+    }),
+  });
+  assert.equal(shareRes.status, 201);
+  const shareData = await shareRes.json();
+  assert.equal(shareData.shareCode.length, 8);
+
+  const shareGet = await fetch(`${BASE}/api/replays/${shareData.shareCode}`);
+  assert.equal(shareGet.status, 200);
+  const shareGetBody = await shareGet.json();
+  assert.equal(shareGetBody.seed, customSeed);
+  assert.equal(shareGetBody.replayDdr1, customDdr1);
+
+  const shareHtmlRes = await fetch(`${BASE}/r/${shareData.shareCode}`);
+  assert.equal(shareHtmlRes.status, 200);
+  const shareHtml = await shareHtmlRes.text();
+  assert.ok(shareHtml.includes(`#${customSeed}`));
+  assert.ok(shareHtml.includes(`window.__DROPLET_SHARED_REPLAY_CODE__ = "${shareData.shareCode}"`));
+
+  console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER + ALL-TIME TOP 20 + SHARE URL E2E TEST PASSED!');
 } catch (err) {
   console.error('E2E FAILED:', err);
   console.error('wrangler logs:\n', logs.slice(-2000));

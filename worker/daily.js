@@ -16,6 +16,7 @@ import {
   sha256Hex,
   timingSafeEqualStrings,
   readBoundedJson,
+  generateShareCode,
 } from './validate.js';
 import { checkRateLimit } from './rateLimit.js';
 
@@ -42,6 +43,7 @@ function formatEntryRow(row, position, myTokenHash) {
   return {
     position,
     id: row.id,
+    shareCode: row.share_code || '',
     dailyKey: row.daily_key || '',
     seed: row.seed || '',
     nickname: row.nickname,
@@ -161,7 +163,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
   if (mode === 'alltime') {
     const [listRes, countRow, myRow] = await Promise.all([
       env.DB.prepare(
-        `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+        `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
                 avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
          FROM daily_entries
          WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified'
@@ -181,7 +183,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
 
       myTokenHash
         ? env.DB.prepare(
-            `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+            `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
                     avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
              FROM daily_entries
              WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified' AND player_token_hash = ?3
@@ -245,7 +247,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
 
   const [listRes, countRow, statRow, myRow] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+      `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
               avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
        FROM daily_entries
        WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
@@ -275,7 +277,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
 
     myTokenHash
       ? env.DB.prepare(
-          `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+          `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
                   avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
            FROM daily_entries
            WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
@@ -410,7 +412,7 @@ async function claimUniqueCallsign(db, { nickname, playerTokenHash, autoNickname
 
 const TURNSTILE_ACTION = 'daily_submit';
 
-async function verifyTurnstileToken(token, request, env) {
+export async function verifyTurnstileToken(token, request, env, { expectedAction = TURNSTILE_ACTION } = {}) {
   const secret = String(env.TURNSTILE_SECRET || '').trim();
   if (!secret) {
     return { ok: true };
@@ -450,7 +452,7 @@ async function verifyTurnstileToken(token, request, env) {
     const hostname = String(result?.hostname || '').toLowerCase();
     if (
       result?.success !== true ||
-      result?.action !== TURNSTILE_ACTION ||
+      result?.action !== expectedAction ||
       !expectedHostnames.has(hostname)
     ) {
       return { ok: false };
@@ -473,9 +475,9 @@ async function triggerVerifyWorkflow(env, nowMs) {
     const bucket15s = Math.floor(nowMs / 15_000);
     const windowMin = Math.floor(nowMs / 60_000);
     const row = await env.DB.prepare(
-      `INSERT INTO daily_rate_limits (ip_hash, window_min, cnt)
+      `INSERT INTO daily_rate_limits (key_hash, window_min, cnt)
        VALUES (?1, ?2, 1)
-       ON CONFLICT(ip_hash, window_min) DO UPDATE SET cnt = cnt + 1
+       ON CONFLICT(key_hash, window_min) DO UPDATE SET cnt = cnt + 1
        RETURNING cnt`
     )
       .bind(`gh_dispatch:${bucket15s}`, windowMin)
@@ -574,7 +576,7 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
   // Idempotent duplicate replay check
   const dupRow = await env.DB.prepare(
-    `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+    `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_entries
      WHERE replay_hash = ?1`
@@ -615,7 +617,7 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
   const nickname = claim.nickname;
 
   const existing = await env.DB.prepare(
-    `SELECT id, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+    `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_entries
      WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
@@ -631,21 +633,23 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     isNewPlayer = true;
     improved = true;
     const id = crypto.randomUUID();
+    const shareCode = generateShareCode(8);
     await env.DB.prepare(
       `INSERT INTO daily_entries (
-         id, engine_ver, daily_key, seed, player_side, player_token_hash,
+         id, share_code, engine_ver, daily_key, seed, player_side, player_token_hash,
          nickname, country, rank, score, destroyed, escaped, over_g_escaped,
          avg_dist_km, elapsed_sec, exact_ticks, action_count,
          replay_ddr1, replay_hash, verify_status, verify_error, attempts, created_at, updated_at
        ) VALUES (
-         ?1, ?2, ?3, ?4, ?5, ?6,
-         ?7, ?8, ?9, ?10, ?11, ?12, ?13,
-         ?14, ?15, ?16, ?17,
-         ?18, ?19, 'pending', '', 1, ?20, ?20
+         ?1, ?2, ?3, ?4, ?5, ?6, ?7,
+         ?8, ?9, ?10, ?11, ?12, ?13, ?14,
+         ?15, ?16, ?17, ?18,
+         ?19, ?20, 'pending', '', 1, ?21, ?21
        )`
     )
       .bind(
         id,
+        shareCode,
         ENGINE_VER,
         dailyKey,
         expectedSeed,
@@ -670,6 +674,7 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
     savedRow = {
       id,
+      share_code: shareCode,
       daily_key: dailyKey,
       seed: expectedSeed,
       nickname,
@@ -800,7 +805,7 @@ export async function handleGetReplay(_request, env, id) {
     return jsonResponse({ error: 'Invalid replay id' }, { status: 400 });
   }
   const row = await env.DB.prepare(
-    `SELECT id, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
+    `SELECT id, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
      FROM daily_entries
      WHERE id = ?1 AND verify_status IN ('verified', 'pending')`
   )
@@ -814,6 +819,7 @@ export async function handleGetReplay(_request, env, id) {
   return jsonResponse(
     {
       id: row.id,
+      shareCode: row.share_code || '',
       dailyKey: row.daily_key,
       seed: row.seed,
       playerSide: row.player_side,

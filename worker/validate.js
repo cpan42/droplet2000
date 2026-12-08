@@ -90,7 +90,7 @@ function isNonNegInt(n) {
   return Number.isInteger(n) && n >= 0;
 }
 
-export function decodeAndValidateDdr1(ddr1, { expectedSeed, expectedSide }) {
+export function decodeAndValidateDdr1(ddr1, { expectedSeed = '', expectedSide = '' } = {}) {
   if (typeof ddr1 !== 'string' || !ddr1.startsWith('DDR1:')) {
     return { ok: false, error: 'replayDdr1 must start with DDR1:' };
   }
@@ -110,13 +110,19 @@ export function decodeAndValidateDdr1(ddr1, { expectedSeed, expectedSide }) {
     return { ok: false, error: 'Unsupported replay version' };
   }
 
-  const seed = String(payload.s || '').toUpperCase().slice(0, 12);
-  if (seed !== expectedSeed) {
+  const seed = String(payload.s || '').trim().toUpperCase().slice(0, 16);
+  if (!/^[A-Z0-9_-]{2,16}$/.test(seed)) {
+    return { ok: false, error: 'Invalid seed in replay' };
+  }
+  if (expectedSeed && seed !== expectedSeed) {
     return { ok: false, error: `Seed mismatch: expected ${expectedSeed}, got ${seed}` };
   }
 
   const side = payload.p === 'f' ? 'fleet' : payload.p === 'd' ? 'droplet' : '';
-  if (side !== expectedSide) {
+  if (!side) {
+    return { ok: false, error: 'Invalid player side in replay' };
+  }
+  if (expectedSide && side !== expectedSide) {
     return { ok: false, error: 'Player side mismatch in replay' };
   }
 
@@ -186,6 +192,8 @@ export function decodeAndValidateDdr1(ddr1, { expectedSeed, expectedSide }) {
   return {
     ok: true,
     summary: {
+      seed,
+      playerSide: side,
       rank,
       score,
       destroyed,
@@ -197,6 +205,30 @@ export function decodeAndValidateDdr1(ddr1, { expectedSeed, expectedSide }) {
       actionCount: actions.length,
     },
   };
+}
+
+const SHARE_CODE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+
+export function generateShareCode(len = 8) {
+  const bytes = new Uint8Array(len);
+  crypto.getRandomValues(bytes);
+  let out = '';
+  for (let i = 0; i < len; i++) {
+    out += SHARE_CODE_ALPHABET[bytes[i] % SHARE_CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+export function isValidShareCode(code) {
+  return typeof code === 'string' && /^[A-Za-z0-9_-]{6,32}$/.test(code);
+}
+
+export function escapeHtmlAttr(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
 // Returns true if `candidate` strictly beats `existing` under the side's ranking rules.

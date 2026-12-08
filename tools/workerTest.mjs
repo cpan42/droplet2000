@@ -62,6 +62,7 @@ function makeDdr1({
 // Lightweight faithful in-memory D1 adapter covering all SQL statements used by worker/daily.js & worker/rateLimit.js.
 function createMockD1() {
   const entries = [];
+  const sharedReplays = [];
   const stats = new Map();
   const rateLimits = new Map();
   const callsigns = new Map();
@@ -170,6 +171,32 @@ function createMockD1() {
             const key = `${args[0]}:${args[1]}:${args[2]}`;
             return stats.get(key) || null;
           }
+          if (q.includes('SELECT share_code FROM daily_entries WHERE replay_hash = ?1')) {
+            return (
+              entries.find(
+                (e) =>
+                  e.replay_hash === args[0] &&
+                  (e.verify_status === 'verified' || e.verify_status === 'pending') &&
+                  e.share_code
+              ) || null
+            );
+          }
+          if (q.includes('SELECT share_code FROM shared_replays WHERE replay_hash = ?1')) {
+            return sharedReplays.find((r) => r.replay_hash === args[0]) || null;
+          }
+          if (q.includes('SELECT 1 AS hit FROM daily_entries WHERE share_code = ?1')) {
+            return entries.some((e) => e.share_code === args[0]) ? { hit: 1 } : null;
+          }
+          if (q.includes('FROM daily_entries WHERE share_code = ?1 AND verify_status IN')) {
+            return (
+              entries.find(
+                (e) => e.share_code === args[0] && (e.verify_status === 'verified' || e.verify_status === 'pending')
+              ) || null
+            );
+          }
+          if (q.includes('FROM shared_replays WHERE share_code = ?1')) {
+            return sharedReplays.find((r) => r.share_code === args[0]) || null;
+          }
           if (q.includes('WHERE replay_hash = ?1')) {
             return entries.find((e) => e.replay_hash === args[0]) || null;
           }
@@ -255,32 +282,62 @@ function createMockD1() {
             }
             return { meta: { changes: 0 } };
           }
+          if (q.startsWith('INSERT INTO shared_replays')) {
+            if (sharedReplays.some((r) => r.share_code === args[0])) return { meta: { changes: 0 } };
+            sharedReplays.push({
+              share_code: args[0],
+              engine_ver: args[1],
+              seed: args[2],
+              player_side: args[3],
+              nickname: args[4],
+              rank: args[5],
+              score: args[6],
+              destroyed: args[7],
+              escaped: args[8],
+              over_g_escaped: args[9],
+              avg_dist_km: args[10],
+              elapsed_sec: args[11],
+              exact_ticks: args[12],
+              action_count: args[13],
+              replay_ddr1: args[14],
+              replay_hash: args[15],
+              views: 0,
+              created_at: args[16],
+            });
+            return { meta: { changes: 1 } };
+          }
+          if (q.startsWith('UPDATE shared_replays SET views = views + 1')) {
+            const row = sharedReplays.find((r) => r.share_code === args[0]);
+            if (row) row.views += 1;
+            return { meta: { changes: row ? 1 : 0 } };
+          }
           if (q.startsWith('INSERT INTO daily_entries')) {
             entries.push({
               id: args[0],
-              engine_ver: args[1],
-              daily_key: args[2],
-              seed: args[3],
-              player_side: args[4],
-              player_token_hash: args[5],
-              nickname: args[6],
-              country: args[7],
-              rank: args[8],
-              score: args[9],
-              destroyed: args[10],
-              escaped: args[11],
-              over_g_escaped: args[12],
-              avg_dist_km: args[13],
-              elapsed_sec: args[14],
-              exact_ticks: args[15],
-              action_count: args[16],
-              replay_ddr1: args[17],
-              replay_hash: args[18],
+              share_code: args[1],
+              engine_ver: args[2],
+              daily_key: args[3],
+              seed: args[4],
+              player_side: args[5],
+              player_token_hash: args[6],
+              nickname: args[7],
+              country: args[8],
+              rank: args[9],
+              score: args[10],
+              destroyed: args[11],
+              escaped: args[12],
+              over_g_escaped: args[13],
+              avg_dist_km: args[14],
+              elapsed_sec: args[15],
+              exact_ticks: args[16],
+              action_count: args[17],
+              replay_ddr1: args[18],
+              replay_hash: args[19],
               verify_status: 'pending',
               verify_error: '',
               attempts: 1,
-              created_at: args[19],
-              updated_at: args[19],
+              created_at: args[20],
+              updated_at: args[20],
             });
             return { meta: { changes: 1 } };
           }
@@ -358,6 +415,9 @@ async function runTests() {
   assert.ok(sql2.includes('CREATE TABLE IF NOT EXISTS callsigns'));
   assert.ok(sql2.includes('idx_daily_alltime_droplet'));
   assert.ok(sql2.includes('idx_daily_alltime_fleet'));
+  const sql3 = fs.readFileSync('migrations/0003_shared_replays.sql', 'utf8');
+  assert.ok(sql3.includes('CREATE TABLE IF NOT EXISTS shared_replays'));
+  assert.ok(sql3.includes('ADD COLUMN share_code'));
 
   // 2. Pure validation tests
   const tMidnight = Date.UTC(2026, 11, 8, 0, 10, 0); // 10 min after UTC midnight
@@ -419,13 +479,23 @@ async function runTests() {
 
   // 3. Full Worker HTTP handler flow against mock D1
   const db = createMockD1();
+  const MOCK_HTML =
+    '<!doctype html><html><head><title>BASE</title>' +
+    '<meta name="description" content="BASE_DESC" />' +
+    '<link rel="canonical" href="https://droplet2000.com/" />' +
+    '<meta property="og:url" content="https://droplet2000.com/" />' +
+    '<meta property="og:title" content="BASE_OG" />' +
+    '<meta property="og:description" content="BASE_OG_DESC" />' +
+    '<meta name="twitter:title" content="BASE_TW" />' +
+    '<meta name="twitter:description" content="BASE_TW_DESC" />' +
+    '</head><body>static</body></html>';
   const env = {
     DB: db,
     VERIFY_ADMIN_TOKEN: 'test-admin-secret-token',
     IP_HASH_SALT: 'test-salt',
     ASSETS: {
       async fetch() {
-        return new Response('<html>static</html>', { status: 200 });
+        return new Response(MOCK_HTML, { status: 200, headers: { 'Content-Type': 'text/html' } });
       },
     },
   };
@@ -433,7 +503,7 @@ async function runTests() {
   // Static fallback
   const staticRes = await worker.fetch(new Request('https://droplet2000.com/'), env, dummyCtx);
   assert.equal(staticRes.status, 200);
-  assert.equal(await staticRes.text(), '<html>static</html>');
+  assert.equal(await staticRes.text(), MOCK_HTML);
 
   // Health check
   const healthRes = await worker.fetch(new Request('https://droplet2000.com/api/health'), env, dummyCtx);
@@ -912,6 +982,143 @@ async function runTests() {
       assert.equal(dispatchCalls[0].body, JSON.stringify({ ref: 'main' }));
     } finally {
       globalThis.fetch = origFetch2;
+    }
+  }
+
+  // 17. Shareable Battle Short URLs (/api/replays/share, /api/replays/:code, /r/:code dynamic OG)
+  {
+    // (a) Daily Battle entries automatically receive a shareCode and resolve via /api/replays/:code & /r/:code
+    const dailyShareCode = sub1Body.entry.shareCode;
+    assert.ok(dailyShareCode && dailyShareCode.length === 8, `Expected 8-char daily shareCode, got ${dailyShareCode}`);
+
+    const getDailyByCode = await worker.fetch(
+      new Request(`https://droplet2000.com/api/replays/${dailyShareCode}`),
+      env,
+      dummyCtx
+    );
+    assert.equal(getDailyByCode.status, 200);
+    const dailyByCodeData = await getDailyByCode.json();
+    assert.equal(dailyByCodeData.source, 'daily');
+    assert.equal(dailyByCodeData.nickname, 'DingYi');
+
+    // (b) Personal custom-seed battle share -> 201 creates short URL, repeat share reuses identical code
+    const customDdr1 = makeDdr1({
+      seed: 'DF-U6S7',
+      side: 'fleet',
+      rank: 'SSS',
+      score: 15638,
+      destroyed: 1846,
+      escaped: 152,
+      overGEscaped: 2,
+      avgDistPerKill: 170,
+      elapsedSec: 310,
+    });
+    const shareRes1 = await worker.fetch(
+      new Request('https://droplet2000.com/api/replays/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.9' },
+        body: JSON.stringify({
+          engineVer: ENGINE_VER,
+          nickname: 'Dongfang-101',
+          replayDdr1: customDdr1,
+        }),
+      }),
+      env,
+      dummyCtx
+    );
+    assert.equal(shareRes1.status, 201);
+    const shareData1 = await shareRes1.json();
+    assert.equal(shareData1.reused, false);
+    assert.equal(shareData1.source, 'shared');
+    assert.equal(shareData1.shareCode.length, 8);
+    assert.equal(shareData1.url, `https://droplet2000.com/r/${shareData1.shareCode}`);
+
+    const shareRes2 = await worker.fetch(
+      new Request('https://droplet2000.com/api/replays/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.9' },
+        body: JSON.stringify({
+          engineVer: ENGINE_VER,
+          nickname: 'Dongfang-101',
+          replayDdr1: customDdr1,
+        }),
+      }),
+      env,
+      dummyCtx
+    );
+    assert.equal(shareRes2.status, 200);
+    const shareData2 = await shareRes2.json();
+    assert.equal(shareData2.reused, true);
+    assert.equal(shareData2.shareCode, shareData1.shareCode);
+
+    // (c) GET /api/replays/:code resolves custom shared replay
+    const getShared = await worker.fetch(
+      new Request(`https://droplet2000.com/api/replays/${shareData1.shareCode}`),
+      env,
+      dummyCtx
+    );
+    assert.equal(getShared.status, 200);
+    const sharedBody = await getShared.json();
+    assert.equal(sharedBody.seed, 'DF-U6S7');
+    assert.equal(sharedBody.playerSide, 'fleet');
+    assert.equal(sharedBody.escaped, 152);
+    assert.equal(sharedBody.replayDdr1, customDdr1);
+
+    // (d) GET /r/:code rewrites <title> & OG meta tags dynamically and injects __DROPLET_SHARED_REPLAY_CODE__
+    const pageRes = await worker.fetch(
+      new Request(`https://droplet2000.com/r/${shareData1.shareCode}`),
+      env,
+      dummyCtx
+    );
+    assert.equal(pageRes.status, 200);
+    const pageHtml = await pageRes.text();
+    assert.ok(pageHtml.includes('SSS · 人类联合舰队 · Joint Fleet (15,638)'));
+    assert.ok(pageHtml.includes('Dongfang-101 · #DF-U6S7 · 152 escaped'));
+    assert.ok(pageHtml.includes(`window.__DROPLET_SHARED_REPLAY_CODE__ = "${shareData1.shareCode}"`));
+
+    // (e) Unknown /r/:code returns 404 HTML with NOT_FOUND flag
+    const missPage = await worker.fetch(
+      new Request('https://droplet2000.com/r/notfound99'),
+      env,
+      dummyCtx
+    );
+    assert.equal(missPage.status, 404);
+    assert.ok((await missPage.text()).includes('window.__DROPLET_SHARED_REPLAY_NOT_FOUND__ = true'));
+
+    // (f) Turnstile protection on POST /api/replays/share requires action='share_replay'
+    const tsShareEnv = {
+      ...env,
+      TURNSTILE_SECRET: 'dummy-secret',
+      TURNSTILE_HOSTNAMES: 'droplet2000.com',
+    };
+    const origFetch3 = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('challenges.cloudflare.com/turnstile/v0/siteverify')) {
+        return new Response(
+          JSON.stringify({ success: true, action: 'daily_submit', hostname: 'droplet2000.com' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return origFetch3(url, init);
+    };
+    try {
+      const wrongActRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/replays/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.8' },
+          body: JSON.stringify({
+            engineVer: ENGINE_VER,
+            nickname: 'Dongfang-101',
+            replayDdr1: customDdr1,
+            'cf-turnstile-response': 'tok-wrong-action',
+          }),
+        }),
+        tsShareEnv,
+        dummyCtx
+      );
+      assert.equal(wrongActRes.status, 403);
+    } finally {
+      globalThis.fetch = origFetch3;
     }
   }
 

@@ -2,14 +2,14 @@
 
 import { sha256Hex } from './validate.js';
 
-export async function checkRateLimit(db, ctx, request, env, { limitPerMin = 6, nowMs = Date.now() } = {}) {
+export async function checkRateLimit(db, ctx, request, env, { limitPerMin = 6, scope = 'submit', nowMs = Date.now() } = {}) {
   const ip =
     request.headers.get('CF-Connecting-IP') ||
     request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
     'local-dev';
   const salt = env.IP_HASH_SALT || 'droplet2000-local-salt';
   const windowMin = Math.floor(nowMs / 60_000);
-  const keyHash = await sha256Hex(`${salt}:${ip}`);
+  const keyHash = await sha256Hex(`${salt}:${scope}:${ip}`);
 
   const row = await db
     .prepare(

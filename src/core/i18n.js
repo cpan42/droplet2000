@@ -323,6 +323,13 @@ export const I18N = {
     dailyBadgePrefix: '每日战局',
     dailyResDroplet: '{e} 逃 · {km}km/舰',
     dailyResFleet: '{e} 舰突围',
+    dailyShareLinkTip: '复制战局短链',
+    dailyShareLinkCopied: '已复制战局链接：{url}',
+    dailySharingLink: '生成链接中…',
+    dailyShareErr: '生成分享链接失败：{err}',
+    btnRepShare: '分享链接',
+    sharedReplayNotFound: '该分享战局链接不存在或已失效。',
+    sharedReplayLoading: '正在加载分享战局…',
 
     ranksDroplet: {
       SSS: { title: '毁灭你，与你有何相干', quote: '“人类的太空武装力量全军覆没，宇宙暗夜中只剩漫长的金属带。”' },
@@ -658,6 +665,13 @@ export const I18N = {
     dailyBadgePrefix: 'DAILY',
     dailyResDroplet: '{e} esc · {km}km/kill',
     dailyResFleet: '{e} escaped',
+    dailyShareLinkTip: 'Copy battle share link',
+    dailyShareLinkCopied: 'Battle link copied: {url}',
+    dailySharingLink: 'Creating link…',
+    dailyShareErr: 'Failed to create share link: {err}',
+    btnRepShare: 'Share Link',
+    sharedReplayNotFound: 'Shared battle link not found or expired.',
+    sharedReplayLoading: 'Loading shared battle…',
 
     ranksDroplet: {
       SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '"Humanity\'s space forces are annihilated. Only a silent metallic band remains."' },
