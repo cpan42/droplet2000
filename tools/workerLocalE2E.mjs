@@ -22,7 +22,27 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN_TOKEN = 'local-e2e-admin-secret';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function recordRealDropletRun(seed) {
+function recordHumanStyleDropletRun(seed, offsetTick = 0) {
+  const world = createWorld({ seed, playerSide: 'droplet', difficulty: 'normal' });
+  const recorder = createReplayRecorder({ seed, playerSide: 'droplet', difficulty: 'normal' });
+  const t1 = 100 + offsetTick;
+  const t2 = 580 + offsetTick;
+  const t3 = 1480 + offsetTick;
+
+  while (!world.finished && world.tick < MATCH_TICKS + 10) {
+    if (world.tick === t1) dispatchPlayerAction(world, recorder, 'B', -320, -240, 320, 240);
+    if (world.tick === t2) dispatchPlayerAction(world, recorder, 'S');
+    if (world.tick === t3) dispatchPlayerAction(world, recorder, 'F');
+    stepWorld(world, updateDropletAI, updateFleetAI);
+    world.events.length = 0;
+  }
+  assert.equal(world.finished, true, 'Real human-style run must finish naturally');
+  const summary = computeMatchSummary(world);
+  const rec = finalizeReplayRecord(recorder, summary, { exactTicks: world.tick, author: 'E2EHuman' });
+  return { rec, ddr1: encodeReplayToShareCode(rec) };
+}
+
+function recordBuiltinCoachDropletRun(seed) {
   const world = createWorld({ seed, playerSide: 'droplet', difficulty: 'normal' });
   const recorder = createReplayRecorder({ seed, playerSide: 'droplet', difficulty: 'normal' });
   const coach = createCoachState();
@@ -35,7 +55,7 @@ function recordRealDropletRun(seed) {
   }
   assert.equal(world.finished, true, 'Real coach run must finish naturally');
   const summary = computeMatchSummary(world);
-  const rec = finalizeReplayRecord(recorder, summary, { exactTicks: world.tick, author: 'E2EReal' });
+  const rec = finalizeReplayRecord(recorder, summary, { exactTicks: world.tick, author: 'E2ECoach' });
   return { rec, ddr1: encodeReplayToShareCode(rec) };
 }
 
@@ -97,16 +117,18 @@ try {
   const initData = await initRes.json();
   assert.equal(initData.todaySeed, seed);
 
-  // 3. Record a REAL valid run on today's UTC seed + create a unique TAMPERED copy
-  const { rec: realRec, ddr1: realDdr1 } = recordRealDropletRun(seed);
+  // 3. Record a REAL human-style run + a TAMPERED copy + a BUILT-IN AI COACH clone
+  const { rec: realRec, ddr1: realDdr1 } = recordHumanStyleDropletRun(seed, Math.floor(Math.random() * 40));
   const tamperedRec = {
     ...realRec,
     summary: { ...realRec.summary, score: realRec.summary.score + 700 + Math.floor(Math.random() * 250) },
   };
   const tamperedDdr1 = encodeReplayToShareCode(tamperedRec);
+  const { ddr1: coachDdr1 } = recordBuiltinCoachDropletRun(seed);
 
   const realToken = `e2e_real_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
   const fakeToken = `e2e_fake_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const coachToken = `e2e_coach_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
   const realNick = `Singer-${Math.floor(Math.random() * 800) + 100}`;
   // 4. Submit REAL run -> 201 pending
@@ -166,6 +188,24 @@ try {
   }
   const fakeId = subFake.entry.id;
 
+  // 5c. Submit BUILT-IN AI COACH clone -> verifier must reject it!
+  const subCoachRes = await fetch(`${BASE}/api/daily/submit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      engineVer: ENGINE_VER,
+      dailyKey: today,
+      playerSide: 'droplet',
+      nickname: `CoachBot-${Math.floor(Math.random() * 800) + 100}`,
+      autoNickname: true,
+      playerToken: coachToken,
+      replayDdr1: coachDdr1,
+    }),
+  });
+  assert.ok(subCoachRes.status === 201 || subCoachRes.status === 200);
+  const subCoach = await subCoachRes.json();
+  const coachId = subCoach.entry.id;
+
   // 6. Run REAL deterministic replay verifier against local Wrangler + D1!
   const verStats = await runVerifierBatchLoop({
     origin: BASE,
@@ -203,13 +243,16 @@ try {
   const repFakeRes = await fetch(`${BASE}/api/daily/replay/${fakeId}`);
   assert.equal(repFakeRes.status, 404);
 
-  // 9. Confirm All-Time Top 20 (mode=alltime) contains verified real run and excludes rejected run
+  // 9. Confirm All-Time Top 20 (mode=alltime) contains verified human run and excludes rejected tampered & AI Coach runs
   const hallRes = await fetch(`${BASE}/api/daily?mode=alltime&side=droplet&token=${realToken}`);
   assert.equal(hallRes.status, 200);
   const hall = await hallRes.json();
   assert.equal(hall.mode, 'alltime');
   assert.ok(hall.leaderboard.some((e) => e.id === realId && e.verifyStatus === 'verified' && e.dailyKey === today));
   assert.ok(!hall.leaderboard.some((e) => e.id === fakeId));
+  if (!subCoach.duplicate) {
+    assert.ok(!hall.leaderboard.some((e) => e.id === coachId), 'Built-in AI Coach clone must be rejected and hidden');
+  }
 
   console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER + ALL-TIME TOP 20 E2E TEST PASSED!');
 } catch (err) {

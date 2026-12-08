@@ -14,6 +14,9 @@
     "directory": "./site-dist",
     "binding": "ASSETS"
   },
+  "vars": {
+    "TURNSTILE_HOSTNAMES": "localhost,127.0.0.1"
+  },
   "d1_databases": [
     {
       "binding": "DB",

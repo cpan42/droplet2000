@@ -1,7 +1,7 @@
 // Deterministic 60Hz Daily Battle Replay Verifier
 // Fetches pending submissions from /api/internal/pending, replays each DDR1 input log bit-exact
-// against src/core/world.js (pure IEEE-754 detMath), and writes back verified/rejected verdicts
-// to /api/internal/verify-results.
+// against src/core/world.js (pure IEEE-754 detMath), rejects built-in masterCoach clones,
+// and writes back verified/rejected verdicts to /api/internal/verify-results.
 //
 // Usage:
 //   VERIFY_ADMIN_TOKEN=... node tools/verifyDailyReplays.mjs
@@ -16,11 +16,95 @@ import {
 } from '../src/core/world.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
-import { decodeReplayInput, applyReplayAction } from '../src/core/replay.js';
+import {
+  createCoachState,
+  stepDropletMasterCoach,
+  stepFleetMasterCoach,
+} from '../src/ai/masterCoach.js';
+import {
+  createReplayRecorder,
+  dispatchPlayerAction,
+  decodeReplayInput,
+  applyReplayAction,
+} from '../src/core/replay.js';
 
 const MAX_REPLAY_TICKS = MATCH_TICKS + 600;
+const coachFingerprintCache = new Map();
 
-export function verifySingleDailyItem(item) {
+function createStandardWorld(seed, playerSide) {
+  const world = createWorld({ seed, playerSide, difficulty: 'normal' });
+  if (playerSide === 'fleet') {
+    const qId = world.heroMap.quantum;
+    const sqId = qId !== undefined ? world.ships[qId].squadId : 0;
+    world.fleetState.selectedSquadIds = [sqId];
+    world.fleetState.selectedShipCount = world.squads[sqId]?.aliveCount || 50;
+  }
+  return world;
+}
+
+export function getBuiltinCoachActions(seed, playerSide) {
+  const key = `${seed}:${playerSide}`;
+  if (coachFingerprintCache.has(key)) return coachFingerprintCache.get(key);
+
+  const world = createStandardWorld(seed, playerSide);
+  const recorder = createReplayRecorder({ seed, playerSide, difficulty: 'normal' });
+  const coachState = createCoachState();
+  const dispatch = (code, ...args) => dispatchPlayerAction(world, recorder, code, ...args);
+  const stepCoach = playerSide === 'fleet' ? stepFleetMasterCoach : stepDropletMasterCoach;
+
+  while (!world.finished && world.tick < MAX_REPLAY_TICKS) {
+    stepCoach(world, coachState, dispatch);
+    stepWorld(world, updateDropletAI, updateFleetAI);
+    world.events.length = 0;
+  }
+
+  const actions = recorder.actions || [];
+  coachFingerprintCache.set(key, actions);
+  return actions;
+}
+
+function actionCloseMatch(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b)) return false;
+  if (a[1] !== b[1]) return false;
+  if (Math.abs((a[0] || 0) - (b[0] || 0)) > 12) return false;
+  if (a.length !== b.length) return false;
+  for (let i = 2; i < a.length; i++) {
+    const va = a[i];
+    const vb = b[i];
+    if (typeof va === 'number' && typeof vb === 'number') {
+      if (Math.abs(va - vb) > 25) return false;
+    } else if (JSON.stringify(va) !== JSON.stringify(vb)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function matchesBuiltinCoach(submittedActions, coachActions) {
+  if (!Array.isArray(submittedActions) || !Array.isArray(coachActions)) return false;
+  if (coachActions.length < 8 || submittedActions.length < 8) return false;
+  if (JSON.stringify(submittedActions) === JSON.stringify(coachActions)) return true;
+
+  // Ordered two-pointer similarity scan (catches clones with 1-2 extra/removed dummy clicks).
+  let matched = 0;
+  let j = 0;
+  for (let i = 0; i < coachActions.length; i++) {
+    const ca = coachActions[i];
+    while (j < submittedActions.length && submittedActions[j][0] < ca[0] - 12) {
+      j++;
+    }
+    for (let k = j; k < submittedActions.length && submittedActions[k][0] <= ca[0] + 12; k++) {
+      if (actionCloseMatch(ca, submittedActions[k])) {
+        matched++;
+        break;
+      }
+    }
+  }
+  const denom = Math.max(1, Math.min(submittedActions.length, coachActions.length));
+  return matched / denom >= 0.85;
+}
+
+export function verifySingleDailyItem(item, { rejectBuiltinCoach = true } = {}) {
   const id = String(item?.id || '');
   const claimed = item?.claimed || {};
 
@@ -41,17 +125,14 @@ export function verifySingleDailyItem(item) {
     return { id, status: 'rejected', error: 'Empty replay action log' };
   }
 
-  const world = createWorld({
-    seed: rec.seed,
-    playerSide: rec.playerSide,
-    difficulty: 'normal',
-  });
-  if (rec.playerSide === 'fleet') {
-    const qId = world.heroMap.quantum;
-    const sqId = qId !== undefined ? world.ships[qId].squadId : 0;
-    world.fleetState.selectedSquadIds = [sqId];
-    world.fleetState.selectedShipCount = world.squads[sqId]?.aliveCount || 50;
+  if (rejectBuiltinCoach) {
+    const coachActions = getBuiltinCoachActions(rec.seed, rec.playerSide);
+    if (matchesBuiltinCoach(rec.actions, coachActions)) {
+      return { id, status: 'rejected', error: 'Matches built-in AI Coach replay' };
+    }
   }
+
+  const world = createStandardWorld(rec.seed, rec.playerSide);
 
   let idx = 0;
   const actions = rec.actions;

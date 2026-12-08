@@ -2317,6 +2317,16 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   color: #e9a48f;
 }
 
+.daily-turnstile-slot:empty {
+  display: none;
+}
+
+.daily-turnstile-slot {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+
 @media (max-width: 680px) {
   .daily-controls-bar {
     flex-direction: column;
@@ -2640,6 +2650,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
           <button id="btn-daily-roll-nick" type="button" class="pill-btn daily-roll-btn" title="随机更换三体英文代号">↻</button>
           <button id="btn-daily-submit" class="pill-btn primary">提交至今日日榜</button>
         </div>
+        <div id="daily-turnstile-slot" class="daily-turnstile-slot"></div>
         <div id="daily-submit-status" class="daily-submit-status hidden"></div>
         <button id="btn-daily-open-board" class="pill-btn hidden">查看今日榜单</button>
       </div>
@@ -3279,6 +3290,7 @@ const I18N = {
     dailyViewBoardBtn: '查看今日榜单',
     dailySubmitNickErr: '请输入 2–16 位英文代号（支持 A-Z、0-9、-、_）。',
     dailySubmitTakenErr: '该英文代号已被其他指挥官占用，请换一个或加上数字后缀。',
+    dailySubmitTurnstileErr: '安全验证未完成，请稍候片刻重试。',
     dailySubmitFail: '提交失败：{err}',
     dailyBadgePrefix: '每日战局',
     dailyResDroplet: '{e} 逃 · {km}km/舰',
@@ -3613,6 +3625,7 @@ const I18N = {
     dailyViewBoardBtn: 'View Daily Board',
     dailySubmitNickErr: 'Use 2-16 English characters (A-Z, 0-9, -, _).',
     dailySubmitTakenErr: 'Callsign already taken — choose another or add a number.',
+    dailySubmitTurnstileErr: 'Verification check did not complete — please try again.',
     dailySubmitFail: 'Submission failed: {err}',
     dailyBadgePrefix: 'DAILY',
     dailyResDroplet: '{e} esc · {km}km/kill',
@@ -12622,6 +12635,11 @@ const THREE_BODY_CALLSIGNS = [
 function isDailyOnlineEnabled() {
   return Boolean(typeof window !== 'undefined' && window.__DROPLET_ONLINE__ === true);
 }
+function getTurnstileSitekey() {
+  if (typeof window === 'undefined') return '';
+  const k = window.__DROPLET_TURNSTILE_SITEKEY__;
+  return typeof k === 'string' ? k.trim() : '';
+}
 
 function generateSecureToken() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -12711,7 +12729,10 @@ async function fetchDailyBoard(platform, { day, side, mode = 'day' }) {
   }
   return data;
 }
-async function submitDailyScore(platform, { dailyKey, playerSide, nickname, autoNickname = false, replayDdr1 }) {
+async function submitDailyScore(
+  platform,
+  { dailyKey, playerSide, nickname, autoNickname = false, replayDdr1, turnstileToken = '' }
+) {
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
@@ -12727,6 +12748,7 @@ async function submitDailyScore(platform, { dailyKey, playerSide, nickname, auto
       autoNickname: Boolean(autoNickname),
       playerToken,
       replayDdr1,
+      'cf-turnstile-response': turnstileToken || '',
     }),
   });
   const data = await res.json().catch(() => null);
@@ -13846,6 +13868,7 @@ function populateSettlementUI() {
       const subBtn = $('btn-daily-submit');
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
+      ensureDailyTurnstileRendered();
     }
   }
 }
@@ -14918,6 +14941,99 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
   }
 }
 
+const dailyTurnstile = {
+  widgetId: null,
+  token: '',
+  waiters: [],
+  pollTimer: null,
+};
+
+function resolveDailyTurnstileWaiters(token) {
+  const list = dailyTurnstile.waiters.splice(0);
+  for (const fn of list) fn(token);
+}
+
+function ensureDailyTurnstileRendered() {
+  const sitekey = getTurnstileSitekey();
+  if (!sitekey || !isDailyOnlineEnabled()) return;
+  const slot = $('daily-turnstile-slot');
+  if (!slot) return;
+
+  if (dailyTurnstile.widgetId !== null) {
+    if (typeof window !== 'undefined' && window.turnstile && !dailyTurnstile.token) {
+      const existing = window.turnstile.getResponse(dailyTurnstile.widgetId);
+      if (existing) dailyTurnstile.token = existing;
+    }
+    return;
+  }
+
+  const tryRender = () => {
+    if (dailyTurnstile.widgetId !== null) return true;
+    if (typeof window === 'undefined' || !window.turnstile || typeof window.turnstile.render !== 'function') {
+      return false;
+    }
+    dailyTurnstile.widgetId = window.turnstile.render(slot, {
+      sitekey,
+      action: 'daily_submit',
+      theme: 'dark',
+      appearance: 'interaction-only',
+      callback(tok) {
+        dailyTurnstile.token = String(tok || '');
+        resolveDailyTurnstileWaiters(dailyTurnstile.token);
+      },
+      'expired-callback'() {
+        dailyTurnstile.token = '';
+      },
+      'error-callback'() {
+        dailyTurnstile.token = '';
+        resolveDailyTurnstileWaiters('');
+      },
+    });
+    return true;
+  };
+
+  if (tryRender()) return;
+  if (dailyTurnstile.pollTimer) return;
+  let attempts = 0;
+  dailyTurnstile.pollTimer = setInterval(() => {
+    attempts++;
+    if (tryRender() || attempts >= 50) {
+      clearInterval(dailyTurnstile.pollTimer);
+      dailyTurnstile.pollTimer = null;
+      if (dailyTurnstile.widgetId === null) resolveDailyTurnstileWaiters('');
+    }
+  }, 150);
+}
+
+function resetDailyTurnstile() {
+  dailyTurnstile.token = '';
+  if (dailyTurnstile.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
+    try {
+      window.turnstile.reset(dailyTurnstile.widgetId);
+    } catch {
+      // ignore widget reset errors if DOM was detached
+    }
+  }
+}
+
+function acquireDailyTurnstileToken() {
+  const sitekey = getTurnstileSitekey();
+  if (!sitekey || !isDailyOnlineEnabled()) return Promise.resolve('');
+  ensureDailyTurnstileRendered();
+  if (dailyTurnstile.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
+    const current = window.turnstile.getResponse(dailyTurnstile.widgetId) || dailyTurnstile.token;
+    if (current) return Promise.resolve(current);
+  }
+  if (dailyTurnstile.token) return Promise.resolve(dailyTurnstile.token);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(''), 8000);
+    dailyTurnstile.waiters.push((tok) => {
+      clearTimeout(timer);
+      resolve(tok || '');
+    });
+  });
+}
+
 async function handleDailyScoreSubmit() {
   if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
   const nickInput = $('inp-daily-nick');
@@ -14942,6 +15058,13 @@ async function handleDailyScoreSubmit() {
   statusEl.classList.add('hidden');
 
   try {
+    const turnstileToken = await acquireDailyTurnstileToken();
+    if (getTurnstileSitekey() && !turnstileToken) {
+      const err = new Error('turnstile_timeout');
+      err.code = 'TURNSTILE_FAILED';
+      err.status = 403;
+      throw err;
+    }
     const replayDdr1 = encodeReplayToShareCode(app.lastSavedRecord);
     const res = await submitDailyScore(platform, {
       dailyKey: app.dailyMatchKey,
@@ -14949,6 +15072,7 @@ async function handleDailyScoreSubmit() {
       nickname,
       autoNickname,
       replayDdr1,
+      turnstileToken,
     });
     app.dailySubmitted = true;
     const finalName = res.claimedNickname || res.entry?.nickname || nickname;
@@ -14965,12 +15089,17 @@ async function handleDailyScoreSubmit() {
     subBtn.disabled = false;
     subBtn.textContent = t.t('dailySubmitBtn');
     const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
+    const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
     statusEl.textContent = isTaken
       ? t.t('dailySubmitTakenErr')
-      : t.t('dailySubmitFail', { err: err?.message || 'error' });
+      : isTurnstile
+        ? t.t('dailySubmitTurnstileErr')
+        : t.t('dailySubmitFail', { err: err?.message || 'error' });
     statusEl.classList.remove('hidden', 'ok');
     statusEl.classList.add('err');
     if (isTaken) nickInput.focus();
+  } finally {
+    resetDailyTurnstile();
   }
 }
 

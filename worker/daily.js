@@ -408,6 +408,59 @@ async function claimUniqueCallsign(db, { nickname, playerTokenHash, autoNickname
   };
 }
 
+const TURNSTILE_ACTION = 'daily_submit';
+
+async function verifyTurnstileToken(token, request, env) {
+  const secret = String(env.TURNSTILE_SECRET || '').trim();
+  if (!secret) {
+    return { ok: true };
+  }
+
+  const expectedHostnames = new Set(
+    String(env.TURNSTILE_HOSTNAMES || '')
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean)
+  );
+
+  if (typeof token !== 'string' || token.length === 0 || token.length > 2048 || expectedHostnames.size === 0) {
+    return { ok: false };
+  }
+
+  const clientIp =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    '';
+
+  const form = new URLSearchParams({
+    secret,
+    response: token,
+  });
+  if (clientIp) form.set('remoteip', clientIp);
+
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: AbortSignal.timeout(10_000),
+      body: form,
+    });
+    if (!res.ok) return { ok: false };
+    const result = await res.json();
+    const hostname = String(result?.hostname || '').toLowerCase();
+    if (
+      result?.success !== true ||
+      result?.action !== TURNSTILE_ACTION ||
+      !expectedHostnames.has(hostname)
+    ) {
+      return { ok: false };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
 // POST /api/daily/submit
 export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
   const rl = await checkRateLimit(env.DB, ctx, request, env, { limitPerMin: 6, nowMs });
@@ -425,6 +478,14 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
   const body = parsed.data;
   if (!body || typeof body !== 'object') {
     return jsonResponse({ error: 'Invalid JSON object' }, { status: 400 });
+  }
+
+  const turnstileCheck = await verifyTurnstileToken(body['cf-turnstile-response'], request, env);
+  if (!turnstileCheck.ok) {
+    return jsonResponse(
+      { error: 'Verification check failed — please try again.', code: 'TURNSTILE_FAILED' },
+      { status: 403 }
+    );
   }
 
   const engineVer = String(body.engineVer || '');

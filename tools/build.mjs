@@ -14,6 +14,7 @@ const siteSrcDir = path.join(root, 'site');
 const siteDistDir = path.join(root, 'site-dist');
 const isSiteMode = process.argv.includes('--site');
 const siteOrigin = (process.env.SITE_ORIGIN || 'https://droplet2000.com').replace(/\/+$/, '');
+const turnstileSitekey = (process.env.TURNSTILE_SITEKEY ?? '0x4AAAAAAGmKehJy5YpiJPFQ').trim();
 
 const visited = new Set();
 const orderedFiles = [];
@@ -94,7 +95,10 @@ if (!isSiteMode) {
     '  <meta name="twitter:title" content="末日之战：水滴 | DOOMSDAY: THE DROPLET" />',
     '  <meta name="twitter:description" content="一枚水滴，面对两千艘战舰。One probe against 2,000 warships." />',
     `  <meta name="twitter:image" content="${siteOrigin}/og-card.png" />`,
-    '  <script>window.__DROPLET_ONLINE__ = true;</script>',
+    `  <script>window.__DROPLET_ONLINE__ = true; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};</script>`,
+    ...(turnstileSitekey
+      ? ['  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>']
+      : []),
   ].join('\n');
 
   const siteHtml = html.replace('</head>', `${metaTags}\n</head>`);
@@ -118,8 +122,13 @@ if (!isSiteMode) {
     }
   }
 
-  // Verify zero external runtime scripts/stylesheets in production HTML
-  if (/<script[^>]+src=|<link[^>]+rel="stylesheet"/i.test(siteHtml)) {
+  // Verify zero unauthorized external runtime scripts/stylesheets in production HTML
+  // (Only Cloudflare Turnstile explicit loader is permitted in --site builds.)
+  const siteHtmlNoTurnstile = siteHtml.replace(
+    /<script\s+src="https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit"\s+async\s+defer><\/script>/g,
+    ''
+  );
+  if (/<script[^>]+src=|<link[^>]+rel="stylesheet"/i.test(siteHtmlNoTurnstile)) {
     console.error('ERROR: External script or stylesheet detected in site-dist/index.html!');
     process.exit(1);
   }
