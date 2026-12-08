@@ -35,17 +35,21 @@ function buildDailyRowHtml(entry, side, isAllTime, t) {
       : '';
   const meTagHtml = entry.isMe ? `<span class="daily-me-tag">${dailyEsc(t.t('dailyMeTag'))}</span>` : '';
 
+  const shareBtnHtml = entry.shareCode
+    ? `<button class="pill-btn btn-daily-share" data-share-code="${dailyEsc(entry.shareCode)}" title="${dailyEsc(t.t('dailyShareLinkTip'))}" aria-label="${dailyEsc(t.t('dailyShareLinkTip'))}">↗</button>`
+    : '';
+
   return `<div class="daily-row${topCls}${meCls}">
     <span class="daily-pos">#${entry.position}</span>
     <span class="daily-name"><span class="daily-name-txt">${dailyEsc(entry.nickname)}</span>${verifyBadge}${countryHtml}${dateHtml}${meTagHtml}</span>
     <span class="daily-rank-cell${rankCls}">${dailyEsc(entry.rank)}</span>
     <span class="daily-col-result mono">${dailyEsc(resText)}</span>
     <span class="daily-col-score mono">${Number(entry.score || 0).toLocaleString()}</span>
-    <span><button class="pill-btn btn-daily-watch" data-entry-id="${dailyEsc(entry.id)}">${dailyEsc(t.t('dailyReplayBtn'))}</button></span>
+    <span class="daily-row-actions"><button class="pill-btn btn-daily-watch" data-entry-id="${dailyEsc(entry.id)}">${dailyEsc(t.t('dailyReplayBtn'))}</button>${shareBtnHtml}</span>
   </div>`;
 }
 
-export function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMsg, offline, t, onWatchReplay }) {
+export function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMsg, offline, t, onWatchReplay, onShareLink }) {
   const statsEl = document.getElementById('daily-stats-bar');
   const bodyEl = document.getElementById('daily-board-body');
   const myRowEl = document.getElementById('daily-my-row');
@@ -114,14 +118,20 @@ export function renderDailyBoardModal({ data, side, isAllTime = false, loading, 
     myRowEl.classList.remove('hidden');
   }
 
-  const bindWatch = (root) => {
+  const bindActions = (root) => {
     root.querySelectorAll('.btn-daily-watch').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-entry-id');
         if (id && onWatchReplay) onWatchReplay(id, btn);
       });
     });
+    root.querySelectorAll('.btn-daily-share').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const code = btn.getAttribute('data-share-code');
+        if (code && onShareLink) onShareLink(code, btn);
+      });
+    });
   };
-  bindWatch(bodyEl);
-  bindWatch(myRowEl);
+  bindActions(bodyEl);
+  bindActions(myRowEl);
 }

@@ -2126,7 +2126,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 
 .daily-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1.25fr) 46px minmax(0, 1.05fr) 72px 68px;
+  grid-template-columns: 34px minmax(0, 1.2fr) 44px minmax(0, 1.0fr) 68px 98px;
   align-items: center;
   gap: 8px;
   padding: 10px 10px;
@@ -2135,10 +2135,25 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   color: var(--ink-2);
 }
 
+.daily-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .btn-daily-watch {
-  padding: 4px 10px;
+  padding: 4px 9px;
   min-height: 28px;
   font-size: 11px;
+}
+
+.btn-daily-share {
+  padding: 4px 7px;
+  min-height: 28px;
+  min-width: 28px;
+  font-family: var(--mono);
+  font-size: 12px;
 }
 
 .daily-col-result {
@@ -2317,6 +2332,17 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   justify-content: flex-end;
 }
 
+.share-turnstile-slot:empty {
+  display: none;
+}
+
+.share-turnstile-slot {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 220;
+}
+
 @media (max-width: 680px) {
   .daily-controls-bar {
     flex-direction: column;
@@ -2333,7 +2359,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
     width: 100%;
   }
   .daily-row {
-    grid-template-columns: 32px minmax(0, 1fr) 44px auto;
+    grid-template-columns: 30px minmax(0, 1fr) 40px 96px;
     gap: 6px;
     padding: 9px 8px;
   }

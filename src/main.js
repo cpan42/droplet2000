@@ -60,6 +60,9 @@ import {
   fetchDailyBoard,
   submitDailyScore,
   fetchDailyReplay,
+  shareReplayOnline,
+  fetchSharedReplayByCode,
+  buildShareShortUrl,
 } from './core/dailyApi.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
 
@@ -511,6 +514,7 @@ function applyI18n() {
   $('btn-coach-same-seed').textContent = t.t('btnCoachSameSeed');
   $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
   $('btn-rep-challenge').textContent = t.t('btnRepChallenge');
+  $('btn-rep-share').textContent = t.t('btnRepShare');
   $('btn-rep-follow').textContent = t.t('repFollow');
   $('btn-rep-exit').textContent = t.t('repExit');
   updateMyBattlesBadge();
@@ -1563,12 +1567,69 @@ function getReplayActionLabel(code) {
   return t.t('repActFleet');
 }
 
-async function shareReplayRecord(rec) {
-  const code = encodeReplayToShareCode(rec);
-  const isHttp = typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol);
-  const text = isHttp ? `${window.location.origin}${window.location.pathname}#replay=${code}` : code;
-  const ok = await platform.copyText(text);
-  showToast(ok ? t.t('replaySharedToast') : 'Copy failed');
+async function copyShareShortUrl(shareCode) {
+  const url = buildShareShortUrl(shareCode);
+  const ok = await platform.copyText(url);
+  showToast(ok ? t.t('dailyShareLinkCopied', { url }) : 'Copy failed');
+  return ok;
+}
+
+async function shareReplayRecord(rec, triggerBtn = null) {
+  if (!rec) return;
+  if (!isDailyOnlineEnabled()) {
+    const code = encodeReplayToShareCode(rec);
+    const isHttp = typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol);
+    const text = isHttp ? `${window.location.origin}${window.location.pathname}#replay=${code}` : code;
+    const ok = await platform.copyText(text);
+    showToast(ok ? t.t('replaySharedToast') : 'Copy failed');
+    return;
+  }
+
+  if (rec.shareCode) {
+    await copyShareShortUrl(rec.shareCode);
+    return;
+  }
+
+  const prevLabel = triggerBtn ? triggerBtn.textContent : '';
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = t.t('dailySharingLink');
+  }
+  try {
+    const turnstileToken = await shareTurnstile.acquireToken();
+    if (getTurnstileSitekey() && !turnstileToken) {
+      const err = new Error('turnstile_timeout');
+      err.code = 'TURNSTILE_FAILED';
+      err.status = 403;
+      throw err;
+    }
+    const replayDdr1 = encodeReplayToShareCode(rec);
+    const res = await shareReplayOnline(platform, {
+      replayDdr1,
+      nickname: getOrCreateDailyNickname(platform),
+      turnstileToken,
+    });
+    rec.shareCode = res.shareCode;
+    if (!rec.featured) {
+      saveBattleRecord(platform, rec);
+    }
+    const url = res.url || buildShareShortUrl(res.shareCode);
+    const ok = await platform.copyText(url);
+    showToast(ok ? t.t('dailyShareLinkCopied', { url }) : 'Copy failed');
+  } catch (err) {
+    const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
+    showToast(
+      isTurnstile
+        ? t.t('dailySubmitTurnstileErr')
+        : t.t('dailyShareErr', { err: err?.message || 'error' })
+    );
+  } finally {
+    shareTurnstile.reset();
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = prevLabel;
+    }
+  }
 }
 
 function exportReplayFile(rec) {
@@ -1643,8 +1704,9 @@ function renderBattlesList() {
         ${rec.featured ? '' : `<button class="pill-btn btn-rep-del" title="${escapeHtml(t.t('btnDelete'))}">✕</button>`}
       </div>
     `;
+    const shareBtn = row.querySelector('.btn-rep-share');
     row.querySelector('.btn-rep-watch').addEventListener('click', () => startReplayPlayback(rec));
-    row.querySelector('.btn-rep-share').addEventListener('click', () => shareReplayRecord(rec));
+    shareBtn.addEventListener('click', () => shareReplayRecord(rec, shareBtn));
     row.querySelector('.btn-rep-exp').addEventListener('click', () => exportReplayFile(rec));
     const delBtn = row.querySelector('.btn-rep-del');
     if (delBtn) {
@@ -1711,6 +1773,7 @@ function enterReplayVisualChrome(titleText, isLiveCoach) {
   $('energy-bar-wrap').classList.remove('hidden');
   $('replay-dock').classList.remove('hidden');
   $('rep-scrubber').classList.toggle('hidden', isLiveCoach);
+  $('btn-rep-share').classList.toggle('hidden', isLiveCoach);
   $('rep-title').textContent = titleText;
   $('rep-action-badge').textContent = '';
 
@@ -1847,6 +1910,9 @@ function exitReplayPlayback() {
     app.screen = 'title';
     $('title-overlay').classList.remove('hidden');
     app.world = null;
+    if (typeof window !== 'undefined' && window.location && /^\/r\//.test(window.location.pathname)) {
+      window.history.replaceState(null, '', '/');
+    }
   }
 }
 
@@ -1989,6 +2055,7 @@ function renderCurrentDailyBoard() {
     offline: !isDailyOnlineEnabled(),
     t,
     onWatchReplay: watchDailyLeaderboardReplay,
+    onShareLink: (code) => copyShareShortUrl(code),
   });
 }
 
@@ -2069,6 +2136,7 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
     const suffix = rankTag ? ` (${rankTag})` : '';
     rec.title = `${res.nickname} · ${res.dailyKey}${suffix}`;
     rec.titleEn = `${res.nickname} · ${res.dailyKey}${suffix}`;
+    if (res.shareCode) rec.shareCode = res.shareCode;
     const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
     closeDailyModal();
     app.battlesReturnScreen = ret;
@@ -2080,97 +2148,131 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
   }
 }
 
-const dailyTurnstile = {
-  widgetId: null,
-  token: '',
-  waiters: [],
-  pollTimer: null,
-};
-
-function resolveDailyTurnstileWaiters(token) {
-  const list = dailyTurnstile.waiters.splice(0);
-  for (const fn of list) fn(token);
-}
-
-function ensureDailyTurnstileRendered() {
-  const sitekey = getTurnstileSitekey();
-  if (!sitekey || !isDailyOnlineEnabled()) return;
-  const slot = $('daily-turnstile-slot');
-  if (!slot) return;
-
-  if (dailyTurnstile.widgetId !== null) {
-    if (typeof window !== 'undefined' && window.turnstile && !dailyTurnstile.token) {
-      const existing = window.turnstile.getResponse(dailyTurnstile.widgetId);
-      if (existing) dailyTurnstile.token = existing;
-    }
-    return;
-  }
-
-  const tryRender = () => {
-    if (dailyTurnstile.widgetId !== null) return true;
-    if (typeof window === 'undefined' || !window.turnstile || typeof window.turnstile.render !== 'function') {
-      return false;
-    }
-    dailyTurnstile.widgetId = window.turnstile.render(slot, {
-      sitekey,
-      action: 'daily_submit',
-      theme: 'dark',
-      appearance: 'interaction-only',
-      callback(tok) {
-        dailyTurnstile.token = String(tok || '');
-        resolveDailyTurnstileWaiters(dailyTurnstile.token);
-      },
-      'expired-callback'() {
-        dailyTurnstile.token = '';
-      },
-      'error-callback'() {
-        dailyTurnstile.token = '';
-        resolveDailyTurnstileWaiters('');
-      },
-    });
-    return true;
+function createTurnstileController(slotId, action) {
+  const st = {
+    widgetId: null,
+    token: '',
+    waiters: [],
+    pollTimer: null,
   };
 
-  if (tryRender()) return;
-  if (dailyTurnstile.pollTimer) return;
-  let attempts = 0;
-  dailyTurnstile.pollTimer = setInterval(() => {
-    attempts++;
-    if (tryRender() || attempts >= 50) {
-      clearInterval(dailyTurnstile.pollTimer);
-      dailyTurnstile.pollTimer = null;
-      if (dailyTurnstile.widgetId === null) resolveDailyTurnstileWaiters('');
-    }
-  }, 150);
-}
+  const resolveWaiters = (tok) => {
+    const list = st.waiters.splice(0);
+    for (const fn of list) fn(tok);
+  };
 
-function resetDailyTurnstile() {
-  dailyTurnstile.token = '';
-  if (dailyTurnstile.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
-    try {
-      window.turnstile.reset(dailyTurnstile.widgetId);
-    } catch {
-      // ignore widget reset errors if DOM was detached
-    }
-  }
-}
+  const ensureRendered = () => {
+    const sitekey = getTurnstileSitekey();
+    if (!sitekey || !isDailyOnlineEnabled()) return;
+    const slot = $(slotId);
+    if (!slot) return;
 
-function acquireDailyTurnstileToken() {
-  const sitekey = getTurnstileSitekey();
-  if (!sitekey || !isDailyOnlineEnabled()) return Promise.resolve('');
-  ensureDailyTurnstileRendered();
-  if (dailyTurnstile.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
-    const current = window.turnstile.getResponse(dailyTurnstile.widgetId) || dailyTurnstile.token;
-    if (current) return Promise.resolve(current);
-  }
-  if (dailyTurnstile.token) return Promise.resolve(dailyTurnstile.token);
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(''), 8000);
-    dailyTurnstile.waiters.push((tok) => {
-      clearTimeout(timer);
-      resolve(tok || '');
+    if (st.widgetId !== null) {
+      if (typeof window !== 'undefined' && window.turnstile && !st.token) {
+        const existing = window.turnstile.getResponse(st.widgetId);
+        if (existing) st.token = existing;
+      }
+      return;
+    }
+
+    const tryRender = () => {
+      if (st.widgetId !== null) return true;
+      if (typeof window === 'undefined' || !window.turnstile || typeof window.turnstile.render !== 'function') {
+        return false;
+      }
+      st.widgetId = window.turnstile.render(slot, {
+        sitekey,
+        action,
+        theme: 'dark',
+        appearance: 'interaction-only',
+        callback(tok) {
+          st.token = String(tok || '');
+          resolveWaiters(st.token);
+        },
+        'expired-callback'() {
+          st.token = '';
+        },
+        'error-callback'() {
+          st.token = '';
+          resolveWaiters('');
+        },
+      });
+      return true;
+    };
+
+    if (tryRender()) return;
+    if (st.pollTimer) return;
+    let attempts = 0;
+    st.pollTimer = setInterval(() => {
+      attempts++;
+      if (tryRender() || attempts >= 50) {
+        clearInterval(st.pollTimer);
+        st.pollTimer = null;
+        if (st.widgetId === null) resolveWaiters('');
+      }
+    }, 150);
+  };
+
+  const reset = () => {
+    st.token = '';
+    if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
+      try {
+        window.turnstile.reset(st.widgetId);
+      } catch {
+        // ignore widget reset errors if DOM was detached
+      }
+    }
+  };
+
+  const acquireToken = () => {
+    const sitekey = getTurnstileSitekey();
+    if (!sitekey || !isDailyOnlineEnabled()) return Promise.resolve('');
+    ensureRendered();
+    if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
+      const current = window.turnstile.getResponse(st.widgetId) || st.token;
+      if (current) return Promise.resolve(current);
+    }
+    if (st.token) return Promise.resolve(st.token);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(''), 8000);
+      st.waiters.push((tok) => {
+        clearTimeout(timer);
+        resolve(tok || '');
+      });
     });
-  });
+  };
+
+  return { ensureRendered, reset, acquireToken };
+}
+
+const dailyTurnstile = createTurnstileController('daily-turnstile-slot', 'daily_submit');
+const shareTurnstile = createTurnstileController('share-turnstile-slot', 'share_replay');
+
+function ensureDailyTurnstileRendered() {
+  dailyTurnstile.ensureRendered();
+}
+
+async function openSharedReplayByCode(code) {
+  if (!code || !isDailyOnlineEnabled()) return;
+  showToast(t.t('sharedReplayLoading'));
+  try {
+    const res = await fetchSharedReplayByCode(code);
+    const rec = decodeReplayInput(res.replayDdr1);
+    if (!rec) throw new Error('decode_failed');
+    const rankTag = rec.summary?.rank || res.rank || '';
+    const suffix = rankTag ? ` (${rankTag})` : '';
+    const labelDate = res.dailyKey ? res.dailyKey : `#${res.seed}`;
+    rec.title = `${res.nickname} · ${labelDate}${suffix}`;
+    rec.titleEn = `${res.nickname} · ${labelDate}${suffix}`;
+    rec.shareCode = res.shareCode || code;
+    app.battlesReturnScreen = 'title';
+    startReplayPlayback(rec);
+  } catch {
+    showToast(t.t('sharedReplayNotFound'));
+    if (typeof window !== 'undefined' && window.location && /^\/r\//.test(window.location.pathname)) {
+      window.history.replaceState(null, '', '/');
+    }
+  }
 }
 
 async function handleDailyScoreSubmit() {
@@ -2197,7 +2299,7 @@ async function handleDailyScoreSubmit() {
   statusEl.classList.add('hidden');
 
   try {
-    const turnstileToken = await acquireDailyTurnstileToken();
+    const turnstileToken = await dailyTurnstile.acquireToken();
     if (getTurnstileSitekey() && !turnstileToken) {
       const err = new Error('turnstile_timeout');
       err.code = 'TURNSTILE_FAILED';
@@ -2214,6 +2316,10 @@ async function handleDailyScoreSubmit() {
       turnstileToken,
     });
     app.dailySubmitted = true;
+    if (res.entry?.shareCode) {
+      app.lastSavedRecord.shareCode = res.entry.shareCode;
+      saveBattleRecord(platform, app.lastSavedRecord);
+    }
     const finalName = res.claimedNickname || res.entry?.nickname || nickname;
     syncDailyCallsignUI(true);
     $('daily-submit-form').classList.add('hidden');
@@ -2238,7 +2344,7 @@ async function handleDailyScoreSubmit() {
     statusEl.classList.add('err');
     if (isTaken) nickInput.focus();
   } finally {
-    resetDailyTurnstile();
+    dailyTurnstile.reset();
   }
 }
 
@@ -2297,7 +2403,13 @@ $('btn-watch-this-replay').addEventListener('click', () => {
   }
 });
 $('btn-share-replay').addEventListener('click', () => {
-  if (app.lastSavedRecord) shareReplayRecord(app.lastSavedRecord);
+  if (app.lastSavedRecord) shareReplayRecord(app.lastSavedRecord, $('btn-share-replay'));
+});
+$('btn-rep-share').addEventListener('click', () => {
+  const rp = app.replayPlayer;
+  if (rp.active && !rp.liveCoach && rp.record) {
+    shareReplayRecord(rp.record, $('btn-rep-share'));
+  }
 });
 $('btn-export-replay').addEventListener('click', () => {
   if (app.lastSavedRecord) exportReplayFile(app.lastSavedRecord);
@@ -2587,7 +2699,19 @@ hydrateFromUrl();
 $('inp-seed').value = app.seed;
 resizeCanvas();
 applyI18n();
-if (app.pendingSharedReplay) {
+const bootSharedCode =
+  (typeof window !== 'undefined' && typeof window.__DROPLET_SHARED_REPLAY_CODE__ === 'string' && window.__DROPLET_SHARED_REPLAY_CODE__) ||
+  (typeof window !== 'undefined' && window.location && /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(window.location.pathname)?.[1]) ||
+  '';
+
+if (typeof window !== 'undefined' && window.__DROPLET_SHARED_REPLAY_NOT_FOUND__) {
+  showToast(t.t('sharedReplayNotFound'));
+  if (window.location && /^\/r\//.test(window.location.pathname)) {
+    window.history.replaceState(null, '', '/');
+  }
+} else if (bootSharedCode && isDailyOnlineEnabled()) {
+  openSharedReplayByCode(bootSharedCode);
+} else if (app.pendingSharedReplay) {
   startReplayPlayback(app.pendingSharedReplay);
   app.pendingSharedReplay = null;
 } else if (app.pendingDailyHash !== null) {

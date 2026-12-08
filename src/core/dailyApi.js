@@ -186,3 +186,52 @@ export async function fetchDailyReplay(id) {
   }
   return data;
 }
+
+export function buildShareShortUrl(shareCode) {
+  const path = `/r/${encodeURIComponent(shareCode)}`;
+  if (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null') {
+    return `${window.location.origin}${path}`;
+  }
+  return path;
+}
+
+export async function shareReplayOnline(platform, { replayDdr1, nickname = '', turnstileToken = '' }) {
+  if (!isDailyOnlineEnabled()) {
+    throw new Error('Offline mode');
+  }
+  const res = await fetch('/api/replays/share', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      engineVer: DAILY_ENGINE_VER,
+      replayDdr1,
+      nickname: nickname || getOrCreateDailyNickname(platform),
+      'cf-turnstile-response': turnstileToken || '',
+    }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.shareCode) {
+    const err = new Error(data?.error || `HTTP ${res.status}`);
+    err.code = data?.code || '';
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+export async function fetchSharedReplayByCode(code) {
+  if (!isDailyOnlineEnabled()) {
+    throw new Error('Offline mode');
+  }
+  const res = await fetch(`/api/replays/${encodeURIComponent(code)}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.replayDdr1) {
+    const err = new Error(data?.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
