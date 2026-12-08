@@ -839,6 +839,82 @@ async function runTests() {
     assert.equal(hVerdict.status, 'verified', `Expected genuine human-style run to verify, got: ${hVerdict.error}`);
   }
 
+  // 16. Event-driven GitHub workflow_dispatch trigger (fires once per 15s bucket on new/improved runs)
+  {
+    const dispatchCalls = [];
+    const pendingWaits = [];
+    const waitCtx = {
+      waitUntil(p) {
+        pendingWaits.push(Promise.resolve(p));
+      },
+    };
+    const origFetch2 = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('api.github.com/repos/cpan42/droplet2000/actions/workflows/verify-daily.yml/dispatches')) {
+        dispatchCalls.push({ url: String(url), method: init?.method, auth: init?.headers?.Authorization, body: init?.body });
+        return new Response(null, { status: 204 });
+      }
+      return origFetch2(url, init);
+    };
+    try {
+      const ghEnv = {
+        ...env,
+        GITHUB_REPO: 'cpan42/droplet2000',
+        GITHUB_DISPATCH_TOKEN: 'dummy-gh-dispatch-token',
+      };
+      const p6Token = 'player_six_token_00006';
+      const p7Token = 'player_seven_token_007';
+      const d1 = makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 18, destroyed: 1980, overGEscaped: 2, score: 12100 });
+      const d2 = makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 19, destroyed: 1979, overGEscaped: 2, score: 12000 });
+
+      const r1 = await worker.fetch(
+        new Request('https://droplet2000.com/api/daily/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '7.7.7.7' },
+          body: JSON.stringify({
+            engineVer: ENGINE_VER,
+            dailyKey: today,
+            playerSide: 'droplet',
+            nickname: 'WangMiao-11',
+            autoNickname: true,
+            playerToken: p6Token,
+            replayDdr1: d1,
+          }),
+        }),
+        ghEnv,
+        waitCtx
+      );
+      assert.equal(r1.status, 201);
+
+      // Second submission in the same 15s window should be cleanly throttled!
+      const r2 = await worker.fetch(
+        new Request('https://droplet2000.com/api/daily/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '8.8.8.8' },
+          body: JSON.stringify({
+            engineVer: ENGINE_VER,
+            dailyKey: today,
+            playerSide: 'droplet',
+            nickname: 'YeWenjie-22',
+            autoNickname: true,
+            playerToken: p7Token,
+            replayDdr1: d2,
+          }),
+        }),
+        ghEnv,
+        waitCtx
+      );
+      assert.equal(r2.status, 201);
+      await Promise.all(pendingWaits);
+      assert.equal(dispatchCalls.length, 1);
+      assert.equal(dispatchCalls[0].method, 'POST');
+      assert.equal(dispatchCalls[0].auth, 'Bearer dummy-gh-dispatch-token');
+      assert.equal(dispatchCalls[0].body, JSON.stringify({ ref: 'main' }));
+    } finally {
+      globalThis.fetch = origFetch2;
+    }
+  }
+
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');
 }
 
