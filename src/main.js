@@ -2,7 +2,7 @@
 
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
-import { randomSeedCode, dailySeedCode } from './core/rng.js';
+import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey, nextUtcResetMs } from './core/rng.js';
 import {
   DT,
   MATCH_TICKS,
@@ -49,6 +49,14 @@ import {
   deleteBattleRecord,
 } from './core/replay.js';
 import { FEATURED_REPLAYS } from './core/featuredReplays.js';
+import {
+  isDailyOnlineEnabled,
+  getSavedDailyNickname,
+  fetchDailyBoard,
+  submitDailyScore,
+  fetchDailyReplay,
+} from './core/dailyApi.js';
+import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -81,6 +89,21 @@ const app = {
   recorder: null,
   lastSavedRecord: null,
   pendingSharedReplay: null,
+  pendingDailyHash: null,
+  dailyMatchKey: null,
+  dailySubmitted: false,
+  dailyModal: {
+    open: false,
+    side: 'droplet',
+    dayMode: 'today',
+    data: null,
+    loading: false,
+    errorMsg: '',
+    timer: null,
+    returnScreen: 'title',
+    serverOffsetMs: 0,
+    reqSeq: 0,
+  },
   battlesReturnScreen: 'title',
   replayPlayer: {
     active: false,
@@ -316,6 +339,9 @@ function hydrateFromUrl() {
     }
   }
   const params = platform.parseUrlHash();
+  if (hash && (hash === '#daily' || params.daily !== undefined)) {
+    app.pendingDailyHash = String(params.daily || 'today');
+  }
   if (params.seed) app.seed = params.seed.toUpperCase().slice(0, 12);
   if (params.side === 'droplet' || params.side === 'fleet') app.playerSide = params.side;
   if (params.target) app.challengeInfo = { seed: app.seed, score: params.target };
@@ -409,6 +435,17 @@ function applyI18n() {
   $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-close-daily').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-daily-battle').textContent = t.t('btnDailyBattle');
+  $('t-daily-title').textContent = t.t('dailyModalTitle');
+  $('btn-daily-tab-droplet').textContent = t.t('playDroplet');
+  $('btn-daily-tab-fleet').textContent = t.t('playFleet');
+  $('btn-daily-day-today').textContent = t.t('dailyTabToday');
+  $('btn-daily-day-yesterday').textContent = t.t('dailyTabYesterday');
+  $('t-daily-submit-title').textContent = t.t('dailySubmitTitle');
+  $('inp-daily-nick').placeholder = t.t('dailyNickPlaceholder');
+  $('btn-daily-submit').textContent = t.t('dailySubmitBtn');
+  $('btn-daily-open-board').textContent = t.t('dailyViewBoardBtn');
   $('t-settle-breakdown').textContent = t.t('lossDetails');
   $('t-settle-share').textContent = t.t('shareOptions');
   $('t-title').innerHTML = `<span class="t-pre">${escapeHtml(t.t('titlePre'))}</span><span class="t-main">${escapeHtml(t.t('titleMain'))}</span>`;
@@ -477,20 +514,36 @@ function applyI18n() {
   }
   if (app.screen === 'playing') buildActionDock();
   if (app.screen === 'settlement' && app.summary) populateSettlementUI();
+  if (app.dailyModal.open) {
+    syncDailyModalChrome();
+    renderCurrentDailyBoard();
+  }
   syncPipControlsUI();
 }
 
 function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false) {
   audio.unlock();
+  closeDailyModal();
   app.replayPlayer.active = false;
   app.replayPlayer.record = null;
+  app.dailySubmitted = false;
   app.playerSide = side;
   if (rollFreshSeed && !app.challengeInfo) {
-    app.seed = randomSeedCode();
+    if (app.dailyMatchKey) {
+      app.seed = dailySeedCode(app.dailyMatchKey);
+    } else {
+      app.seed = randomSeedCode();
+    }
     $('inp-seed').value = app.seed;
   } else {
     app.seed = ($('inp-seed').value || randomSeedCode()).trim().toUpperCase();
     $('inp-seed').value = app.seed;
+    const todayKey = utcDateKey();
+    if (app.seed === dailySeedCode(todayKey)) {
+      app.dailyMatchKey = todayKey;
+    } else if (app.dailyMatchKey && app.seed !== dailySeedCode(app.dailyMatchKey)) {
+      app.dailyMatchKey = null;
+    }
   }
   app.difficulty = 'normal'; // V2.9 One True Standard Mode (unified global leaderboard & comparison scale!)
   app.fleetMobileMode = 'select';
@@ -830,7 +883,10 @@ function populateSettlementUI() {
   const rankMap = s.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
   const rankInfo = rankMap[s.rank] || rankMap.D;
 
-  $('settle-seed-badge').textContent = `#${s.seedCode}`;
+  const isDailyMatch = Boolean(app.dailyMatchKey && s.seedCode === dailySeedCode(app.dailyMatchKey));
+  $('settle-seed-badge').textContent = isDailyMatch
+    ? `${t.t('dailyBadgePrefix')} · #${s.seedCode}`
+    : `#${s.seedCode}`;
   const rankEl = $('settle-rank');
   rankEl.textContent = s.rank;
   rankEl.classList.toggle('r-top', s.rank === 'SSS' || s.rank === 'S');
@@ -916,6 +972,32 @@ function populateSettlementUI() {
 
   $('btn-snap-esc').classList.toggle('hidden', !s.replay.pivotalFirstEscape);
   $('btn-snap-chain').classList.toggle('hidden', !s.replay.pivotalMaxChain);
+
+  const dailyBar = $('daily-submit-bar');
+  const canSubmitDaily =
+    isDailyOnlineEnabled() &&
+    Boolean(app.dailyMatchKey) &&
+    Boolean(app.lastSavedRecord) &&
+    !app.replayPlayer.active &&
+    s.seedCode === dailySeedCode(app.dailyMatchKey) &&
+    (app.lastSavedRecord.actions?.length || 0) > 0;
+  dailyBar.classList.toggle('hidden', !canSubmitDaily);
+  if (canSubmitDaily) {
+    $('daily-submit-seed').textContent = `${app.dailyMatchKey} UTC · #${s.seedCode}`;
+    if (!app.dailySubmitted) {
+      $('daily-submit-form').classList.remove('hidden');
+      const statusEl = $('daily-submit-status');
+      statusEl.classList.add('hidden');
+      statusEl.classList.remove('ok', 'err');
+      statusEl.textContent = '';
+      $('btn-daily-open-board').classList.add('hidden');
+      const nickInput = $('inp-daily-nick');
+      if (!nickInput.value) nickInput.value = getSavedDailyNickname(platform);
+      const subBtn = $('btn-daily-submit');
+      subBtn.disabled = false;
+      subBtn.textContent = t.t('dailySubmitBtn');
+    }
+  }
 }
 
 // =========================================================================
@@ -1159,6 +1241,8 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (app.dailyModal.open) { closeDailyModal(); return; }
+    if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.obActive) { skipLiveOnboarding(false); return; }
     if (app.tutOpen) { closeTutorialModal(); return; }
     if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); }
@@ -1223,10 +1307,13 @@ $('btn-audio').addEventListener('click', toggleAudioMute);
 $('btn-hud-audio').addEventListener('click', toggleAudioMute);
 $('btn-pause-audio').addEventListener('click', toggleAudioMute);
 $('btn-daily-seed').addEventListener('click', () => {
-  app.seed = dailySeedCode();
+  const todayKey = utcDateKey();
+  app.seed = dailySeedCode(todayKey);
+  app.dailyMatchKey = todayKey;
   $('inp-seed').value = app.seed;
 });
 $('btn-rand-seed').addEventListener('click', () => {
+  app.dailyMatchKey = null;
   app.seed = randomSeedCode();
   $('inp-seed').value = app.seed;
 });
@@ -1298,6 +1385,7 @@ $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pau
 $('btn-pause-restart').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
 $('btn-pause-title').addEventListener('click', () => {
   if (app.obActive) { skipLiveOnboarding(true); return; }
+  app.dailyMatchKey = null;
   app.screen = 'title';
   $('pause-overlay').classList.add('hidden');
   $('hud').classList.add('hidden');
@@ -1730,10 +1818,20 @@ function exitReplayPlayback() {
   $('touch-tip').classList.remove('hidden');
   $('hud').classList.add('hidden');
 
-  if (app.battlesReturnScreen === 'settlement' && app.summary) {
+  if (app.battlesReturnScreen === 'daily-settlement' && app.summary) {
+    app.screen = 'settlement';
+    $('settlement-overlay').classList.remove('hidden');
+    openDailyModal('settlement');
+  } else if (app.battlesReturnScreen === 'daily-title') {
+    app.screen = 'title';
+    $('title-overlay').classList.remove('hidden');
+    app.world = null;
+    openDailyModal('title');
+  } else if (app.battlesReturnScreen === 'settlement' && app.summary) {
     app.screen = 'settlement';
     $('settlement-overlay').classList.remove('hidden');
   } else {
+    app.dailyMatchKey = null;
     app.screen = 'title';
     $('title-overlay').classList.remove('hidden');
     app.world = null;
@@ -1814,6 +1912,220 @@ $('btn-rep-challenge').addEventListener('click', () => {
 $('btn-my-battles').addEventListener('click', () => openBattlesModal('title'));
 $('btn-settle-battles').addEventListener('click', () => openBattlesModal('settlement'));
 $('btn-close-battles').addEventListener('click', closeBattlesModal);
+
+// =========================================================================
+// Daily Battle (每日战局) Modal & Leaderboard Controller
+// =========================================================================
+function getDailyNowMs() {
+  return Date.now() + (app.dailyModal.serverOffsetMs || 0);
+}
+
+function getDailyModalDayKey() {
+  const nowMs = getDailyNowMs();
+  return app.dailyModal.dayMode === 'yesterday' ? prevUtcDateKey(nowMs) : utcDateKey(nowMs);
+}
+
+function syncDailyModalChrome() {
+  const nowMs = getDailyNowMs();
+  const dayKey = getDailyModalDayKey();
+  const isToday = app.dailyModal.dayMode === 'today';
+  const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
+  $('t-daily-sub').textContent = t.t('dailyModalSub', { t: countdown });
+
+  $('btn-daily-tab-droplet').classList.toggle('active', app.dailyModal.side === 'droplet');
+  $('btn-daily-tab-fleet').classList.toggle('active', app.dailyModal.side === 'fleet');
+  $('btn-daily-day-today').classList.toggle('active', isToday);
+  $('btn-daily-day-yesterday').classList.toggle('active', !isToday);
+
+  const playDroplet = $('btn-daily-play-droplet');
+  const playFleet = $('btn-daily-play-fleet');
+  playDroplet.textContent = isToday ? t.t('dailyPlayDroplet') : t.t('dailyPlayArchiveDroplet');
+  playFleet.textContent = isToday ? t.t('dailyPlayFleet') : t.t('dailyPlayArchiveFleet');
+  playDroplet.classList.toggle('primary', app.dailyModal.side === 'droplet');
+  playFleet.classList.toggle('primary', app.dailyModal.side === 'fleet');
+
+  $('daily-seed-pill').textContent = `#${dailySeedCode(dayKey)} · ${dayKey} UTC`;
+}
+
+function renderCurrentDailyBoard() {
+  renderDailyBoardModal({
+    data: app.dailyModal.data,
+    side: app.dailyModal.side,
+    loading: app.dailyModal.loading,
+    errorMsg: app.dailyModal.errorMsg,
+    offline: !isDailyOnlineEnabled(),
+    t,
+    onWatchReplay: watchDailyLeaderboardReplay,
+  });
+}
+
+async function refreshDailyModal() {
+  syncDailyModalChrome();
+  if (!isDailyOnlineEnabled()) {
+    app.dailyModal.loading = false;
+    app.dailyModal.data = null;
+    app.dailyModal.errorMsg = '';
+    renderCurrentDailyBoard();
+    return;
+  }
+  const reqSeq = ++app.dailyModal.reqSeq;
+  app.dailyModal.loading = true;
+  app.dailyModal.errorMsg = '';
+  renderCurrentDailyBoard();
+  try {
+    const data = await fetchDailyBoard(platform, {
+      day: getDailyModalDayKey(),
+      side: app.dailyModal.side,
+    });
+    if (reqSeq !== app.dailyModal.reqSeq) return;
+    if (data && data.serverTime) {
+      const serverMs = Date.parse(data.serverTime);
+      if (Number.isFinite(serverMs)) {
+        app.dailyModal.serverOffsetMs = serverMs - Date.now();
+      }
+    }
+    app.dailyModal.data = data;
+    app.dailyModal.loading = false;
+    syncDailyModalChrome();
+    renderCurrentDailyBoard();
+  } catch (err) {
+    if (reqSeq !== app.dailyModal.reqSeq) return;
+    app.dailyModal.loading = false;
+    app.dailyModal.errorMsg = String(err?.message || 'load_failed');
+    renderCurrentDailyBoard();
+  }
+}
+
+function openDailyModal(returnScreen = app.screen, initialSide = null) {
+  app.dailyModal.open = true;
+  app.dailyModal.returnScreen = returnScreen;
+  if (initialSide === 'droplet' || initialSide === 'fleet') {
+    app.dailyModal.side = initialSide;
+  }
+  $('daily-overlay').classList.remove('hidden');
+  clearInterval(app.dailyModal.timer);
+  app.dailyModal.timer = setInterval(() => {
+    if (app.dailyModal.open) syncDailyModalChrome();
+  }, 1000);
+  refreshDailyModal();
+}
+
+function closeDailyModal() {
+  app.dailyModal.open = false;
+  clearInterval(app.dailyModal.timer);
+  app.dailyModal.timer = null;
+  $('daily-overlay').classList.add('hidden');
+}
+
+function startDailyMatch(side) {
+  const dayKey = getDailyModalDayKey();
+  const isToday = app.dailyModal.dayMode === 'today';
+  app.challengeInfo = null;
+  app.dailyMatchKey = isToday ? dayKey : null;
+  app.seed = dailySeedCode(dayKey);
+  $('inp-seed').value = app.seed;
+  closeDailyModal();
+  startNewMatch(side, false, false);
+}
+
+async function watchDailyLeaderboardReplay(entryId, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetchDailyReplay(entryId);
+    const rec = decodeReplayInput(res.replayDdr1);
+    if (!rec) throw new Error('decode_failed');
+    rec.title = `${res.nickname} · ${res.dailyKey} (${res.rank})`;
+    rec.titleEn = `${res.nickname} · ${res.dailyKey} (${res.rank})`;
+    const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
+    closeDailyModal();
+    app.battlesReturnScreen = ret;
+    startReplayPlayback(rec);
+  } catch {
+    showToast(t.t('dailyReplayErr'));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleDailyScoreSubmit() {
+  if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
+  const nickInput = $('inp-daily-nick');
+  const statusEl = $('daily-submit-status');
+  const subBtn = $('btn-daily-submit');
+  const nickname = String(nickInput.value || '').trim();
+
+  if (nickname.length < 2) {
+    statusEl.textContent = t.t('dailySubmitNickErr');
+    statusEl.classList.remove('hidden', 'ok');
+    statusEl.classList.add('err');
+    nickInput.focus();
+    return;
+  }
+
+  subBtn.disabled = true;
+  subBtn.textContent = t.t('dailySubmitting');
+  statusEl.classList.add('hidden');
+
+  try {
+    const replayDdr1 = encodeReplayToShareCode(app.lastSavedRecord);
+    const res = await submitDailyScore(platform, {
+      dailyKey: app.dailyMatchKey,
+      playerSide: app.summary.playerSide,
+      nickname,
+      replayDdr1,
+    });
+    app.dailySubmitted = true;
+    $('daily-submit-form').classList.add('hidden');
+    statusEl.textContent = res.improved
+      ? t.t('dailySubmitOkNew', { pos: res.position, total: res.totalEntries })
+      : t.t('dailySubmitOkSame', { pos: res.position, total: res.totalEntries });
+    statusEl.classList.remove('hidden', 'err');
+    statusEl.classList.add('ok');
+    $('btn-daily-open-board').classList.remove('hidden');
+  } catch (err) {
+    subBtn.disabled = false;
+    subBtn.textContent = t.t('dailySubmitBtn');
+    statusEl.textContent = t.t('dailySubmitFail', { err: err?.message || 'error' });
+    statusEl.classList.remove('hidden', 'ok');
+    statusEl.classList.add('err');
+  }
+}
+
+$('btn-daily-battle').addEventListener('click', () => openDailyModal('title'));
+$('btn-close-daily').addEventListener('click', closeDailyModal);
+$('daily-overlay').addEventListener('click', (e) => {
+  if (e.target === $('daily-overlay')) closeDailyModal();
+});
+$('btn-daily-tab-droplet').addEventListener('click', () => {
+  if (app.dailyModal.side === 'droplet') return;
+  app.dailyModal.side = 'droplet';
+  refreshDailyModal();
+});
+$('btn-daily-tab-fleet').addEventListener('click', () => {
+  if (app.dailyModal.side === 'fleet') return;
+  app.dailyModal.side = 'fleet';
+  refreshDailyModal();
+});
+$('btn-daily-day-today').addEventListener('click', () => {
+  if (app.dailyModal.dayMode === 'today') return;
+  app.dailyModal.dayMode = 'today';
+  refreshDailyModal();
+});
+$('btn-daily-day-yesterday').addEventListener('click', () => {
+  if (app.dailyModal.dayMode === 'yesterday') return;
+  app.dailyModal.dayMode = 'yesterday';
+  refreshDailyModal();
+});
+$('btn-daily-play-droplet').addEventListener('click', () => startDailyMatch('droplet'));
+$('btn-daily-play-fleet').addEventListener('click', () => startDailyMatch('fleet'));
+$('btn-daily-submit').addEventListener('click', handleDailyScoreSubmit);
+$('inp-daily-nick').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleDailyScoreSubmit();
+});
+$('btn-daily-open-board').addEventListener('click', () => {
+  app.dailyModal.dayMode = 'today';
+  openDailyModal('settlement', app.summary ? app.summary.playerSide : 'droplet');
+});
 $('btn-watch-this-replay').addEventListener('click', () => {
   if (app.lastSavedRecord) {
     app.battlesReturnScreen = 'settlement';
@@ -2114,6 +2426,13 @@ applyI18n();
 if (app.pendingSharedReplay) {
   startReplayPlayback(app.pendingSharedReplay);
   app.pendingSharedReplay = null;
+} else if (app.pendingDailyHash !== null) {
+  const val = app.pendingDailyHash.toLowerCase();
+  if (val === 'yesterday' || val === prevUtcDateKey(utcDateKey())) {
+    app.dailyModal.dayMode = 'yesterday';
+  }
+  app.pendingDailyHash = null;
+  openDailyModal('title', app.playerSide);
 }
 drawTitleProbe($('title-art'));
 requestAnimationFrame(frame);

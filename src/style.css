@@ -1999,6 +1999,295 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   .battle-actions { justify-content: flex-start; padding-left: 60px; }
 }
 
+/* =========================================================================
+   Daily Battle Modal & Settlement Submission (Cold Silence aesthetic)
+   ========================================================================= */
+.menu-links .daily-link-btn {
+  color: var(--brass);
+}
+.menu-links .daily-link-btn:hover {
+  color: #fff;
+}
+
+.daily-card {
+  width: min(860px, 94vw);
+  max-width: 860px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.daily-card .top-bar-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.daily-card .close-btn {
+  flex-shrink: 0;
+}
+
+.daily-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.daily-tab-group {
+  display: flex;
+  gap: 6px;
+}
+
+.daily-tab.active {
+  color: var(--ink);
+  border-color: var(--hair-2);
+  background: rgba(232, 229, 222, 0.08);
+}
+
+.daily-launch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.daily-seed-pill {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+}
+
+.daily-stats-bar {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.daily-board-wrap {
+  flex: 1;
+  min-height: 180px;
+  max-height: 46vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.daily-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1.25fr) 46px minmax(0, 1.05fr) 72px 68px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.btn-daily-watch {
+  padding: 4px 10px;
+  min-height: 28px;
+  font-size: 11px;
+}
+
+.daily-col-result {
+  white-space: nowrap;
+}
+
+.daily-row:last-child {
+  border-bottom: 0;
+}
+
+.daily-row.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding-block: 8px;
+}
+
+.daily-row.is-me {
+  background: rgba(214, 184, 116, 0.08);
+  color: var(--ink);
+}
+
+.daily-pos {
+  font-family: var(--mono);
+  color: var(--ink-3);
+}
+
+.daily-row.top3 .daily-pos {
+  color: var(--brass);
+}
+
+.daily-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.daily-name-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-country {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.daily-me-tag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border: 1px solid rgba(214, 184, 116, 0.45);
+  color: var(--brass);
+  flex-shrink: 0;
+}
+
+.daily-verify {
+  font-family: var(--mono);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.daily-verify.verified {
+  color: var(--brass);
+}
+
+.daily-verify.pending {
+  color: var(--ink-4);
+}
+
+.daily-rank-cell {
+  font-family: var(--serif);
+  color: var(--ink);
+}
+
+.daily-rank-cell.r-top {
+  color: var(--brass);
+}
+
+.daily-my-row {
+  border: 1px solid rgba(214, 184, 116, 0.36);
+  background: rgba(214, 184, 116, 0.06);
+}
+
+.daily-my-row-lbl {
+  padding: 6px 12px 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--brass);
+}
+
+.daily-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.daily-submit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(214, 184, 116, 0.32);
+  background: rgba(214, 184, 116, 0.04);
+}
+
+.daily-submit-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.daily-submit-title {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.daily-submit-seed {
+  font-size: 11px;
+  color: var(--brass);
+  letter-spacing: 0.1em;
+}
+
+.daily-submit-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-submit-form .pill-input {
+  width: 210px;
+}
+
+.daily-submit-status {
+  font-size: 12px;
+  color: var(--brass);
+}
+
+.daily-submit-status.err {
+  color: #e9a48f;
+}
+
+@media (max-width: 680px) {
+  .daily-controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .daily-tab-group {
+    justify-content: center;
+  }
+  .daily-launch-row {
+    flex-wrap: wrap;
+  }
+  .daily-seed-pill {
+    margin-left: 0;
+    width: 100%;
+  }
+  .daily-row {
+    grid-template-columns: 32px minmax(0, 1fr) 44px auto;
+    gap: 6px;
+    padding: 9px 8px;
+  }
+  .daily-col-score,
+  .daily-col-result {
+    display: none;
+  }
+  .daily-submit-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .daily-submit-form {
+    width: 100%;
+  }
+  .daily-submit-form .pill-input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
