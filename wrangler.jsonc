@@ -1,13 +1,29 @@
-// Cloudflare Workers Static Assets configuration (zero secrets; safe for open source)
+// Cloudflare Workers + Static Assets + D1 configuration (zero secrets; safe for open source)
 // Cross-host redirects (www.droplet2000.com -> droplet2000.com) are configured via Cloudflare Redirect Rules.
 {
   "name": "droplet2000",
-  "compatibility_date": "2026-12-05",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-08",
   "workers_dev": false,
   "preview_urls": false,
-  "assets": {
-    "directory": "./site-dist"
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
   },
+  "assets": {
+    "directory": "./site-dist",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "droplet2000-db",
+      "database_id": "a9ef1a80-9efe-45d3-92a6-babd5e91b03c",
+      "migrations_dir": "migrations"
+    }
+  ],
   "routes": [
     { "pattern": "droplet2000.com", "custom_domain": true },
     { "pattern": "www.droplet2000.com", "custom_domain": true }
