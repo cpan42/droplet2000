@@ -18,6 +18,9 @@ import {
   timingSafeEqualStrings,
   readBoundedJson,
 } from '../worker/validate.js';
+import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
+import { encodeReplayToShareCode } from '../src/core/replay.js';
+import { verifySingleDailyItem } from './verifyDailyReplays.mjs';
 
 function makeDdr1({
   seed = 'D-20261208',
@@ -545,6 +548,37 @@ async function runTests() {
     dummyCtx
   );
   assert.equal(rejRepRes.status, 404);
+
+  // 14. Deterministic 60Hz Replay Verifier (valid Droplet & Fleet replays pass, tampered score rejected)
+  for (const rec of FEATURED_REPLAYS) {
+    const ddr1 = encodeReplayToShareCode(rec);
+    const baseItem = {
+      id: `test_${rec.id}`,
+      dailyKey: today,
+      seed: rec.seed,
+      playerSide: rec.playerSide,
+      replayDdr1: ddr1,
+      claimed: {
+        rank: rec.summary.rank,
+        score: rec.summary.score,
+        destroyed: rec.summary.destroyed,
+        escaped: rec.summary.escaped,
+        overGEscaped: rec.summary.overGEscaped ?? Math.max(0, 2000 - rec.summary.destroyed - rec.summary.escaped),
+        avgDistKm: rec.summary.avgDistPerKill || 0,
+        elapsedSec: Math.round(rec.summary.elapsedSec || 0),
+        exactTicks: rec.exactTicks,
+      },
+    };
+    const validVerdict = verifySingleDailyItem(baseItem);
+    assert.equal(validVerdict.status, 'verified', `Expected ${rec.id} to verify, got: ${validVerdict.error}`);
+
+    const tamperedVerdict = verifySingleDailyItem({
+      ...baseItem,
+      claimed: { ...baseItem.claimed, score: baseItem.claimed.score + 500 },
+    });
+    assert.equal(tamperedVerdict.status, 'rejected');
+    assert.ok(tamperedVerdict.error.includes('Mismatch on score'));
+  }
 
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');
 }

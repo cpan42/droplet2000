@@ -1,0 +1,35 @@
+name: Verify Daily Battle Replays
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: verify-daily-replays
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Deterministic Replay Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run 60Hz deterministic replay verifier
+        env:
+          SITE_ORIGIN: https://droplet2000.com
+          VERIFY_ADMIN_TOKEN: ${{ secrets.VERIFY_ADMIN_TOKEN }}
+        run: |
+          if [ -z "$VERIFY_ADMIN_TOKEN" ]; then
+            echo "::notice::VERIFY_ADMIN_TOKEN secret is not configured; skipping replay verification."
+            exit 0
+          fi
+          node tools/verifyDailyReplays.mjs --limit 25 --max-batches 4

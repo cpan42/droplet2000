@@ -1978,11 +1978,8 @@ async function refreshDailyModal() {
       side: app.dailyModal.side,
     });
     if (reqSeq !== app.dailyModal.reqSeq) return;
-    if (data && data.serverTime) {
-      const serverMs = Date.parse(data.serverTime);
-      if (Number.isFinite(serverMs)) {
-        app.dailyModal.serverOffsetMs = serverMs - Date.now();
-      }
+    if (data && Number.isFinite(Number(data.serverUtcNow))) {
+      app.dailyModal.serverOffsetMs = Number(data.serverUtcNow) - Date.now();
     }
     app.dailyModal.data = data;
     app.dailyModal.loading = false;
@@ -2034,8 +2031,10 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
     const res = await fetchDailyReplay(entryId);
     const rec = decodeReplayInput(res.replayDdr1);
     if (!rec) throw new Error('decode_failed');
-    rec.title = `${res.nickname} · ${res.dailyKey} (${res.rank})`;
-    rec.titleEn = `${res.nickname} · ${res.dailyKey} (${res.rank})`;
+    const rankTag = rec.summary?.rank || res.rank || '';
+    const suffix = rankTag ? ` (${rankTag})` : '';
+    rec.title = `${res.nickname} · ${res.dailyKey}${suffix}`;
+    rec.titleEn = `${res.nickname} · ${res.dailyKey}${suffix}`;
     const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
     closeDailyModal();
     app.battlesReturnScreen = ret;
@@ -2076,9 +2075,10 @@ async function handleDailyScoreSubmit() {
     });
     app.dailySubmitted = true;
     $('daily-submit-form').classList.add('hidden');
+    const pos = res.entry?.position ?? res.position ?? 1;
     statusEl.textContent = res.improved
-      ? t.t('dailySubmitOkNew', { pos: res.position, total: res.totalEntries })
-      : t.t('dailySubmitOkSame', { pos: res.position, total: res.totalEntries });
+      ? t.t('dailySubmitOkNew', { pos, total: res.totalEntries })
+      : t.t('dailySubmitOkSame', { pos, total: res.totalEntries });
     statusEl.classList.remove('hidden', 'err');
     statusEl.classList.add('ok');
     $('btn-daily-open-board').classList.remove('hidden');

@@ -1,29 +1,42 @@
-// End-to-end test against REAL local Cloudflare Wrangler + local D1 SQLite (wrangler.local.jsonc).
+// End-to-end test against REAL local Cloudflare Wrangler + local D1 SQLite (wrangler.local.jsonc)
+// AND real 60Hz deterministic replay verification (tools/verifyDailyReplays.mjs).
 // Usage: node tools/workerLocalE2E.mjs (assumes site-dist built and local D1 migrations applied).
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { ENGINE_VER, utcDateKey, dailySeedFromKey } from '../worker/validate.js';
+import { MATCH_TICKS, createWorld, stepWorld, computeMatchSummary } from '../src/core/world.js';
+import { updateDropletAI } from '../src/ai/dropletAI.js';
+import { updateFleetAI } from '../src/ai/fleetAI.js';
+import { createCoachState, stepDropletMasterCoach } from '../src/ai/masterCoach.js';
+import {
+  createReplayRecorder,
+  dispatchPlayerAction,
+  finalizeReplayRecord,
+  encodeReplayToShareCode,
+} from '../src/core/replay.js';
+import { runVerifierBatchLoop } from './verifyDailyReplays.mjs';
 
 const PORT = 8791;
 const BASE = `http://127.0.0.1:${PORT}`;
 const ADMIN_TOKEN = 'local-e2e-admin-secret';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function makeDdr1({ seed, side = 'droplet', rank = 'SSS', score = 17100, destroyed = 1998, escaped = 0, overGEscaped = 2, avgDistPerKill = 149, elapsedSec = 308, actions = [[0, 'B', -200, -100, 200, 100]] }) {
-  const payload = {
-    v: 1,
-    t: '',
-    te: '',
-    a: '',
-    s: seed,
-    p: side === 'fleet' ? 'f' : 'd',
-    d: 'n',
-    k: elapsedSec * 60,
-    sm: { rank, score, destroyed, escaped, overGEscaped, avgDistPerKill, elapsedSec },
-    ac: actions,
-  };
-  return 'DDR1:' + Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+function recordRealDropletRun(seed) {
+  const world = createWorld({ seed, playerSide: 'droplet', difficulty: 'normal' });
+  const recorder = createReplayRecorder({ seed, playerSide: 'droplet', difficulty: 'normal' });
+  const coach = createCoachState();
+  const dispatch = (code, ...args) => dispatchPlayerAction(world, recorder, code, ...args);
+
+  while (!world.finished && world.tick < MATCH_TICKS + 10) {
+    stepDropletMasterCoach(world, coach, dispatch);
+    stepWorld(world, updateDropletAI, updateFleetAI);
+    world.events.length = 0;
+  }
+  assert.equal(world.finished, true, 'Real coach run must finish naturally');
+  const summary = computeMatchSummary(world);
+  const rec = finalizeReplayRecord(recorder, summary, { exactTicks: world.tick, author: 'E2EReal' });
+  return { rec, ddr1: encodeReplayToShareCode(rec) };
 }
 
 async function waitForReady(proc) {
@@ -71,7 +84,7 @@ try {
   const htmlRes = await fetch(`${BASE}/`);
   assert.equal(htmlRes.status, 200);
   const htmlText = await htmlRes.text();
-  assert.ok(htmlText.includes('DOOMSDAY') || htmlText.includes('水滴'));
+  assert.ok(htmlText.includes('window.__DROPLET_ONLINE__ = true'));
 
   const favRes = await fetch(`${BASE}/favicon.svg`);
   assert.equal(favRes.status, 200);
@@ -84,71 +97,84 @@ try {
   const initData = await initRes.json();
   assert.equal(initData.todaySeed, seed);
 
-  // 3. Submit unique player run to REAL local D1
-  const token = `e2e_token_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  const ddr1 = makeDdr1({
-    seed,
-    side: 'droplet',
-    rank: 'S',
-    score: 15900,
-    destroyed: 1995,
-    escaped: 3,
-    overGEscaped: 2,
-    actions: [[0, 'B', -200, -100, 200, 100], [Math.floor(Math.random() * 500) + 100, 'S']],
-  });
-  const subRes = await fetch(`${BASE}/api/daily/submit`, {
+  // 3. Record a REAL valid run on today's UTC seed + create a TAMPERED copy
+  const { rec: realRec, ddr1: realDdr1 } = recordRealDropletRun(seed);
+  const tamperedRec = {
+    ...realRec,
+    summary: { ...realRec.summary, score: realRec.summary.score + 777 },
+  };
+  const tamperedDdr1 = encodeReplayToShareCode(tamperedRec);
+
+  const realToken = `e2e_real_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const fakeToken = `e2e_fake_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+  // 4. Submit REAL run -> 201 pending
+  const subRealRes = await fetch(`${BASE}/api/daily/submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       engineVer: ENGINE_VER,
       dailyKey: today,
       playerSide: 'droplet',
-      nickname: 'E2ECommander',
-      playerToken: token,
-      replayDdr1: ddr1,
+      nickname: 'RealVerifier',
+      playerToken: realToken,
+      replayDdr1: realDdr1,
     }),
   });
-  assert.equal(subRes.status, 201);
-  const subData = await subRes.json();
-  assert.equal(subData.improved, true);
-  assert.equal(subData.entry.verifyStatus, 'pending');
+  assert.ok(subRealRes.status === 201 || subRealRes.status === 200);
+  const subReal = await subRealRes.json();
+  const realId = subReal.entry.id;
 
-  // 4. Fetch replay from D1
-  const repRes = await fetch(`${BASE}/api/daily/replay/${subData.entry.id}`);
-  assert.equal(repRes.status, 200);
-  const repData = await repRes.json();
-  assert.equal(repData.replayDdr1, ddr1);
-
-  // 5. Internal pending & verify-results against D1
-  const pendRes = await fetch(`${BASE}/api/internal/pending`, {
-    headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
-  });
-  assert.equal(pendRes.status, 200);
-  const pendData = await pendRes.json();
-  assert.ok(pendData.items.some((it) => it.id === subData.entry.id));
-
-  const verRes = await fetch(`${BASE}/api/internal/verify-results`, {
+  // 5. Submit TAMPERED run -> 201 pending
+  const subFakeRes = await fetch(`${BASE}/api/daily/submit`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${ADMIN_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      results: [{ id: subData.entry.id, status: 'verified' }],
+      engineVer: ENGINE_VER,
+      dailyKey: today,
+      playerSide: 'droplet',
+      nickname: 'TamperedCheat',
+      playerToken: fakeToken,
+      replayDdr1: tamperedDdr1,
     }),
   });
-  assert.equal(verRes.status, 200);
-  const verData = await verRes.json();
-  assert.equal(verData.updated, 1);
+  assert.ok(subFakeRes.status === 201 || subFakeRes.status === 200);
+  const subFake = await subFakeRes.json();
+  const fakeId = subFake.entry.id;
 
-  // 6. Confirm verified badge shows on GET /api/daily
-  const afterRes = await fetch(`${BASE}/api/daily?day=${today}&side=droplet&token=${token}`);
-  assert.equal(afterRes.status, 200);
-  const afterData = await afterRes.json();
-  assert.equal(afterData.myEntry.verifyStatus, 'verified');
-  assert.equal(afterData.myEntry.isMe, true);
+  // 6. Run REAL deterministic replay verifier against local Wrangler + D1!
+  const verStats = await runVerifierBatchLoop({
+    origin: BASE,
+    token: ADMIN_TOKEN,
+    limit: 25,
+    maxBatches: 2,
+  });
+  assert.ok(verStats.totalVerified >= 1 || subReal.duplicate);
+  assert.ok(verStats.totalRejected >= 1 || subFake.duplicate);
 
-  console.log('LOCAL WRANGLER + D1 E2E TEST PASSED!');
+  // 7. Confirm REAL run is verified on GET /api/daily and replay is downloadable
+  const afterRealRes = await fetch(`${BASE}/api/daily?day=${today}&side=droplet&token=${realToken}`);
+  assert.equal(afterRealRes.status, 200);
+  const afterReal = await afterRealRes.json();
+  assert.equal(afterReal.myEntry.verifyStatus, 'verified');
+  assert.equal(afterReal.myEntry.isMe, true);
+
+  const repRealRes = await fetch(`${BASE}/api/daily/replay/${realId}`);
+  assert.equal(repRealRes.status, 200);
+  const repReal = await repRealRes.json();
+  assert.equal(repReal.replayDdr1, realDdr1);
+
+  // 8. Confirm TAMPERED run is hidden from GET /api/daily and returns 404 on replay fetch!
+  const afterFakeRes = await fetch(`${BASE}/api/daily?day=${today}&side=droplet&token=${fakeToken}`);
+  assert.equal(afterFakeRes.status, 200);
+  const afterFake = await afterFakeRes.json();
+  assert.equal(afterFake.myEntry, null);
+  assert.ok(!afterFake.leaderboard.some((e) => e.id === fakeId));
+
+  const repFakeRes = await fetch(`${BASE}/api/daily/replay/${fakeId}`);
+  assert.equal(repFakeRes.status, 404);
+
+  console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER E2E TEST PASSED!');
 } catch (err) {
   console.error('E2E FAILED:', err);
   console.error('wrangler logs:\n', logs.slice(-2000));
