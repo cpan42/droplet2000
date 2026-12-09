@@ -515,8 +515,6 @@ function applyI18n() {
   $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
   $('btn-rep-challenge').textContent = t.t('btnRepChallenge');
   $('btn-rep-share').textContent = t.t('btnRepShare');
-  $('t-share-verify-title').textContent = t.t('shareVerifyTitle');
-  $('t-share-verify-sub').textContent = t.t('shareVerifySub');
   $('btn-rep-follow').textContent = t.t('repFollow');
   $('btn-rep-exit').textContent = t.t('repExit');
   updateMyBattlesBadge();
@@ -1597,23 +1595,11 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     triggerBtn.disabled = true;
     triggerBtn.textContent = t.t('dailySharingLink');
   }
-  let tokenConsumed = false;
   try {
-    shareTurnstile.cancel();
-    const { token: turnstileToken, cancelled } = await shareTurnstile.acquireToken();
-    if (cancelled) return;
-    if (getTurnstileSitekey() && !turnstileToken) {
-      const err = new Error('turnstile_timeout');
-      err.code = 'TURNSTILE_FAILED';
-      err.status = 403;
-      throw err;
-    }
-    tokenConsumed = Boolean(turnstileToken);
     const replayDdr1 = encodeReplayToShareCode(rec);
     const res = await shareReplayOnline(platform, {
       replayDdr1,
       nickname: getOrCreateDailyNickname(platform),
-      turnstileToken,
     });
     rec.shareCode = res.shareCode;
     if (!rec.featured) {
@@ -1623,15 +1609,8 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     const ok = await platform.copyText(url);
     showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('dailyShareLinkReady', { url }));
   } catch (err) {
-    const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
-    if (isTurnstile) tokenConsumed = true;
-    showToast(
-      isTurnstile
-        ? t.t('dailySubmitTurnstileErr')
-        : t.t('dailyShareErr', { err: err?.message || 'error' })
-    );
+    showToast(t.t('dailyShareErr', { err: err?.message || 'error' }));
   } finally {
-    if (tokenConsumed) shareTurnstile.consumeCleanup();
     if (triggerBtn) {
       triggerBtn.disabled = false;
       triggerBtn.textContent = prevLabel;
@@ -1660,7 +1639,6 @@ function openBattlesModal(returnScreen = app.screen) {
 }
 
 function closeBattlesModal() {
-  shareTurnstile.cancel();
   $('battles-overlay').classList.add('hidden');
 }
 
@@ -2332,16 +2310,6 @@ const dailyTurnstile = createTurnstileController('daily-turnstile-slot', 'daily_
     }
   },
 });
-
-const shareTurnstile = createTurnstileController('share-turnstile-slot', 'share_replay', {
-  removeOnReset: true,
-  onInteractiveChange(isInteractive) {
-    const box = $('share-turnstile-box');
-    if (box) box.classList.toggle('interactive', isInteractive);
-  },
-});
-
-$('btn-share-verify-cancel').addEventListener('click', () => shareTurnstile.cancel());
 
 function ensureDailyTurnstileRendered() {
   dailyTurnstile.ensureRendered();

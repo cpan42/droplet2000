@@ -11,10 +11,8 @@ import {
   isValidShareCode,
   escapeHtmlAttr,
 } from './validate.js';
-import { checkRateLimit } from './rateLimit.js';
-import { jsonResponse, verifyTurnstileToken } from './daily.js';
-
-const SHARE_TURNSTILE_ACTION = 'share_replay';
+import { checkRateLimit, checkDailyQuota } from './rateLimit.js';
+import { jsonResponse } from './daily.js';
 
 function formatClockSec(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -124,16 +122,6 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
     return jsonResponse({ error: 'Invalid JSON object' }, { status: 400 });
   }
 
-  const turnstileCheck = await verifyTurnstileToken(body['cf-turnstile-response'], request, env, {
-    expectedAction: SHARE_TURNSTILE_ACTION,
-  });
-  if (!turnstileCheck.ok) {
-    return jsonResponse(
-      { error: 'Verification check failed — please try again.', code: 'TURNSTILE_FAILED' },
-      { status: 403 }
-    );
-  }
-
   const engineVer = String(body.engineVer || ENGINE_VER);
   if (engineVer !== ENGINE_VER) {
     return jsonResponse({ error: `Engine version mismatch (expected ${ENGINE_VER})` }, { status: 400 });
@@ -186,7 +174,20 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
     });
   }
 
-  // 3. Allocate a fresh unique 8-char share code and persist
+  // 3. Enforce per-IP daily share allocation quota before writing a brand-new row
+  const dailyQuota = await checkDailyQuota(env.DB, ctx, request, env, {
+    limitPerDay: 50,
+    scope: 'share_day',
+    nowMs,
+  });
+  if (!dailyQuota.allowed) {
+    return jsonResponse(
+      { error: 'Daily share link limit reached — please try again tomorrow UTC.' },
+      { status: 429, extraHeaders: { 'Retry-After': String(dailyQuota.retryAfterSec) } }
+    );
+  }
+
+  // 4. Allocate a fresh unique 8-char share code and persist
   let shareCode = '';
   for (let attempt = 0; attempt < 5; attempt++) {
     const candidate = generateShareCode(8);

@@ -195,7 +195,7 @@ export function buildShareShortUrl(shareCode) {
   return path;
 }
 
-export async function shareReplayOnline(platform, { replayDdr1, nickname = '', turnstileToken = '' }) {
+export async function shareReplayOnline(platform, { replayDdr1, nickname = '' }) {
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
@@ -206,7 +206,6 @@ export async function shareReplayOnline(platform, { replayDdr1, nickname = '', t
       engineVer: DAILY_ENGINE_VER,
       replayDdr1,
       nickname: nickname || getOrCreateDailyNickname(platform),
-      'cf-turnstile-response': turnstileToken || '',
     }),
   });
   const data = await res.json().catch(() => null);
