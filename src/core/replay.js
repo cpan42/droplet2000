@@ -226,6 +226,15 @@ function fromBase64Url(b64) {
 }
 
 export function encodeReplayToShareCode(rec) {
+  const sm = rec.summary ? { ...rec.summary } : {};
+  if (
+    sm.overGEscaped === undefined &&
+    Number.isInteger(sm.destroyed) &&
+    Number.isInteger(sm.escaped)
+  ) {
+    const rem = 2000 - sm.destroyed - sm.escaped;
+    if (rem >= 0 && rem <= 10) sm.overGEscaped = rem;
+  }
   const payload = {
     v: 1,
     t: rec.title || '',
@@ -235,7 +244,7 @@ export function encodeReplayToShareCode(rec) {
     p: rec.playerSide === 'fleet' ? 'f' : 'd',
     d: rec.difficulty === 'easy' ? 'e' : rec.difficulty === 'hard' ? 'h' : 'n',
     k: rec.exactTicks || rec.totalTicks || 18000,
-    sm: rec.summary || {},
+    sm,
     ac: rec.actions || [],
   };
   return `DDR1:${toBase64Url(JSON.stringify(payload))}`;

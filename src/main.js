@@ -515,6 +515,8 @@ function applyI18n() {
   $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
   $('btn-rep-challenge').textContent = t.t('btnRepChallenge');
   $('btn-rep-share').textContent = t.t('btnRepShare');
+  $('t-share-verify-title').textContent = t.t('shareVerifyTitle');
+  $('t-share-verify-sub').textContent = t.t('shareVerifySub');
   $('btn-rep-follow').textContent = t.t('repFollow');
   $('btn-rep-exit').textContent = t.t('repExit');
   updateMyBattlesBadge();
@@ -1595,14 +1597,18 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     triggerBtn.disabled = true;
     triggerBtn.textContent = t.t('dailySharingLink');
   }
+  let tokenConsumed = false;
   try {
-    const turnstileToken = await shareTurnstile.acquireToken();
+    shareTurnstile.cancel();
+    const { token: turnstileToken, cancelled } = await shareTurnstile.acquireToken();
+    if (cancelled) return;
     if (getTurnstileSitekey() && !turnstileToken) {
       const err = new Error('turnstile_timeout');
       err.code = 'TURNSTILE_FAILED';
       err.status = 403;
       throw err;
     }
+    tokenConsumed = Boolean(turnstileToken);
     const replayDdr1 = encodeReplayToShareCode(rec);
     const res = await shareReplayOnline(platform, {
       replayDdr1,
@@ -1615,16 +1621,17 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     }
     const url = res.url || buildShareShortUrl(res.shareCode);
     const ok = await platform.copyText(url);
-    showToast(ok ? t.t('dailyShareLinkCopied', { url }) : 'Copy failed');
+    showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('dailyShareLinkReady', { url }));
   } catch (err) {
     const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
+    if (isTurnstile) tokenConsumed = true;
     showToast(
       isTurnstile
         ? t.t('dailySubmitTurnstileErr')
         : t.t('dailyShareErr', { err: err?.message || 'error' })
     );
   } finally {
-    shareTurnstile.reset();
+    if (tokenConsumed) shareTurnstile.consumeCleanup();
     if (triggerBtn) {
       triggerBtn.disabled = false;
       triggerBtn.textContent = prevLabel;
@@ -1653,6 +1660,7 @@ function openBattlesModal(returnScreen = app.screen) {
 }
 
 function closeBattlesModal() {
+  shareTurnstile.cancel();
   $('battles-overlay').classList.add('hidden');
 }
 
@@ -2148,17 +2156,52 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
   }
 }
 
-function createTurnstileController(slotId, action) {
+function createTurnstileController(slotId, action, { removeOnReset = false, onInteractiveChange = null } = {}) {
   const st = {
     widgetId: null,
     token: '',
+    interactive: false,
     waiters: [],
     pollTimer: null,
   };
 
-  const resolveWaiters = (tok) => {
+  const setInteractive = (flag) => {
+    const next = Boolean(flag);
+    if (st.interactive === next) return;
+    st.interactive = next;
+    if (onInteractiveChange) onInteractiveChange(next, st.waiters.length > 0);
+  };
+
+  const resolveWaiters = (result) => {
     const list = st.waiters.splice(0);
-    for (const fn of list) fn(tok);
+    for (const w of list) {
+      clearTimeout(w.timer);
+      w.resolve(result);
+    }
+  };
+
+  const extendWaiters = (ms) => {
+    for (const w of st.waiters) {
+      clearTimeout(w.timer);
+      w.timer = setTimeout(() => {
+        const idx = st.waiters.indexOf(w);
+        if (idx >= 0) st.waiters.splice(idx, 1);
+        w.resolve({ token: '', cancelled: false });
+      }, ms);
+    }
+  };
+
+  const destroyWidget = () => {
+    if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
+      try {
+        window.turnstile.remove(st.widgetId);
+      } catch {
+        // ignore removal errors
+      }
+    }
+    st.widgetId = null;
+    const slot = $(slotId);
+    if (slot) slot.innerHTML = '';
   };
 
   const ensureRendered = () => {
@@ -2187,14 +2230,28 @@ function createTurnstileController(slotId, action) {
         appearance: 'interaction-only',
         callback(tok) {
           st.token = String(tok || '');
-          resolveWaiters(st.token);
+          setInteractive(false);
+          resolveWaiters({ token: st.token, cancelled: false });
+        },
+        'before-interactive-callback'() {
+          setInteractive(true);
+          extendWaiters(90000);
+        },
+        'after-interactive-callback'() {
+          setInteractive(false);
         },
         'expired-callback'() {
           st.token = '';
         },
+        'timeout-callback'() {
+          st.token = '';
+          setInteractive(false);
+          resolveWaiters({ token: '', cancelled: false });
+        },
         'error-callback'() {
           st.token = '';
-          resolveWaiters('');
+          setInteractive(false);
+          resolveWaiters({ token: '', cancelled: false });
         },
       });
       return true;
@@ -2205,16 +2262,21 @@ function createTurnstileController(slotId, action) {
     let attempts = 0;
     st.pollTimer = setInterval(() => {
       attempts++;
-      if (tryRender() || attempts >= 50) {
+      if (tryRender() || attempts >= 60) {
         clearInterval(st.pollTimer);
         st.pollTimer = null;
-        if (st.widgetId === null) resolveWaiters('');
+        if (st.widgetId === null) resolveWaiters({ token: '', cancelled: false });
       }
     }, 150);
   };
 
-  const reset = () => {
+  const consumeCleanup = () => {
     st.token = '';
+    setInteractive(false);
+    if (removeOnReset) {
+      destroyWidget();
+      return;
+    }
     if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
       try {
         window.turnstile.reset(st.widgetId);
@@ -2224,29 +2286,62 @@ function createTurnstileController(slotId, action) {
     }
   };
 
+  const cancel = () => {
+    const hadWaiters = st.waiters.length > 0;
+    const wasInteractive = st.interactive;
+    st.token = '';
+    setInteractive(false);
+    if (hadWaiters) resolveWaiters({ token: '', cancelled: true });
+    if (removeOnReset && (hadWaiters || wasInteractive)) {
+      destroyWidget();
+    }
+  };
+
   const acquireToken = () => {
     const sitekey = getTurnstileSitekey();
-    if (!sitekey || !isDailyOnlineEnabled()) return Promise.resolve('');
+    if (!sitekey || !isDailyOnlineEnabled()) return Promise.resolve({ token: '', cancelled: false });
     ensureRendered();
     if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
       const current = window.turnstile.getResponse(st.widgetId) || st.token;
-      if (current) return Promise.resolve(current);
+      if (current) return Promise.resolve({ token: current, cancelled: false });
     }
-    if (st.token) return Promise.resolve(st.token);
+    if (st.token) return Promise.resolve({ token: st.token, cancelled: false });
+    if (st.interactive && onInteractiveChange) onInteractiveChange(true, true);
     return new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(''), 8000);
-      st.waiters.push((tok) => {
-        clearTimeout(timer);
-        resolve(tok || '');
-      });
+      const waitMs = st.interactive ? 90000 : 15000;
+      const waiter = { resolve, timer: null };
+      waiter.timer = setTimeout(() => {
+        const idx = st.waiters.indexOf(waiter);
+        if (idx >= 0) st.waiters.splice(idx, 1);
+        resolve({ token: '', cancelled: false });
+      }, waitMs);
+      st.waiters.push(waiter);
     });
   };
 
-  return { ensureRendered, reset, acquireToken };
+  return { ensureRendered, consumeCleanup, cancel, acquireToken };
 }
 
-const dailyTurnstile = createTurnstileController('daily-turnstile-slot', 'daily_submit');
-const shareTurnstile = createTurnstileController('share-turnstile-slot', 'share_replay');
+const dailyTurnstile = createTurnstileController('daily-turnstile-slot', 'daily_submit', {
+  removeOnReset: false,
+  onInteractiveChange(isInteractive, waiting) {
+    if (isInteractive && waiting) {
+      const statusEl = $('daily-submit-status');
+      statusEl.textContent = t.t('dailySubmitVerifyPrompt');
+      statusEl.classList.remove('hidden', 'err', 'ok');
+    }
+  },
+});
+
+const shareTurnstile = createTurnstileController('share-turnstile-slot', 'share_replay', {
+  removeOnReset: true,
+  onInteractiveChange(isInteractive) {
+    const box = $('share-turnstile-box');
+    if (box) box.classList.toggle('interactive', isInteractive);
+  },
+});
+
+$('btn-share-verify-cancel').addEventListener('click', () => shareTurnstile.cancel());
 
 function ensureDailyTurnstileRendered() {
   dailyTurnstile.ensureRendered();
@@ -2298,14 +2393,21 @@ async function handleDailyScoreSubmit() {
   subBtn.textContent = t.t('dailySubmitting');
   statusEl.classList.add('hidden');
 
+  let tokenConsumed = false;
   try {
-    const turnstileToken = await dailyTurnstile.acquireToken();
+    const { token: turnstileToken, cancelled } = await dailyTurnstile.acquireToken();
+    if (cancelled) {
+      subBtn.disabled = false;
+      subBtn.textContent = t.t('dailySubmitBtn');
+      return;
+    }
     if (getTurnstileSitekey() && !turnstileToken) {
       const err = new Error('turnstile_timeout');
       err.code = 'TURNSTILE_FAILED';
       err.status = 403;
       throw err;
     }
+    tokenConsumed = Boolean(turnstileToken);
     const replayDdr1 = encodeReplayToShareCode(app.lastSavedRecord);
     const res = await submitDailyScore(platform, {
       dailyKey: app.dailyMatchKey,
@@ -2335,6 +2437,7 @@ async function handleDailyScoreSubmit() {
     subBtn.textContent = t.t('dailySubmitBtn');
     const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
     const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
+    if (isTurnstile) tokenConsumed = true;
     statusEl.textContent = isTaken
       ? t.t('dailySubmitTakenErr')
       : isTurnstile
@@ -2344,7 +2447,7 @@ async function handleDailyScoreSubmit() {
     statusEl.classList.add('err');
     if (isTaken) nickInput.focus();
   } finally {
-    dailyTurnstile.reset();
+    if (tokenConsumed) dailyTurnstile.consumeCleanup();
   }
 }
 
