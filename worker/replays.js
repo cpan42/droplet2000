@@ -203,6 +203,8 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
   if (existingDaily?.share_code) {
     const code = existingDaily.share_code;
     recordBusinessEvent(env, 'replay_shared', {
+      ctx,
+      nowMs,
       side: sm.playerSide,
       mode: 'daily',
       rank: sm.rank,
@@ -213,6 +215,7 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
       destroyed: sm.destroyed,
       elapsedSec: sm.elapsedSec,
       avgDistKm: sm.avgDistKm,
+      rollupRows: [{ metric: 'replay_shared', dim: 'daily:reused' }],
       logFields: { shareCode: code, seed: sm.seed, reused: true, source: 'daily' },
     });
     return jsonResponse({
@@ -234,6 +237,8 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
   if (existingShared?.share_code) {
     const code = existingShared.share_code;
     recordBusinessEvent(env, 'replay_shared', {
+      ctx,
+      nowMs,
       side: sm.playerSide,
       mode: 'shared',
       rank: sm.rank,
@@ -244,6 +249,7 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
       destroyed: sm.destroyed,
       elapsedSec: sm.elapsedSec,
       avgDistKm: sm.avgDistKm,
+      rollupRows: [{ metric: 'replay_shared', dim: 'shared:reused' }],
       logFields: { shareCode: code, seed: sm.seed, reused: true, source: 'shared' },
     });
     return jsonResponse({
@@ -341,6 +347,8 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
   }
 
   recordBusinessEvent(env, 'replay_shared', {
+    ctx,
+    nowMs,
     side: sm.playerSide,
     mode: 'shared',
     rank: sm.rank,
@@ -351,6 +359,7 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
     destroyed: sm.destroyed,
     elapsedSec: sm.elapsedSec,
     avgDistKm: sm.avgDistKm,
+    rollupRows: [{ metric: 'replay_shared', dim: 'shared:new' }],
     logFields: { shareCode, seed: sm.seed, reused: false, source: 'shared' },
   });
 
@@ -397,6 +406,7 @@ export async function handleGetSharedReplay(request, env, ctx, code) {
   }
 
   recordBusinessEvent(env, 'replay_viewed', {
+    ctx,
     side: found.playerSide,
     mode: found.source,
     rank: found.rank,
@@ -406,6 +416,7 @@ export async function handleGetSharedReplay(request, env, ctx, code) {
     escaped: found.escaped,
     destroyed: found.destroyed,
     elapsedSec: found.elapsedSec,
+    rollupRows: [{ metric: 'replay_viewed', dim: found.source }],
     logFields: { shareCode: found.shareCode, source: found.source, seed: found.seed },
   });
 
@@ -413,7 +424,7 @@ export async function handleGetSharedReplay(request, env, ctx, code) {
 }
 
 // GET /r/:code — Serves index.html with dynamically rewritten OpenGraph / Twitter cards & instant replay code
-export async function handleSharePageRoute(request, env, url, code) {
+export async function handleSharePageRoute(request, env, url, code, ctx = null) {
   const country = getRequestCountry(request);
   const bot = isSocialBotRequest(request);
   if (!env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
@@ -463,6 +474,7 @@ export async function handleSharePageRoute(request, env, url, code) {
   }
 
   recordBusinessEvent(env, 'share_page_open', {
+    ctx,
     side: meta.playerSide,
     mode: meta.source,
     rank: meta.rank,
@@ -472,6 +484,7 @@ export async function handleSharePageRoute(request, env, url, code) {
     escaped: meta.escaped,
     destroyed: meta.destroyed,
     elapsedSec: meta.elapsedSec,
+    rollupRows: [{ metric: 'share_page_open', dim: `${meta.source}:${bot ? 'bot' : 'human'}` }],
     logFields: { shareCode: meta.shareCode, source: meta.source, seed: meta.seed, isBotPreview: bot },
   });
 

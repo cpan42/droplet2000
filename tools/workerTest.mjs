@@ -64,6 +64,7 @@ function makeDdr1({
 function createMockD1() {
   const entries = [];
   const sharedReplays = [];
+  const metricsDaily = new Map();
   const stats = new Map();
   const rateLimits = new Map();
   const callsigns = new Map();
@@ -86,6 +87,12 @@ function createMockD1() {
   return {
     _entries: entries,
     _rateLimits: rateLimits,
+    _metricsDaily: metricsDaily,
+    async batch(stmts) {
+      const out = [];
+      for (const s of stmts) out.push(await s.run());
+      return out;
+    },
     prepare(sql) {
       const q = sql.replace(/\s+/g, ' ').trim();
       let args = [];
@@ -103,6 +110,24 @@ function createMockD1() {
           }
           if (q.startsWith('SELECT nickname, player_token_hash FROM callsigns WHERE nickname_lower = ?1')) {
             return callsigns.get(args[0]) || null;
+          }
+          if (q.startsWith('SELECT COUNT(*) AS cnt FROM callsigns')) {
+            return { cnt: callsigns.size };
+          }
+          if (q.startsWith('SELECT COUNT(*) AS cnt, COALESCE(SUM(views), 0) AS total_views FROM shared_replays')) {
+            return {
+              cnt: sharedReplays.length,
+              total_views: sharedReplays.reduce((s, r) => s + Number(r.views || 0), 0),
+            };
+          }
+          if (q.startsWith("SELECT COUNT(*) AS total, SUM(CASE WHEN verify_status = 'verified'")) {
+            return {
+              total: entries.length,
+              verified: entries.filter((e) => e.verify_status === 'verified').length,
+              pending: entries.filter((e) => e.verify_status === 'pending').length,
+              rejected: entries.filter((e) => e.verify_status === 'rejected').length,
+              active_days: new Set(entries.map((e) => e.daily_key)).size,
+            };
           }
           if (q.includes('SELECT COUNT(*) AS better_cnt FROM daily_entries')) {
             const isAllTime = !q.includes('AND daily_key = ?2');
@@ -260,9 +285,41 @@ function createMockD1() {
             );
             return { results: sortRows(pool, side).slice(0, limit) };
           }
+          if (q.startsWith('SELECT day, metric, dim, cnt, sum1, sum2, sum3 FROM metrics_daily')) {
+            const fromDay = args[0];
+            const out = [...metricsDaily.values()]
+              .filter((r) => r.day >= fromDay)
+              .sort((a, b) => a.day.localeCompare(b.day));
+            return { results: out };
+          }
+          if (q.startsWith('SELECT share_code, seed, player_side, nickname, rank, score, destroyed, escaped, views, created_at FROM shared_replays')) {
+            const out = sharedReplays
+              .slice()
+              .sort((a, b) => (b.views - a.views) || (b.created_at - a.created_at))
+              .slice(0, 10);
+            return { results: out };
+          }
           throw new Error(`Unhandled mock D1 all(): ${q}`);
         },
         async run() {
+          if (q.startsWith('INSERT INTO metrics_daily')) {
+            const key = `${args[0]}|${args[1]}|${args[2]}`;
+            const cur = metricsDaily.get(key) || {
+              day: args[0],
+              metric: args[1],
+              dim: args[2],
+              cnt: 0,
+              sum1: 0,
+              sum2: 0,
+              sum3: 0,
+            };
+            cur.cnt += Number(args[3] || 0);
+            cur.sum1 += Number(args[4] || 0);
+            cur.sum2 += Number(args[5] || 0);
+            cur.sum3 += Number(args[6] || 0);
+            metricsDaily.set(key, cur);
+            return { meta: { changes: 1 } };
+          }
           if (q.startsWith('INSERT INTO callsigns')) {
             const lower = args[0];
             if (callsigns.has(lower)) return { meta: { changes: 0 } };
@@ -1262,6 +1319,49 @@ async function runTests() {
     assert.ok(errPt);
     assert.equal(errPt.doubles[0], 500);
     assert.ok(logged.some(([lvl, line]) => lvl === 'error' && line.includes('"event":"worker_unhandled_error"') && line.includes('simulated_d1_boom')));
+  }
+
+  // 19. Permanent D1 Daily Metrics Rollup & Private /stats Dashboard
+  {
+    const statsEnv = { ...env, STATS_ADMIN_TOKEN: 'stats-secret-token' };
+
+    // (a) GET /stats serves noindex HTML gate without leaking private data
+    const pageRes = await worker.fetch(new Request('https://droplet2000.com/stats'), statsEnv, dummyCtx);
+    assert.equal(pageRes.status, 200);
+    assert.ok((pageRes.headers.get('X-Robots-Tag') || '').includes('noindex'));
+    const pageHtml = await pageRes.text();
+    assert.ok(pageHtml.includes('STATS_ADMIN_TOKEN'));
+    assert.ok(!pageHtml.includes('stats-secret-token'));
+
+    // (b) GET /api/internal/stats enforces Bearer token auth
+    const unauthRes = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats?days=30'), statsEnv, dummyCtx);
+    assert.equal(unauthRes.status, 401);
+
+    // (c) Authorized GET /api/internal/stats returns aggregated rollups + vault totals
+    const authRes = await worker.fetch(
+      new Request('https://droplet2000.com/api/internal/stats?days=30', {
+        headers: { Authorization: 'Bearer stats-secret-token' },
+      }),
+      statsEnv,
+      dummyCtx
+    );
+    assert.equal(authRes.status, 200);
+    const body = await authRes.json();
+    assert.equal(body.window.days, 30);
+    assert.equal(body.dailySeries.length, 30);
+    assert.ok(body.kpis.matchStart >= 1, 'Expected match_start rollup');
+    assert.ok(body.kpis.matchEnd >= 1, 'Expected match_end rollup');
+    assert.ok(body.kpis.dailySubmits >= 1, 'Expected daily_submit rollup');
+    assert.ok(body.kpis.replayShared >= 1, 'Expected replay_shared rollup');
+    assert.ok(body.kpis.shareOpensBot >= 1, 'Expected bot share_page_open rollup');
+    assert.ok(body.kpis.shareOpensHuman >= 1, 'Expected human share_page_open rollup');
+    assert.equal(body.factions.fleet.ends, 1);
+    assert.equal(body.factions.fleet.ranks.SSS, 1);
+    assert.equal(body.factions.fleet.avgScore, 18200);
+    assert.ok(body.countries.some((c) => c.country === 'JP' && c.count >= 1));
+    assert.ok(body.vault.dailyTotal >= 1);
+    assert.ok(body.vault.sharedReplays >= 1);
+    assert.ok(body.vault.topShared.length >= 1);
   }
 
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');

@@ -16,10 +16,16 @@
 
 | Layer | Purpose | Retention (Free Tier) | Where to View |
 | :--- | :--- | :--- | :--- |
-| **Workers Observability (Logs & Traces)** | Structured JSON business & error logs, HTTP status/latency, D1/fetch trace spans | 3 days (200k logs/day) | Cloudflare Dashboard → **Workers & Pages → `droplet2000` → Observability** |
-| **Workers Analytics Engine (`droplet2000_metrics`)** | 90-day high-throughput time-series gameplay & API metrics (SQL queryable) | 90 days (100k writes/day, 10k queries/day) | Cloudflare **Analytics Engine SQL API** or Grafana Cloudflare plugin |
+| **D1 Permanent Daily Rollups (`metrics_daily`) & `/stats`** | Permanent Prometheus-style daily counter rollups (~30–60 rows/day) + all-time vault totals | **Permanent** (inside D1 5 GB free tier) | Private `https://droplet2000.com/stats` (gated by `STATS_ADMIN_TOKEN`) |
+| **Workers Observability (Logs & Traces)** | Structured JSON business & error logs, HTTP status/latency, D1/fetch trace spans | 3 days (0.5 GB / day) | Cloudflare Dashboard → **Compute → Observability → Queries** |
+| **Workers Analytics Engine (`droplet2000_metrics`, optional)** | 90-day SQL time-series dataset (forward-compatible when provisioned) | 90 days (when enabled) | Cloudflare **Analytics Engine SQL API** or Grafana |
 | **Cloudflare Web Analytics** | Cookie-free frontend PV / UV, referrers, countries, Core Web Vitals | 6 months | Cloudflare Dashboard → **Analytics & Logs → Web Analytics** |
 | **Real-Time CLI Tail** | Live streaming logs during debugging | Real-time | `wrangler tail droplet2000` |
+
+### Private `/stats` Dashboard Setup
+- Apply D1 migration [`migrations/0004_metrics_rollup.sql`](../migrations/0004_metrics_rollup.sql) (`wrangler d1 migrations apply droplet2000-db --remote`).
+- Set a dedicated Cloudflare Worker secret: `wrangler secret put STATS_ADMIN_TOKEN` (if omitted, `/api/internal/stats` falls back to `VERIFY_ADMIN_TOKEN`).
+- Open `/stats` (`X-Robots-Tag: noindex, nofollow`), enter the token once per browser session, and inspect 7D / 30D / 90D / ALL trends, Droplet vs Fleet rank distributions, country/device splits, errors, and top shared battles.
 
 ---
 
