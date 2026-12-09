@@ -1321,47 +1321,19 @@ async function runTests() {
     assert.ok(logged.some(([lvl, line]) => lvl === 'error' && line.includes('"event":"worker_unhandled_error"') && line.includes('simulated_d1_boom')));
   }
 
-  // 19. Permanent D1 Daily Metrics Rollup & Private /stats Dashboard
+  // 19. Permanent D1 Daily Metrics Rollup writes (dashboard UI moved to private droplet2000-stats repo)
   {
-    const statsEnv = { ...env, STATS_ADMIN_TOKEN: 'stats-secret-token' };
+    const rows = [...db._metricsDaily.values()];
+    assert.ok(rows.some((r) => r.metric === 'match_start' && r.dim === 'droplet:daily' && r.cnt >= 1));
+    assert.ok(rows.some((r) => r.metric === 'match_end' && r.dim === 'fleet:SSS' && r.sum1 === 18200));
+    assert.ok(rows.some((r) => r.metric === 'daily_submit' && r.cnt >= 1));
+    assert.ok(rows.some((r) => r.metric === 'replay_shared' && r.cnt >= 1));
+    assert.ok(rows.some((r) => r.metric === 'share_page_open' && r.dim.endsWith(':bot') && r.cnt >= 1));
+    assert.ok(rows.some((r) => r.metric === 'geo' && r.dim === 'JP' && r.cnt >= 1));
 
-    // (a) GET /stats serves noindex HTML gate without leaking private data
-    const pageRes = await worker.fetch(new Request('https://droplet2000.com/stats'), statsEnv, dummyCtx);
-    assert.equal(pageRes.status, 200);
-    assert.ok((pageRes.headers.get('X-Robots-Tag') || '').includes('noindex'));
-    const pageHtml = await pageRes.text();
-    assert.ok(pageHtml.includes('STATS_ADMIN_TOKEN'));
-    assert.ok(!pageHtml.includes('stats-secret-token'));
-
-    // (b) GET /api/internal/stats enforces Bearer token auth
-    const unauthRes = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats?days=30'), statsEnv, dummyCtx);
-    assert.equal(unauthRes.status, 401);
-
-    // (c) Authorized GET /api/internal/stats returns aggregated rollups + vault totals
-    const authRes = await worker.fetch(
-      new Request('https://droplet2000.com/api/internal/stats?days=30', {
-        headers: { Authorization: 'Bearer stats-secret-token' },
-      }),
-      statsEnv,
-      dummyCtx
-    );
-    assert.equal(authRes.status, 200);
-    const body = await authRes.json();
-    assert.equal(body.window.days, 30);
-    assert.equal(body.dailySeries.length, 30);
-    assert.ok(body.kpis.matchStart >= 1, 'Expected match_start rollup');
-    assert.ok(body.kpis.matchEnd >= 1, 'Expected match_end rollup');
-    assert.ok(body.kpis.dailySubmits >= 1, 'Expected daily_submit rollup');
-    assert.ok(body.kpis.replayShared >= 1, 'Expected replay_shared rollup');
-    assert.ok(body.kpis.shareOpensBot >= 1, 'Expected bot share_page_open rollup');
-    assert.ok(body.kpis.shareOpensHuman >= 1, 'Expected human share_page_open rollup');
-    assert.equal(body.factions.fleet.ends, 1);
-    assert.equal(body.factions.fleet.ranks.SSS, 1);
-    assert.equal(body.factions.fleet.avgScore, 18200);
-    assert.ok(body.countries.some((c) => c.country === 'JP' && c.count >= 1));
-    assert.ok(body.vault.dailyTotal >= 1);
-    assert.ok(body.vault.sharedReplays >= 1);
-    assert.ok(body.vault.topShared.length >= 1);
+    // Confirm /api/internal/stats is NOT exposed on the public main game Worker
+    const noStatsApi = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats'), env, dummyCtx);
+    assert.equal(noStatsApi.status, 404);
   }
 
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');

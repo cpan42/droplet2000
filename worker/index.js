@@ -18,21 +18,12 @@ import {
   recordErrorEvent,
   handleClientMetrics,
 } from './telemetry.js';
-import {
-  handleInternalStats,
-  handleStatsPage,
-} from './stats.js';
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
     const country = getRequestCountry(request);
-
-    // Private telemetry dashboard UI (token-gated via /api/internal/stats, noindex)
-    if ((pathname === '/stats' || pathname === '/stats/') && (request.method === 'GET' || request.method === 'HEAD')) {
-      return handleStatsPage();
-    }
 
     // Shareable short battle URL: GET /r/:code -> serves index.html with dynamic OG card + auto-replay bootstrap
     const sharePageMatch = /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(pathname);
@@ -112,10 +103,6 @@ export default {
 
       if (pathname === '/api/internal/verify-results' && request.method === 'POST') {
         return await handleInternalVerifyResults(request, env, Date.now(), ctx);
-      }
-
-      if (pathname === '/api/internal/stats' && request.method === 'GET') {
-        return await handleInternalStats(request, env, url, Date.now(), ctx);
       }
 
       if (pathname === '/api/health' && request.method === 'GET') {
