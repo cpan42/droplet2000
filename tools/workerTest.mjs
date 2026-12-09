@@ -1144,6 +1144,126 @@ async function runTests() {
     assert.ok(Number(capRes.headers.get('Retry-After')) >= 60);
   }
 
+  // 18. Observability: Structured JSON Logs + Analytics Engine data points + POST /api/metrics
+  {
+    const points = [];
+    const logged = [];
+    const origLog = console.log;
+    const origWarn = console.warn;
+    const origErr = console.error;
+    console.log = (...a) => logged.push(['info', a.join(' ')]);
+    console.warn = (...a) => logged.push(['warn', a.join(' ')]);
+    console.error = (...a) => logged.push(['error', a.join(' ')]);
+    const obsEnv = {
+      ...env,
+      ANALYTICS: {
+        writeDataPoint(dp) {
+          points.push(dp);
+        },
+      },
+    };
+    try {
+      // (a) match_start & match_end beacons via POST /api/metrics
+      const msRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '8.8.4.4', 'CF-IPCountry': 'JP' },
+          body: JSON.stringify({ event: 'match_start', side: 'droplet', mode: 'daily', lang: 'zh', mobile: false }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(msRes.status, 204);
+
+      const meRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '8.8.4.4', 'CF-IPCountry': 'JP' },
+          body: JSON.stringify({
+            event: 'match_end',
+            side: 'fleet',
+            mode: 'custom',
+            rank: 'SSS',
+            score: 18200,
+            destroyed: 1820,
+            escaped: 178,
+            elapsedSec: 295,
+            avgDistKm: 180,
+            lang: 'en',
+            mobile: true,
+          }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(meRes.status, 204);
+
+      // (b) Invalid event rejected with 400
+      const badMetRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '8.8.4.4' },
+          body: JSON.stringify({ event: 'arbitrary_event' }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(badMetRes.status, 400);
+
+      // (c) Social bot preview detection on GET /r/:code
+      const botShareCode = db._entries[0]?.share_code;
+      assert.ok(botShareCode);
+      const botRes = await worker.fetch(
+        new Request(`https://droplet2000.com/r/${botShareCode}`, {
+          headers: { 'User-Agent': 'Twitterbot/1.0', 'CF-IPCountry': 'US' },
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(botRes.status, 200);
+
+      // (d) Unhandled error returns 500 + logs level='error' + writes Analytics Engine 'error' point
+      const brokenEnv = {
+        ...obsEnv,
+        DB: {
+          prepare() {
+            throw new Error('simulated_d1_boom');
+          },
+        },
+      };
+      const errRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/daily?side=droplet', {
+          headers: { 'CF-IPCountry': 'DE' },
+        }),
+        brokenEnv,
+        dummyCtx
+      );
+      assert.equal(errRes.status, 500);
+    } finally {
+      console.log = origLog;
+      console.warn = origWarn;
+      console.error = origErr;
+    }
+
+    const startPt = points.find((p) => p.indexes?.[0] === 'match_start');
+    assert.ok(startPt);
+    assert.deepEqual(startPt.blobs.slice(0, 6), ['match_start', 'droplet', 'daily', '', 'JP', 'zh:desktop']);
+
+    const endPt = points.find((p) => p.indexes?.[0] === 'match_end');
+    assert.ok(endPt);
+    assert.deepEqual(endPt.blobs.slice(0, 6), ['match_end', 'fleet', 'custom', 'SSS', 'JP', 'en:mobile']);
+    assert.deepEqual(endPt.doubles, [18200, 178, 1820, 295, 180]);
+
+    const botPt = points.find((p) => p.indexes?.[0] === 'share_page_open');
+    assert.ok(botPt);
+    assert.equal(botPt.blobs[5], 'bot');
+
+    const errPt = points.find((p) => p.indexes?.[0] === 'error' && p.blobs[6] === 'unhandled_error');
+    assert.ok(errPt);
+    assert.equal(errPt.doubles[0], 500);
+    assert.ok(logged.some(([lvl, line]) => lvl === 'error' && line.includes('"event":"worker_unhandled_error"') && line.includes('simulated_d1_boom')));
+  }
+
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');
 }
 

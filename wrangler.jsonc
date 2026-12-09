@@ -8,10 +8,22 @@
   "preview_urls": false,
   "observability": {
     "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
     "traces": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 1
     }
   },
+  "analytics_engine_datasets": [
+    {
+      "binding": "ANALYTICS",
+      "dataset": "droplet2000_metrics"
+    }
+  ],
   "assets": {
     "directory": "./site-dist",
     "binding": "ASSETS"

@@ -13,11 +13,17 @@ import {
   handleGetSharedReplay,
   handleSharePageRoute,
 } from './replays.js';
+import {
+  getRequestCountry,
+  recordErrorEvent,
+  handleClientMetrics,
+} from './telemetry.js';
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
+    const country = getRequestCountry(request);
 
     // Shareable short battle URL: GET /r/:code -> serves index.html with dynamic OG card + auto-replay bootstrap
     const sharePageMatch = /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(pathname);
@@ -26,7 +32,16 @@ export default {
         return await handleSharePageRoute(request, env, url, sharePageMatch[1]);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error(JSON.stringify({ message: 'Share page route error', error: message, path: pathname }));
+        recordErrorEvent(env, {
+          level: 'error',
+          event: 'worker_unhandled_error',
+          route: '/r/:code',
+          status: 500,
+          reason: 'unhandled_error',
+          country,
+          detail: 'share_page',
+          logFields: { method: request.method, path: pathname, error: message },
+        });
         if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
           return env.ASSETS.fetch(new Request(new URL('/', url).toString(), { method: 'GET' }));
         }
@@ -42,7 +57,19 @@ export default {
     }
 
     try {
+      if (pathname === '/api/metrics' && request.method === 'POST') {
+        return await handleClientMetrics(request, env, ctx);
+      }
+
       if (!env.DB) {
+        recordErrorEvent(env, {
+          level: 'error',
+          event: 'db_unavailable',
+          route: pathname,
+          status: 503,
+          reason: 'db_unavailable',
+          country,
+        });
         return jsonResponse({ error: 'Database binding unavailable' }, { status: 503 });
       }
 
@@ -83,7 +110,16 @@ export default {
       return jsonResponse({ error: 'Not Found' }, { status: 404 });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(JSON.stringify({ message: 'Unhandled Worker API error', error: message, path: pathname }));
+      recordErrorEvent(env, {
+        level: 'error',
+        event: 'worker_unhandled_error',
+        route: pathname,
+        status: 500,
+        reason: 'unhandled_error',
+        country,
+        detail: request.method,
+        logFields: { method: request.method, path: pathname, error: message },
+      });
       return jsonResponse({ error: 'Internal server error' }, { status: 500 });
     }
   },

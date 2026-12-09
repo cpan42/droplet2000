@@ -291,6 +291,26 @@ try {
   assert.ok(shareHtml.includes(`#${customSeed}`));
   assert.ok(shareHtml.includes(`window.__DROPLET_SHARED_REPLAY_CODE__ = "${shareData.shareCode}"`));
 
+  // 11. Gameplay telemetry beacon (POST /api/metrics -> 204)
+  const metRes = await fetch(`${BASE}/api/metrics`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      event: 'match_end',
+      side: 'droplet',
+      mode: 'daily',
+      rank: 'A',
+      score: 12000,
+      destroyed: 1960,
+      escaped: 38,
+      elapsedSec: 310,
+      avgDistKm: 172,
+      lang: 'zh',
+      mobile: false,
+    }),
+  });
+  assert.equal(metRes.status, 204);
+
   console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER + ALL-TIME TOP 20 + SHARE URL E2E TEST PASSED!');
 } catch (err) {
   console.error('E2E FAILED:', err);
