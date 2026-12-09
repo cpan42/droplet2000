@@ -1423,6 +1423,11 @@ async function runTests() {
     assert.ok(minRows.some((r) => r.metric === 'share_page_open_bot' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'error_4xx' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'ui:manual_open' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'ms:droplet' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'rk:f:SSS' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'geo:JP' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'cli:zh:desktop' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'err:metrics_origin_blocked:403' && r.cnt >= 1));
 
     // Confirm /api/internal/stats is NOT exposed on the public main game Worker
     const noStatsApi = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats'), env, dummyCtx);

@@ -146,24 +146,39 @@ function buildMetricUpsertStmt(db, day, metric, dim, cnt = 1, sum1 = 0, sum2 = 0
     );
 }
 
-function mapToHotMinuteMetric(r) {
-  if (!r || !r.metric) return '';
+function mapToHotMinuteMetrics(r) {
+  if (!r || !r.metric) return [];
+  const dim = String(r.dim || '');
   switch (r.metric) {
-    case 'match_start':
-    case 'match_end':
+    case 'match_start': {
+      const side = dim.split(':')[0];
+      return side === 'droplet' || side === 'fleet' ? ['match_start', `ms:${side}`] : ['match_start'];
+    }
+    case 'match_end': {
+      const [side, rank] = dim.split(':');
+      if ((side === 'droplet' || side === 'fleet') && rank) {
+        return ['match_end', `rk:${side[0]}:${cleanStr(rank, 8)}`];
+      }
+      return ['match_end'];
+    }
     case 'daily_submit':
     case 'replay_shared':
-      return r.metric;
+      return [r.metric];
     case 'share_page_open':
-      return String(r.dim || '').endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human';
+      return [dim.endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human'];
     case 'ui_action':
-      return r.dim ? `ui:${cleanStr(r.dim, 28)}` : '';
+      return dim ? [`ui:${cleanStr(dim, 28)}`] : [];
+    case 'geo':
+      return dim ? [`geo:${cleanStr(dim, 8)}`] : [];
+    case 'client':
+      return dim ? [`cli:${cleanStr(dim, 24)}`] : [];
     case 'error': {
-      const st = Number(String(r.dim || '').split(':')[1] || 0);
-      return st >= 500 ? 'error_5xx' : 'error_4xx';
+      const st = Number(dim.split(':')[1] || 0);
+      const sev = st >= 500 ? 'error_5xx' : 'error_4xx';
+      return dim ? [sev, `err:${cleanStr(dim, 44)}`] : [sev];
     }
     default:
-      return '';
+      return [];
   }
 }
 
@@ -174,7 +189,7 @@ function buildMinuteUpsertStmt(db, bucketMin, metric, cnt = 1) {
        VALUES (?1, ?2, ?3)
        ON CONFLICT(bucket_min, metric) DO UPDATE SET cnt = cnt + excluded.cnt`
     )
-    .bind(bucketMin, cleanStr(metric, 32), Math.max(0, Math.round(cleanNum(cnt))));
+    .bind(bucketMin, cleanStr(metric, 48), Math.max(0, Math.round(cleanNum(cnt))));
 }
 
 export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
@@ -189,8 +204,9 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
       );
       const hotSeen = new Map();
       for (const r of rows) {
-        const hm = mapToHotMinuteMetric(r);
-        if (hm) hotSeen.set(hm, (hotSeen.get(hm) || 0) + (r.cnt ?? 1));
+        for (const hm of mapToHotMinuteMetrics(r)) {
+          if (hm) hotSeen.set(hm, (hotSeen.get(hm) || 0) + (r.cnt ?? 1));
+        }
       }
       for (const [hm, cnt] of hotSeen.entries()) {
         stmts.push(buildMinuteUpsertStmt(db, bucketMin, hm, cnt));
