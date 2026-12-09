@@ -234,3 +234,24 @@ export async function fetchSharedReplayByCode(code) {
   }
   return data;
 }
+
+export function sendGameplayMetric(payload) {
+  if (!isDailyOnlineEnabled() || !payload || typeof payload !== 'object') return;
+  try {
+    const body = JSON.stringify(payload);
+    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && typeof Blob !== 'undefined') {
+      const ok = navigator.sendBeacon('/api/metrics', new Blob([body], { type: 'application/json' }));
+      if (ok) return;
+    }
+    if (typeof fetch === 'function') {
+      fetch('/api/metrics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  } catch {
+    // Telemetry is strictly fire-and-forget and never affects gameplay
+  }
+}

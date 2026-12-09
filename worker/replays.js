@@ -13,6 +13,12 @@ import {
 } from './validate.js';
 import { checkRateLimit, checkDailyQuota } from './rateLimit.js';
 import { jsonResponse } from './daily.js';
+import {
+  getRequestCountry,
+  isSocialBotRequest,
+  recordBusinessEvent,
+  recordErrorEvent,
+} from './telemetry.js';
 
 function formatClockSec(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -101,12 +107,23 @@ async function lookupSharedBattleByCode(db, code, includeReplay = true) {
 
 // POST /api/replays/share
 export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now()) {
+  const country = getRequestCountry(request);
   const rl = await checkRateLimit(env.DB, ctx, request, env, {
     limitPerMin: 10,
     scope: 'share',
     nowMs,
   });
   if (!rl.allowed) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'rate_limited',
+      route: '/api/replays/share',
+      status: 429,
+      reason: 'rate_limited',
+      country,
+      detail: 'share_min',
+      logFields: { count: rl.count, limit: rl.limit },
+    });
     return jsonResponse(
       { error: 'Too many share requests, please wait a moment.' },
       { status: 429, extraHeaders: { 'Retry-After': String(rl.retryAfterSec) } }
@@ -115,20 +132,58 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
 
   const parsed = await readBoundedJson(request, MAX_SUBMIT_BYTES);
   if (!parsed.ok) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'validation_failed',
+      route: '/api/replays/share',
+      status: parsed.status,
+      reason: 'validation_failed',
+      country,
+      detail: 'json_body',
+      logFields: { error: parsed.error },
+    });
     return jsonResponse({ error: parsed.error }, { status: parsed.status });
   }
   const body = parsed.data;
   if (!body || typeof body !== 'object') {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'validation_failed',
+      route: '/api/replays/share',
+      status: 400,
+      reason: 'validation_failed',
+      country,
+      detail: 'invalid_json',
+    });
     return jsonResponse({ error: 'Invalid JSON object' }, { status: 400 });
   }
 
   const engineVer = String(body.engineVer || ENGINE_VER);
   if (engineVer !== ENGINE_VER) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'validation_failed',
+      route: '/api/replays/share',
+      status: 400,
+      reason: 'validation_failed',
+      country,
+      detail: 'engine_ver',
+    });
     return jsonResponse({ error: `Engine version mismatch (expected ${ENGINE_VER})` }, { status: 400 });
   }
 
   const replayCheck = decodeAndValidateDdr1(body.replayDdr1);
   if (!replayCheck.ok) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'validation_failed',
+      route: '/api/replays/share',
+      status: 400,
+      reason: 'validation_failed',
+      country,
+      detail: 'ddr1_invalid',
+      logFields: { error: replayCheck.error },
+    });
     return jsonResponse({ error: replayCheck.error }, { status: 400 });
   }
 
@@ -147,6 +202,19 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
 
   if (existingDaily?.share_code) {
     const code = existingDaily.share_code;
+    recordBusinessEvent(env, 'replay_shared', {
+      side: sm.playerSide,
+      mode: 'daily',
+      rank: sm.rank,
+      country,
+      detail: 'reused:daily',
+      score: sm.score,
+      escaped: sm.escaped,
+      destroyed: sm.destroyed,
+      elapsedSec: sm.elapsedSec,
+      avgDistKm: sm.avgDistKm,
+      logFields: { shareCode: code, seed: sm.seed, reused: true, source: 'daily' },
+    });
     return jsonResponse({
       shareCode: code,
       path: `/r/${code}`,
@@ -165,6 +233,19 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
 
   if (existingShared?.share_code) {
     const code = existingShared.share_code;
+    recordBusinessEvent(env, 'replay_shared', {
+      side: sm.playerSide,
+      mode: 'shared',
+      rank: sm.rank,
+      country,
+      detail: 'reused:shared',
+      score: sm.score,
+      escaped: sm.escaped,
+      destroyed: sm.destroyed,
+      elapsedSec: sm.elapsedSec,
+      avgDistKm: sm.avgDistKm,
+      logFields: { shareCode: code, seed: sm.seed, reused: true, source: 'shared' },
+    });
     return jsonResponse({
       shareCode: code,
       path: `/r/${code}`,
@@ -181,6 +262,16 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
     nowMs,
   });
   if (!dailyQuota.allowed) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'rate_limited',
+      route: '/api/replays/share',
+      status: 429,
+      reason: 'rate_limited',
+      country,
+      detail: 'share_day',
+      logFields: { count: dailyQuota.count, limit: dailyQuota.limit },
+    });
     return jsonResponse(
       { error: 'Daily share link limit reached — please try again tomorrow UTC.' },
       { status: 429, extraHeaders: { 'Retry-After': String(dailyQuota.retryAfterSec) } }
@@ -237,8 +328,31 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
   }
 
   if (!shareCode) {
+    recordErrorEvent(env, {
+      level: 'error',
+      event: 'share_alloc_failed',
+      route: '/api/replays/share',
+      status: 503,
+      reason: 'alloc_failed',
+      country,
+      side: sm.playerSide,
+    });
     return jsonResponse({ error: 'Unable to allocate share code, please retry.' }, { status: 503 });
   }
+
+  recordBusinessEvent(env, 'replay_shared', {
+    side: sm.playerSide,
+    mode: 'shared',
+    rank: sm.rank,
+    country,
+    detail: 'new:shared',
+    score: sm.score,
+    escaped: sm.escaped,
+    destroyed: sm.destroyed,
+    elapsedSec: sm.elapsedSec,
+    avgDistKm: sm.avgDistKm,
+    logFields: { shareCode, seed: sm.seed, reused: false, source: 'shared' },
+  });
 
   return jsonResponse(
     {
@@ -253,13 +367,23 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
 }
 
 // GET /api/replays/:code
-export async function handleGetSharedReplay(_request, env, ctx, code) {
+export async function handleGetSharedReplay(request, env, ctx, code) {
+  const country = getRequestCountry(request);
   if (!isValidShareCode(code)) {
     return jsonResponse({ error: 'Invalid share code' }, { status: 400 });
   }
 
   const found = await lookupSharedBattleByCode(env.DB, code, true);
   if (!found) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'share_not_found',
+      route: '/api/replays/:code',
+      status: 404,
+      reason: 'not_found',
+      country,
+      detail: code,
+    });
     return jsonResponse({ error: 'Shared replay not found' }, { status: 404 });
   }
 
@@ -272,11 +396,26 @@ export async function handleGetSharedReplay(_request, env, ctx, code) {
     );
   }
 
+  recordBusinessEvent(env, 'replay_viewed', {
+    side: found.playerSide,
+    mode: found.source,
+    rank: found.rank,
+    country,
+    detail: found.shareCode,
+    score: found.score,
+    escaped: found.escaped,
+    destroyed: found.destroyed,
+    elapsedSec: found.elapsedSec,
+    logFields: { shareCode: found.shareCode, source: found.source, seed: found.seed },
+  });
+
   return jsonResponse(found, { cacheControl: 'public, max-age=3600' });
 }
 
 // GET /r/:code — Serves index.html with dynamically rewritten OpenGraph / Twitter cards & instant replay code
 export async function handleSharePageRoute(request, env, url, code) {
+  const country = getRequestCountry(request);
+  const bot = isSocialBotRequest(request);
   if (!env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
     return new Response('Assets binding unavailable', { status: 503 });
   }
@@ -295,15 +434,46 @@ export async function handleSharePageRoute(request, env, url, code) {
   headers.set('Cache-Control', 'public, max-age=300, must-revalidate');
 
   if (!isValidShareCode(code) || !env.DB) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'share_not_found',
+      route: '/r/:code',
+      status: 404,
+      reason: 'not_found',
+      country,
+      detail: bot ? 'bot' : 'human',
+    });
     html = html.replace('</head>', '  <script>window.__DROPLET_SHARED_REPLAY_NOT_FOUND__ = true;</script>\n</head>');
     return new Response(html, { status: 404, headers });
   }
 
   const meta = await lookupSharedBattleByCode(env.DB, code, false);
   if (!meta) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'share_not_found',
+      route: '/r/:code',
+      status: 404,
+      reason: 'not_found',
+      country,
+      detail: `${bot ? 'bot' : 'human'}:${code}`,
+    });
     html = html.replace('</head>', '  <script>window.__DROPLET_SHARED_REPLAY_NOT_FOUND__ = true;</script>\n</head>');
     return new Response(html, { status: 404, headers });
   }
+
+  recordBusinessEvent(env, 'share_page_open', {
+    side: meta.playerSide,
+    mode: meta.source,
+    rank: meta.rank,
+    country,
+    detail: bot ? 'bot' : 'human',
+    score: meta.score,
+    escaped: meta.escaped,
+    destroyed: meta.destroyed,
+    elapsedSec: meta.elapsedSec,
+    logFields: { shareCode: meta.shareCode, source: meta.source, seed: meta.seed, isBotPreview: bot },
+  });
 
   const isDroplet = meta.playerSide === 'droplet';
   const sideLabel = isDroplet ? '三体水滴 · The Droplet' : '人类联合舰队 · Joint Fleet';

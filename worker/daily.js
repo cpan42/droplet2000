@@ -19,6 +19,12 @@ import {
   generateShareCode,
 } from './validate.js';
 import { checkRateLimit } from './rateLimit.js';
+import {
+  getRequestCountry,
+  emitStructuredLog,
+  recordBusinessEvent,
+  recordErrorEvent,
+} from './telemetry.js';
 
 export function jsonResponse(body, { status = 200, cacheControl = 'no-store', extraHeaders = {} } = {}) {
   return new Response(JSON.stringify(body), {
@@ -220,6 +226,15 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
         ? Math.round(Number(countRow.avg_escaped) * 10) / 10
         : null;
 
+    recordBusinessEvent(env, 'daily_board_view', {
+      side,
+      mode: 'alltime',
+      country: getRequestCountry(request),
+      detail: 'top20',
+      score: totalEntries,
+      logFields: { totalEntries, totalDays },
+    });
+
     return jsonResponse(
       {
         serverUtcNow: nowMs,
@@ -311,6 +326,15 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
     countRow && countRow.avg_escaped !== null && countRow.avg_escaped !== undefined
       ? Math.round(Number(countRow.avg_escaped) * 10) / 10
       : null;
+
+  recordBusinessEvent(env, 'daily_board_view', {
+    side,
+    mode: 'day',
+    country: getRequestCountry(request),
+    detail: rawDay,
+    score: totalEntries,
+    logFields: { day: rawDay, totalEntries },
+  });
 
   return jsonResponse(
     {
@@ -426,7 +450,7 @@ export async function verifyTurnstileToken(token, request, env, { expectedAction
   );
 
   if (typeof token !== 'string' || token.length === 0 || token.length > 2048 || expectedHostnames.size === 0) {
-    return { ok: false };
+    return { ok: false, reason: token ? 'invalid_token_or_config' : 'missing_token' };
   }
 
   const clientIp =
@@ -447,7 +471,7 @@ export async function verifyTurnstileToken(token, request, env, { expectedAction
       signal: AbortSignal.timeout(10_000),
       body: form,
     });
-    if (!res.ok) return { ok: false };
+    if (!res.ok) return { ok: false, reason: `siteverify_http_${res.status}` };
     const result = await res.json();
     const hostname = String(result?.hostname || '').toLowerCase();
     if (
@@ -455,11 +479,18 @@ export async function verifyTurnstileToken(token, request, env, { expectedAction
       result?.action !== expectedAction ||
       !expectedHostnames.has(hostname)
     ) {
-      return { ok: false };
+      const codes = Array.isArray(result?.['error-codes']) ? result['error-codes'].slice(0, 4).join(',') : '';
+      const reason =
+        result?.success !== true
+          ? `siteverify_rejected${codes ? `:${codes}` : ''}`
+          : result?.action !== expectedAction
+            ? 'action_mismatch'
+            : 'hostname_mismatch';
+      return { ok: false, reason };
     }
-    return { ok: true };
-  } catch {
-    return { ok: false };
+    return { ok: true, reason: 'ok' };
+  } catch (err) {
+    return { ok: false, reason: `siteverify_exception:${String(err?.name || 'error')}` };
   }
 }
 
@@ -485,7 +516,7 @@ async function triggerVerifyWorkflow(env, nowMs) {
 
     if (Number(row?.cnt || 0) > 1) return;
 
-    await fetch(
+    const ghRes = await fetch(
       `https://api.github.com/repos/${repo}/actions/workflows/verify-daily.yml/dispatches`,
       {
         method: 'POST',
@@ -500,15 +531,45 @@ async function triggerVerifyWorkflow(env, nowMs) {
         body: JSON.stringify({ ref: 'main' }),
       }
     );
+    if (!ghRes.ok) {
+      recordErrorEvent(env, {
+        level: 'warn',
+        event: 'verify_dispatch_failed',
+        route: '/api/daily/submit',
+        status: ghRes.status,
+        reason: `github_http_${ghRes.status}`,
+        detail: repo,
+      });
+    } else {
+      emitStructuredLog('info', 'verify_dispatch_triggered', { repo });
+    }
   } catch (err) {
-    console.warn('verify workflow dispatch skipped:', String(err?.message || err));
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'verify_dispatch_failed',
+      route: '/api/daily/submit',
+      status: 500,
+      reason: 'dispatch_exception',
+      logFields: { error: String(err?.message || err) },
+    });
   }
 }
 
 // POST /api/daily/submit
 export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
+  const reqCountry = getRequestCountry(request);
   const rl = await checkRateLimit(env.DB, ctx, request, env, { limitPerMin: 6, nowMs });
   if (!rl.allowed) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'rate_limited',
+      route: '/api/daily/submit',
+      status: 429,
+      reason: 'rate_limited',
+      country: reqCountry,
+      detail: 'submit_min',
+      logFields: { count: rl.count, limit: rl.limit },
+    });
     return jsonResponse(
       { error: 'Too many submissions, please wait a moment.' },
       { status: 429, extraHeaders: { 'Retry-After': String(rl.retryAfterSec) } }
@@ -517,6 +578,16 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
   const parsed = await readBoundedJson(request, MAX_SUBMIT_BYTES);
   if (!parsed.ok) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'validation_failed',
+      route: '/api/daily/submit',
+      status: parsed.status,
+      reason: 'validation_failed',
+      country: reqCountry,
+      detail: 'json_body',
+      logFields: { error: parsed.error },
+    });
     return jsonResponse({ error: parsed.error }, { status: parsed.status });
   }
   const body = parsed.data;
@@ -526,6 +597,15 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
   const turnstileCheck = await verifyTurnstileToken(body['cf-turnstile-response'], request, env);
   if (!turnstileCheck.ok) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'turnstile_failed',
+      route: '/api/daily/submit',
+      status: 403,
+      reason: turnstileCheck.reason || 'turnstile_failed',
+      country: reqCountry,
+      detail: TURNSTILE_ACTION,
+    });
     return jsonResponse(
       { error: 'Verification check failed — please try again.', code: 'TURNSTILE_FAILED' },
       { status: 403 }
@@ -564,6 +644,17 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     expectedSide: playerSide,
   });
   if (!replayCheck.ok) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'validation_failed',
+      route: '/api/daily/submit',
+      status: 400,
+      reason: 'validation_failed',
+      country: reqCountry,
+      side: playerSide,
+      detail: 'ddr1_invalid',
+      logFields: { error: replayCheck.error, dailyKey },
+    });
     return jsonResponse({ error: replayCheck.error }, { status: 400 });
   }
 
@@ -612,6 +703,16 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     nowMs,
   });
   if (!claim.ok) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'callsign_taken',
+      route: '/api/daily/submit',
+      status: claim.status || 409,
+      reason: 'callsign_taken',
+      country: reqCountry,
+      side: playerSide,
+      detail: dailyKey,
+    });
     return jsonResponse({ error: claim.error, code: claim.code }, { status: claim.status || 409 });
   }
   const nickname = claim.nickname;
@@ -786,6 +887,27 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     ctx.waitUntil(triggerVerifyWorkflow(env, nowMs));
   }
 
+  recordBusinessEvent(env, 'daily_submit', {
+    side: playerSide,
+    mode: 'daily',
+    rank: sm.rank,
+    country: country || reqCountry,
+    detail: isNewPlayer ? 'new' : improved ? 'improved' : 'repeat',
+    score: sm.score,
+    escaped: sm.escaped,
+    destroyed: sm.destroyed,
+    elapsedSec: sm.elapsedSec,
+    avgDistKm: sm.avgDistKm,
+    logFields: {
+      dailyKey,
+      position: pos,
+      totalEntries: Number(countRow?.total_entries || 1),
+      improved,
+      isNewPlayer,
+      shareCode: savedRow.share_code || '',
+    },
+  });
+
   return jsonResponse(
     {
       duplicate: false,
@@ -800,7 +922,8 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 }
 
 // GET /api/daily/replay/:id
-export async function handleGetReplay(_request, env, id) {
+export async function handleGetReplay(request, env, id) {
+  const country = getRequestCountry(request);
   if (!id || !/^[a-zA-Z0-9_-]{8,64}$/.test(id)) {
     return jsonResponse({ error: 'Invalid replay id' }, { status: 400 });
   }
@@ -813,6 +936,14 @@ export async function handleGetReplay(_request, env, id) {
     .first();
 
   if (!row) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'daily_replay_not_found',
+      route: '/api/daily/replay/:id',
+      status: 404,
+      reason: 'not_found',
+      country,
+    });
     return jsonResponse({ error: 'Replay not found' }, { status: 404 });
   }
 
@@ -843,6 +974,14 @@ async function authorizeInternal(request, env) {
 // GET /api/internal/pending?limit=25
 export async function handleInternalPending(request, env, url) {
   if (!(await authorizeInternal(request, env))) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'verify_auth_failed',
+      route: '/api/internal/pending',
+      status: 401,
+      reason: 'unauthorized',
+      country: getRequestCountry(request),
+    });
     return jsonResponse({ error: 'Unauthorized' }, { status: 401 });
   }
   const limitParam = Number(url.searchParams.get('limit') || 25);
@@ -886,6 +1025,14 @@ export async function handleInternalPending(request, env, url) {
 // POST /api/internal/verify-results
 export async function handleInternalVerifyResults(request, env, nowMs = Date.now()) {
   if (!(await authorizeInternal(request, env))) {
+    recordErrorEvent(env, {
+      level: 'warn',
+      event: 'verify_auth_failed',
+      route: '/api/internal/verify-results',
+      status: 401,
+      reason: 'unauthorized',
+      country: getRequestCountry(request),
+    });
     return jsonResponse({ error: 'Unauthorized' }, { status: 401 });
   }
   const parsed = await readBoundedJson(request, 64 * 1024);
@@ -898,6 +1045,8 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
   }
 
   let updated = 0;
+  let verifiedCount = 0;
+  let rejectedCount = 0;
   for (const item of results) {
     if (!item || typeof item.id !== 'string') continue;
     if (item.status !== 'verified' && item.status !== 'rejected') continue;
@@ -909,8 +1058,21 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
     )
       .bind(item.status, errText, nowMs, item.id)
       .run();
-    if (r?.meta?.changes) updated += Number(r.meta.changes);
+    if (r?.meta?.changes) {
+      updated += Number(r.meta.changes);
+      if (item.status === 'verified') verifiedCount++;
+      else rejectedCount++;
+    }
   }
+
+  recordBusinessEvent(env, 'daily_verified', {
+    mode: 'verifier',
+    detail: rejectedCount > 0 ? 'has_rejected' : 'all_clean',
+    score: updated,
+    escaped: verifiedCount,
+    destroyed: rejectedCount,
+    logFields: { updated, verifiedCount, rejectedCount },
+  });
 
   return jsonResponse({ ok: true, updated });
 }

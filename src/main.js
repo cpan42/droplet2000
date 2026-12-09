@@ -63,6 +63,7 @@ import {
   shareReplayOnline,
   fetchSharedReplayByCode,
   buildShareShortUrl,
+  sendGameplayMetric,
 } from './core/dailyApi.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
 
@@ -598,6 +599,17 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   $('action-dock').classList.remove('hidden');
   $('touch-tip').classList.remove('hidden');
 
+  if (!app.obOpen && app.seed !== 'TUT-01') {
+    const mode = app.dailyMatchKey ? 'daily' : app.challengeInfo ? 'challenge' : 'custom';
+    sendGameplayMetric({
+      event: 'match_start',
+      side: app.playerSide,
+      mode,
+      lang: t.lang,
+      mobile: window.innerWidth <= 680,
+    });
+  }
+
   if (skipIntro) {
     enterPlayingState();
   } else {
@@ -882,6 +894,27 @@ function enterSettlement() {
     saveBattleRecord(platform, rec);
     updateMyBattlesBadge();
     showToast(t.t('replaySavedToast'));
+
+    if (app.summary.seedCode !== 'TUT-01') {
+      const mode = app.dailyMatchKey && app.summary.seedCode === dailySeedCode(app.dailyMatchKey)
+        ? 'daily'
+        : app.challengeInfo
+          ? 'challenge'
+          : 'custom';
+      sendGameplayMetric({
+        event: 'match_end',
+        side: app.summary.playerSide,
+        mode,
+        rank: app.summary.rank,
+        score: app.summary.score,
+        destroyed: app.summary.destroyed,
+        escaped: app.summary.escaped,
+        elapsedSec: app.summary.elapsedSec,
+        avgDistKm: app.summary.avgDistPerKill || 0,
+        lang: t.lang,
+        mobile: window.innerWidth <= 680,
+      });
+    }
   }
 
   $('hud').classList.add('hidden');
@@ -1805,6 +1838,21 @@ function startReplayPlayback(rec) {
     ? (rec.titleEn || rec.title || `#${rec.seed}`)
     : (rec.title || `#${rec.seed}`);
   enterReplayVisualChrome(`${t.t('repBanner')} · ${rTitle}`, false);
+
+  const replayMode = rec.featured
+    ? 'featured'
+    : rec._source === 'daily'
+      ? 'daily'
+      : rec._source === 'shared'
+        ? 'shared'
+        : 'local';
+  sendGameplayMetric({
+    event: 'replay_watch',
+    side: app.playerSide,
+    mode: replayMode,
+    lang: t.lang,
+    mobile: window.innerWidth <= 680,
+  });
 }
 
 // Watch the Grandmaster AI play the player's EXACT same seed & difficulty LIVE with tactical commentary!
@@ -1842,6 +1890,14 @@ function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'se
   };
 
   enterReplayVisualChrome(`${t.t('coachLiveBanner')} · #${app.seed}`, true);
+
+  sendGameplayMetric({
+    event: 'replay_watch',
+    side: app.playerSide,
+    mode: 'coach',
+    lang: t.lang,
+    mobile: window.innerWidth <= 680,
+  });
 }
 
 function seekReplayToTick(targetTick) {
@@ -2123,6 +2179,7 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
     rec.title = `${res.nickname} · ${res.dailyKey}${suffix}`;
     rec.titleEn = `${res.nickname} · ${res.dailyKey}${suffix}`;
     if (res.shareCode) rec.shareCode = res.shareCode;
+    rec._source = 'daily';
     const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
     closeDailyModal();
     app.battlesReturnScreen = ret;
@@ -2328,6 +2385,7 @@ async function openSharedReplayByCode(code) {
     rec.title = `${res.nickname} · ${labelDate}${suffix}`;
     rec.titleEn = `${res.nickname} · ${labelDate}${suffix}`;
     rec.shareCode = res.shareCode || code;
+    rec._source = 'shared';
     app.battlesReturnScreen = 'title';
     startReplayPlayback(rec);
   } catch {
