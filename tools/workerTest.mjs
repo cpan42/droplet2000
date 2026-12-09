@@ -1422,6 +1422,7 @@ async function runTests() {
     assert.ok(minRows.some((r) => r.metric === 'replay_shared' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'share_page_open_bot' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'error_4xx' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'ui:manual_open' && r.cnt >= 1));
 
     // Confirm /api/internal/stats is NOT exposed on the public main game Worker
     const noStatsApi = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats'), env, dummyCtx);
