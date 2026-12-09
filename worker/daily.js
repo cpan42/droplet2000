@@ -147,7 +147,7 @@ async function computeRankPosition(db, { engineVer, dailyKey, side, entry }) {
 }
 
 // GET /api/daily?day=YYYY-MM-DD&side=droplet|fleet&mode=day|alltime&token=<optional>
-export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
+export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx = null) {
   const todayKey = utcDateKey(nowMs);
   const mode = url.searchParams.get('mode') === 'alltime' ? 'alltime' : 'day';
   const rawDay = url.searchParams.get('day') || todayKey;
@@ -227,11 +227,14 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
         : null;
 
     recordBusinessEvent(env, 'daily_board_view', {
+      ctx,
+      nowMs,
       side,
       mode: 'alltime',
       country: getRequestCountry(request),
       detail: 'top20',
       score: totalEntries,
+      rollupRows: [{ metric: 'daily_board_view', dim: `alltime:${side}` }],
       logFields: { totalEntries, totalDays },
     });
 
@@ -328,11 +331,14 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now()) {
       : null;
 
   recordBusinessEvent(env, 'daily_board_view', {
+    ctx,
+    nowMs,
     side,
     mode: 'day',
     country: getRequestCountry(request),
     detail: rawDay,
     score: totalEntries,
+    rollupRows: [{ metric: 'daily_board_view', dim: `day:${side}` }],
     logFields: { day: rawDay, totalEntries },
   });
 
@@ -887,17 +893,23 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     ctx.waitUntil(triggerVerifyWorkflow(env, nowMs));
   }
 
+  const submitDetail = isNewPlayer ? 'new' : improved ? 'improved' : 'repeat';
   recordBusinessEvent(env, 'daily_submit', {
+    ctx,
+    nowMs,
     side: playerSide,
     mode: 'daily',
     rank: sm.rank,
     country: country || reqCountry,
-    detail: isNewPlayer ? 'new' : improved ? 'improved' : 'repeat',
+    detail: submitDetail,
     score: sm.score,
     escaped: sm.escaped,
     destroyed: sm.destroyed,
     elapsedSec: sm.elapsedSec,
     avgDistKm: sm.avgDistKm,
+    rollupRows: [
+      { metric: 'daily_submit', dim: `${playerSide}:${submitDetail}`, cnt: 1, sum1: sm.score, sum2: sm.escaped },
+    ],
     logFields: {
       dailyKey,
       position: pos,
@@ -1023,7 +1035,7 @@ export async function handleInternalPending(request, env, url) {
 }
 
 // POST /api/internal/verify-results
-export async function handleInternalVerifyResults(request, env, nowMs = Date.now()) {
+export async function handleInternalVerifyResults(request, env, nowMs = Date.now(), ctx = null) {
   if (!(await authorizeInternal(request, env))) {
     recordErrorEvent(env, {
       level: 'warn',
@@ -1066,11 +1078,14 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
   }
 
   recordBusinessEvent(env, 'daily_verified', {
+    ctx,
+    nowMs,
     mode: 'verifier',
     detail: rejectedCount > 0 ? 'has_rejected' : 'all_clean',
     score: updated,
     escaped: verifiedCount,
     destroyed: rejectedCount,
+    rollupRows: [{ metric: 'daily_verified', dim: 'batch', cnt: updated, sum1: verifiedCount, sum2: rejectedCount }],
     logFields: { updated, verifiedCount, rejectedCount },
   });
 

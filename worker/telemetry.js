@@ -16,7 +16,7 @@
 //   double4 : elapsedSec (or request latency / count)
 //   double5 : avgDistKm (or secondary numeric)
 
-import { readBoundedJson, isValidSide } from './validate.js';
+import { readBoundedJson, isValidSide, utcDateKey } from './validate.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
@@ -104,7 +104,56 @@ export function writeMetricPoint(env, {
   }
 }
 
+function buildMetricUpsertStmt(db, day, metric, dim, cnt = 1, sum1 = 0, sum2 = 0, sum3 = 0) {
+  return db
+    .prepare(
+      `INSERT INTO metrics_daily (day, metric, dim, cnt, sum1, sum2, sum3)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+       ON CONFLICT(day, metric, dim) DO UPDATE SET
+         cnt = cnt + excluded.cnt,
+         sum1 = sum1 + excluded.sum1,
+         sum2 = sum2 + excluded.sum2,
+         sum3 = sum3 + excluded.sum3`
+    )
+    .bind(
+      day,
+      cleanStr(metric, 32),
+      cleanStr(dim || 'all', 48),
+      Math.max(0, Math.round(cleanNum(cnt))),
+      Math.round(cleanNum(sum1)),
+      Math.round(cleanNum(sum2)),
+      Math.round(cleanNum(sum3))
+    );
+}
+
+export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
+  const db = env?.DB;
+  if (!db || !Array.isArray(rows) || rows.length === 0) return;
+  const day = utcDateKey(nowMs);
+  const run = async () => {
+    try {
+      const stmts = rows.map((r) =>
+        buildMetricUpsertStmt(db, day, r.metric, r.dim, r.cnt ?? 1, r.sum1 ?? 0, r.sum2 ?? 0, r.sum3 ?? 0)
+      );
+      if (typeof db.batch === 'function' && stmts.length > 1) {
+        await db.batch(stmts);
+      } else {
+        for (const s of stmts) await s.run();
+      }
+    } catch {
+      // Metrics rollup is strictly best-effort and must never fail API responses
+    }
+  };
+  if (ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil(run());
+  } else {
+    run();
+  }
+}
+
 export function recordBusinessEvent(env, event, {
+  ctx = null,
+  nowMs = Date.now(),
   side = '',
   mode = '',
   rank = '',
@@ -116,6 +165,7 @@ export function recordBusinessEvent(env, event, {
   destroyed = 0,
   elapsedSec = 0,
   avgDistKm = 0,
+  rollupRows = null,
   logFields = {},
 } = {}) {
   emitStructuredLog('info', event, {
@@ -140,9 +190,14 @@ export function recordBusinessEvent(env, event, {
     elapsedSec,
     avgDistKm,
   });
+  if (rollupRows && rollupRows.length > 0) {
+    enqueueMetricsRollup(env, ctx, rollupRows, nowMs);
+  }
 }
 
 export function recordErrorEvent(env, {
+  ctx = null,
+  nowMs = Date.now(),
   level = 'warn',
   event = 'api_error',
   route = '',
@@ -172,6 +227,12 @@ export function recordErrorEvent(env, {
     reason,
     score: status,
   });
+  enqueueMetricsRollup(
+    env,
+    ctx,
+    [{ metric: 'error', dim: `${cleanStr(event, 32)}:${Math.round(cleanNum(status))}` }],
+    nowMs
+  );
 }
 
 function boundedInt(val, min, max) {
@@ -191,6 +252,8 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
     });
     if (!rl.allowed) {
       recordErrorEvent(env, {
+        ctx,
+        nowMs,
         level: 'warn',
         event: 'rate_limited',
         route: '/api/metrics',
@@ -229,6 +292,8 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
     const avgDistKm = boundedInt(b.avgDistKm, 0, 10_000);
 
     recordBusinessEvent(env, 'match_end', {
+      ctx,
+      nowMs,
       side,
       mode,
       rank,
@@ -239,14 +304,35 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
       destroyed,
       elapsedSec,
       avgDistKm,
+      rollupRows: [
+        {
+          metric: 'match_end',
+          dim: `${side || 'unknown'}:${rank || 'U'}`,
+          cnt: 1,
+          sum1: score,
+          sum2: escaped,
+          sum3: elapsedSec,
+        },
+      ],
       logFields: { score, destroyed, escaped, elapsedSec, avgDistKm, lang, device },
     });
   } else {
+    const rollupRows =
+      event === 'match_start'
+        ? [
+            { metric: 'match_start', dim: `${side || 'unknown'}:${mode}` },
+            { metric: 'client', dim: detail },
+            ...(country ? [{ metric: 'geo', dim: country }] : []),
+          ]
+        : [{ metric: 'replay_watch', dim: mode }];
     recordBusinessEvent(env, event, {
+      ctx,
+      nowMs,
       side,
       mode,
       country,
       detail,
+      rollupRows,
       logFields: { lang, device },
     });
   }

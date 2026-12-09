@@ -18,6 +18,10 @@ import {
   recordErrorEvent,
   handleClientMetrics,
 } from './telemetry.js';
+import {
+  handleInternalStats,
+  handleStatsPage,
+} from './stats.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -25,14 +29,20 @@ export default {
     const { pathname } = url;
     const country = getRequestCountry(request);
 
+    // Private telemetry dashboard UI (token-gated via /api/internal/stats, noindex)
+    if ((pathname === '/stats' || pathname === '/stats/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      return handleStatsPage();
+    }
+
     // Shareable short battle URL: GET /r/:code -> serves index.html with dynamic OG card + auto-replay bootstrap
     const sharePageMatch = /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(pathname);
     if (sharePageMatch && (request.method === 'GET' || request.method === 'HEAD')) {
       try {
-        return await handleSharePageRoute(request, env, url, sharePageMatch[1]);
+        return await handleSharePageRoute(request, env, url, sharePageMatch[1], ctx);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         recordErrorEvent(env, {
+          ctx,
           level: 'error',
           event: 'worker_unhandled_error',
           route: '/r/:code',
@@ -63,6 +73,7 @@ export default {
 
       if (!env.DB) {
         recordErrorEvent(env, {
+          ctx,
           level: 'error',
           event: 'db_unavailable',
           route: pathname,
@@ -74,7 +85,7 @@ export default {
       }
 
       if (pathname === '/api/daily' && request.method === 'GET') {
-        return await handleGetDaily(request, env, url);
+        return await handleGetDaily(request, env, url, Date.now(), ctx);
       }
 
       if (pathname === '/api/daily/submit' && request.method === 'POST') {
@@ -100,7 +111,11 @@ export default {
       }
 
       if (pathname === '/api/internal/verify-results' && request.method === 'POST') {
-        return await handleInternalVerifyResults(request, env);
+        return await handleInternalVerifyResults(request, env, Date.now(), ctx);
+      }
+
+      if (pathname === '/api/internal/stats' && request.method === 'GET') {
+        return await handleInternalStats(request, env, url, Date.now(), ctx);
       }
 
       if (pathname === '/api/health' && request.method === 'GET') {
@@ -111,6 +126,7 @@ export default {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       recordErrorEvent(env, {
+        ctx,
         level: 'error',
         event: 'worker_unhandled_error',
         route: pathname,

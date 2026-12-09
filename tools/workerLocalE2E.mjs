@@ -311,7 +311,29 @@ try {
   });
   assert.equal(metRes.status, 204);
 
-  console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER + ALL-TIME TOP 20 + SHARE URL E2E TEST PASSED!');
+  // 12. Private /stats dashboard & /api/internal/stats D1 permanent rollup verification
+  const statsPageRes = await fetch(`${BASE}/stats`);
+  assert.equal(statsPageRes.status, 200);
+  assert.ok((statsPageRes.headers.get('X-Robots-Tag') || '').includes('noindex'));
+
+  const statsUnauth = await fetch(`${BASE}/api/internal/stats?days=7`);
+  assert.equal(statsUnauth.status, 401);
+
+  // Wait briefly for ctx.waitUntil rollup writes to flush into local SQLite D1
+  await sleep(300);
+  const statsAuth = await fetch(`${BASE}/api/internal/stats?days=7`, {
+    headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
+  });
+  assert.equal(statsAuth.status, 200);
+  const statsBody = await statsAuth.json();
+  assert.equal(statsBody.window.days, 7);
+  assert.ok(statsBody.kpis.matchEnd >= 1, 'Expected match_end in D1 metrics_daily');
+  assert.ok(statsBody.kpis.dailySubmits >= 1, 'Expected daily_submit in D1 metrics_daily');
+  assert.ok(statsBody.kpis.replayShared >= 1, 'Expected replay_shared in D1 metrics_daily');
+  assert.ok(statsBody.vault.dailyVerified >= 1, 'Expected verified vault count');
+  assert.ok(statsBody.vault.sharedReplays >= 1, 'Expected shared replay vault count');
+
+  console.log('LOCAL WRANGLER + D1 + REAL 60HZ VERIFIER + ALL-TIME TOP 20 + SHARE URL + STATS E2E TEST PASSED!');
 } catch (err) {
   console.error('E2E FAILED:', err);
   console.error('wrangler logs:\n', logs.slice(-2000));

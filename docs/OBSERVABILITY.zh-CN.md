@@ -16,10 +16,16 @@
 
 | 信号层 | 用途 | 免费额度与留存 | 查看位置 |
 | :--- | :--- | :--- | :--- |
-| **Workers Observability（日志与追踪）** | 结构化 JSON 业务/错误日志、接口状态码与延迟、D1/外调链路追踪 | 3 天留存（20 万条日志/天） | Cloudflare 控制台 → **Workers & Pages → `droplet2000` → Observability** |
-| **Workers Analytics Engine（`droplet2000_metrics`）** | 90 天高吞吐自定义业务与报错时序指标（支持 SQL 聚合分析） | 90 天留存（10 万写/天，1 万查询/天） | Cloudflare **Analytics Engine SQL API** 或 Grafana Cloudflare 插件 |
+| **D1 永久日聚合表（`metrics_daily`）+ `/stats` 私密看板** | 类似 Prometheus 按天分桶的原地累加计数器（每天仅 ~30–60 行）+ 全历史 D1 战局库统计 | **永久留存**（复用免费 5 GB D1） | 私密页面 `https://droplet2000.com/stats`（需 `STATS_ADMIN_TOKEN` 口令解锁） |
+| **Workers Observability（日志与追踪）** | 结构化 JSON 业务/错误日志、接口状态码与延迟、D1/外调链路追踪 | 3 天留存（0.5 GB / 天） | Cloudflare 控制台 → **Compute → Observability → Queries** |
+| **Workers Analytics Engine（可选扩展）** | 90 天 SQL 时序库（代码前向兼容，账号开通后一行开启） | 90 天（开通后） | Cloudflare **Analytics Engine SQL API** 或 Grafana |
 | **Cloudflare Web Analytics** | 无 Cookie 前端 PV/UV、来源渠道、国家分布、Core Web Vitals | 6 个月留存 | Cloudflare 控制台 → **Analytics & Logs → Web Analytics** |
 | **终端实时日志流** | 排障时实时看线上结构化日志 | 实时 | `wrangler tail droplet2000` |
+
+### 私密 `/stats` 看板说明
+- D1 迁移表：[`migrations/0004_metrics_rollup.sql`](../migrations/0004_metrics_rollup.sql)，通过 `(day, metric, dim)` 联合主键原地 `cnt = cnt + 1` 累加，不存逐条明细。
+- 权限保护：`/stats` 响应带 `X-Robots-Tag: noindex, nofollow` 且不内嵌任何数据；数据接口 `GET /api/internal/stats?days=30` 需携带 `Authorization: Bearer <STATS_ADMIN_TOKEN>`（未单独配置时回退至 `VERIFY_ADMIN_TOKEN`）。
+- 看板内容：支持 `7D / 30D / 90D / ALL` 切换，一屏展示开局/完局/提交/分享/短链真人打开/报错趋势图、水滴 vs 人类评级分布、中英文与桌面/手机占比、国家 Top 15、报错与 60Hz 验算统计、以及全历史最热门分享战局 Top 10。
 
 ---
 
