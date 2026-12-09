@@ -1283,6 +1283,28 @@ async function runTests() {
       );
       assert.equal(badMetRes.status, 400);
 
+      // (b2) Allowlisted ui_action -> 204; unknown ui_action -> 400
+      const uiOkRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.0.99', 'CF-IPCountry': 'JP' },
+          body: JSON.stringify({ event: 'ui_action', action: 'manual_open', side: 'droplet', lang: 'zh', mobile: false }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(uiOkRes.status, 204);
+      const uiBadRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.0.99' },
+          body: JSON.stringify({ event: 'ui_action', action: 'arbitrary_junk' }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(uiBadRes.status, 400);
+
       // (c) Social bot preview detection on GET /r/:code
       const botShareCode = db._entries[0]?.share_code;
       assert.ok(botShareCode);
@@ -1346,6 +1368,7 @@ async function runTests() {
     assert.ok(rows.some((r) => r.metric === 'replay_shared' && r.cnt >= 1));
     assert.ok(rows.some((r) => r.metric === 'share_page_open' && r.dim.endsWith(':bot') && r.cnt >= 1));
     assert.ok(rows.some((r) => r.metric === 'geo' && r.dim === 'JP' && r.cnt >= 1));
+    assert.ok(rows.some((r) => r.metric === 'ui_action' && r.dim === 'manual_open' && r.cnt >= 1));
 
     const minRows = [...db._metricsMinute.values()];
     assert.ok(minRows.some((r) => r.metric === 'match_start' && r.cnt >= 1));
