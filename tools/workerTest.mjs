@@ -1305,6 +1305,51 @@ async function runTests() {
       );
       assert.equal(uiBadRes.status, 400);
 
+      // (b3) Cross-origin / cross-site POST /api/metrics -> 403; same-origin -> 204
+      const crossOriginRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: 'https://evil-clone.example',
+            'CF-Connecting-IP': '10.0.0.99',
+          },
+          body: JSON.stringify({ event: 'ui_action', action: 'manual_open' }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(crossOriginRes.status, 403);
+      const crossSiteRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Sec-Fetch-Site': 'cross-site',
+            'CF-Connecting-IP': '10.0.0.99',
+          },
+          body: JSON.stringify({ event: 'ui_action', action: 'manual_open' }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(crossSiteRes.status, 403);
+      const sameOriginRes = await worker.fetch(
+        new Request('https://droplet2000.com/api/metrics', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: 'https://droplet2000.com',
+            'Sec-Fetch-Site': 'same-origin',
+            'CF-Connecting-IP': '10.0.0.99',
+          },
+          body: JSON.stringify({ event: 'ui_action', action: 'manual_open' }),
+        }),
+        obsEnv,
+        dummyCtx
+      );
+      assert.equal(sameOriginRes.status, 204);
+
       // (c) Social bot preview detection on GET /r/:code
       const botShareCode = db._entries[0]?.share_code;
       assert.ok(botShareCode);

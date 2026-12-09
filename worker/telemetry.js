@@ -304,9 +304,51 @@ function boundedInt(val, min, max) {
   return Math.max(min, Math.min(max, n));
 }
 
+function isAllowedMetricsOrigin(request, env) {
+  const secFetchSite = String(request?.headers?.get?.('Sec-Fetch-Site') || '').trim().toLowerCase();
+  if (secFetchSite === 'cross-site') return false;
+
+  const origin = String(request?.headers?.get?.('Origin') || '').trim();
+  if (!origin) return true;
+
+  let originHost = '';
+  try {
+    originHost = new URL(origin).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (!originHost) return false;
+
+  const allowed = new Set();
+  try {
+    const reqHost = new URL(request.url).hostname.toLowerCase();
+    if (reqHost) allowed.add(reqHost);
+  } catch {}
+  const configured = String(env?.TURNSTILE_HOSTNAMES || '');
+  for (const part of configured.split(',')) {
+    const h = part.trim().toLowerCase();
+    if (h) allowed.add(h);
+  }
+  return allowed.has(originHost);
+}
+
 // POST /api/metrics — anonymous gameplay lifecycle beacon (online droplet2000.com only)
 export async function handleClientMetrics(request, env, ctx, nowMs = Date.now()) {
   const country = getRequestCountry(request);
+  if (!isAllowedMetricsOrigin(request, env)) {
+    recordErrorEvent(env, {
+      ctx,
+      nowMs,
+      level: 'warn',
+      event: 'metrics_origin_blocked',
+      route: '/api/metrics',
+      status: 403,
+      reason: 'cross_origin',
+      country,
+      detail: cleanStr(request?.headers?.get?.('Origin') || request?.headers?.get?.('Sec-Fetch-Site') || 'invalid', 64),
+    });
+    return new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (env.DB) {
     const rl = await checkRateLimit(env.DB, ctx, request, env, {
       limitPerMin: 60,

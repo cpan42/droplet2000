@@ -88,6 +88,11 @@ Desktop mouse & keyboard bindings are **100% identical** on both sides:
 
 ---
 
+## Privacy & Telemetry
+
+- **Offline standalone bundle (`dist/index.html`)**: 100% network-free — makes **zero** HTTP requests and sets zero cookies.
+- **Online deployment (`droplet2000.com`)**: Uses first-party, **cookie-free anonymous aggregate counters** only (no personal data, no IP storage, no user profiling, no third-party ads or trackers). Automatically honors browser **Do Not Track (DNT)** and **Global Privacy Control (GPC)** signals.
+
 ## Disclaimer
 
 - This is a non-commercial, open-source sci-fi fan tribute inspired by Cixin Liu's ***The Dark Forest***. All original novel IP and trademarks belong to their respective copyright holders.

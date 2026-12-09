@@ -235,8 +235,22 @@ export async function fetchSharedReplayByCode(code) {
   return data;
 }
 
+function isPrivacyOptOutEnabled() {
+  try {
+    if (typeof navigator !== 'undefined') {
+      if (navigator.globalPrivacyControl === true) return true;
+      const dnt = String(navigator.doNotTrack ?? '').trim();
+      if (dnt === '1' || dnt === 'yes') return true;
+    }
+    if (typeof window !== 'undefined' && String(window.doNotTrack ?? '').trim() === '1') {
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 export function sendGameplayMetric(payload) {
-  if (!isDailyOnlineEnabled() || !payload || typeof payload !== 'object') return;
+  if (!isDailyOnlineEnabled() || isPrivacyOptOutEnabled() || !payload || typeof payload !== 'object') return;
   try {
     const body = JSON.stringify(payload);
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && typeof Blob !== 'undefined') {
