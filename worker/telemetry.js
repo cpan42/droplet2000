@@ -156,6 +156,8 @@ function mapToHotMinuteMetric(r) {
       return r.metric;
     case 'share_page_open':
       return String(r.dim || '').endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human';
+    case 'ui_action':
+      return r.dim ? `ui:${cleanStr(r.dim, 28)}` : '';
     case 'error': {
       const st = Number(String(r.dim || '').split(':')[1] || 0);
       return st >= 500 ? 'error_5xx' : 'error_4xx';
