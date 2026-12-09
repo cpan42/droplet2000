@@ -492,7 +492,9 @@ function applyI18n() {
   $('t-seed-lbl').textContent = t.t('seedLabel');
   $('btn-daily-seed').textContent = t.t('dailySeed');
   $('btn-rand-seed').textContent = t.t('randomSeed');
-  $('t-disclaimer').textContent = t.t('disclaimer');
+  $('t-disclaimer').textContent = isDailyOnlineEnabled()
+    ? `${t.t('disclaimer')} · ${t.t('privacyNote')}`
+    : t.t('disclaimer');
 
   $('t-paused').textContent = t.t('paused');
   $('btn-resume').textContent = t.t('resume');

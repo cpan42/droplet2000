@@ -3002,6 +3002,7 @@ const I18N = {
     quoteRun: '“傻孩子们，快跑——啊！”',
     quoteRunAuthor: '—— 丁仪 · 螳螂号考察队最后通讯',
     disclaimer: '致敬刘慈欣《黑暗森林》',
+    privacyNote: '仅做无 Cookie 匿名聚合统计 · 无广告与跨站追踪',
     playDroplet: '三体水滴',
     playDropletDesc: '框选目标，截断人类舰队逃逸航线。',
     playFleet: '人类联合舰队',
@@ -3351,6 +3352,7 @@ const I18N = {
     quoteRun: '"Stupid children, run!"',
     quoteRunAuthor: '— Ding Yi · Final Transmission from Mantis',
     disclaimer: 'A fan tribute to The Dark Forest by Cixin Liu',
+    privacyNote: 'Cookie-free anonymous aggregate stats only · No ads or cross-site tracking',
     playDroplet: 'The Droplet',
     playDropletDesc: "Mark targets and cut off the fleet's escape routes.",
     playFleet: 'Joint Fleet',
@@ -12864,8 +12866,22 @@ async function fetchSharedReplayByCode(code) {
   }
   return data;
 }
+
+function isPrivacyOptOutEnabled() {
+  try {
+    if (typeof navigator !== 'undefined') {
+      if (navigator.globalPrivacyControl === true) return true;
+      const dnt = String(navigator.doNotTrack ?? '').trim();
+      if (dnt === '1' || dnt === 'yes') return true;
+    }
+    if (typeof window !== 'undefined' && String(window.doNotTrack ?? '').trim() === '1') {
+      return true;
+    }
+  } catch {}
+  return false;
+}
 function sendGameplayMetric(payload) {
-  if (!isDailyOnlineEnabled() || !payload || typeof payload !== 'object') return;
+  if (!isDailyOnlineEnabled() || isPrivacyOptOutEnabled() || !payload || typeof payload !== 'object') return;
   try {
     const body = JSON.stringify(payload);
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && typeof Blob !== 'undefined') {
@@ -13467,7 +13483,9 @@ function applyI18n() {
   $('t-seed-lbl').textContent = t.t('seedLabel');
   $('btn-daily-seed').textContent = t.t('dailySeed');
   $('btn-rand-seed').textContent = t.t('randomSeed');
-  $('t-disclaimer').textContent = t.t('disclaimer');
+  $('t-disclaimer').textContent = isDailyOnlineEnabled()
+    ? `${t.t('disclaimer')} · ${t.t('privacyNote')}`
+    : t.t('disclaimer');
 
   $('t-paused').textContent = t.t('paused');
   $('btn-resume').textContent = t.t('resume');
