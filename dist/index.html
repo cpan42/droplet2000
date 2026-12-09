@@ -13173,7 +13173,18 @@ function applyOnboardingSpotlight(key) {
   }
 }
 
+function trackUiAction(action) {
+  sendGameplayMetric({
+    event: 'ui_action',
+    action,
+    side: app.playerSide || '',
+    lang: t.lang,
+    mobile: window.innerWidth <= 680,
+  });
+}
+
 function openTutorialModal(tab = 'overview') {
+  trackUiAction('manual_open');
   if (!app.tutOpen && !app.obOpen && app.screen === 'playing') {
     app.modalPrevScreen = 'playing';
     app.screen = 'paused';
@@ -13197,6 +13208,7 @@ function closeTutorialModal(keepPaused = false) {
 }
 
 function startLiveOnboarding(fromFirstVisit = false) {
+  trackUiAction('onboarding_start');
   clearTimeout(app.obPayoffTimer);
   clearOnboardingSpotlights();
   app.obActive = true;
@@ -13233,6 +13245,7 @@ function showLiveOnboardingBeat(beatIdx) {
     updateHudDom();
   }
   const bt = renderLiveOnboardingBeat(beatIdx, t.lang, app.obFromFirstVisit);
+  if (beatIdx === 4) trackUiAction('onboarding_done');
   applyOnboardingSpotlight(bt.spotlight);
   $('onboarding-overlay').classList.remove('hidden');
 }
@@ -13252,6 +13265,7 @@ function beginOnboardingPractice() {
 }
 
 function skipLiveOnboarding(returnToTitle = false) {
+  if (app.obActive && app.obBeat < 4) trackUiAction('onboarding_skip');
   clearTimeout(app.obPayoffTimer);
   clearOnboardingSpotlights();
   app.obActive = false;
@@ -13410,6 +13424,7 @@ function toggleAudioMute() {
   audio.setMuted(settings.muted);
   platform.setStorage('dd_muted', settings.muted);
   syncAudioButtonsUI();
+  trackUiAction('audio_toggle');
 }
 
 function applyI18n() {
@@ -14269,7 +14284,7 @@ window.addEventListener('keydown', (e) => {
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.obActive) { skipLiveOnboarding(false); return; }
     if (app.tutOpen) { closeTutorialModal(); return; }
-    if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); }
+    if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); }
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
     return;
   }
@@ -14326,6 +14341,7 @@ $('btn-lang').addEventListener('click', () => {
   t.setLang(t.lang === 'zh' ? 'en' : 'zh');
   platform.setStorage('dd_lang', t.lang);
   applyI18n();
+  trackUiAction('lang_toggle');
 });
 $('btn-audio').addEventListener('click', toggleAudioMute);
 $('btn-hud-audio').addEventListener('click', toggleAudioMute);
@@ -14347,10 +14363,11 @@ $('btn-start-fleet').addEventListener('click', () => startNewMatch('fleet', fals
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
+  trackUiAction('match_restart');
   if (app.obActive) skipLiveOnboarding(false);
   startNewMatch(app.playerSide, true, true);
 });
-$('btn-hud-pause').addEventListener('click', () => { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); });
+$('btn-hud-pause').addEventListener('click', () => { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); });
 $('btn-pause-tutorial').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
   openTutorialModal('overview');
@@ -14406,9 +14423,10 @@ $('btn-minimap-toggle').addEventListener('pointerdown', (e) => {
   syncMinimapControlsUI();
 });
 $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); });
-$('btn-pause-restart').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
+$('btn-pause-restart').addEventListener('click', () => { trackUiAction('match_restart'); startNewMatch(app.playerSide, true, true); });
 $('btn-pause-title').addEventListener('click', () => {
   if (app.obActive) { skipLiveOnboarding(true); return; }
+  trackUiAction('match_quit');
   app.dailyMatchKey = null;
   app.screen = 'title';
   $('pause-overlay').classList.add('hidden');
@@ -14521,6 +14539,7 @@ $('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.s
 
 $('btn-export-png').addEventListener('click', async () => {
   if (!app.summary) return;
+  trackUiAction('export_png');
   const poster = buildSharePosterCanvas(app.summary, t);
   const copy = buildShareCopy(app.summary, t);
   await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'), copy);
@@ -14528,6 +14547,7 @@ $('btn-export-png').addEventListener('click', async () => {
 });
 $('btn-copy-text').addEventListener('click', async () => {
   if (!app.summary) return;
+  trackUiAction('copy_summary');
   const ok = await platform.copyText(buildShareCopy(app.summary, t));
   showToast(ok ? t.t('copiedToast') : 'Copy failed');
 });
@@ -14641,6 +14661,7 @@ function exportReplayFile(rec) {
 }
 
 function openBattlesModal(returnScreen = app.screen) {
+  trackUiAction('my_battles_open');
   app.battlesReturnScreen = returnScreen;
   renderBattlesList();
   $('battles-overlay').classList.remove('hidden');
@@ -14973,12 +14994,14 @@ function importReplayFromText(raw) {
 }
 
 $('btn-watch-ai-demo').addEventListener('click', () => {
+  trackUiAction('ai_demo_watch');
   app.battlesReturnScreen = 'title';
   const demo = FEATURED_REPLAYS[0];
   if (demo) startReplayPlayback(demo);
 });
 $('btn-coach-same-seed').addEventListener('click', () => {
   if (!app.summary) return;
+  trackUiAction('ai_coach_same_seed');
   startLiveAiCoachDemo({
     seed: app.summary.seedCode,
     playerSide: app.summary.playerSide,
@@ -14987,12 +15010,14 @@ $('btn-coach-same-seed').addEventListener('click', () => {
   });
 });
 $('btn-coach-featured').addEventListener('click', () => {
+  trackUiAction('ai_demo_watch');
   app.battlesReturnScreen = 'settlement';
   const side = app.summary ? app.summary.playerSide : 'droplet';
   const demo = FEATURED_REPLAYS.find((r) => r.playerSide === side) || FEATURED_REPLAYS[0];
   if (demo) startReplayPlayback(demo);
 });
 $('btn-rep-challenge').addEventListener('click', () => {
+  trackUiAction('replay_challenge');
   const rp = app.replayPlayer;
   const seed = (rp.record && rp.record.seed) || app.seed;
   const side = (rp.record && rp.record.playerSide) || app.playerSide;
@@ -15112,6 +15137,7 @@ async function refreshDailyModal() {
 }
 
 function openDailyModal(returnScreen = app.screen, initialSide = null) {
+  trackUiAction('daily_modal_open');
   app.dailyModal.open = true;
   app.dailyModal.returnScreen = returnScreen;
   if (initialSide === 'droplet' || initialSide === 'fleet') {
@@ -15479,6 +15505,7 @@ $('btn-daily-day-yesterday').addEventListener('click', () => {
 });
 $('btn-daily-day-alltime').addEventListener('click', () => {
   if (app.dailyModal.dayMode === 'alltime') return;
+  trackUiAction('daily_alltime_tab');
   app.dailyModal.dayMode = 'alltime';
   refreshDailyModal();
 });
@@ -15524,12 +15551,13 @@ $('inp-import-file').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => importReplayFromText(String(reader.result || ''));
+  reader.onload = () => { trackUiAction('replay_import'); importReplayFromText(String(reader.result || '')); };
   reader.readAsText(file);
   e.target.value = '';
 });
 $('btn-import-code').addEventListener('click', () => {
   const val = $('inp-import-code').value;
+  if (val && val.trim()) trackUiAction('replay_import');
   importReplayFromText(val);
   $('inp-import-code').value = '';
 });

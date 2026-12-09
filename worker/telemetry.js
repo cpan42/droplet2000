@@ -20,7 +20,27 @@ import { readBoundedJson, isValidSide, utcDateKey } from './validate.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
-const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch']);
+const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action']);
+const ALLOWED_UI_ACTIONS = new Set([
+  'manual_open',
+  'onboarding_start',
+  'onboarding_done',
+  'onboarding_skip',
+  'daily_modal_open',
+  'daily_alltime_tab',
+  'my_battles_open',
+  'ai_demo_watch',
+  'ai_coach_same_seed',
+  'replay_challenge',
+  'lang_toggle',
+  'audio_toggle',
+  'pause_open',
+  'match_restart',
+  'match_quit',
+  'export_png',
+  'copy_summary',
+  'replay_import',
+]);
 const ALLOWED_MODES = new Set(['daily', 'custom', 'challenge', 'featured', 'shared', 'local', 'coach']);
 const ALLOWED_RANKS = new Set(['SSS', 'S', 'A', 'B', 'C', 'D']);
 const ALLOWED_LANGS = new Set(['zh', 'en']);
@@ -326,7 +346,22 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
   const device = b.mobile ? 'mobile' : 'desktop';
   const detail = `${lang}:${device}`;
 
-  if (event === 'match_end') {
+  if (event === 'ui_action') {
+    const action = String(b.action || '');
+    if (!ALLOWED_UI_ACTIONS.has(action)) {
+      return new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    }
+    recordBusinessEvent(env, 'ui_action', {
+      ctx,
+      nowMs,
+      side,
+      mode: action,
+      country,
+      detail,
+      rollupRows: [{ metric: 'ui_action', dim: action }],
+      logFields: { action, lang, device },
+    });
+  } else if (event === 'match_end') {
     const rank = ALLOWED_RANKS.has(b.rank) ? b.rank : '';
     const score = boundedInt(b.score, 0, 200_000);
     const destroyed = boundedInt(b.destroyed, 0, 2000);
