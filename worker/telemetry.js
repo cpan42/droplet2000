@@ -126,15 +126,58 @@ function buildMetricUpsertStmt(db, day, metric, dim, cnt = 1, sum1 = 0, sum2 = 0
     );
 }
 
+function mapToHotMinuteMetric(r) {
+  if (!r || !r.metric) return '';
+  switch (r.metric) {
+    case 'match_start':
+    case 'match_end':
+    case 'daily_submit':
+    case 'replay_shared':
+      return r.metric;
+    case 'share_page_open':
+      return String(r.dim || '').endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human';
+    case 'error': {
+      const st = Number(String(r.dim || '').split(':')[1] || 0);
+      return st >= 500 ? 'error_5xx' : 'error_4xx';
+    }
+    default:
+      return '';
+  }
+}
+
+function buildMinuteUpsertStmt(db, bucketMin, metric, cnt = 1) {
+  return db
+    .prepare(
+      `INSERT INTO metrics_minute (bucket_min, metric, cnt)
+       VALUES (?1, ?2, ?3)
+       ON CONFLICT(bucket_min, metric) DO UPDATE SET cnt = cnt + excluded.cnt`
+    )
+    .bind(bucketMin, cleanStr(metric, 32), Math.max(0, Math.round(cleanNum(cnt))));
+}
+
 export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
   const db = env?.DB;
   if (!db || !Array.isArray(rows) || rows.length === 0) return;
   const day = utcDateKey(nowMs);
+  const bucketMin = Math.floor(nowMs / 60_000);
   const run = async () => {
     try {
       const stmts = rows.map((r) =>
         buildMetricUpsertStmt(db, day, r.metric, r.dim, r.cnt ?? 1, r.sum1 ?? 0, r.sum2 ?? 0, r.sum3 ?? 0)
       );
+      const hotSeen = new Map();
+      for (const r of rows) {
+        const hm = mapToHotMinuteMetric(r);
+        if (hm) hotSeen.set(hm, (hotSeen.get(hm) || 0) + (r.cnt ?? 1));
+      }
+      for (const [hm, cnt] of hotSeen.entries()) {
+        stmts.push(buildMinuteUpsertStmt(db, bucketMin, hm, cnt));
+      }
+      if (hotSeen.size > 0 && bucketMin % 5 === 0) {
+        stmts.push(
+          db.prepare('DELETE FROM metrics_minute WHERE bucket_min < ?1').bind(bucketMin - 1560)
+        );
+      }
       if (typeof db.batch === 'function' && stmts.length > 1) {
         await db.batch(stmts);
       } else {
