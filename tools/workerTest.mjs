@@ -65,6 +65,7 @@ function createMockD1() {
   const entries = [];
   const sharedReplays = [];
   const metricsDaily = new Map();
+  const metricsMinute = new Map();
   const stats = new Map();
   const rateLimits = new Map();
   const callsigns = new Map();
@@ -88,6 +89,7 @@ function createMockD1() {
     _entries: entries,
     _rateLimits: rateLimits,
     _metricsDaily: metricsDaily,
+    _metricsMinute: metricsMinute,
     async batch(stmts) {
       const out = [];
       for (const s of stmts) out.push(await s.run());
@@ -302,6 +304,20 @@ function createMockD1() {
           throw new Error(`Unhandled mock D1 all(): ${q}`);
         },
         async run() {
+          if (q.startsWith('INSERT INTO metrics_minute')) {
+            const key = `${args[0]}|${args[1]}`;
+            const cur = metricsMinute.get(key) || { bucket_min: args[0], metric: args[1], cnt: 0 };
+            cur.cnt += Number(args[2] || 0);
+            metricsMinute.set(key, cur);
+            return { meta: { changes: 1 } };
+          }
+          if (q.startsWith('DELETE FROM metrics_minute')) {
+            const cutoff = Number(args[0]);
+            for (const [k, v] of metricsMinute.entries()) {
+              if (v.bucket_min < cutoff) metricsMinute.delete(k);
+            }
+            return { meta: { changes: 0 } };
+          }
           if (q.startsWith('INSERT INTO metrics_daily')) {
             const key = `${args[0]}|${args[1]}|${args[2]}`;
             const cur = metricsDaily.get(key) || {
@@ -1330,6 +1346,14 @@ async function runTests() {
     assert.ok(rows.some((r) => r.metric === 'replay_shared' && r.cnt >= 1));
     assert.ok(rows.some((r) => r.metric === 'share_page_open' && r.dim.endsWith(':bot') && r.cnt >= 1));
     assert.ok(rows.some((r) => r.metric === 'geo' && r.dim === 'JP' && r.cnt >= 1));
+
+    const minRows = [...db._metricsMinute.values()];
+    assert.ok(minRows.some((r) => r.metric === 'match_start' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'match_end' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'daily_submit' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'replay_shared' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'share_page_open_bot' && r.cnt >= 1));
+    assert.ok(minRows.some((r) => r.metric === 'error_4xx' && r.cnt >= 1));
 
     // Confirm /api/internal/stats is NOT exposed on the public main game Worker
     const noStatsApi = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats'), env, dummyCtx);
