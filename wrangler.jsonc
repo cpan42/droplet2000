@@ -18,12 +18,11 @@
       "head_sampling_rate": 1
     }
   },
-  "analytics_engine_datasets": [
-    {
-      "binding": "ANALYTICS",
-      "dataset": "droplet2000_metrics"
-    }
-  ],
+  // Optional: uncomment once Workers Analytics Engine entitlement is enabled on the Cloudflare account
+  // (avoids Cloudflare deploy error [10089] on Free accounts without Analytics Engine provisioned):
+  // "analytics_engine_datasets": [
+  //   { "binding": "ANALYTICS", "dataset": "droplet2000_metrics" }
+  // ],
   "assets": {
     "directory": "./site-dist",
     "binding": "ASSETS"
