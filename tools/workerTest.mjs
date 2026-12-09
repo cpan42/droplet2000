@@ -17,6 +17,7 @@ import {
   isBetterEntry,
   timingSafeEqualStrings,
   readBoundedJson,
+  sha256Hex,
 } from '../worker/validate.js';
 import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
 import {
@@ -84,6 +85,7 @@ function createMockD1() {
 
   return {
     _entries: entries,
+    _rateLimits: rateLimits,
     prepare(sql) {
       const q = sql.replace(/\s+/g, ' ').trim();
       let args = [];
@@ -1085,41 +1087,61 @@ async function runTests() {
     assert.equal(missPage.status, 404);
     assert.ok((await missPage.text()).includes('window.__DROPLET_SHARED_REPLAY_NOT_FOUND__ = true'));
 
-    // (f) Turnstile protection on POST /api/replays/share requires action='share_replay'
+    // (f) POST /api/replays/share stays frictionless without Turnstile even when TURNSTILE_SECRET is set,
+    //     while enforcing per-IP daily share allocation cap (50/day) on fresh replays
     const tsShareEnv = {
       ...env,
       TURNSTILE_SECRET: 'dummy-secret',
       TURNSTILE_HOSTNAMES: 'droplet2000.com',
     };
-    const origFetch3 = globalThis.fetch;
-    globalThis.fetch = async (url, init) => {
-      if (String(url).includes('challenges.cloudflare.com/turnstile/v0/siteverify')) {
-        return new Response(
-          JSON.stringify({ success: true, action: 'daily_submit', hostname: 'droplet2000.com' }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      return origFetch3(url, init);
-    };
-    try {
-      const wrongActRes = await worker.fetch(
-        new Request('https://droplet2000.com/api/replays/share', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.8' },
-          body: JSON.stringify({
-            engineVer: ENGINE_VER,
-            nickname: 'Dongfang-101',
-            replayDdr1: customDdr1,
-            'cf-turnstile-response': 'tok-wrong-action',
-          }),
+    const noTsShareRes = await worker.fetch(
+      new Request('https://droplet2000.com/api/replays/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.8' },
+        body: JSON.stringify({
+          engineVer: ENGINE_VER,
+          nickname: 'Dongfang-101',
+          replayDdr1: customDdr1,
         }),
-        tsShareEnv,
-        dummyCtx
-      );
-      assert.equal(wrongActRes.status, 403);
-    } finally {
-      globalThis.fetch = origFetch3;
-    }
+      }),
+      tsShareEnv,
+      dummyCtx
+    );
+    assert.equal(noTsShareRes.status, 200);
+    const noTsShareData = await noTsShareRes.json();
+    assert.equal(noTsShareData.shareCode, shareData1.shareCode);
+    assert.equal(noTsShareData.reused, true);
+
+    // Pre-fill daily share quota to 50 for IP 9.9.9.7 and verify 51st fresh share returns 429
+    const quotaDayEndMin = (Math.floor(Date.now() / 86_400_000) + 1) * 1440;
+    const quotaKey = await sha256Hex(`${env.IP_HASH_SALT}:share_day:9.9.9.7`);
+    db._rateLimits.set(`${quotaKey}:${quotaDayEndMin}`, 50);
+    const freshCustomDdr1 = makeDdr1({
+      seed: 'DF-Q51A',
+      side: 'fleet',
+      rank: 'S',
+      score: 12000,
+      destroyed: 1898,
+      escaped: 100,
+      overGEscaped: 2,
+      avgDistPerKill: 170,
+      elapsedSec: 280,
+    });
+    const capRes = await worker.fetch(
+      new Request('https://droplet2000.com/api/replays/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '9.9.9.7' },
+        body: JSON.stringify({
+          engineVer: ENGINE_VER,
+          nickname: 'Dongfang-101',
+          replayDdr1: freshCustomDdr1,
+        }),
+      }),
+      tsShareEnv,
+      dummyCtx
+    );
+    assert.equal(capRes.status, 429);
+    assert.ok(Number(capRes.headers.get('Retry-After')) >= 60);
   }
 
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');

@@ -2342,72 +2342,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   justify-content: flex-end;
 }
 
-.share-turnstile-box {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  z-index: 220;
-  pointer-events: none;
-}
-
-.share-turnstile-box.interactive {
-  pointer-events: auto;
-  min-width: 316px;
-  max-width: calc(100vw - 24px);
-  padding: 14px 16px 12px;
-  background: rgba(9, 11, 14, 0.96);
-  border: 1px solid rgba(214, 184, 116, 0.55);
-  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.78);
-}
-
-.share-turnstile-head {
-  display: none;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.share-turnstile-head .icon-close-btn {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--ink-3);
-  font-size: 17px;
-  line-height: 1;
-  padding: 2px 6px;
-  cursor: pointer;
-}
-
-.share-turnstile-head .icon-close-btn:hover {
-  color: var(--ink);
-  border-color: var(--hair-2);
-}
-
-.share-turnstile-box.interactive .share-turnstile-head {
-  display: flex;
-}
-
-.share-turnstile-title {
-  font-family: var(--serif);
-  font-size: 13.5px;
-  color: var(--brass);
-  letter-spacing: 0.06em;
-}
-
-.share-turnstile-sub {
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--ink-2);
-  line-height: 1.45;
-}
-
-.share-turnstile-slot {
-  display: flex;
-  justify-content: center;
-  pointer-events: auto;
-}
-
 @media (max-width: 680px) {
   .daily-controls-bar {
     flex-direction: column;
@@ -2869,16 +2803,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
     </div>
   </div>
 
-  <div id="share-turnstile-box" class="share-turnstile-box" role="dialog" aria-label="Human verification">
-    <div class="share-turnstile-head">
-      <div>
-        <div id="t-share-verify-title" class="share-turnstile-title">需要完成人机验证</div>
-        <div id="t-share-verify-sub" class="share-turnstile-sub">请勾选下方验证框，完成后将自动生成并复制链接</div>
-      </div>
-      <button id="btn-share-verify-cancel" class="icon-close-btn" type="button" aria-label="Cancel">×</button>
-    </div>
-    <div id="share-turnstile-slot" class="share-turnstile-slot"></div>
-  </div>
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -3392,9 +3316,6 @@ const I18N = {
     dailyShareLinkReady: '战局短链已生成：{url}（再点一次「分享」即可复制）',
     dailySharingLink: '生成链接中…',
     dailyShareErr: '生成分享链接失败：{err}',
-    shareVerifyTitle: '需要完成人机验证',
-    shareVerifySub: '请勾选下方验证框，完成后将自动生成并复制链接',
-    shareVerifyToast: '请勾选下方人机验证框以继续…',
     dailySubmitVerifyPrompt: '请勾选下方人机验证框以完成提交…',
     btnRepShare: '分享链接',
     sharedReplayNotFound: '该分享战局链接不存在或已失效。',
@@ -3739,9 +3660,6 @@ const I18N = {
     dailyShareLinkReady: 'Battle link ready: {url} (click Share again to copy)',
     dailySharingLink: 'Creating link…',
     dailyShareErr: 'Failed to create share link: {err}',
-    shareVerifyTitle: 'Human Verification',
-    shareVerifySub: 'Tick the box below — your share link will copy automatically',
-    shareVerifyToast: 'Please tick the verification box below to continue…',
     dailySubmitVerifyPrompt: 'Please tick the verification box below to submit…',
     btnRepShare: 'Share Link',
     sharedReplayNotFound: 'Shared battle link not found or expired.',
@@ -12908,7 +12826,7 @@ function buildShareShortUrl(shareCode) {
   }
   return path;
 }
-async function shareReplayOnline(platform, { replayDdr1, nickname = '', turnstileToken = '' }) {
+async function shareReplayOnline(platform, { replayDdr1, nickname = '' }) {
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
@@ -12919,7 +12837,6 @@ async function shareReplayOnline(platform, { replayDdr1, nickname = '', turnstil
       engineVer: DAILY_ENGINE_VER,
       replayDdr1,
       nickname: nickname || getOrCreateDailyNickname(platform),
-      'cf-turnstile-response': turnstileToken || '',
     }),
   });
   const data = await res.json().catch(() => null);
@@ -13554,8 +13471,6 @@ function applyI18n() {
   $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
   $('btn-rep-challenge').textContent = t.t('btnRepChallenge');
   $('btn-rep-share').textContent = t.t('btnRepShare');
-  $('t-share-verify-title').textContent = t.t('shareVerifyTitle');
-  $('t-share-verify-sub').textContent = t.t('shareVerifySub');
   $('btn-rep-follow').textContent = t.t('repFollow');
   $('btn-rep-exit').textContent = t.t('repExit');
   updateMyBattlesBadge();
@@ -14636,23 +14551,11 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     triggerBtn.disabled = true;
     triggerBtn.textContent = t.t('dailySharingLink');
   }
-  let tokenConsumed = false;
   try {
-    shareTurnstile.cancel();
-    const { token: turnstileToken, cancelled } = await shareTurnstile.acquireToken();
-    if (cancelled) return;
-    if (getTurnstileSitekey() && !turnstileToken) {
-      const err = new Error('turnstile_timeout');
-      err.code = 'TURNSTILE_FAILED';
-      err.status = 403;
-      throw err;
-    }
-    tokenConsumed = Boolean(turnstileToken);
     const replayDdr1 = encodeReplayToShareCode(rec);
     const res = await shareReplayOnline(platform, {
       replayDdr1,
       nickname: getOrCreateDailyNickname(platform),
-      turnstileToken,
     });
     rec.shareCode = res.shareCode;
     if (!rec.featured) {
@@ -14662,15 +14565,8 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     const ok = await platform.copyText(url);
     showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('dailyShareLinkReady', { url }));
   } catch (err) {
-    const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
-    if (isTurnstile) tokenConsumed = true;
-    showToast(
-      isTurnstile
-        ? t.t('dailySubmitTurnstileErr')
-        : t.t('dailyShareErr', { err: err?.message || 'error' })
-    );
+    showToast(t.t('dailyShareErr', { err: err?.message || 'error' }));
   } finally {
-    if (tokenConsumed) shareTurnstile.consumeCleanup();
     if (triggerBtn) {
       triggerBtn.disabled = false;
       triggerBtn.textContent = prevLabel;
@@ -14699,7 +14595,6 @@ function openBattlesModal(returnScreen = app.screen) {
 }
 
 function closeBattlesModal() {
-  shareTurnstile.cancel();
   $('battles-overlay').classList.add('hidden');
 }
 
@@ -15371,16 +15266,6 @@ const dailyTurnstile = createTurnstileController('daily-turnstile-slot', 'daily_
     }
   },
 });
-
-const shareTurnstile = createTurnstileController('share-turnstile-slot', 'share_replay', {
-  removeOnReset: true,
-  onInteractiveChange(isInteractive) {
-    const box = $('share-turnstile-box');
-    if (box) box.classList.toggle('interactive', isInteractive);
-  },
-});
-
-$('btn-share-verify-cancel').addEventListener('click', () => shareTurnstile.cancel());
 
 function ensureDailyTurnstileRendered() {
   dailyTurnstile.ensureRendered();
