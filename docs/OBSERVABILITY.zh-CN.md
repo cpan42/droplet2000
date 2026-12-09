@@ -60,7 +60,9 @@
 
 ---
 
-## 3. Analytics Engine 数据表结构（`droplet2000_metrics`）
+## 3. 可选扩展：Analytics Engine 数据表结构（`droplet2000_metrics`）
+
+> **说明**：[`worker/telemetry.js`](../worker/telemetry.js) 已完整兼容 `env.ANALYTICS` 写入；由于部分 Cloudflare 免费版账号默认未开通 Analytics Engine 权限（部署报 `[10089]`），[`wrangler.jsonc`](../wrangler.jsonc) 中默认将其注释为可选扩展，**Workers Observability 结构化日志与链路追踪**已 100% 在线采集全部 10 类业务事件与 11 类报错事件。未来账号开通 Analytics Engine 后，在 `wrangler.jsonc` 取消注释即可自动启用 90 天 SQL 时序留存。
 
 所有通过 `env.ANALYTICS.writeDataPoint()` 写入的数据点严格遵循统一字段映射，便于 90 天内直接写 SQL 统计：
 

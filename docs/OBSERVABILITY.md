@@ -60,7 +60,9 @@ Every structured log emitted by [`worker/telemetry.js`](../worker/telemetry.js) 
 
 ---
 
-## 3. Workers Analytics Engine Schema (`droplet2000_metrics`)
+## 3. Optional Workers Analytics Engine Schema (`droplet2000_metrics`)
+
+> **Note**: [`worker/telemetry.js`](../worker/telemetry.js) automatically writes to `env.ANALYTICS` whenever the `analytics_engine_datasets` binding is uncommented in [`wrangler.jsonc`](../wrangler.jsonc). On Cloudflare Free accounts that have not been provisioned for Analytics Engine (error `[10089]`), the binding stays commented out while **Workers Observability Structured Logs + Traces** remain 100% active for all 10 business events and 11 error events.
 
 All metrics written via `env.ANALYTICS.writeDataPoint()` follow one locked schema so every SQL query stays consistent across the full 90-day retention window:
 
