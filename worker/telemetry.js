@@ -146,6 +146,8 @@ function buildMetricUpsertStmt(db, day, metric, dim, cnt = 1, sum1 = 0, sum2 = 0
     );
 }
 
+const MINUTE_RETENTION_MINS = 170 * 60; // 7 days + 2h safety buffer for 15M..7D fine-grained windows
+
 function mapToHotMinuteMetrics(r) {
   if (!r || !r.metric) return [];
   const dim = String(r.dim || '');
@@ -213,7 +215,7 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
       }
       if (hotSeen.size > 0 && bucketMin % 5 === 0) {
         stmts.push(
-          db.prepare('DELETE FROM metrics_minute WHERE bucket_min < ?1').bind(bucketMin - 1560)
+          db.prepare('DELETE FROM metrics_minute WHERE bucket_min < ?1').bind(bucketMin - MINUTE_RETENTION_MINS)
         );
       }
       if (typeof db.batch === 'function' && stmts.length > 1) {
