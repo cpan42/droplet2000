@@ -286,6 +286,8 @@ body.is-title #game-canvas {
 .wordmark span { font: 11px var(--mono); color: var(--copper); letter-spacing: .01em; align-self: flex-start; }
 .brand-mark { width: 32px; height: 18px; margin-right: 4px; flex-shrink: 0; display: block; }
 .menu-settings { display: flex; align-items: center; margin-left: auto; gap: 5px; }
+.icon-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; line-height: 1; }
+.icon-link svg { display: block; }
 .menu-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 18px; }
 .title-bar .pill-btn, .menu-links .pill-btn { color: #b5b8b9; border: 0; padding: 6px 10px; }
 .title-bar .pill-btn:hover, .menu-links .pill-btn:hover { color: #fff; background: #202426; }
@@ -313,16 +315,11 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .side-btn .s-name { margin: 7px 0 5px; font: 23px/1.25 var(--serif); }
 .side-btn .s-desc { color: #b6b9b8; font-size: 12px; line-height: 1.5; }
 .s-arrow { position: absolute; top: 16px; right: 16px; font-size: 16px; color: var(--signal); }
-.title-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--hair); min-height: 46px; gap: 15px; }
-.seed-options { position: relative; border: 0; margin: 0; }
-.seed-options summary { color: #b4b7b7; }
-.seed-options[open] .controls-row { position: absolute; z-index: 2; bottom: 100%; left: 0; width: max-content; max-width: 88vw; flex-wrap: nowrap; white-space: nowrap; gap: 8px; padding: 12px 14px; margin-bottom: 0; border: 1px solid var(--hair-2); background: #14181c; }
-.disclaimer { color: #8d9294; font: 11px/1.4 var(--serif); letter-spacing: .06em; }
+.title-footer { display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--hair); min-height: 44px; gap: 15px; }
+.disclaimer { color: #8d9294; font: 11px/1.4 var(--serif); letter-spacing: .06em; text-align: center; }
 @media (max-width: 679px) {
   .title-bar { min-height: 52px; }
   .title-bar .pill-btn { padding-inline: 6px; }
-  .seed-options { flex-shrink: 0; }
-  .title-footer .disclaimer { text-align: right; }
   #hud::before { height: calc(74px + var(--safe-top)); }
   #title-art { margin-bottom: 13px; }
   .subtitle { font-size: 14px; }
@@ -2410,6 +2407,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
     <header class="title-bar">
       <div class="wordmark"><svg class="brand-mark" viewBox="0 0 64 36" aria-hidden="true"><line x1="2" y1="18" x2="62" y2="18" stroke="#c88a68" stroke-width="1.35" stroke-opacity="0.92"/><path d="M 8 18 C 17 16.2, 31 6.5, 43.5 6.5 C 51.5 6.5, 57 11.6, 57 18 C 57 24.4, 51.5 29.5, 43.5 29.5 C 31 29.5, 17 19.8, 8 18 Z" fill="#07080a" stroke="#e8e5de" stroke-width="1.5"/><circle cx="46.5" cy="14" r="2.1" fill="#ffffff" fill-opacity="0.88"/></svg>DROPLET<span>2000</span></div>
       <div class="menu-settings">
+        <a id="btn-github" class="pill-btn icon-link hidden" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub · cpan42/droplet2000"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
         <button id="btn-lang" class="pill-btn">EN</button>
         <button id="btn-audio" class="pill-btn">音效：开</button>
       </div>
@@ -2449,14 +2447,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
       </nav>
     </main>
     <footer class="title-footer">
-      <details class="dialog-disclosure seed-options">
-        <summary id="t-seed-options">战局设置</summary>
-        <div class="controls-row">
-          <label for="inp-seed" id="t-seed-lbl">战局种子</label>
-          <input id="inp-seed" class="pill-input mono" style="width:120px;" maxlength="12" value="DF-2208" />
-          <button id="btn-rand-seed" class="pill-btn">随机</button>
-        </div>
-      </details>
       <span id="t-disclaimer" class="disclaimer"></span>
     </footer>
   </div>
@@ -13271,7 +13261,6 @@ function startLiveOnboarding(fromFirstVisit = false) {
   app.modalPrevScreen = null;
   // Launch a real live Droplet match immediately so player learns directly inside the actual battlefield!
   app.seed = 'TUT-01';
-  $('inp-seed').value = app.seed;
   startNewMatch('droplet', true, false);
   // Advance 14 ticks so Droplet & 2,000-ship three-fleet matrix gleam vividly on frame 1!
   for (let k = 0; k < 14; k++) {
@@ -13393,7 +13382,14 @@ function hydrateFromUrl() {
   if (hash && (hash === '#daily' || params.daily !== undefined)) {
     app.pendingDailyHash = String(params.daily || 'today');
   }
-  if (params.seed) app.seed = params.seed.toUpperCase().slice(0, 12);
+  const searchSeed = typeof window !== 'undefined' && window.location?.search
+    ? new URLSearchParams(window.location.search).get('seed')
+    : '';
+  const urlSeed = params.seed || searchSeed;
+  if (urlSeed) {
+    app.seed = urlSeed.trim().toUpperCase().slice(0, 12);
+    app.urlSeedLocked = true;
+  }
   if (params.side === 'droplet' || params.side === 'fleet') app.playerSide = params.side;
   if (params.target) app.challengeInfo = { seed: app.seed, score: params.target };
 }
@@ -13484,8 +13480,8 @@ function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
-  $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-close-about').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-daily').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-daily-battle').textContent = t.t('btnDailyBattle');
@@ -13517,8 +13513,6 @@ function applyI18n() {
   $('t-play-droplet-desc').textContent = t.t('playDropletDesc');
   $('t-play-fleet').textContent = t.t('playFleet');
   $('t-play-fleet-desc').textContent = t.t('playFleetDesc');
-  $('t-seed-lbl').textContent = t.t('seedLabel');
-  $('btn-rand-seed').textContent = t.t('randomSeed');
   $('t-tribute').textContent = t.t('disclaimer');
   $('t-disclaimer').textContent = isDailyOnlineEnabled() ? t.t('privacyNote') : '';
   $('btn-about').textContent = t.t('btnAbout');
@@ -13534,11 +13528,15 @@ function applyI18n() {
   $('t-about-priv-title').textContent = t.t('aboutPrivacyTitle');
   $('t-about-priv-body').textContent = t.t('aboutPrivacyBody');
   const repoEl = $('about-repo-val');
+  const ghBtn = $('btn-github');
   const repoUrl = typeof window !== 'undefined' && typeof window.__DROPLET_REPO_URL__ === 'string' ? window.__DROPLET_REPO_URL__ : '';
   if (repoUrl) {
     repoEl.innerHTML = `<a class="about-link" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">github.com/cpan42/droplet2000 ↗</a>`;
+    ghBtn.href = repoUrl;
+    ghBtn.classList.remove('hidden');
   } else {
     repoEl.textContent = 'github.com/cpan42/droplet2000';
+    ghBtn.classList.add('hidden');
   }
 
   $('t-paused').textContent = t.t('paused');
@@ -13611,10 +13609,8 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     } else {
       app.seed = randomSeedCode();
     }
-    $('inp-seed').value = app.seed;
   } else {
-    app.seed = ($('inp-seed').value || randomSeedCode()).trim().toUpperCase();
-    $('inp-seed').value = app.seed;
+    app.seed = (app.seed || randomSeedCode()).trim().toUpperCase();
     const todayKey = utcDateKey();
     if (app.seed === dailySeedCode(todayKey)) {
       app.dailyMatchKey = todayKey;
@@ -14321,7 +14317,7 @@ function zoomWithWheel(e) {
   if (!e.deltaY) return;
   if (app.screen === 'title') {
     const menu = e.currentTarget;
-    if (!app.world || e.ctrlKey || e.metaKey || e.target.closest('.seed-options')) return;
+    if (!app.world || e.ctrlKey || e.metaKey) return;
     // Short windows may need native scrolling to reach the menu controls.
     if (menu.scrollHeight > menu.clientHeight && e.target.closest('main, header, footer')) return;
   } else if (app.screen !== 'playing') {
@@ -14434,14 +14430,20 @@ $('btn-close-about').addEventListener('click', () => {
 $('about-overlay').addEventListener('click', (e) => {
   if (e.target === $('about-overlay')) $('about-overlay').classList.add('hidden');
 });
-$('btn-rand-seed').addEventListener('click', () => {
-  app.dailyMatchKey = null;
-  app.seed = randomSeedCode();
-  $('inp-seed').value = app.seed;
-});
+$('btn-github').addEventListener('click', () => trackUiAction('github_click'));
 
-$('btn-start-droplet').addEventListener('click', () => startNewMatch('droplet', false));
-$('btn-start-fleet').addEventListener('click', () => startNewMatch('fleet', false));
+$('btn-start-droplet').addEventListener('click', () => {
+  const roll = !app.urlSeedLocked;
+  app.urlSeedLocked = false;
+  app.dailyMatchKey = null;
+  startNewMatch('droplet', false, roll);
+});
+$('btn-start-fleet').addEventListener('click', () => {
+  const roll = !app.urlSeedLocked;
+  app.urlSeedLocked = false;
+  app.dailyMatchKey = null;
+  startNewMatch('fleet', false, roll);
+});
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
@@ -15097,7 +15099,8 @@ $('btn-rep-challenge').addEventListener('click', () => {
   const rp = app.replayPlayer;
   const seed = (rp.record && rp.record.seed) || app.seed;
   const side = (rp.record && rp.record.playerSide) || app.playerSide;
-  $('inp-seed').value = seed;
+  app.seed = seed;
+  app.dailyMatchKey = null;
   app.replayPlayer.active = false;
   app.replayPlayer.liveCoach = false;
   $('replay-dock').classList.add('hidden');
@@ -15240,7 +15243,6 @@ function startDailyMatch(side) {
   app.challengeInfo = null;
   app.dailyMatchKey = isYesterday ? null : dayKey;
   app.seed = dailySeedCode(dayKey);
-  $('inp-seed').value = app.seed;
   closeDailyModal();
   startNewMatch(side, false, false);
 }
@@ -15904,7 +15906,6 @@ function frame(now) {
 
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
-$('inp-seed').value = app.seed;
 resizeCanvas();
 applyI18n();
 const bootSharedCode =

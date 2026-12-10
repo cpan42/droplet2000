@@ -243,7 +243,6 @@ function startLiveOnboarding(fromFirstVisit = false) {
   app.modalPrevScreen = null;
   // Launch a real live Droplet match immediately so player learns directly inside the actual battlefield!
   app.seed = 'TUT-01';
-  $('inp-seed').value = app.seed;
   startNewMatch('droplet', true, false);
   // Advance 14 ticks so Droplet & 2,000-ship three-fleet matrix gleam vividly on frame 1!
   for (let k = 0; k < 14; k++) {
@@ -365,7 +364,14 @@ function hydrateFromUrl() {
   if (hash && (hash === '#daily' || params.daily !== undefined)) {
     app.pendingDailyHash = String(params.daily || 'today');
   }
-  if (params.seed) app.seed = params.seed.toUpperCase().slice(0, 12);
+  const searchSeed = typeof window !== 'undefined' && window.location?.search
+    ? new URLSearchParams(window.location.search).get('seed')
+    : '';
+  const urlSeed = params.seed || searchSeed;
+  if (urlSeed) {
+    app.seed = urlSeed.trim().toUpperCase().slice(0, 12);
+    app.urlSeedLocked = true;
+  }
   if (params.side === 'droplet' || params.side === 'fleet') app.playerSide = params.side;
   if (params.target) app.challengeInfo = { seed: app.seed, score: params.target };
 }
@@ -456,8 +462,8 @@ function applyI18n() {
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
-  $('t-seed-options').textContent = t.t('seedOptions');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
+  $('btn-close-about').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-daily').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-daily-battle').textContent = t.t('btnDailyBattle');
@@ -489,8 +495,6 @@ function applyI18n() {
   $('t-play-droplet-desc').textContent = t.t('playDropletDesc');
   $('t-play-fleet').textContent = t.t('playFleet');
   $('t-play-fleet-desc').textContent = t.t('playFleetDesc');
-  $('t-seed-lbl').textContent = t.t('seedLabel');
-  $('btn-rand-seed').textContent = t.t('randomSeed');
   $('t-tribute').textContent = t.t('disclaimer');
   $('t-disclaimer').textContent = isDailyOnlineEnabled() ? t.t('privacyNote') : '';
   $('btn-about').textContent = t.t('btnAbout');
@@ -506,11 +510,15 @@ function applyI18n() {
   $('t-about-priv-title').textContent = t.t('aboutPrivacyTitle');
   $('t-about-priv-body').textContent = t.t('aboutPrivacyBody');
   const repoEl = $('about-repo-val');
+  const ghBtn = $('btn-github');
   const repoUrl = typeof window !== 'undefined' && typeof window.__DROPLET_REPO_URL__ === 'string' ? window.__DROPLET_REPO_URL__ : '';
   if (repoUrl) {
     repoEl.innerHTML = `<a class="about-link" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">github.com/cpan42/droplet2000 ↗</a>`;
+    ghBtn.href = repoUrl;
+    ghBtn.classList.remove('hidden');
   } else {
     repoEl.textContent = 'github.com/cpan42/droplet2000';
+    ghBtn.classList.add('hidden');
   }
 
   $('t-paused').textContent = t.t('paused');
@@ -583,10 +591,8 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     } else {
       app.seed = randomSeedCode();
     }
-    $('inp-seed').value = app.seed;
   } else {
-    app.seed = ($('inp-seed').value || randomSeedCode()).trim().toUpperCase();
-    $('inp-seed').value = app.seed;
+    app.seed = (app.seed || randomSeedCode()).trim().toUpperCase();
     const todayKey = utcDateKey();
     if (app.seed === dailySeedCode(todayKey)) {
       app.dailyMatchKey = todayKey;
@@ -1293,7 +1299,7 @@ function zoomWithWheel(e) {
   if (!e.deltaY) return;
   if (app.screen === 'title') {
     const menu = e.currentTarget;
-    if (!app.world || e.ctrlKey || e.metaKey || e.target.closest('.seed-options')) return;
+    if (!app.world || e.ctrlKey || e.metaKey) return;
     // Short windows may need native scrolling to reach the menu controls.
     if (menu.scrollHeight > menu.clientHeight && e.target.closest('main, header, footer')) return;
   } else if (app.screen !== 'playing') {
@@ -1406,14 +1412,20 @@ $('btn-close-about').addEventListener('click', () => {
 $('about-overlay').addEventListener('click', (e) => {
   if (e.target === $('about-overlay')) $('about-overlay').classList.add('hidden');
 });
-$('btn-rand-seed').addEventListener('click', () => {
-  app.dailyMatchKey = null;
-  app.seed = randomSeedCode();
-  $('inp-seed').value = app.seed;
-});
+$('btn-github').addEventListener('click', () => trackUiAction('github_click'));
 
-$('btn-start-droplet').addEventListener('click', () => startNewMatch('droplet', false));
-$('btn-start-fleet').addEventListener('click', () => startNewMatch('fleet', false));
+$('btn-start-droplet').addEventListener('click', () => {
+  const roll = !app.urlSeedLocked;
+  app.urlSeedLocked = false;
+  app.dailyMatchKey = null;
+  startNewMatch('droplet', false, roll);
+});
+$('btn-start-fleet').addEventListener('click', () => {
+  const roll = !app.urlSeedLocked;
+  app.urlSeedLocked = false;
+  app.dailyMatchKey = null;
+  startNewMatch('fleet', false, roll);
+});
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
@@ -2069,7 +2081,8 @@ $('btn-rep-challenge').addEventListener('click', () => {
   const rp = app.replayPlayer;
   const seed = (rp.record && rp.record.seed) || app.seed;
   const side = (rp.record && rp.record.playerSide) || app.playerSide;
-  $('inp-seed').value = seed;
+  app.seed = seed;
+  app.dailyMatchKey = null;
   app.replayPlayer.active = false;
   app.replayPlayer.liveCoach = false;
   $('replay-dock').classList.add('hidden');
@@ -2212,7 +2225,6 @@ function startDailyMatch(side) {
   app.challengeInfo = null;
   app.dailyMatchKey = isYesterday ? null : dayKey;
   app.seed = dailySeedCode(dayKey);
-  $('inp-seed').value = app.seed;
   closeDailyModal();
   startNewMatch(side, false, false);
 }
@@ -2876,7 +2888,6 @@ function frame(now) {
 
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
-$('inp-seed').value = app.seed;
 resizeCanvas();
 applyI18n();
 const bootSharedCode =
