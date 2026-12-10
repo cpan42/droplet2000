@@ -276,6 +276,8 @@ body.is-title #game-canvas {
 .wordmark span { font: 11px var(--mono); color: var(--copper); letter-spacing: .01em; align-self: flex-start; }
 .brand-mark { width: 32px; height: 18px; margin-right: 4px; flex-shrink: 0; display: block; }
 .menu-settings { display: flex; align-items: center; margin-left: auto; gap: 5px; }
+.icon-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; line-height: 1; }
+.icon-link svg { display: block; }
 .menu-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 18px; }
 .title-bar .pill-btn, .menu-links .pill-btn { color: #b5b8b9; border: 0; padding: 6px 10px; }
 .title-bar .pill-btn:hover, .menu-links .pill-btn:hover { color: #fff; background: #202426; }
@@ -303,16 +305,11 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .side-btn .s-name { margin: 7px 0 5px; font: 23px/1.25 var(--serif); }
 .side-btn .s-desc { color: #b6b9b8; font-size: 12px; line-height: 1.5; }
 .s-arrow { position: absolute; top: 16px; right: 16px; font-size: 16px; color: var(--signal); }
-.title-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--hair); min-height: 46px; gap: 15px; }
-.seed-options { position: relative; border: 0; margin: 0; }
-.seed-options summary { color: #b4b7b7; }
-.seed-options[open] .controls-row { position: absolute; z-index: 2; bottom: 100%; left: 0; width: max-content; max-width: 88vw; flex-wrap: nowrap; white-space: nowrap; gap: 8px; padding: 12px 14px; margin-bottom: 0; border: 1px solid var(--hair-2); background: #14181c; }
-.disclaimer { color: #8d9294; font: 11px/1.4 var(--serif); letter-spacing: .06em; }
+.title-footer { display: flex; align-items: center; justify-content: center; border-top: 1px solid var(--hair); min-height: 44px; gap: 15px; }
+.disclaimer { color: #8d9294; font: 11px/1.4 var(--serif); letter-spacing: .06em; text-align: center; }
 @media (max-width: 679px) {
   .title-bar { min-height: 52px; }
   .title-bar .pill-btn { padding-inline: 6px; }
-  .seed-options { flex-shrink: 0; }
-  .title-footer .disclaimer { text-align: right; }
   #hud::before { height: calc(74px + var(--safe-top)); }
   #title-art { margin-bottom: 13px; }
   .subtitle { font-size: 14px; }
