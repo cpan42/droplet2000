@@ -95,7 +95,7 @@ if (!isSiteMode) {
     '  <meta name="twitter:title" content="末日之战：水滴 | DOOMSDAY: THE DROPLET" />',
     '  <meta name="twitter:description" content="一枚水滴，面对两千艘战舰。One probe against 2,000 warships." />',
     `  <meta name="twitter:image" content="${siteOrigin}/og-card.png" />`,
-    `  <script>window.__DROPLET_ONLINE__ = true; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};</script>`,
+    `  <script>window.__DROPLET_ONLINE__ = true; window.__DROPLET_REPO_URL__ = "https://github.com/cpan42/droplet2000"; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};</script>`,
     ...(turnstileSitekey
       ? ['  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>']
       : []),

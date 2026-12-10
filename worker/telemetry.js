@@ -40,6 +40,7 @@ const ALLOWED_UI_ACTIONS = new Set([
   'export_png',
   'copy_summary',
   'replay_import',
+  'about_open',
 ]);
 const ALLOWED_MODES = new Set(['daily', 'custom', 'challenge', 'featured', 'shared', 'local', 'coach']);
 const ALLOWED_RANKS = new Set(['SSS', 'S', 'A', 'B', 'C', 'D']);

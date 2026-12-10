@@ -15,7 +15,7 @@
   <!-- Title -->
   <div id="title-overlay" class="overlay title-screen">
     <header class="title-bar">
-      <div class="wordmark"><i class="orbit-mark" aria-hidden="true"></i>DROPLET<span>2000</span></div>
+      <div class="wordmark"><svg class="brand-mark" viewBox="0 0 64 36" aria-hidden="true"><line x1="2" y1="18" x2="62" y2="18" stroke="#c88a68" stroke-width="1.35" stroke-opacity="0.92"/><path d="M 8 18 C 17 16.2, 31 6.5, 43.5 6.5 C 51.5 6.5, 57 11.6, 57 18 C 57 24.4, 51.5 29.5, 43.5 29.5 C 31 29.5, 17 19.8, 8 18 Z" fill="#07080a" stroke="#e8e5de" stroke-width="1.5"/><circle cx="46.5" cy="14" r="2.1" fill="#ffffff" fill-opacity="0.88"/></svg>DROPLET<span>2000</span></div>
       <div class="menu-settings">
         <button id="btn-lang" class="pill-btn">EN</button>
         <button id="btn-audio" class="pill-btn">音效：开</button>
@@ -28,6 +28,7 @@
           <h1 id="t-title" class="title-heading">末日之战：水滴</h1>
           <p id="t-subtitle" class="subtitle"></p>
           <p id="t-teardrop-quote" class="hero-quote"></p>
+          <p id="t-tribute" class="hero-tribute"></p>
         </div>
       </div>
       <div id="challenge-banner" class="challenge-banner hidden"></div>
@@ -48,10 +49,10 @@
 
       <nav class="menu-links">
         <button id="btn-daily-battle" class="pill-btn daily-link-btn">每日战局</button>
-        <button id="btn-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-onboarding" class="pill-btn">实战教学</button>
-        <button id="btn-watch-ai-demo" class="pill-btn">AI 示范</button>
+        <button id="btn-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-my-battles" class="pill-btn">我的战局</button>
+        <button id="btn-about" class="pill-btn">关于</button>
       </nav>
     </main>
     <footer class="title-footer">
@@ -60,7 +61,6 @@
         <div class="controls-row">
           <label for="inp-seed" id="t-seed-lbl">战局种子</label>
           <input id="inp-seed" class="pill-input mono" style="width:120px;" maxlength="12" value="DF-2208" />
-          <button id="btn-daily-seed" class="pill-btn">每日同局</button>
           <button id="btn-rand-seed" class="pill-btn">随机</button>
         </div>
       </details>
@@ -419,6 +419,48 @@
       <div class="ob-nav-row">
         <div id="ob-dots" class="ob-dots"></div>
         <button id="btn-ob-cta" class="pill-btn primary">选择目标</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About -->
+  <div id="about-overlay" class="overlay hidden">
+    <div class="settlement-card about-card" role="dialog" aria-labelledby="t-about-title">
+      <div class="top-bar-row">
+        <div>
+          <h2 id="t-about-title">关于本项目</h2>
+          <div id="t-about-sub" class="modal-sub mono"></div>
+        </div>
+        <button id="btn-close-about" class="pill-btn close-btn">✕</button>
+      </div>
+
+      <div class="about-body">
+        <section class="about-section">
+          <h3 id="t-about-intro-title">项目简介</h3>
+          <p id="t-about-intro-body"></p>
+        </section>
+
+        <section class="about-section">
+          <h3 id="t-about-links-title">开源与联系</h3>
+          <div class="about-kv mono">
+            <span id="t-about-repo-lbl">GitHub</span>
+            <span id="about-repo-val">github.com/cpan42/droplet2000</span>
+          </div>
+          <div class="about-kv mono">
+            <span id="t-about-contact-lbl">作者联系</span>
+            <a id="about-email-link" class="about-link" href="mailto:pchuan42@gmail.com">pchuan42@gmail.com</a>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h3 id="t-about-copy-title">版权与侵权联系声明</h3>
+          <p id="t-about-copy-body"></p>
+        </section>
+
+        <section class="about-section">
+          <h3 id="t-about-priv-title">隐私说明</h3>
+          <p id="t-about-priv-body"></p>
+        </section>
       </div>
     </div>
   </div>

@@ -284,8 +284,7 @@ body.is-title #game-canvas {
   letter-spacing: .12em;
 }
 .wordmark span { font: 11px var(--mono); color: var(--copper); letter-spacing: .01em; align-self: flex-start; }
-.orbit-mark { width: 24px; height: 24px; border: 1px solid #c5c7c9; border-radius: 50%; position: relative; margin-right: 7px; }
-.orbit-mark::after { content: ""; position: absolute; inset: 7px -5px; border: 1px solid #d6b09e; border-radius: 50%; transform: rotate(-43deg); }
+.brand-mark { width: 32px; height: 18px; margin-right: 4px; flex-shrink: 0; display: block; }
 .menu-settings { display: flex; align-items: center; margin-left: auto; gap: 5px; }
 .menu-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 18px; }
 .title-bar .pill-btn, .menu-links .pill-btn { color: #b5b8b9; border: 0; padding: 6px 10px; }
@@ -299,6 +298,7 @@ body.is-title #game-canvas {
 html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -.035em; margin-left: 0; }
 .subtitle { margin: 0; font: 15px/1.6 var(--serif); letter-spacing: .06em; color: #d7d7d4; }
 .hero-quote { margin: 6px 0 0; font: 13px/1.6 var(--serif); color: #a0a4a6; }
+.hero-tribute { margin: 11px 0 0; font: 12px/1.5 var(--serif); letter-spacing: .12em; color: #cfab96; }
 .challenge-banner { padding-top: 12px; color: var(--brass); font-size: 13px; }
 .side-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: clamp(24px,4vh,40px); border-block: 1px solid var(--hair-2); }
 .side-btn {
@@ -316,7 +316,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .title-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--hair); min-height: 46px; gap: 15px; }
 .seed-options { position: relative; border: 0; margin: 0; }
 .seed-options summary { color: #b4b7b7; }
-.seed-options[open] .controls-row { position: absolute; z-index: 2; bottom: 100%; left: 0; width: min(340px,84vw); padding: 16px; margin-bottom: 0; border: 1px solid var(--hair-2); background: #14181c; }
+.seed-options[open] .controls-row { position: absolute; z-index: 2; bottom: 100%; left: 0; width: max-content; max-width: 88vw; flex-wrap: nowrap; white-space: nowrap; gap: 8px; padding: 12px 14px; margin-bottom: 0; border: 1px solid var(--hair-2); background: #14181c; }
 .disclaimer { color: #8d9294; font: 11px/1.4 var(--serif); letter-spacing: .06em; }
 @media (max-width: 679px) {
   .title-bar { min-height: 52px; }
@@ -2379,6 +2379,19 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   }
 }
 
+#about-overlay { z-index: 48; background: rgba(4, 5, 7, 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation-duration: 0.22s; }
+.about-card { max-width: 580px; background: #0b0d11; border-color: var(--hair-2); }
+.about-body { display: grid; gap: 14px; margin-top: 14px; text-align: left; }
+.about-section { border-top: 1px solid var(--hair); padding-top: 12px; }
+.about-section:first-child { border-top: 0; padding-top: 0; }
+.about-section h3 { margin: 0 0 6px; font: 400 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
+.about-section p { margin: 0; font-size: 13px; line-height: 1.65; color: #c8cbc9; }
+.about-kv { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 5px 0; font-size: 12.5px; color: #d7d7d4; border-bottom: 1px solid rgba(232,229,222,.07); }
+.about-kv:last-child { border-bottom: 0; }
+.about-kv > span:first-child { color: #8d9294; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.about-link { color: var(--brass); text-decoration: none; border-bottom: 1px solid rgba(214,184,116,.35); }
+.about-link:hover { color: #f4dfac; border-bottom-color: var(--brass); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -2395,7 +2408,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   <!-- Title -->
   <div id="title-overlay" class="overlay title-screen">
     <header class="title-bar">
-      <div class="wordmark"><i class="orbit-mark" aria-hidden="true"></i>DROPLET<span>2000</span></div>
+      <div class="wordmark"><svg class="brand-mark" viewBox="0 0 64 36" aria-hidden="true"><line x1="2" y1="18" x2="62" y2="18" stroke="#c88a68" stroke-width="1.35" stroke-opacity="0.92"/><path d="M 8 18 C 17 16.2, 31 6.5, 43.5 6.5 C 51.5 6.5, 57 11.6, 57 18 C 57 24.4, 51.5 29.5, 43.5 29.5 C 31 29.5, 17 19.8, 8 18 Z" fill="#07080a" stroke="#e8e5de" stroke-width="1.5"/><circle cx="46.5" cy="14" r="2.1" fill="#ffffff" fill-opacity="0.88"/></svg>DROPLET<span>2000</span></div>
       <div class="menu-settings">
         <button id="btn-lang" class="pill-btn">EN</button>
         <button id="btn-audio" class="pill-btn">音效：开</button>
@@ -2408,6 +2421,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
           <h1 id="t-title" class="title-heading">末日之战：水滴</h1>
           <p id="t-subtitle" class="subtitle"></p>
           <p id="t-teardrop-quote" class="hero-quote"></p>
+          <p id="t-tribute" class="hero-tribute"></p>
         </div>
       </div>
       <div id="challenge-banner" class="challenge-banner hidden"></div>
@@ -2428,10 +2442,10 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 
       <nav class="menu-links">
         <button id="btn-daily-battle" class="pill-btn daily-link-btn">每日战局</button>
-        <button id="btn-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-onboarding" class="pill-btn">实战教学</button>
-        <button id="btn-watch-ai-demo" class="pill-btn">AI 示范</button>
+        <button id="btn-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-my-battles" class="pill-btn">我的战局</button>
+        <button id="btn-about" class="pill-btn">关于</button>
       </nav>
     </main>
     <footer class="title-footer">
@@ -2440,7 +2454,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
         <div class="controls-row">
           <label for="inp-seed" id="t-seed-lbl">战局种子</label>
           <input id="inp-seed" class="pill-input mono" style="width:120px;" maxlength="12" value="DF-2208" />
-          <button id="btn-daily-seed" class="pill-btn">每日同局</button>
           <button id="btn-rand-seed" class="pill-btn">随机</button>
         </div>
       </details>
@@ -2803,6 +2816,48 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
     </div>
   </div>
 
+  <!-- About -->
+  <div id="about-overlay" class="overlay hidden">
+    <div class="settlement-card about-card" role="dialog" aria-labelledby="t-about-title">
+      <div class="top-bar-row">
+        <div>
+          <h2 id="t-about-title">关于本项目</h2>
+          <div id="t-about-sub" class="modal-sub mono"></div>
+        </div>
+        <button id="btn-close-about" class="pill-btn close-btn">✕</button>
+      </div>
+
+      <div class="about-body">
+        <section class="about-section">
+          <h3 id="t-about-intro-title">项目简介</h3>
+          <p id="t-about-intro-body"></p>
+        </section>
+
+        <section class="about-section">
+          <h3 id="t-about-links-title">开源与联系</h3>
+          <div class="about-kv mono">
+            <span id="t-about-repo-lbl">GitHub</span>
+            <span id="about-repo-val">github.com/cpan42/droplet2000</span>
+          </div>
+          <div class="about-kv mono">
+            <span id="t-about-contact-lbl">作者联系</span>
+            <a id="about-email-link" class="about-link" href="mailto:pchuan42@gmail.com">pchuan42@gmail.com</a>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <h3 id="t-about-copy-title">版权与侵权联系声明</h3>
+          <p id="t-about-copy-body"></p>
+        </section>
+
+        <section class="about-section">
+          <h3 id="t-about-priv-title">隐私说明</h3>
+          <p id="t-about-priv-body"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -3001,8 +3056,20 @@ const I18N = {
     quoteTeardrop: '“像一滴圣母的眼泪。”',
     quoteRun: '“傻孩子们，快跑——啊！”',
     quoteRunAuthor: '—— 丁仪 · 螳螂号考察队最后通讯',
-    disclaimer: '致敬刘慈欣《黑暗森林》',
-    privacyNote: '仅做无 Cookie 匿名聚合统计 · 无广告与跨站追踪',
+    disclaimer: '致敬刘慈欣《三体II：黑暗森林》',
+    privacyNote: '无 Cookie 匿名聚合统计 · 无广告追踪',
+    btnAbout: '关于',
+    aboutTitle: '关于《末日之战：水滴》',
+    aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
+    aboutIntroTitle: '项目简介',
+    aboutIntroBody: '本作是一款非商业性质的开源科幻同人策略网页游戏，灵感致敬刘慈欣《三体II：黑暗森林》中的末日之战。全部 2,000 艘战舰物理模拟、程序化视觉渲染与五声音阶音效均由原生 HTML / Canvas 2D / Web Audio API 实时生成，零外部素材与框架依赖。',
+    aboutLinksTitle: '开源仓库与作者联系',
+    aboutRepoLbl: 'GitHub 开源项目',
+    aboutContactLbl: '作者联系邮箱',
+    aboutCopyrightTitle: '版权与侵权联系声明',
+    aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利、不含原著文本节选与第三方版权素材；如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
+    aboutPrivacyTitle: '隐私说明',
+    aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点仅记录无 Cookie 的第一方匿名聚合统计，不收集个人身份信息或广告画像，并自动尊重浏览器的 DNT / GPC 隐私开关。',
     playDroplet: '三体水滴',
     playDropletDesc: '框选目标，截断人类舰队逃逸航线。',
     playFleet: '人类联合舰队',
@@ -3351,8 +3418,20 @@ const I18N = {
     quoteTeardrop: '"Like a teardrop of the Virgin Mary."',
     quoteRun: '"Stupid children, run!"',
     quoteRunAuthor: '— Ding Yi · Final Transmission from Mantis',
-    disclaimer: 'A fan tribute to The Dark Forest by Cixin Liu',
-    privacyNote: 'Cookie-free anonymous aggregate stats only · No ads or cross-site tracking',
+    disclaimer: "A Fan Tribute to Cixin Liu's The Dark Forest",
+    privacyNote: 'Cookie-free anonymous stats · No ads or tracking',
+    btnAbout: 'About',
+    aboutTitle: 'About Doomsday: The Droplet',
+    aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
+    aboutIntroTitle: 'About This Project',
+    aboutIntroBody: 'A non-commercial, open-source sci-fi fan strategy game inspired by the Doomsday Battle in Cixin Liu\'s The Dark Forest. All 2,000-ship 60Hz deterministic simulation, procedural Canvas 2D visuals, and Web Audio sound synthesis are generated purely in Vanilla JavaScript with zero external assets.',
+    aboutLinksTitle: 'Open Source & Contact',
+    aboutRepoLbl: 'GitHub Repository',
+    aboutContactLbl: 'Author Contact',
+    aboutCopyrightTitle: 'Copyright & Takedown Notice',
+    aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This project is strictly non-commercial and contains zero novel excerpts or third-party copyrighted assets. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
+    aboutPrivacyTitle: 'Privacy',
+    aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. The online deployment collects only first-party, cookie-free anonymous aggregate counters with no personal data or ad tracking, and automatically honors browser DNT / GPC signals.',
     playDroplet: 'The Droplet',
     playDropletDesc: "Mark targets and cut off the fleet's escape routes.",
     playFleet: 'Joint Fleet',
@@ -11102,9 +11181,6 @@ class ProceduralAudio {
     this.master = null;
     this.deepSeaFilter = null;
     this.noiseBuffer = null;
-    this.droneOsc1 = null;
-    this.droneOsc2 = null;
-    this.droneGain = null;
     this.muted = false;
     this.unlocked = false;
     this.lastChimeTime = 0;
@@ -11159,35 +11235,7 @@ class ProceduralAudio {
 
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
-    // Subtle dark-space ambient synth drone
-    this._startDrone();
     this.unlocked = true;
-  }
-
-  _startDrone() {
-    if (!this.ctx || this.droneOsc1) return;
-    const ctx = this.ctx;
-    this.droneGain = ctx.createGain();
-    this.droneGain.gain.value = 0.045;
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 190;
-
-    this.droneOsc1 = ctx.createOscillator();
-    this.droneOsc1.type = 'sawtooth';
-    this.droneOsc1.frequency.value = 55.0; // A1
-
-    this.droneOsc2 = ctx.createOscillator();
-    this.droneOsc2.type = 'triangle';
-    this.droneOsc2.frequency.value = 82.41; // E2
-
-    this.droneOsc1.connect(lp);
-    this.droneOsc2.connect(lp);
-    lp.connect(this.droneGain);
-    this.droneGain.connect(this.deepSeaFilter);
-    this.droneOsc1.start();
-    this.droneOsc2.start();
   }
 
   setMuted(m) {
@@ -11434,10 +11482,6 @@ class ProceduralAudio {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     // 1.0s absolute silence, then a solitary lingering pentatonic note
-    if (this.droneGain) {
-      this.droneGain.gain.setTargetAtTime(0.0001, now, 0.05);
-      this.droneGain.gain.setTargetAtTime(0.035, now + 1.15, 0.4);
-    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -11459,13 +11503,6 @@ class ProceduralAudio {
       world.squads.some((q) => q.deepSeaSyncing && q.prepCount > 0) &&
       !world.finished;
     this.setDeepSeaMode(deepSeaActive);
-
-    // Modulate drone intensity by phase (+ rising suspense during V4.3 Fleet Last-Stand Climax!)
-    if (this.droneGain && this.ctx && !world.finished) {
-      const climaxLift = world.playerSide === 'fleet' && world.fleetState.endgameClimaxTriggered ? 0.015 : 0;
-      const target = 0.035 + world.fleetState.phase * 0.015 + climaxLift;
-      this.droneGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.3);
-    }
 
     for (let i = 0; i < world.events.length; i++) {
       const ev = world.events[i];
@@ -13481,11 +13518,28 @@ function applyI18n() {
   $('t-play-fleet').textContent = t.t('playFleet');
   $('t-play-fleet-desc').textContent = t.t('playFleetDesc');
   $('t-seed-lbl').textContent = t.t('seedLabel');
-  $('btn-daily-seed').textContent = t.t('dailySeed');
   $('btn-rand-seed').textContent = t.t('randomSeed');
-  $('t-disclaimer').textContent = isDailyOnlineEnabled()
-    ? `${t.t('disclaimer')} · ${t.t('privacyNote')}`
-    : t.t('disclaimer');
+  $('t-tribute').textContent = t.t('disclaimer');
+  $('t-disclaimer').textContent = isDailyOnlineEnabled() ? t.t('privacyNote') : '';
+  $('btn-about').textContent = t.t('btnAbout');
+  $('t-about-title').textContent = t.t('aboutTitle');
+  $('t-about-sub').textContent = t.t('aboutSub');
+  $('t-about-intro-title').textContent = t.t('aboutIntroTitle');
+  $('t-about-intro-body').textContent = t.t('aboutIntroBody');
+  $('t-about-links-title').textContent = t.t('aboutLinksTitle');
+  $('t-about-repo-lbl').textContent = t.t('aboutRepoLbl');
+  $('t-about-contact-lbl').textContent = t.t('aboutContactLbl');
+  $('t-about-copy-title').textContent = t.t('aboutCopyrightTitle');
+  $('t-about-copy-body').textContent = t.t('aboutCopyrightBody');
+  $('t-about-priv-title').textContent = t.t('aboutPrivacyTitle');
+  $('t-about-priv-body').textContent = t.t('aboutPrivacyBody');
+  const repoEl = $('about-repo-val');
+  const repoUrl = typeof window !== 'undefined' && typeof window.__DROPLET_REPO_URL__ === 'string' ? window.__DROPLET_REPO_URL__ : '';
+  if (repoUrl) {
+    repoEl.innerHTML = `<a class="about-link" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">github.com/cpan42/droplet2000 ↗</a>`;
+  } else {
+    repoEl.textContent = 'github.com/cpan42/droplet2000';
+  }
 
   $('t-paused').textContent = t.t('paused');
   $('btn-resume').textContent = t.t('resume');
@@ -13512,7 +13566,6 @@ function applyI18n() {
   $('btn-import-file').textContent = t.t('btnImportFile');
   $('inp-import-code').placeholder = t.t('importPlaceholder');
   $('btn-import-code').textContent = t.t('btnImportPlay');
-  $('btn-watch-ai-demo').textContent = t.t('btnWatchAiDemo');
   $('btn-tutorial').textContent = t.t('btnTutorial');
   $('btn-onboarding').textContent = t.t('btnOnboarding');
   $('btn-pause-tutorial').textContent = t.t('btnPauseTutorial');
@@ -14298,6 +14351,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (!$('about-overlay').classList.contains('hidden')) { $('about-overlay').classList.add('hidden'); return; }
     if (app.dailyModal.open) { closeDailyModal(); return; }
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.obActive) { skipLiveOnboarding(false); return; }
@@ -14353,6 +14407,12 @@ document.addEventListener('visibilitychange', () => {
     audio.resume();
   }
 });
+window.addEventListener('blur', () => {
+  audio.suspend();
+});
+window.addEventListener('focus', () => {
+  if (!document.hidden) audio.resume();
+});
 
 // UI Button Bindings
 $('btn-lang').addEventListener('click', () => {
@@ -14364,11 +14424,15 @@ $('btn-lang').addEventListener('click', () => {
 $('btn-audio').addEventListener('click', toggleAudioMute);
 $('btn-hud-audio').addEventListener('click', toggleAudioMute);
 $('btn-pause-audio').addEventListener('click', toggleAudioMute);
-$('btn-daily-seed').addEventListener('click', () => {
-  const todayKey = utcDateKey();
-  app.seed = dailySeedCode(todayKey);
-  app.dailyMatchKey = todayKey;
-  $('inp-seed').value = app.seed;
+$('btn-about').addEventListener('click', () => {
+  trackUiAction('about_open');
+  $('about-overlay').classList.remove('hidden');
+});
+$('btn-close-about').addEventListener('click', () => {
+  $('about-overlay').classList.add('hidden');
+});
+$('about-overlay').addEventListener('click', (e) => {
+  if (e.target === $('about-overlay')) $('about-overlay').classList.add('hidden');
 });
 $('btn-rand-seed').addEventListener('click', () => {
   app.dailyMatchKey = null;
@@ -15011,12 +15075,6 @@ function importReplayFromText(raw) {
   startReplayPlayback(rec);
 }
 
-$('btn-watch-ai-demo').addEventListener('click', () => {
-  trackUiAction('ai_demo_watch');
-  app.battlesReturnScreen = 'title';
-  const demo = FEATURED_REPLAYS[0];
-  if (demo) startReplayPlayback(demo);
-});
 $('btn-coach-same-seed').addEventListener('click', () => {
   if (!app.summary) return;
   trackUiAction('ai_coach_same_seed');
