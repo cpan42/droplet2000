@@ -490,11 +490,28 @@ function applyI18n() {
   $('t-play-fleet').textContent = t.t('playFleet');
   $('t-play-fleet-desc').textContent = t.t('playFleetDesc');
   $('t-seed-lbl').textContent = t.t('seedLabel');
-  $('btn-daily-seed').textContent = t.t('dailySeed');
   $('btn-rand-seed').textContent = t.t('randomSeed');
-  $('t-disclaimer').textContent = isDailyOnlineEnabled()
-    ? `${t.t('disclaimer')} · ${t.t('privacyNote')}`
-    : t.t('disclaimer');
+  $('t-tribute').textContent = t.t('disclaimer');
+  $('t-disclaimer').textContent = isDailyOnlineEnabled() ? t.t('privacyNote') : '';
+  $('btn-about').textContent = t.t('btnAbout');
+  $('t-about-title').textContent = t.t('aboutTitle');
+  $('t-about-sub').textContent = t.t('aboutSub');
+  $('t-about-intro-title').textContent = t.t('aboutIntroTitle');
+  $('t-about-intro-body').textContent = t.t('aboutIntroBody');
+  $('t-about-links-title').textContent = t.t('aboutLinksTitle');
+  $('t-about-repo-lbl').textContent = t.t('aboutRepoLbl');
+  $('t-about-contact-lbl').textContent = t.t('aboutContactLbl');
+  $('t-about-copy-title').textContent = t.t('aboutCopyrightTitle');
+  $('t-about-copy-body').textContent = t.t('aboutCopyrightBody');
+  $('t-about-priv-title').textContent = t.t('aboutPrivacyTitle');
+  $('t-about-priv-body').textContent = t.t('aboutPrivacyBody');
+  const repoEl = $('about-repo-val');
+  const repoUrl = typeof window !== 'undefined' && typeof window.__DROPLET_REPO_URL__ === 'string' ? window.__DROPLET_REPO_URL__ : '';
+  if (repoUrl) {
+    repoEl.innerHTML = `<a class="about-link" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">github.com/cpan42/droplet2000 ↗</a>`;
+  } else {
+    repoEl.textContent = 'github.com/cpan42/droplet2000';
+  }
 
   $('t-paused').textContent = t.t('paused');
   $('btn-resume').textContent = t.t('resume');
@@ -521,7 +538,6 @@ function applyI18n() {
   $('btn-import-file').textContent = t.t('btnImportFile');
   $('inp-import-code').placeholder = t.t('importPlaceholder');
   $('btn-import-code').textContent = t.t('btnImportPlay');
-  $('btn-watch-ai-demo').textContent = t.t('btnWatchAiDemo');
   $('btn-tutorial').textContent = t.t('btnTutorial');
   $('btn-onboarding').textContent = t.t('btnOnboarding');
   $('btn-pause-tutorial').textContent = t.t('btnPauseTutorial');
@@ -1307,6 +1323,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (!$('about-overlay').classList.contains('hidden')) { $('about-overlay').classList.add('hidden'); return; }
     if (app.dailyModal.open) { closeDailyModal(); return; }
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.obActive) { skipLiveOnboarding(false); return; }
@@ -1362,6 +1379,12 @@ document.addEventListener('visibilitychange', () => {
     audio.resume();
   }
 });
+window.addEventListener('blur', () => {
+  audio.suspend();
+});
+window.addEventListener('focus', () => {
+  if (!document.hidden) audio.resume();
+});
 
 // UI Button Bindings
 $('btn-lang').addEventListener('click', () => {
@@ -1373,11 +1396,15 @@ $('btn-lang').addEventListener('click', () => {
 $('btn-audio').addEventListener('click', toggleAudioMute);
 $('btn-hud-audio').addEventListener('click', toggleAudioMute);
 $('btn-pause-audio').addEventListener('click', toggleAudioMute);
-$('btn-daily-seed').addEventListener('click', () => {
-  const todayKey = utcDateKey();
-  app.seed = dailySeedCode(todayKey);
-  app.dailyMatchKey = todayKey;
-  $('inp-seed').value = app.seed;
+$('btn-about').addEventListener('click', () => {
+  trackUiAction('about_open');
+  $('about-overlay').classList.remove('hidden');
+});
+$('btn-close-about').addEventListener('click', () => {
+  $('about-overlay').classList.add('hidden');
+});
+$('about-overlay').addEventListener('click', (e) => {
+  if (e.target === $('about-overlay')) $('about-overlay').classList.add('hidden');
 });
 $('btn-rand-seed').addEventListener('click', () => {
   app.dailyMatchKey = null;
@@ -2020,12 +2047,6 @@ function importReplayFromText(raw) {
   startReplayPlayback(rec);
 }
 
-$('btn-watch-ai-demo').addEventListener('click', () => {
-  trackUiAction('ai_demo_watch');
-  app.battlesReturnScreen = 'title';
-  const demo = FEATURED_REPLAYS[0];
-  if (demo) startReplayPlayback(demo);
-});
 $('btn-coach-same-seed').addEventListener('click', () => {
   if (!app.summary) return;
   trackUiAction('ai_coach_same_seed');

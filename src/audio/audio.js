@@ -12,9 +12,6 @@ export class ProceduralAudio {
     this.master = null;
     this.deepSeaFilter = null;
     this.noiseBuffer = null;
-    this.droneOsc1 = null;
-    this.droneOsc2 = null;
-    this.droneGain = null;
     this.muted = false;
     this.unlocked = false;
     this.lastChimeTime = 0;
@@ -69,35 +66,7 @@ export class ProceduralAudio {
 
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
-    // Subtle dark-space ambient synth drone
-    this._startDrone();
     this.unlocked = true;
-  }
-
-  _startDrone() {
-    if (!this.ctx || this.droneOsc1) return;
-    const ctx = this.ctx;
-    this.droneGain = ctx.createGain();
-    this.droneGain.gain.value = 0.045;
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 190;
-
-    this.droneOsc1 = ctx.createOscillator();
-    this.droneOsc1.type = 'sawtooth';
-    this.droneOsc1.frequency.value = 55.0; // A1
-
-    this.droneOsc2 = ctx.createOscillator();
-    this.droneOsc2.type = 'triangle';
-    this.droneOsc2.frequency.value = 82.41; // E2
-
-    this.droneOsc1.connect(lp);
-    this.droneOsc2.connect(lp);
-    lp.connect(this.droneGain);
-    this.droneGain.connect(this.deepSeaFilter);
-    this.droneOsc1.start();
-    this.droneOsc2.start();
   }
 
   setMuted(m) {
@@ -344,10 +313,6 @@ export class ProceduralAudio {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     // 1.0s absolute silence, then a solitary lingering pentatonic note
-    if (this.droneGain) {
-      this.droneGain.gain.setTargetAtTime(0.0001, now, 0.05);
-      this.droneGain.gain.setTargetAtTime(0.035, now + 1.15, 0.4);
-    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
@@ -369,13 +334,6 @@ export class ProceduralAudio {
       world.squads.some((q) => q.deepSeaSyncing && q.prepCount > 0) &&
       !world.finished;
     this.setDeepSeaMode(deepSeaActive);
-
-    // Modulate drone intensity by phase (+ rising suspense during V4.3 Fleet Last-Stand Climax!)
-    if (this.droneGain && this.ctx && !world.finished) {
-      const climaxLift = world.playerSide === 'fleet' && world.fleetState.endgameClimaxTriggered ? 0.015 : 0;
-      const target = 0.035 + world.fleetState.phase * 0.015 + climaxLift;
-      this.droneGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.3);
-    }
 
     for (let i = 0; i < world.events.length; i++) {
       const ev = world.events[i];
