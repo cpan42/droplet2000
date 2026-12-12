@@ -2,6 +2,7 @@
 // Launches isolated Chrome, opens dist/index.html, plays both Droplet & Fleet with real mouse drags & keys,
 // checks for ZERO runtime/console errors, and captures desktop + mobile screenshots for visual inspection!
 
+import { CREDITS } from '../src/config/credits.js';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -170,6 +171,37 @@ async function runDesktopPlaytest() {
     // 1. Capture Title Screen first (first-time visitors land directly on Title Screen)
     const s1 = await cdp.screenshot('01-title-desktop.png');
     console.log('Shot:', s1);
+
+    // The closing sequence owns the title canvas and sound until dismissed.
+    await cdp.clickSelector('#btn-about');
+    await cdp.waitForVisible('#about-credits');
+    await sleep(800);
+    const aboutReady = await cdp.evalJS(`document.getElementById('about-scene').width >= 1000 &&
+      document.querySelectorAll('.credit-block').length === ${CREDITS.groups.length} &&
+      document.getElementById('title-overlay').inert &&
+      !document.getElementById('about-feedback-btn').offsetWidth`);
+    if (!aboutReady) throw new Error('Incomplete offline About scene');
+    await cdp.screenshot('01-about-desktop.png');
+    const initialLang = await cdp.evalJS('document.documentElement.lang');
+    await cdp.clickSelector('#btn-about-lang');
+    const alternate = initialLang === 'en' ? 'zh' : 'en';
+    const role = CREDITS.groups[0].role;
+    if (await cdp.evalJS("document.querySelector('.credit-block h3').textContent") !== (role[alternate] || role)) {
+      throw new Error('About did not translate the first credit');
+    }
+    await cdp.clickSelector('#btn-about-lang');
+    if (await cdp.evalJS('document.documentElement.lang') !== initialLang) throw new Error('Language did not reset');
+    await cdp.clickSelector('#btn-about-audio');
+    if (await cdp.evalJS("document.getElementById('btn-about-audio').getAttribute('aria-pressed')") !== 'true') {
+      throw new Error('About did not mute game audio');
+    }
+    await cdp.clickSelector('#btn-about-audio');
+    await cdp.clickSelector('#about-info-btn');
+    await cdp.waitForVisible('#about-email-link');
+    await cdp.pressKey('Escape', 'Escape');
+    if (!await cdp.evalJS("document.activeElement.id === 'btn-about' && !document.getElementById('about-scene').width")) {
+      throw new Error('About did not release the canvas and restore focus');
+    }
 
     // 1b. Verify Immersive In-Battle Live Onboarding launches cleanly from Title Screen!
     await cdp.clickSelector('#btn-onboarding');

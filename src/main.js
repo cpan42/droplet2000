@@ -71,6 +71,7 @@ import {
   trainingBoxSelection, trainingGroupRect, frameTrainingBattle, snapTrainingDrag,
 } from './ui/training.js';
 import { FirstGuide, needsFirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
+import { createAboutPage } from './ui/about.js';
 import { initFeedback } from './ui/feedback.js';
 import { initSiteLike } from './ui/siteLike.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
@@ -667,6 +668,7 @@ function resizeCanvas() {
 }
 
 function syncAudioButtonsUI() {
+  aboutPage.syncAudio();
   const label = settings.muted ? t.t('soundOff') : t.t('soundOn');
   $('btn-audio').textContent = label;
   $('btn-pause-audio').textContent = label;
@@ -693,7 +695,6 @@ function applyI18n() {
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
-  $('btn-close-about').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-daily').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-daily-battle').textContent = t.t('btnDailyBattle');
@@ -719,7 +720,11 @@ function applyI18n() {
   $('t-kicker-droplet').textContent = t.t('kickerDroplet');
   $('t-kicker-fleet').textContent = t.t('kickerFleet');
   $('t-subtitle').textContent = t.t('subtitle');
-  $('btn-lang').textContent = t.lang === 'en' ? '中文' : 'EN';
+  for (const button of [$('btn-lang'), $('btn-about-lang')]) {
+    button.textContent = t.lang === 'en' ? '中文' : 'EN';
+    button.lang = t.lang === 'en' ? 'zh-CN' : 'en';
+    button.setAttribute('aria-label', t.lang === 'en' ? '切换到中文' : 'Switch to English');
+  }
   syncAudioButtonsUI();
   $('t-play-droplet').textContent = t.t('playDroplet');
   $('t-play-droplet-desc').textContent = t.t('playDropletDesc');
@@ -728,7 +733,7 @@ function applyI18n() {
   $('t-tribute').textContent = t.t('disclaimer');
   $('t-disclaimer').textContent = isDailyOnlineEnabled() ? t.t('privacyNote') : '';
   $('btn-about').textContent = t.t('btnAbout');
-  $('t-about-title').textContent = t.t('aboutTitle');
+  aboutPage.localize();
   $('t-about-sub').textContent = t.t('aboutSub');
   $('t-about-intro-title').textContent = t.t('aboutIntroTitle');
   $('t-about-intro-body').textContent = t.t('aboutIntroBody');
@@ -1585,6 +1590,10 @@ canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if (aboutPage.opened) {
+    if (e.code === 'Escape' && !e.isComposing) aboutPage.close();
+    return;
+  }
   if (e.target?.tagName === 'TEXTAREA' && (e.code !== 'Escape' || e.isComposing)) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
@@ -1600,7 +1609,6 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
-    if (!$('about-overlay').classList.contains('hidden')) { $('about-overlay').classList.add('hidden'); return; }
     if (app.dailyModal.open) { closeDailyModal(); return; }
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.tutOpen) { closeTutorialModal(); return; }
@@ -1665,26 +1673,22 @@ window.addEventListener('focus', () => {
 });
 
 // UI Button Bindings
-$('btn-lang').addEventListener('click', () => {
+function toggleLanguage() {
   t.setLang(t.lang === 'zh' ? 'en' : 'zh');
   platform.setStorage('dd_lang', t.lang);
   applyI18n();
   trackUiAction('lang_toggle');
-});
+}
+$('btn-lang').addEventListener('click', toggleLanguage);
+$('btn-about-lang').addEventListener('click', toggleLanguage);
 $('btn-audio').addEventListener('click', toggleAudioMute);
 $('btn-hud-audio').addEventListener('click', toggleAudioMute);
 $('btn-pause-audio').addEventListener('click', toggleAudioMute);
 $('btn-about').addEventListener('click', () => {
   trackUiAction('about_open');
-  $('about-overlay').classList.remove('hidden');
-  $('about-overlay').scrollTop = 0;
+  aboutPage.open();
 });
-$('btn-close-about').addEventListener('click', () => {
-  $('about-overlay').classList.add('hidden');
-});
-$('about-overlay').addEventListener('click', (e) => {
-  if (e.target === $('about-overlay')) $('about-overlay').classList.add('hidden');
-});
+$('btn-about-audio').addEventListener('click', toggleAudioMute);
 $('btn-github').addEventListener('click', () => trackUiAction('github_click'));
 
 $('btn-start-droplet').addEventListener('click', () => {
@@ -3009,7 +3013,8 @@ function frame(now) {
   const isTitle = app.screen === 'title';
   document.body.classList.toggle('is-title', isTitle);
   if (isTitle) {
-    drawTitleBattle(now);
+    if (aboutPage.opened) aboutPage.frame(now);
+    else drawTitleBattle(now);
     return;
   }
 
@@ -3215,6 +3220,7 @@ function frame(now) {
 
 const renderSiteLike = initSiteLike(t);
 const renderFeedback = initFeedback(t);
+const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();
