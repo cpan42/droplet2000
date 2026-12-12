@@ -251,7 +251,7 @@ export class FXSystem {
         this.triggerFlash(ev.isCrit ? 0.22 : 0.10, '#efe3c0', settings.reduceFlash);
         camera.addShake(ev.isCrit ? 7.0 : 4.0, settings.reduceShake);
         if (!ev.isCrit) {
-          this.spawnCallout(ev.tx, ev.ty - 36, t.lang === 'en' ? 'FOCUS PIN · 30% SLOW' : '聚火急停 · 减速 30%', '#d6b874', 22);
+          this.spawnCallout(ev.tx, ev.ty - 36, t.lang === 'en' ? 'EM SALVO · DROPLET SLOWED' : '电磁弹命中 · 水滴减速', '#d6b874', 22);
         }
       } else if (ev.type === 'feint_beacon') {
         this.spawnShockwave(ev.x, ev.y, 480, '#d6b874', 0.85);
@@ -328,7 +328,7 @@ export class FXSystem {
           this.spawnCallout(
             ev.x,
             ev.y - 38,
-            t.lang === 'en' ? 'EM BRAKE CRIT · 20% SLOW · 3.4s' : '电磁急停暴击 · 20%龟速 · 3.4s',
+            t.lang === 'en' ? 'EM SALVO · CRITICAL HIT' : '电磁弹暴击 · 水滴大幅减速',
             '#d6b874',
             26
           );

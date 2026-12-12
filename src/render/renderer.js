@@ -434,8 +434,8 @@ export class BattleRenderer {
 
     // Escape boundary: a fine dashed hairline with a measured graticule, like an instrument dial.
     const R = cfg.escapeRadius;
-    ctx.strokeStyle = `rgba(${INK}, 0.26)`;
-    ctx.lineWidth = 1.1 / z;
+    ctx.strokeStyle = uiState?.trainingOverview ? '#e6c688' : `rgba(${INK}, 0.26)`;
+    ctx.lineWidth = (uiState?.trainingOverview ? 1.8 : 1.1) / z;
     ctx.setLineDash([3 / z, 9 / z]);
     ctx.beginPath();
     ctx.arc(0, 0, R, 0, Math.PI * 2);
@@ -457,7 +457,7 @@ export class BattleRenderer {
 
     if (uiState) {
       ctx.save();
-      const rimLabel = t.t('escapeRingLabel');
+      const rimLabel = uiState.trainingOverview ? '3,600 km' : t.t('escapeRingLabel');
       ctx.font = `400 ${Math.round(10 / Math.max(0.06, z))}px ${MONO}`;
       setSpacing(ctx, 3 / Math.max(0.06, z));
       ctx.textAlign = 'center';
@@ -642,7 +642,8 @@ export class BattleRenderer {
       }
 
       // Star Destroyer Warship Silhouette Sprite (unified with Left Optical Scope!)
-      const shipW = s.heroId ? baseShipLen * 1.32 : baseShipLen;
+      const highlighted = isDeepSea && uiState?.trainingTargets?.includes(s);
+      const shipW = highlighted ? 22 : s.heroId ? baseShipLen * 1.32 : baseShipLen;
       const shipH = shipW * spriteAspect;
       const sprite = this._getShipSprite(s);
       if (sprite) {
@@ -678,13 +679,16 @@ export class BattleRenderer {
       }
 
       // Stage 1 (Blue Circle Prep) & Stage 2 (Yellow 3s Ignition Countdown Ring)!
-      if (uiState && isDeepSea && (playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
+      if (uiState && isDeepSea && (highlighted || playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
         const stalled = s.deepSeaStallTimer > 0;
         const isReadyYellow = s.state === ShipState.DEEP_SEA_READY;
-        const ringR = Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
+        // The corner column has 36 units between ships. Keep all five arcs distinct.
+        const ringR = highlighted ? Math.min(14.5, 15 / camera.zoom)
+          : Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
         ctx.save();
         // Faint guide track so countdown circle reads unmistakably at any zoom
-        ctx.strokeStyle = isReadyYellow || stalled ? `rgba(${BRASS}, 0.2)` : `rgba(${PREP}, 0.2)`;
+        const ringColor = isReadyYellow || stalled ? BRASS : PREP;
+        ctx.strokeStyle = `rgba(${ringColor}, ${highlighted ? 0.55 : 0.2})`;
         ctx.lineWidth = 1 / camera.zoom;
         ctx.beginPath();
         ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
@@ -708,7 +712,7 @@ export class BattleRenderer {
           ctx.stroke();
         } else {
           // Stage 1: Crisp BLUE circular fluid-injection progress ring!
-          ctx.strokeStyle = `rgb(${PREP})`;
+          ctx.strokeStyle = highlighted ? '#82caff' : `rgb(${PREP})`;
           ctx.lineWidth = (droplet.flareTimer > 0 ? 1.8 : 1.3) / camera.zoom;
           ctx.beginPath();
           ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.08, s.prepProgress));
@@ -718,7 +722,7 @@ export class BattleRenderer {
       }
 
       // Subtle golden landmark label for Quantum / Bronze Age / Ark (staggered vertically so they never collide!)
-      if (uiState && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
+      if (uiState && !uiState.trainingOverview && !highlighted && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
         const yOff = s.heroId === 'bronze' ? 24 / camera.zoom : -18 / camera.zoom;
         drawWorldLabel(ctx, t.lang === 'en' ? s.nameEn : s.nameZh, s.x, s.y + yOff, camera.zoom, camera.portraitRotated, `rgba(${BRASS}, 0.78)`, 10, 400);
       }
@@ -728,8 +732,8 @@ export class BattleRenderer {
     // so stray white dots are never confused with active warships.
 
     // Layer 4: Active Kill Box + Optional Queued Next Kill Box (Shift + Right-Drag!)
-    if (droplet.activeBox && playerSide === 'droplet') {
-      this._drawKillBox(ctx, droplet.activeBox, camera, timeSec, t, false, false);
+    if (droplet.activeBox && playerSide === 'droplet' && !uiState?.trainingOverview && !(uiState?.trainingTargets && droplet.activeBox.isAuto)) {
+      this._drawKillBox(ctx, droplet.activeBox, camera, timeSec, t, false, false, uiState?.trainingTargets && camera.portraitRotated);
     }
     if (droplet.queuedBox && playerSide === 'droplet') {
       this._drawQueuedKillBox(ctx, droplet.activeBox, droplet.queuedBox, camera, t);
@@ -835,7 +839,7 @@ export class BattleRenderer {
       }
 
       for (let i = 0; i < activeBoxes.length; i++) {
-        this._drawBreakoutBox(ctx, activeBoxes[i], camera, timeSec, t, false);
+        this._drawBreakoutBox(ctx, activeBoxes[i], camera, timeSec, t, false, uiState?.trainingTargets && camera.portraitRotated);
       }
       if (uiState && uiState.fleetBreakoutPreview) {
         this._drawBreakoutBox(ctx, uiState.fleetBreakoutPreview, camera, timeSec, t, true);
@@ -1082,7 +1086,7 @@ export class BattleRenderer {
       ctx.restore();
     };
 
-    if (playerSide === 'fleet' && fleetState.phase === 0) {
+    if (playerSide === 'fleet' && fleetState.phase === 0 && !uiState?.guideCountdown) {
       const remSec = Math.max(1, Math.ceil((fleetState.awakeTick - world.tick) / 60));
       const pulse = 0.7 + 0.3 * Math.sin(timeSec * 4);
       drawBanner(t.t(compactBanner ? 'fleetHubrisShort' : 'fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);
@@ -1092,7 +1096,8 @@ export class BattleRenderer {
       drawBanner(isAlert ? t.t(compactBanner ? 'fleetClimaxShort' : 'fleetClimaxBanner') : t.t('fleetClimaxBadge'), `rgb(${BRASS})`, pulse, camera.hudTopPad + 68);
     }
 
-    if (playerSide === 'droplet') {
+    // The drill marks its detached ships directly, not their original squad centroid.
+    if (playerSide === 'droplet' && !uiState?.trainingTargets) {
       this._drawThreatPointers(ctx, world, camera, timeSec, t);
     }
 
@@ -1336,7 +1341,7 @@ export class BattleRenderer {
     ctx.stroke();
   }
 
-  _drawKillBox(ctx, box, camera, timeSec, t, isPreview, isQueuePreview = false) {
+  _drawKillBox(ctx, box, camera, timeSec, t, isPreview, isQueuePreview = false, hideLabel = false) {
     const z = camera.zoom;
     const color = isQueuePreview
       ? `rgba(${INK}, 0.6)`
@@ -1388,13 +1393,14 @@ export class BattleRenderer {
     }
     ctx.restore();
 
+    if (hideLabel) return;
     const label = isPreview
       ? `${isQueuePreview ? `${t.t('boxQueued')}  ·  ` : ''}${t.t('boxShips', { n: box.count })}  ·  ${t.t(box.gradeKey)}`
       : `${box.isAuto ? t.t('boxAuto') : `${t.t('boxActive')}  ${box.grade}`}  ·  ${t.t('boxShips', { n: box.remainingCount })}`;
     drawWorldLabel(ctx, label, box.cx, box.minY - 12 / z, z, camera.portraitRotated, color, 11);
   }
 
-  _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview) {
+  _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview, hideLabel = false) {
     const z = camera.zoom;
     const isSacrifice = box.kind === 'sacrifice';
     const color = isSacrifice
@@ -1441,6 +1447,7 @@ export class BattleRenderer {
       }
     }
     ctx.restore();
+    if (hideLabel) return;
 
     let label = '';
     if (isPreview && isSacrifice) {

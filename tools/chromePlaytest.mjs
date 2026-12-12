@@ -91,6 +91,15 @@ class PipeCDP {
     return res?.result?.value;
   }
 
+  async waitForVisible(selector) {
+    const query = 'document.querySelector(' + JSON.stringify(selector) + ')?.offsetWidth';
+    for (let attempt = 0; attempt < 160; attempt++) {
+      if (await this.evalJS(query)) return;
+      await sleep(100);
+    }
+    throw new Error('Timed out waiting for ' + selector);
+  }
+
   async clickSelector(sel) {
     const pt = await this.evalJS(`(() => {
       const el = document.querySelector(${JSON.stringify(sel)});
@@ -103,7 +112,7 @@ class PipeCDP {
   }
 
   async clickAt(x, y, button = 'left') {
-    const buttons = button === 'right' ? 2 : 1;
+    const buttons = button === 'right' ? 2 : button === 'middle' ? 4 : 1;
     await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons, clickCount: 1 });
     await sleep(40);
@@ -111,7 +120,7 @@ class PipeCDP {
   }
 
   async drag(x0, y0, x1, y1, button = 'left', steps = 8) {
-    const buttons = button === 'right' ? 2 : 1;
+    const buttons = button === 'right' ? 2 : button === 'middle' ? 4 : 1;
     await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0, y: y0 });
     await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x0, y: y0, button, buttons, clickCount: 1 });
     for (let i = 1; i <= steps; i++) {
@@ -167,17 +176,93 @@ async function runDesktopPlaytest() {
     await sleep(300);
     const s0a = await cdp.screenshot('00-live-onboarding-beat1.png');
     console.log('Shot:', s0a);
-    await cdp.clickSelector('#btn-ob-cta'); // Beat 1 -> Beat 2 (Right-Drag Kill Box)
-    await sleep(250);
-    const s0b = await cdp.screenshot('00-live-onboarding-beat2.png');
-    console.log('Shot:', s0b);
-    await cdp.clickSelector('#btn-ob-cta'); // Unpauses into live hands-on practice!
+    const cameraHint = await cdp.evalJS('document.getElementById("ob-view").innerText');
+    if (!/滚轮.*左键|Scroll.*Left-drag/.test(cameraHint)) throw new Error('Missing camera controls in briefing');
+    await cdp.clickSelector('#btn-ob-cta');
+    const read = id => cdp.evalJS('document.getElementById("' + id + '").innerText');
+    for (const scene of ['status', 'skills', 'optics', 'map', 'zoom', 'pan']) {
+      await cdp.waitForVisible('#hud[data-lesson="' + scene + '"] #btn-live-guide-next');
+      if (await read('h-time-val') !== '00:00') throw new Error('The tour advanced the battle');
+      if (scene === 'zoom' || scene === 'pan') {
+        await sleep(800);
+        await cdp.screenshot('00-tour-' + scene + '.png');
+        if (scene === 'zoom') await cdp.wheel(720, 450, -100);
+        else await cdp.drag(520, 450, 630, 475, 'middle');
+        await sleep(200);
+        if (!(await read('lesson-pace')).includes('✓')) throw new Error('No feedback for ' + scene);
+      } else {
+        await cdp.waitForVisible('#lesson-spot');
+        if (scene === 'optics') {
+          const before = await read('btn-pip-mode');
+          await cdp.pressKey('v', 'KeyV');
+          if (await read('btn-pip-mode') === before) throw new Error('Camera mode did not change');
+        }
+        if (scene === 'map') {
+          await cdp.clickSelector('#lesson-spot');
+          await cdp.waitForVisible('#btn-lesson-reset');
+        }
+      }
+      await cdp.clickSelector('#btn-live-guide-next');
+    }
+    await cdp.waitForVisible('#first-guide-demo');
+    await cdp.waitForVisible('#lesson-view');
+    if (await cdp.evalJS('document.getElementById("lesson-view").innerText') !== cameraHint) {
+      throw new Error('Camera controls changed during first selection');
+    }
+    const guideBounds = () => cdp.evalJS('document.getElementById("first-guide-demo").getBoundingClientRect().toJSON()');
+    const kills = () => cdp.evalJS('parseInt(document.getElementById("h-kills-val").innerText, 10)');
+    const row = await guideBounds();
+    await cdp.screenshot('00-live-onboarding-beat2.png');
+    await cdp.wheel(720, 450, 100);
+    await sleep(500);
+    if ((await guideBounds()).width >= row.width) throw new Error('Cannot zoom out before first selection');
+    await cdp.clickSelector('#btn-lesson-reset');
     await sleep(200);
-    await cdp.drag(520, 350, 920, 430, 'right', 8); // Perform real Right-Drag Kill Box live!
-    await sleep(2600); // Enjoy real explosions -> auto-pauses into Beat 3!
-    const s0c = await cdp.screenshot('00-live-onboarding-beat3.png');
-    console.log('Shot:', s0c);
-    await cdp.clickSelector('#btn-ob-home'); // Return cleanly to Title Screen!
+    await cdp.drag(row.left, row.top, row.right, row.bottom, 'right', 8);
+    await cdp.waitForVisible('#act-dragon.lesson-focus');
+    const afterRow = await kills();
+    await cdp.screenshot('00-live-onboarding-beat3.png');
+    await cdp.pressKey(' ', 'Space');
+    await cdp.waitForVisible('#act-flare.lesson-focus');
+    if (!afterRow || await kills() <= afterRow) throw new Error('Expected cumulative destruction after Silver Dragon');
+
+    // The flank is already in view, and the player can move the camera while deciding.
+    await cdp.waitForVisible('#first-guide-demo.priority');
+    const initial = await guideBounds();
+    await cdp.drag(400, 460, 490, 500);
+    await cdp.wheel(720, 450, -100);
+    await sleep(650);
+    const moved = await guideBounds();
+    if (moved.left <= initial.left || moved.width <= initial.width) throw new Error('Lesson camera did not pan and zoom');
+    await cdp.clickSelector('#btn-lesson-reset');
+    await sleep(200);
+    const reset = await guideBounds();
+    if (Math.abs(reset.left - initial.left) > 10 || reset.width !== initial.width) throw new Error('Lesson camera reset failed');
+    await cdp.screenshot('00-live-onboarding-beat4.png');
+    await cdp.pressKey('e', 'KeyE');
+    await cdp.waitForVisible('#act-snap.lesson-focus');
+    await cdp.pressKey('q', 'KeyQ');
+    await cdp.waitForVisible('#live-guide-bar.review #btn-live-guide-next');
+    await sleep(1200);
+    if (await cdp.evalJS('document.getElementById("btn-ob-play-fleet").offsetWidth')) {
+      throw new Error('The result obscured the final intercept before confirmation');
+    }
+    await cdp.clickSelector('#btn-live-guide-next');
+    await cdp.waitForVisible('#btn-ob-play-fleet');
+    const result = await cdp.evalJS('document.getElementById("ob-title").innerText');
+    if (!result.startsWith('5 / 5')) throw new Error('Unexpected training result: ' + result);
+    await cdp.clickSelector('#btn-ob-play-fleet');
+    if (await read('h-time-val') !== '00:00') throw new Error('Fleet drill skipped the opening');
+    await cdp.clickSelector('#btn-ob-cta');
+    await cdp.waitForVisible('#hud[data-lesson="arrival"] #lesson-pace');
+    await cdp.pressKey('e', 'KeyE');
+    await cdp.drag(430, 325, 715, 440, 'right');
+    await cdp.screenshot('00-fleet-arrival.png');
+    await cdp.waitForVisible('#hud[data-lesson="status"] #btn-tour-skip');
+    if (await read('h-time-val') !== '00:15' || !(await kills())) throw new Error('Unexpected fleet unlock');
+    await cdp.clickSelector('#btn-tour-skip');
+    await cdp.waitForVisible('#first-guide-demo');
+    await cdp.clickSelector('#btn-live-guide-skip');
     await sleep(300);
 
     // 1c. Test Illustrated Tutorial Modal (tabs)
