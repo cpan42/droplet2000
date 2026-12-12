@@ -154,9 +154,28 @@
 
     <div id="hud-telemetry" class="hud-telemetry"></div>
 
+    <div id="first-guide-demo" class="hidden" aria-hidden="true">
+      <b id="guide-targets"></b>
+      <span id="guide-start"></span>
+      <span id="guide-end"></span>
+      <i></i>
+    </div>
+    <div id="first-guide" class="hidden">
+      <span id="first-guide-clock" class="mono"></span>
+      <span id="first-guide-text" role="status"></span>
+      <button id="btn-guide-skip" class="pip-mini-btn"></button>
+    </div>
+
+    <div id="lesson-spot" class="hidden" aria-hidden="true"></div>
     <div id="live-guide-bar" class="live-guide-bar hidden">
-      <span id="live-guide-txt"></span>
+      <div class="lesson-instruction" role="status">
+        <div class="lesson-heading"><strong id="lesson-stage"></strong><span id="lesson-pace"></span></div>
+        <span id="live-guide-txt"></span>
+        <span id="lesson-view" class="lesson-view"></span>
+      </div>
+      <button id="btn-lesson-reset" class="pip-mini-btn hidden">复位视角</button>
       <button id="btn-live-guide-next" class="pip-mini-btn gold">下一步 →</button>
+      <button id="btn-tour-skip" class="pip-mini-btn hidden"></button>
       <button id="btn-live-guide-skip" class="pip-mini-btn">跳过教学</button>
     </div>
 
@@ -204,6 +223,7 @@
         <button id="btn-resume" class="pill-btn primary">继续战斗</button>
         <button id="btn-pause-audio" class="pill-btn">音效：开</button>
         <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
+        <button id="btn-guide-again" class="pill-btn hidden"></button>
         <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
         <button id="btn-pause-title" class="pill-btn">返回主界面</button>
@@ -403,20 +423,26 @@
   <div id="onboarding-overlay" class="overlay ob-live-backdrop hidden">
     <div class="hero-card ob-card ob-live-card" role="dialog" aria-labelledby="ob-title">
       <div class="top-bar-row">
-        <span id="ob-badge" class="ob-badge mono">实战教学 1 / 5</span>
+        <span id="ob-badge" class="ob-badge mono">实战教学</span>
         <div style="display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end;">
           <button id="btn-ob-home" class="pill-btn">返回主界面</button>
-          <button id="btn-ob-skip" class="pill-btn">跳过教学 (Esc)</button>
+          <button id="btn-ob-skip" class="pill-btn">跳过并开局</button>
         </div>
       </div>
 
+      <div id="ob-sides" class="ob-sides">
+        <button id="btn-ob-droplet" class="pill-btn"></button>
+        <button id="btn-ob-fleet" class="pill-btn"></button>
+      </div>
       <h2 id="ob-title" class="ob-title"></h2>
-      <div id="ob-visual" class="ob-visual hidden"></div>
+
       <div id="ob-body" class="ob-body"></div>
+      <div id="ob-view" class="lesson-view"></div>
+      <div id="ob-note" class="ob-note"></div>
 
       <div id="ob-final-actions" class="ob-final-actions hidden">
-        <button id="btn-ob-continue-match" class="pill-btn primary">继续战斗</button>
-        <button id="btn-ob-play-fleet" class="pill-btn">指挥舰队</button>
+        <button id="btn-ob-continue-match" class="pill-btn primary">正式开局</button>
+        <button id="btn-ob-play-fleet" class="pill-btn">练习舰队</button>
         <button id="btn-ob-open-tut" class="pill-btn">战术手册</button>
       </div>
 

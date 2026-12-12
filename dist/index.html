@@ -1050,28 +1050,412 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   border-left: 1px solid var(--brass);
 }
 
-/* Training mission line */
-.live-guide-bar {
+/* Frosted guidance panels. Limit the blur to the panel, keeping the map sharp. */
+#first-guide, .live-guide-bar, .ob-live-card {
+  --guide-gold: #e6c688;
+  --ink: #f2eee5;
+  --ink-2: #d8d4ca;
+  --ink-3: #bfb7a9;
+  --hair: #e8e5de26;
+  --hair-2: #e5c58b68;
+  background:
+    radial-gradient(ellipse 88% 140% at 0% 0%, rgba(219,175,94,.136), transparent 78%),
+    linear-gradient(112deg, rgba(55,49,40,.95), rgba(39,36,31,.93) 60%, rgba(31,30,28,.92));
+  border: 1px solid var(--hair-2);
+  border-radius: 2px;
+  box-shadow: 0 12px 36px #0007, 0 1px 6px #0005;
+  -webkit-backdrop-filter: blur(16px) saturate(.65);
+  backdrop-filter: blur(16px) saturate(.65);
+  color: var(--ink);
+}
+#first-guide, .live-guide-bar {
+  border-left: 2px solid var(--brass);
+}
+#first-guide .pip-mini-btn, .live-guide-bar .pip-mini-btn {
+  color: var(--ink-3);
+  letter-spacing: .04em;
+}
+.live-guide-bar .pip-mini-btn.gold {
+  color: var(--guide-gold);
+  border-color: #d6b87496;
+}
+#first-guide .pip-mini-btn:hover, .live-guide-bar .pip-mini-btn:hover {
+  color: white;
+  background: #ffffff17;
+  border-color: #ffffff63;
+}
+/* Keep the gesture visible through the guide. Only Skip receives input. */
+#first-guide {
   position: fixed;
   top: calc(84px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 38;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(94vw, 540px);
+  padding-left: 14px;
+  font: 13px/1.55 var(--sans);
+  letter-spacing: .04em;
+  z-index: 15;
+}
+#first-guide-clock { color: var(--brass); font-size: 15px; }
+#first-guide-clock:empty { display: none; }
+#first-guide-text { padding: 8px 0; }
+#btn-guide-skip {
   pointer-events: auto;
+  flex: none;
+  min-height: 42px;
+  color: var(--brass);
+  border-left-color: var(--hair);
+  padding: 0 12px;
+}
+#btn-guide-skip:hover { color: var(--mirror); }
+#first-guide-demo {
+  position: fixed;
+  pointer-events: none;
+  border: 2px dashed #ffe0a0;
+  background: rgba(214,184,116,.1);
+  box-shadow: 0 0 0 2px #000b, 0 0 14px #d6b87455, inset 0 0 0 1px #0009;
+}
+#first-guide-demo::before, #first-guide-demo::after, #first-guide-demo i::after {
+  content: "";
+  position: absolute;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: var(--brass);
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 0 1px #050506;
+}
+#first-guide-demo span, #guide-targets { display: none; }
+#first-guide-demo.priority {
+  background: transparent;
+  border: 1px solid #84caff85;
+  box-shadow: 0 0 14px #75bfff30;
+}
+#first-guide-demo.priority::before, #first-guide-demo.priority::after,
+#first-guide-demo.priority i { display: none; }
+#first-guide-demo.priority #guide-targets {
+  display: block;
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  font: 500 12px/1.35 var(--mono);
+  letter-spacing: .08em;
+  white-space: nowrap;
+  color: #a2d7ff;
+  text-shadow: 0 0 5px #000;
+}
+#first-guide-demo.priority.label-below #guide-targets {
+  top: calc(100% + 9px);
+  bottom: auto;
+}
+#first-guide-demo.training:not(.aiming):not(.priority) span {
+  position: absolute;
+  display: block;
+  padding: 5px 9px;
+  white-space: nowrap;
+  background: rgba(39, 36, 31, .93);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-radius: 2px;
+  color: #e6c688;
+  font: 500 13px/1.4 var(--sans);
+  letter-spacing: .05em;
+  transform: translateY(-50%);
+}
+#guide-start { top: 0; right: calc(100% + 26px); }
+/* A split mouse outline identifies the right button even before the drag starts. */
+#guide-start.mouse::before,
+.tour:is([data-lesson="zoom"], [data-lesson="pan"]) .mouse #live-guide-txt strong::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 13px;
+  height: 19px;
+  margin-right: 7px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent 46%, currentColor 46%) top / 100% 44% no-repeat,
+              linear-gradient(transparent 40%, currentColor 40% 45%, transparent 45%);
+}
+.tour[data-lesson="zoom"] .mouse #live-guide-txt strong::before {
+  background: linear-gradient(currentColor, currentColor) center 2px / 3px 7px no-repeat;
+}
+.tour[data-lesson="pan"] .mouse #live-guide-txt strong::before {
+  transform: scaleX(-1);
+}
+#guide-end { top: 100%; left: calc(100% + 26px); }
+#first-guide-demo span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 1px;
+  background: var(--brass);
+}
+#guide-start::after { left: 100%; }
+#guide-end::after { right: 100%; }
+#first-guide-demo.end-below #guide-end { left: auto; right: 0; top: calc(100% + 29px); }
+#first-guide-demo.end-below #guide-end::after {
+  top: auto;
+  bottom: 100%;
+  right: 0;
+  width: 1px;
+  height: 12px;
+}
+#first-guide-demo.aiming { opacity: .48; }
+#first-guide-demo.aiming i { display: none; }
+#first-guide-demo::before { top: 0; left: 0; }
+#first-guide-demo::after { left: 100%; top: 100%; }
+#first-guide-demo i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: guide-drag 2.1s ease-in-out infinite;
+}
+#first-guide-demo.training:not(.priority) i {
+  background: rgba(255, 218, 143, .24);
+  box-shadow: inset 0 0 0 1px #fff2cd;
+}
+#first-guide-demo i::after {
+  left: 100%;
+  top: 100%;
+  width: 17px;
+  height: 17px;
+  background: transparent;
+  border: 2px solid var(--mirror);
+  box-shadow: 0 0 5px #000, inset 0 0 5px #000;
+}
+@keyframes guide-drag {
+  0%, 16% { width: 0; height: 0; opacity: 1; }
+  76% { width: 100%; height: 100%; opacity: 1; }
+  95%, 100% { width: 100%; height: 100%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #first-guide-demo i { animation: none; }
+}
+@media (max-width: 1100px) {
+  #hud.guiding .hud-telemetry { top: calc(150px + var(--safe-top)); }
+}
+@media (max-width: 779px) {
+  #hud.guiding #pip-controls:has(#btn-pip-mode.hidden) { transform: translateY(78px); }
+}
+@media (max-height: 480px) {
+  #first-guide { top: calc(70px + var(--safe-top)); }
+}
+@media (max-width: 680px) {
+  #first-guide { gap: 8px; padding-left: 10px; font-size: 12px; }
+  #btn-guide-skip { padding: 0 8px; }
+}
+#hud.guiding .touch-tip, #hud:has(.live-guide-bar:not(.hidden)) .touch-tip { display: none; }
+
+.live-guide-bar {
+  position: fixed;
+  top: calc(clamp(96px, 20vh - 48px, 132px) + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 38;
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px 8px 16px;
-  background: rgba(5, 5, 6, 0.9);
-  border: 1px solid rgba(214, 184, 116, 0.45);
-  color: var(--ink);
-  font-size: 12.5px;
-  letter-spacing: 0.06em;
-  max-width: min(94vw, 680px);
+  padding: 11px 12px 12px 18px;
+  font-size: 14px;
+  letter-spacing: .035em;
+  width: max-content;
+  max-width: min(94vw, 740px);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .live-guide-bar:not(.done) { animation: guide-cue .65s ease-out; }
+}
+@keyframes guide-cue {
+  from { box-shadow: 0 0 24px #d6b8744d, inset 0 0 16px #e6c68821; }
+}
+.lesson-instruction { line-height: 1.55; }
+.lesson-heading { display: flex; align-items: baseline; gap: 12px; }
+#lesson-pace { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+#lesson-stage {
+  color: var(--guide-gold);
+  font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: .075em;
+  margin-bottom: 4px;
+}
+#live-guide-txt strong {
+  font-weight: 600;
+  color: var(--guide-gold);
+}
+#live-guide-txt strong:has(kbd) { white-space: nowrap; }
+#live-guide-txt kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  height: 1.55em;
+  padding-inline: .25em;
+  font: 600 .95em/1 var(--mono);
+  border-radius: 2px;
+  background: #e5c587;
+  color: #17140f;
+  margin-inline: 2px;
+}
+.lesson-view {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: .02em;
+  color: var(--ink-3);
+}
+.lesson-view:empty { display: none; }
+#hud.in-training {
+  background: linear-gradient(to top, #050506 0, #050506eb 72px, transparent 110px);
+}
+.in-training :is(.hud-telemetry, .pip-controls, .touch-tip) { display: none; }
+.in-training .act-btn.lesson-focus {
+  border-color: var(--brass);
+  background: rgba(214,184,116,.15);
+  box-shadow: 0 0 18px rgba(214,184,116,.16);
+}
+.in-training .lesson-focus .k { color: var(--void); background: var(--brass); }
+.in-training .act-btn:not(.lesson-focus) { opacity: .53; }
+.live-guide-bar button { flex: none; pointer-events: auto; }
+#btn-lesson-reset { color: var(--ink); border-color: var(--hair-2); }
+/* On short screens keep the camera hint beside the title, clear of the first row. */
+@media (max-height: 800px) and (min-width: 681px) {
+  .live-guide-bar { padding-block: 6px; }
+  .lesson-instruction:has(#lesson-view:not(:empty)) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: baseline;
+  }
+  .lesson-instruction:has(#lesson-view:not(:empty)) #lesson-pace { display: none; }
+  #lesson-view { grid-area: 1 / 2; margin: 0; }
+  #live-guide-txt { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  .live-guide-bar {
+    top: calc(76px + var(--safe-top));
+    width: 94vw;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 6px 9px;
+    font-size: 12px;
+    line-height: 1.45;
+    letter-spacing: .02em;
+  }
+  .lesson-instruction { display: contents; }
+  .lesson-heading { flex: 1; gap: 4px; }
+  #lesson-stage { margin: 0; font-size: 11.5px; letter-spacing: .03em; }
+  #lesson-pace { display: none; }
+  #live-guide-txt { width: 100%; order: 2; }
+  #lesson-view { order: 3; margin-top: 0; font-size: 11px; }
+  .live-guide-bar .pip-mini-btn { padding-inline: 4px; }
+  .in-training .action-dock { width: 100%; }
+  .in-training .act-btn { flex: 1; text-align: center; display: flex; flex-direction: column; justify-content: center; min-height: 46px; padding: 4px; }
+  .in-training .act-btn .n { white-space: normal; letter-spacing: 0; line-height: 1.15; }
+  .in-training .act-btn .k { display: none; }
+}
+@media (max-width: 360px) {
+  .in-training .hud-count { gap: 6px; }
+  .in-training .m-kills .m-val small { display: none; }
+}
+@media (max-height: 480px) {
+  .live-guide-bar { top: calc(64px + var(--safe-top)); padding: 4px 8px; font-size: 12px; }
+  .lesson-instruction { line-height: 1.35; }
+  #lesson-view { order: 0; font-size: 11px; }
+}
+/* The tour highlights real HUD controls and canvas panels. The dim layer
+   doesn't intercept camera gestures or clicks on the map. */
+#lesson-spot {
+  position: fixed;
+  z-index: 11;
+  pointer-events: none;
+  border: 1px solid #e6c688d9;
+  border-radius: 3px;
+  box-shadow: 0 0 0 150vmax #02020380, 0 0 18px #d6b87440;
+}
+.in-training[data-lesson="skills"] .act-btn { opacity: 1; }
+.in-training[data-lesson="skills"] .hud-bottom { width: fit-content; max-width: 100%; }
+.in-training[data-lesson="optics"] #pip-controls,
+.in-training[data-lesson="map"] #minimap-controls,
+.in-training.drill .pip-controls {
+  display: flex;
+  background: #07090be6;
+}
+.tour #lesson-pace:empty { display: none; }
+.tour .live-guide-bar { max-width: min(94vw, 770px); }
+.in-training[data-lesson="status"] .live-guide-bar { top: calc(clamp(104px, 20vh - 48px, 132px) + var(--safe-top)); }
+#hud.in-training[data-lesson="zoom"] { background: none; }
+.tour #btn-live-guide-next, .in-training .live-guide-bar.review #btn-live-guide-next {
+  background: #e6c688;
+  color: #181510;
+  min-height: 32px;
+  font-size: 12px;
+  padding-inline: 12px;
+}
+.in-training:is([data-lesson="arrival"], [data-lesson="zoom"], [data-lesson="pan"]) #lesson-pace {
+  display: inline;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.in-training[data-lesson="arrival"] #lesson-pace { color: var(--guide-gold); }
+.in-training[data-lesson="skills"] .live-guide-bar {
+  top: auto;
+  bottom: calc(106px + var(--safe-bottom));
+}
+.in-training[data-lesson="optics"] .live-guide-bar {
+  left: auto;
+  right: max(12px, (100vw - 770px) / 2);
+  transform: none;
+  max-width: min(calc(100vw - 310px), 770px);
+}
+@media (max-width: 1020px) {
+  .in-training[data-lesson="optics"] .live-guide-bar { max-width: calc(100vw - 250px); }
+}
+@media (max-width: 680px) {
+  .tour .live-guide-bar, .in-training[data-lesson="arrival"] .live-guide-bar { top: calc(86px + var(--safe-top)); }
+  .tour .lesson-heading { flex-basis: 100%; }
+  .tour .live-guide-bar button { order: 4; min-height: 30px; padding-inline: 6px; }
+  .tour #btn-live-guide-next { order: 5; margin-left: auto; }
+  .tour #btn-live-guide-skip { order: 3; }
+  .in-training[data-lesson="optics"] .live-guide-bar {
+    max-width: 94vw;
+    top: calc(286px + var(--safe-top));
+    right: 3vw;
+  }
+  .in-training.drill #pip-controls:has(#btn-pip-mode.hidden),
+  .in-training.drill #minimap-controls.collapsed { display: none; }
+}
+@media (max-height: 490px) {
+  #hud.in-training.tour:not([data-lesson="skills"]) { background: none; }
+  .in-training.tour:not([data-lesson="skills"]) .hud-bottom { display: none; }
+  .in-training[data-lesson="map"] .live-guide-bar {
+    left: 12px;
+    top: 90px;
+    transform: none;
+    max-width: calc(100vw - 238px);
+  }
+  .in-training[data-lesson="optics"] .live-guide-bar {
+    top: 90px;
+    right: 12px;
+    max-width: calc(100vw - 246px);
+  }
+  .in-training[data-lesson="status"] .live-guide-bar { top: 98px; }
+  .in-training:is([data-lesson="zoom"], [data-lesson="pan"]) .live-guide-bar { top: 88px; }
+}
+@media (max-height: 395px) {
+  .in-training[data-lesson="map"] .hud-top { visibility: hidden; }
+}
+
+
 .live-guide-bar.done {
-  border-color: var(--ink-3);
+  border-left-color: var(--hair-2);
   color: var(--ink-2);
 }
 
@@ -1660,208 +2044,219 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 }
 
 .tut-card-modal {
+  width: 100%;
   max-width: 880px;
-  width: min(94vw, 880px);
-  max-height: 90vh;
+  height: min(690px, 100%);
+  padding-block: 22px;
   display: flex;
   flex-direction: column;
 }
 
-.tut-card-modal .top-bar-row {
-  margin-bottom: 12px;
-}
+.tut-card-modal .top-bar-row { margin-bottom: 10px; }
 
 .tut-tabs {
   display: flex;
-  gap: 2px 18px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
+  gap: 22px;
+  margin-bottom: 18px;
   border-bottom: 1px solid var(--hair);
 }
 
-.tut-tab-btn,
-.overlay .tut-tab-btn {
-  border: none;
-  border-bottom: 1px solid transparent;
+.tut-tabs .tut-tab-btn {
+  padding: 4px 0 8px;
   margin-bottom: -1px;
-  min-height: 34px;
-  padding: 4px 0;
-  font-size: 12.5px;
-  letter-spacing: 0.14em;
-  color: var(--ink-3);
-  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  letter-spacing: 0.09em;
 }
 
-.tut-tab-btn.active,
-.overlay .tut-tab-btn.active {
+.tut-tabs .tut-tab-btn.active {
   color: var(--ink);
   border-bottom-color: var(--ink);
-  background: transparent;
 }
 
 .tut-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding-right: 6px;
-  font-size: 12.5px;
-  line-height: 1.75;
-  color: var(--ink-2);
+  padding-right: 4px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #b9b8b4;
   scrollbar-width: thin;
   scrollbar-color: var(--hair-2) transparent;
 }
 
-.tut-body b {
-  color: var(--ink);
-  font-weight: 500;
+.tut-body p, .tut-fleets { margin: 0; }
+.tut-body p + p { margin-top: 6px; }
+.tut-body b, .tut-controls th { color: var(--ink); font-weight: 500; }
+.tut-body .tut-lead { font-size: 15px; color: var(--ink); }
+.tut-body .tut-note { font-size: 12.5px; color: var(--ink-2); }
+.tut-body h3 {
+  font: 18px/1.45 var(--serif);
+  letter-spacing: 0.06em;
+  color: var(--accent, var(--ink));
+  margin: 0 0 6px;
 }
 
-.tut-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-  margin-bottom: 10px;
-}
-
-.tut-hero-grid {
+.tut-sides {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 18px;
-  align-items: start;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px;
 }
 
-.tut-callout-box,
-.tut-card,
-.tut-term,
-.tut-skill-card {
-  padding: 12px 0 10px;
+.tut-sides > section { display: flex; flex-direction: column; }
+.tut-droplet { --accent: var(--frost); }
+.tut-fleet { --accent: var(--brass); }
+.tut-body p + .tut-sides,
+.tut-sides + .tut-note {
   border-top: 1px solid var(--hair);
-  background: none;
+  padding-top: 12px;
+  margin-top: 12px;
 }
 
-.tut-callout-box h4,
-.tut-card h4 {
-  margin: 0 0 8px;
-  font-family: var(--serif);
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  color: var(--ink);
+.tut-diagram {
+  display: block;
+  width: 100%;
+  max-height: 96px;
+  color: var(--accent);
+  background: radial-gradient(ellipse, #14171a, #070809);
+  margin: 10px auto;
 }
 
-.tut-callout-box p {
-  margin: 6px 0;
+.tut-body p.tut-rank {
+  margin-top: auto;
+  padding-top: 12px;
   font-size: 12.5px;
-}
-
-.tut-two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22px;
-  margin-bottom: 12px;
-}
-
-.tut-card ul {
-  margin: 4px 0 0;
-  padding-left: 14px;
-  font-size: 12px;
-}
-
-.tut-card li {
-  margin-bottom: 5px;
-}
-
-.tut-card li::marker {
-  color: var(--ink-4);
-}
-
-.tut-section-title,
-.overlay .tut-section-title {
-  margin: 18px 0 10px;
-  font-family: var(--serif);
-  font-size: 15px;
-  letter-spacing: 0.1em;
-  color: var(--ink) !important;
-}
-
-.tut-glossary-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 22px;
-  margin-bottom: 12px;
-}
-
-.tut-term {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 9px;
+  align-items: baseline;
 }
 
-.tut-term b {
-  font-size: 12.5px;
-  color: var(--ink) !important;
+.tut-rank b {
+  color: var(--accent);
+  font: 12px var(--mono);
+  letter-spacing: 0.1em;
 }
 
-.tut-term span {
-  font-size: 11.8px;
-  line-height: 1.65;
+.tut-guide p + h3 { margin-top: 16px; }
+.tut-guide p + p:has(b) { margin-top: 12px; }
+
+.tut-signal {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  margin: 8px 0 5px;
 }
 
-.tut-skill-grid {
+.tut-marker {
+  align-self: start;
+  justify-self: center;
+  margin-top: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--brass);
+  position: relative;
+}
+
+.tut-marker::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  border-left: 11px solid var(--ink);
+  border-block: 3px solid transparent;
+}
+
+.tut-marker.prep { border-color: #7fb8e9; border-left-color: #213044; }
+.tut-marker.stall { border-style: dashed; }
+.tut-marker.ready { border-left-color: #3f3321; border-bottom-color: #3f3321; }
+.tut-marker.flight, .tut-marker.lost {
+  margin-top: 11px;
+  width: 32px;
+  height: 3px;
+  border: 0;
+  background: linear-gradient(to right, var(--ember), #fff);
+  transform: rotate(-22deg);
+}
+
+.tut-marker.lost { background: linear-gradient(to right, transparent, var(--violet)); }
+.tut-marker.flight::after, .tut-marker.lost::after { left: 90%; }
+.tut-marker.lost::after { border-left-color: var(--violet); }
+
+.tut-fleets { width: min(100%, 350px); align-self: center; }
+.tut-fleets svg { width: 100%; display: block; }
+.tut-fleets figcaption {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0 18px;
+  text-align: center;
+  font-size: 12px;
 }
 
-.tut-skill-card p {
-  margin: 6px 0 0;
-  font-size: 11.8px;
-  line-height: 1.65;
+.tut-fleets span:first-child { color: var(--f-asian); }
+.tut-fleets span:nth-child(2) { color: var(--f-american); }
+.tut-fleets span:last-child { color: var(--f-european); }
+
+@media (min-width: 721px) {
+  .tut-skills { row-gap: 0; }
+  .tut-skills > section {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
 }
 
-.tut-sk-head {
+.tut-skill {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.tut-skill-head, .tut-keys {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   flex-wrap: wrap;
-  color: var(--ink);
+  margin-bottom: 6px;
 }
 
-.tut-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border: 1px solid var(--hair-2);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--ink);
-}
-
-.tut-cost {
+.tut-skill-head span {
   margin-left: auto;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--ink-3);
+  font: 12px var(--mono);
+  color: var(--accent);
 }
 
-.tut-mini-note {
-  margin-top: 10px;
-  padding: 2px 0 2px 12px;
-  border-left: 1px solid var(--brass);
-  font-size: 12px;
-  color: var(--ink-2);
-}
+.tut-skill + .tut-note, .tut-keys { padding-top: 12px; }
+.tut-keys { column-gap: 22px; }
 
-.ob-body code,
-.tut-body code {
-  padding: 0 5px;
-  border: 1px solid var(--hair-2);
-  font-family: var(--mono);
-  font-size: 11px;
+.tut-body kbd {
+  display: inline-block;
+  font: 12px/1.7 var(--mono);
+  min-width: 24px;
+  padding: 0 6px;
+  text-align: center;
   color: var(--ink);
+  border: 1px solid var(--hair-2);
+  border-radius: 3px;
 }
+
+.tut-controls {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 18px;
+  table-layout: fixed;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tut-controls th, .tut-controls td {
+  padding: 8px 6px 8px 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+
+.tut-controls thead th { color: var(--frost); }
+.tut-controls th:first-child { width: 24%; }
+.tut-controls th:last-child { width: 33%; }
 
 .tut-footer {
   display: flex;
@@ -1871,7 +2266,26 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--hair);
-  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .tut-sides { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .tut-tabs { gap: 0; justify-content: space-between; }
+  .tut-tabs .tut-tab-btn { font-size: 12px; letter-spacing: 0; }
+  .tut-body { font-size: 13px; }
+  .tut-keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tut-footer .pill-btn { padding-inline: 10px; letter-spacing: 0; }
+}
+
+@media (max-width: 440px), (max-height: 500px) {
+  #tutorial-overlay { padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left)); }
+  #tutorial-overlay .tut-card-modal { padding: 12px; height: 100%; }
+  .tut-card-modal .top-bar-row { margin-bottom: 0; }
+  .tut-tabs { margin-bottom: 10px; }
+  .tut-footer { margin-top: 8px; padding-top: 8px; }
+  .tut-controls { font-size: 12px; }
+  .tut-controls th:first-child { width: 27%; }
+  .tut-skill-head { gap: 6px; }
 }
 
 /* =========================================================================
@@ -1900,33 +2314,31 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 }
 
 .ob-badge {
-  font-size: 10.5px;
-  letter-spacing: 0.24em;
-  color: var(--ink-3);
+  font-size: 11.5px;
+  letter-spacing: .14em;
+  color: var(--guide-gold);
 }
 
-.ob-title {
-  margin: 18px 0 12px;
-  font-family: var(--serif);
-  font-size: 24px;
-  letter-spacing: 0.12em;
+.ob-card .ob-title {
+  margin-bottom: 9px;
+  font-size: 23px;
+  letter-spacing: .1em;
   color: var(--ink);
   line-height: 1.3;
 }
-
-.ob-visual {
-  margin-bottom: 12px;
-}
+.ob-title span { color: var(--guide-gold); white-space: nowrap; }
 
 .ob-body {
   font-size: 13px;
-  line-height: 1.8;
+  line-height: 1.9;
   color: var(--ink-2);
   margin-bottom: 20px;
 }
 
-.ob-body b {
-  color: var(--ink);
+.ob-body kbd {
+  color: var(--guide-gold);
+  font-family: var(--mono);
+  font-size: inherit;
   font-weight: 500;
 }
 
@@ -1935,7 +2347,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   gap: 6px;
   flex-wrap: wrap;
   justify-content: flex-start;
-  margin-bottom: 16px;
+  margin-bottom: 15px;
 }
 
 .ob-nav-row {
@@ -1943,25 +2355,25 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--hair);
+  padding-top: 4px;
 }
 
-.ob-dots {
+#ob-dots {
   display: flex;
-  gap: 6px;
+  flex: 1;
+  gap: 4px;
   align-items: center;
 }
 
 .ob-dot {
-  width: 14px;
+  flex: 1;
   height: 1px;
   background: var(--ink-4);
   transition: all 0.3s ease;
 }
 
-.ob-dot.done { background: var(--ink-3); }
-.ob-dot.active { width: 28px; background: var(--ink); }
+.ob-dot.done { background: var(--ink-3); opacity: .65; }
+.ob-dot.active { background: var(--guide-gold); }
 
 .ob-live-backdrop {
   background: rgba(3, 3, 4, 0.28) !important;
@@ -1969,21 +2381,50 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   -webkit-backdrop-filter: none !important;
   align-items: flex-start !important;
   justify-content: center !important;
-  padding-top: calc(86px + var(--safe-top)) !important;
+  padding-top: calc(clamp(12px, 25vh - 86px, 86px) + var(--safe-top)) !important;
 }
 
 .ob-live-card {
+  position: relative;
   width: min(100%, 480px);
   margin: auto;
   padding: clamp(18px, 3vw, 28px);
 }
+.ob-live-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 19%;
+  height: 2px;
+  background: var(--brass);
+}
+.ob-card .primary {
+  background: #e8e5de;
+  border-color: #e8e5de;
+  color: #17140f;
+}
 
-.ob-spotlight {
-  outline: 1px solid var(--ink-2) !important;
-  outline-offset: 6px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.001), 0 0 32px rgba(245, 248, 251, 0.12) !important;
-  z-index: 55 !important;
-  animation: breathe 2.4s ease-in-out infinite;
+.ob-sides { display: flex; gap: 6px; margin: 12px 0 20px; }
+.ob-sides button { flex: 1; }
+.ob-sides [aria-pressed="true"] {
+  border-color: var(--brass);
+  background: rgba(214,184,116,.1);
+  color: var(--brass);
+}
+.ob-note { font-size: 11px; line-height: 1.6; color: var(--ink-3); margin: -5px 0 18px; }
+#ob-view { margin: -10px 0 20px; letter-spacing: .035em; }
+.ob-card .top-bar-row { margin-bottom: 15px; }
+.ob-nav-row .pill-btn { flex-shrink: 0; }
+@media (max-height: 480px) {
+  .ob-live-card { padding-block: 12px; }
+  .ob-sides { margin: 6px 0 10px; }
+  .ob-card .top-bar-row { margin-bottom: 8px; }
+  #ob-view { margin-bottom: 12px; }
+}
+@media (max-width: 400px) {
+  .ob-card .top-bar-row { gap: 4px; }
+  .ob-card .top-bar-row .pill-btn { padding-inline: 4px; }
 }
 
 /* =========================================================================
@@ -2001,16 +2442,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   }
   .hud-right { gap: 12px; }
   .hud-right .m-spd { display: none; }
-}
-
-@media (max-width: 720px) {
-  .tut-hero-grid,
-  .tut-two-col,
-  .tut-glossary-grid,
-  .tut-skill-grid {
-    grid-template-columns: 1fr;
-  }
-  .ob-title { font-size: 21px; }
 }
 
 @media (max-width: 680px) {
@@ -2618,9 +3049,28 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 
     <div id="hud-telemetry" class="hud-telemetry"></div>
 
+    <div id="first-guide-demo" class="hidden" aria-hidden="true">
+      <b id="guide-targets"></b>
+      <span id="guide-start"></span>
+      <span id="guide-end"></span>
+      <i></i>
+    </div>
+    <div id="first-guide" class="hidden">
+      <span id="first-guide-clock" class="mono"></span>
+      <span id="first-guide-text" role="status"></span>
+      <button id="btn-guide-skip" class="pip-mini-btn"></button>
+    </div>
+
+    <div id="lesson-spot" class="hidden" aria-hidden="true"></div>
     <div id="live-guide-bar" class="live-guide-bar hidden">
-      <span id="live-guide-txt"></span>
+      <div class="lesson-instruction" role="status">
+        <div class="lesson-heading"><strong id="lesson-stage"></strong><span id="lesson-pace"></span></div>
+        <span id="live-guide-txt"></span>
+        <span id="lesson-view" class="lesson-view"></span>
+      </div>
+      <button id="btn-lesson-reset" class="pip-mini-btn hidden">复位视角</button>
       <button id="btn-live-guide-next" class="pip-mini-btn gold">下一步 →</button>
+      <button id="btn-tour-skip" class="pip-mini-btn hidden"></button>
       <button id="btn-live-guide-skip" class="pip-mini-btn">跳过教学</button>
     </div>
 
@@ -2668,6 +3118,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
         <button id="btn-resume" class="pill-btn primary">继续战斗</button>
         <button id="btn-pause-audio" class="pill-btn">音效：开</button>
         <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
+        <button id="btn-guide-again" class="pill-btn hidden"></button>
         <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
         <button id="btn-pause-title" class="pill-btn">返回主界面</button>
@@ -2867,20 +3318,26 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   <div id="onboarding-overlay" class="overlay ob-live-backdrop hidden">
     <div class="hero-card ob-card ob-live-card" role="dialog" aria-labelledby="ob-title">
       <div class="top-bar-row">
-        <span id="ob-badge" class="ob-badge mono">实战教学 1 / 5</span>
+        <span id="ob-badge" class="ob-badge mono">实战教学</span>
         <div style="display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end;">
           <button id="btn-ob-home" class="pill-btn">返回主界面</button>
-          <button id="btn-ob-skip" class="pill-btn">跳过教学 (Esc)</button>
+          <button id="btn-ob-skip" class="pill-btn">跳过并开局</button>
         </div>
       </div>
 
+      <div id="ob-sides" class="ob-sides">
+        <button id="btn-ob-droplet" class="pill-btn"></button>
+        <button id="btn-ob-fleet" class="pill-btn"></button>
+      </div>
       <h2 id="ob-title" class="ob-title"></h2>
-      <div id="ob-visual" class="ob-visual hidden"></div>
+
       <div id="ob-body" class="ob-body"></div>
+      <div id="ob-view" class="lesson-view"></div>
+      <div id="ob-note" class="ob-note"></div>
 
       <div id="ob-final-actions" class="ob-final-actions hidden">
-        <button id="btn-ob-continue-match" class="pill-btn primary">继续战斗</button>
-        <button id="btn-ob-play-fleet" class="pill-btn">指挥舰队</button>
+        <button id="btn-ob-continue-match" class="pill-btn primary">正式开局</button>
+        <button id="btn-ob-play-fleet" class="pill-btn">练习舰队</button>
         <button id="btn-ob-open-tut" class="pill-btn">战术手册</button>
       </div>
 
@@ -3207,6 +3664,39 @@ const I18N = {
     btnOnboarding: '实战教学',
     btnPauseTutorial: '战术手册',
     btnPauseOnboarding: '实战教学',
+    guideIntro: '你来选目标，水滴自动穿刺。',
+    guideWatch: '先观察外圈，解锁后框选一小队突围。',
+    guideHold: '按住鼠标右键',
+    guideFinger: '单指按住',
+    guideRelease: '松开出击',
+    guideDrag: '按住鼠标右键，沿一列战舰拖动，松开出击。',
+    guideDragTouch: '用一根手指划过一列战舰，松开出击。',
+    guideFleet: '按住鼠标右键框选外圈的一小队，松开突围。',
+    guideFleetTouch: '用一根手指框选外圈的一小队，松开突围。',
+    guidePan: '左键移动视野，按住鼠标右键拉框。',
+    guideEmpty: '试着把战舰的亮点框进去。',
+    guideBusy: '突围通道已满，等一队起飞后再试。',
+    guideLaunch: '蓝圈内的战舰正在准备，就绪后会自动前进四。',
+    guideBoost: '试试下方的「超压注液」E，加快深海注液。',
+    guideBlue: '蓝圈表示战舰正在准备逃逸。',
+    guideYellow: '黄圈即将点火，优先拦截。',
+    guideRed: '红色航迹是前进四，用「锐角穿刺」Q 截击。',
+    guideCooldown: '技能冷却中，还需 {s} 秒。',
+    guideEnergy: '能量不足，还差 {n} ϟ。',
+    guideLocked: '指令尚未解锁，请留意倒计时。',
+    guideActive: '正在穿刺，等本次结束后再试。',
+    guideNoBox: '先框选一队战舰，再用超压注液。',
+    guideNoTarget: '暂时没有可用目标。',
+    guideSkip: '跳过提示',
+    trainSkill: '请使用下方高亮的技能，或按对应快捷键。',
+    trainSmall: '请沿示范框拖动，只框住角落的 5 艘战舰。',
+    trainTargets: '深海注液 ×5',
+    trainSlow: '慢动作',
+    trainWaiting: '等待操作',
+    trainDrag: '请拖出一个框，单击不会完成这步练习。',
+    trainRelease: '松开突围',
+    guideAgain: '重看本局提示',
+    guideNext: '看演示',
     challengeBanner: '好友战局挑战 #{seed} · 目标：{score} 分 — 你能打破纪录吗？',
 
     // Kill-Box ratings
@@ -3323,13 +3813,13 @@ const I18N = {
     evFleetEvade: '[紧急疏散] 周边 {n} 支编队紧急开启加速机动，横向拉散阵型躲避穿刺！',
     evFleetBarrage: '[火力阻击] 就近 {n} 支编队齐射电磁弹幕，成功压制水滴航速至 45%！',
     evFleetForceLaunch: '[强行前进四] {count} 艘深海舰强行提前点火突围（未满注液致约 {loss} 名官兵承受过载伤亡）！',
-    evFleetCritBarrage: '[聚火瘫痪暴击] {n} 艘战舰磁轨共振命中！水滴重度瘫痪至 15%（4.8s）并当场折断锐角穿刺！',
+    evFleetCritBarrage: '[电磁急停暴击] {n} 艘战舰齐射电磁弹，水滴大幅减速。',
     evFleetCritEscape: '[极限逃生暴击] 「{name}」号遭水滴贴脸追击时引擎超频暴击！前进四航速骤增 +85% 极限脱险！',
     evFleetCritDeepSea: '[深海共振暴击] {grade} 级突围框（{count} 舰）触发液压共振，注液进度瞬间跃升 +35%！',
     evFleetSacrificePin: '[死士围阻] {count} 艘战舰放弃逃生向水滴合围筑云拖延（+8ϟ 指挥算力）！',
-    evFleetFocusPin: '[电磁急停] 周边 {n} 艘战舰齐射光束急停水滴至 32%（2.6s）！',
-    evFleetOverpress: '[超压注液] 净化强光压制并强推全图 {count} 艘深海舰注液暴涨 +{pct}%！',
-    evFleetCritOverpress: '[超压注液暴击] 液压过载共振！全图 {count} 艘深海舰注液瞬间暴涨 +44% 极限抢飞！',
+    evFleetFocusPin: '[电磁急停] 附近 {n} 艘战舰齐射电磁弹，水滴减速。',
+    evFleetOverpress: '[超压注液] {count} 艘战舰加快突围准备，蓝圈注液进度提高 {pct} 个百分点。',
+    evFleetCritOverpress: '[超压注液暴击] {count} 艘战舰加快突围准备，蓝圈注液进度提高 44 个百分点。',
     evFleetCloudCage: '[舍身铸云] {count} 艘战舰挂起 120G 前进四齐撞水滴自爆！强断锁定并令水滴陷入金属云致盲迷航 {dur}s！',
     evFleetCritCage: '[烈士星云暴击] {count} 舰前进四齐撞水滴连锁殉爆！强断锁定铸出 {r}km 迷航黑障（5.5s）并回能 +20ϟ！',
     evFleetEndgameClimax: '[末日绝境超频] 残舰不足 18%！开放第 4 突围槽、孤舟亦享 S 级极速注液、指挥算力与技能冷却全面飙升，全力抢逃最后生机！',
@@ -3388,7 +3878,7 @@ const I18N = {
     coachDiagDropletLowSpear: '诊断：斩矛截杀偏少（{sp} 次）。常留 ≥30ϟ 能量，见外围前进四红圈立刻拉框 + 按 Q 锐角穿刺（回能 +20ϟ）！',
     coachDiagDropletLowDS: '诊断：外围深海放跑太多（逃逸 {e} 艘）。二三阶段每隔 ~18 秒主动按 E 强光扫深海，提前打退并优先框杀（+3ϟ/舰）！',
     coachDiagDropletPro: '打得很稳！点击下方可对照 AI 在同种子下的极致路线与控能节奏。',
-    coachDiagFleetLow: '诊断：本局仅突围 {e} 艘。15 秒解锁后等舰队铺向大外环，在异侧拉大框引敌、对角拉 S 小框偷跑；敌方放强光时按 E 超压注液反制提速，扑脸时按 Q 电磁急停，铺满 3 框按 Space 舍身铸云致盲水滴！',
+    coachDiagFleetLow: '诊断：本局仅突围 {e} 艘。15 秒解锁后等舰队铺向大外环，在异侧拉大框引敌、对角拉 S 小框偷跑；按 E 加快注液，水滴逼近时按 Q 齐射电磁弹让它减速，铺满 3 框按 Space 舍身铸云致盲水滴！',
     coachDiagFleetPro: '出色的星环突围指挥！可观看 AI 统帅在同种子下如何配合选框声东击西与 Q/E/Space 三技能。',
     coachLiveBanner: 'AI 现场同种子示范',
     coachLiveDone: 'AI 同种子示范结束：歼灭 {k}/2000 · 逃逸 {e} 艘（评级 {r}），已存入「我的战局」！',
@@ -3402,8 +3892,8 @@ const I18N = {
     coachTipFleetScatter: '[死士围阻圈] 直接框住水滴令周边战舰合围拖延、就地造云并赚取 +8ϟ 指挥算力',
     coachTipFleetDeepSea: '[深海突围框] 在大外环对角拉紧凑 S 框（1.24× 隐蔽极速），满后自动前进四！大框则可声东击西引敌！',
     coachTipFleetAheadFour: '[舍身铸云 Space] 耗 50ϟ（CD 14s）令 8 舰挂前进四齐撞水滴自爆，强断锁定并困在 600km 金属云内致盲迷航 4.5s！',
-    coachTipFleetRailgun: '[电磁急停 Q] 耗 30ϟ 齐射急停水滴至 32%（暴击 20% 并折断锐角穿刺），专救生死 1 秒！',
-    coachTipFleetFeint: '[超压注液 E] 耗 35ϟ 瞬间净化强光压制并令全图所有突围框注液猛跳 +28%（暴击 +44% 直接起飞）！',
+    coachTipFleetRailgun: '[电磁急停 Q] 消耗 30ϟ，附近最多 16 艘战舰齐射电磁弹，让水滴减速，掩护小队点火。',
+    coachTipFleetFeint: '[超压注液 E] 消耗 35ϟ，所有蓝圈注液进度提高 28 个百分点，暴击时提高 44 个百分点。',
     coachTipFleetDecoy: '[弃舰求生 X] 必死编队果断弹射救生艇保底救人（水滴无视救生艇，空舰原地熄火）',
     btnWatchReplay: '回放本局录像',
     btnShareReplay: '分享录像',
@@ -3585,6 +4075,39 @@ const I18N = {
     btnOnboarding: 'Training',
     btnPauseTutorial: 'Field manual',
     btnPauseOnboarding: 'Training',
+    guideIntro: 'You choose the targets. The Droplet flies the route.',
+    guideWatch: 'Watch the edges. When orders unlock, box a small group.',
+    guideHold: 'Hold right button',
+    guideFinger: 'One finger',
+    guideRelease: 'Release',
+    guideDrag: 'Hold the right mouse button and drag across ships. Release to attack.',
+    guideDragTouch: 'Drag one finger across a row of ships. Lift to attack.',
+    guideFleet: 'Hold the right mouse button and drag around a small group to break out.',
+    guideFleetTouch: 'Drag one finger around a small group on the edge. Lift to break out.',
+    guidePan: 'Left-drag to pan. Hold the right button to draw a box.',
+    guideEmpty: 'Try drawing a box around the bright dots.',
+    guideBusy: 'All breakout slots are busy. Try again after launch.',
+    guideLaunch: 'Ships in blue rings will launch into Ahead Four automatically.',
+    guideBoost: 'Use Overpressure (E) to fill the blue rings faster.',
+    guideBlue: 'Blue rings mark ships preparing to escape.',
+    guideYellow: 'Yellow rings mean ignition is near. Intercept these ships first.',
+    guideRed: 'Red trails mean Ahead Four. Use Apex Snap (Q) to intercept.',
+    guideCooldown: 'Skill cooling down. Wait {s}s.',
+    guideEnergy: 'Need {n} more ϟ to activate.',
+    guideLocked: 'Orders are locked. Watch the countdown.',
+    guideActive: 'Already piercing. Wait for the dash to finish.',
+    guideNoBox: 'Start a breakout before using Overpressure.',
+    guideNoTarget: 'No eligible target yet.',
+    guideSkip: 'Skip tips',
+    trainSkill: 'Use the highlighted skill or its shortcut.',
+    trainSmall: 'Follow the guide to box just the five ships in the corner.',
+    trainTargets: 'DEEP SEA ×5',
+    trainSlow: 'Slow motion',
+    trainWaiting: 'Your move',
+    trainDrag: 'Drag a box to complete this step. A tap won’t count.',
+    trainRelease: 'Release',
+    guideAgain: 'Show field tips',
+    guideNext: 'Show me',
     challengeBanner: 'Friend Challenge #{seed} · Target: {score} pts — Beat the record!',
 
     gradeS_strip: 'GRADE S · QUEUE SKEWER (MAX)',
@@ -3697,13 +4220,13 @@ const I18N = {
     evFleetEvade: '[EVADE BURST] {n} nearby squads boosted sideways across the disc to break Droplet skewer lines!',
     evFleetBarrage: '[FIRE BARRAGE] {n} nearest wings opened railgun fire — Droplet slowed to 45%!',
     evFleetForceLaunch: '[FORCED AHEAD FOUR] {count} Deep-Sea ships launched early! Partial over-G cost ~{loss} crew casualties!',
-    evFleetCritBarrage: '[PARALYZE CRIT] {n} warships hit EM resonance — Droplet paralyzed to 15% (4.8s) & Apex Snap shattered!',
+    evFleetCritBarrage: '[EM BRAKE CRIT] An EM salvo from {n} ships sharply slowed the Droplet.',
     evFleetCritEscape: '[ESCAPE CRIT] {name} over-clocked under Droplet pursuit — +85% Ahead-Four turbo surge!',
     evFleetCritDeepSea: '[DEEP-SEA CRIT] Grade {grade} Breakout Box ({count} ships) hit hydraulic resonance: +35% instant prep!',
     evFleetSacrificePin: '[SACRIFICE PIN] {count} martyrs converged on Droplet to slow & forge molten clouds (+8ϟ)!',
-    evFleetFocusPin: '[EM BRAKE] {n} warships fired converging beams — Droplet braked to 32% (2.6s)!',
-    evFleetOverpress: '[OVERPRESSURE] Cleansed Flare stalls & boosted {count} Deep-Sea ships by +{pct}%!',
-    evFleetCritOverpress: '[OVERPRESS CRIT] Hydraulic surge! All {count} Deep-Sea ships jumped +44% straight toward ignition!',
+    evFleetFocusPin: '[EM BRAKE] An EM salvo from {n} nearby ships slowed the Droplet.',
+    evFleetOverpress: '[OVERPRESSURE] {count} ships advanced toward launch. Blue rings gained {pct} percentage points.',
+    evFleetCritOverpress: '[OVERPRESSURE CRIT] {count} ships advanced toward launch. Blue rings gained 44 percentage points.',
     evFleetCloudCage: '[KAMIKAZE CLOUD] {count} warships ignited 120G Ahead Four & rammed Droplet — lock shattered, trapped in {dur}s blind wander!',
     evFleetCritCage: '[MARTYR NEBULA CRIT] {count} Ahead-Four martyrs shattered Droplet lock into a {r}km blind-wander storm (5.5s) +20ϟ!',
     evFleetEndgameClimax: '[LAST-STAND OVERDRIVE] <18% fleet remaining! 4th Breakout Slot unlocked, Lone-Ark S-speed active, Command Power & skill cooldowns surging!',
@@ -3761,7 +4284,7 @@ const I18N = {
     coachDiagDropletLowSpear: 'Tip: Only {sp} Spear-Cuts. Keep ≥30ϟ energy in reserve—box Ahead-Four escapes and hit Q Apex Snap (+20ϟ refund)!',
     coachDiagDropletLowDS: 'Tip: {e} ships escaped. Fire E Deep-Sea Flare every ~18s in Phase 2-3 to reveal & rewind Deep-Sea wings (-20%), then snipe (+3ϟ each)!',
     coachDiagDropletPro: 'Strong run! Compare your route with how the AI Master plays this exact seed.',
-    coachDiagFleetLow: 'Tip: Only {e} escaped. Spread Breakout Boxes around the outer rim (big box lures, compact S-box stealth), counter enemy Flare with E Overpressure, brake lunges with Q EM Brake, and blind with Space!',
+    coachDiagFleetLow: 'Tip: Only {e} escaped. Spread Breakout Boxes around the outer rim (big box lures, compact S-box stealth), speed up the fill with E, slow the Droplet with an EM salvo using Q, and blind with Space!',
     coachDiagFleetPro: 'Masterful rim command! Watch how the AI Commander chains Breakout Boxes with Q EM Brake, E Overpressure & Space Blackout.',
     coachLiveBanner: 'LIVE AI COACH DEMO',
     coachLiveDone: 'AI Same-Seed Demo finished: Purged {k}/2000 · Escaped {e} (Rank {r}) — saved to My Battles!',
@@ -3775,8 +4298,8 @@ const I18N = {
     coachTipFleetScatter: '[Sacrifice Pin] Drag over Droplet to turn nearby ships into cloud-forging martyrs (+8ϟ)!',
     coachTipFleetDeepSea: '[Breakout Box] Drag stealth S-boxes around the outer rim — auto-launches Ahead Four! Big boxes lure Droplet!',
     coachTipFleetAheadFour: '[Kamikaze Cloud Space] Spend 50ϟ (14s CD) — 8 ships ignite 120G Ahead Four to shatter Droplet lock & trap it in 4.5s blind wander!',
-    coachTipFleetRailgun: '[EM Brake Q] Spend 30ϟ for 16 beams braking Droplet to 32% (Crit: 20% & shatters Apex Snap!)',
-    coachTipFleetFeint: '[Overpressure E] Spend 35ϟ to cleanse Flare stalls & surge ALL active Breakout Boxes +28% (Crit +44%)!',
+    coachTipFleetRailgun: '[EM Brake Q] Spend 30ϟ to have up to 16 nearby ships fire an EM salvo and slow the Droplet.',
+    coachTipFleetFeint: '[Overpressure E] Spend 35ϟ to advance all blue rings by 28 percentage points, or 44 on a critical hit.',
     coachTipFleetDecoy: '[Lifeboats X] Evacuate doomed squads in escape shuttles (Droplet ignores shuttles; hulls drift dark)',
     btnWatchReplay: 'Watch replay',
     btnShareReplay: 'Share replay',
@@ -8812,7 +9335,7 @@ class FXSystem {
         this.triggerFlash(ev.isCrit ? 0.22 : 0.10, '#efe3c0', settings.reduceFlash);
         camera.addShake(ev.isCrit ? 7.0 : 4.0, settings.reduceShake);
         if (!ev.isCrit) {
-          this.spawnCallout(ev.tx, ev.ty - 36, t.lang === 'en' ? 'FOCUS PIN · 30% SLOW' : '聚火急停 · 减速 30%', '#d6b874', 22);
+          this.spawnCallout(ev.tx, ev.ty - 36, t.lang === 'en' ? 'EM SALVO · DROPLET SLOWED' : '电磁弹命中 · 水滴减速', '#d6b874', 22);
         }
       } else if (ev.type === 'feint_beacon') {
         this.spawnShockwave(ev.x, ev.y, 480, '#d6b874', 0.85);
@@ -8889,7 +9412,7 @@ class FXSystem {
           this.spawnCallout(
             ev.x,
             ev.y - 38,
-            t.lang === 'en' ? 'EM BRAKE CRIT · 20% SLOW · 3.4s' : '电磁急停暴击 · 20%龟速 · 3.4s',
+            t.lang === 'en' ? 'EM SALVO · CRITICAL HIT' : '电磁弹暴击 · 水滴大幅减速',
             '#d6b874',
             26
           );
@@ -9435,8 +9958,8 @@ class BattleRenderer {
 
     // Escape boundary: a fine dashed hairline with a measured graticule, like an instrument dial.
     const R = cfg.escapeRadius;
-    ctx.strokeStyle = `rgba(${INK}, 0.26)`;
-    ctx.lineWidth = 1.1 / z;
+    ctx.strokeStyle = uiState?.trainingOverview ? '#e6c688' : `rgba(${INK}, 0.26)`;
+    ctx.lineWidth = (uiState?.trainingOverview ? 1.8 : 1.1) / z;
     ctx.setLineDash([3 / z, 9 / z]);
     ctx.beginPath();
     ctx.arc(0, 0, R, 0, Math.PI * 2);
@@ -9458,7 +9981,7 @@ class BattleRenderer {
 
     if (uiState) {
       ctx.save();
-      const rimLabel = t.t('escapeRingLabel');
+      const rimLabel = uiState.trainingOverview ? '3,600 km' : t.t('escapeRingLabel');
       ctx.font = `400 ${Math.round(10 / Math.max(0.06, z))}px ${MONO}`;
       setSpacing(ctx, 3 / Math.max(0.06, z));
       ctx.textAlign = 'center';
@@ -9643,7 +10166,8 @@ class BattleRenderer {
       }
 
       // Star Destroyer Warship Silhouette Sprite (unified with Left Optical Scope!)
-      const shipW = s.heroId ? baseShipLen * 1.32 : baseShipLen;
+      const highlighted = isDeepSea && uiState?.trainingTargets?.includes(s);
+      const shipW = highlighted ? 22 : s.heroId ? baseShipLen * 1.32 : baseShipLen;
       const shipH = shipW * spriteAspect;
       const sprite = this._getShipSprite(s);
       if (sprite) {
@@ -9679,13 +10203,16 @@ class BattleRenderer {
       }
 
       // Stage 1 (Blue Circle Prep) & Stage 2 (Yellow 3s Ignition Countdown Ring)!
-      if (uiState && isDeepSea && (playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
+      if (uiState && isDeepSea && (highlighted || playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
         const stalled = s.deepSeaStallTimer > 0;
         const isReadyYellow = s.state === ShipState.DEEP_SEA_READY;
-        const ringR = Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
+        // The corner column has 36 units between ships. Keep all five arcs distinct.
+        const ringR = highlighted ? Math.min(14.5, 15 / camera.zoom)
+          : Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
         ctx.save();
         // Faint guide track so countdown circle reads unmistakably at any zoom
-        ctx.strokeStyle = isReadyYellow || stalled ? `rgba(${BRASS}, 0.2)` : `rgba(${PREP}, 0.2)`;
+        const ringColor = isReadyYellow || stalled ? BRASS : PREP;
+        ctx.strokeStyle = `rgba(${ringColor}, ${highlighted ? 0.55 : 0.2})`;
         ctx.lineWidth = 1 / camera.zoom;
         ctx.beginPath();
         ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
@@ -9709,7 +10236,7 @@ class BattleRenderer {
           ctx.stroke();
         } else {
           // Stage 1: Crisp BLUE circular fluid-injection progress ring!
-          ctx.strokeStyle = `rgb(${PREP})`;
+          ctx.strokeStyle = highlighted ? '#82caff' : `rgb(${PREP})`;
           ctx.lineWidth = (droplet.flareTimer > 0 ? 1.8 : 1.3) / camera.zoom;
           ctx.beginPath();
           ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.08, s.prepProgress));
@@ -9719,7 +10246,7 @@ class BattleRenderer {
       }
 
       // Subtle golden landmark label for Quantum / Bronze Age / Ark (staggered vertically so they never collide!)
-      if (uiState && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
+      if (uiState && !uiState.trainingOverview && !highlighted && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
         const yOff = s.heroId === 'bronze' ? 24 / camera.zoom : -18 / camera.zoom;
         drawWorldLabel(ctx, t.lang === 'en' ? s.nameEn : s.nameZh, s.x, s.y + yOff, camera.zoom, camera.portraitRotated, `rgba(${BRASS}, 0.78)`, 10, 400);
       }
@@ -9729,8 +10256,8 @@ class BattleRenderer {
     // so stray white dots are never confused with active warships.
 
     // Layer 4: Active Kill Box + Optional Queued Next Kill Box (Shift + Right-Drag!)
-    if (droplet.activeBox && playerSide === 'droplet') {
-      this._drawKillBox(ctx, droplet.activeBox, camera, timeSec, t, false, false);
+    if (droplet.activeBox && playerSide === 'droplet' && !uiState?.trainingOverview && !(uiState?.trainingTargets && droplet.activeBox.isAuto)) {
+      this._drawKillBox(ctx, droplet.activeBox, camera, timeSec, t, false, false, uiState?.trainingTargets && camera.portraitRotated);
     }
     if (droplet.queuedBox && playerSide === 'droplet') {
       this._drawQueuedKillBox(ctx, droplet.activeBox, droplet.queuedBox, camera, t);
@@ -9836,7 +10363,7 @@ class BattleRenderer {
       }
 
       for (let i = 0; i < activeBoxes.length; i++) {
-        this._drawBreakoutBox(ctx, activeBoxes[i], camera, timeSec, t, false);
+        this._drawBreakoutBox(ctx, activeBoxes[i], camera, timeSec, t, false, uiState?.trainingTargets && camera.portraitRotated);
       }
       if (uiState && uiState.fleetBreakoutPreview) {
         this._drawBreakoutBox(ctx, uiState.fleetBreakoutPreview, camera, timeSec, t, true);
@@ -10083,7 +10610,7 @@ class BattleRenderer {
       ctx.restore();
     };
 
-    if (playerSide === 'fleet' && fleetState.phase === 0) {
+    if (playerSide === 'fleet' && fleetState.phase === 0 && !uiState?.guideCountdown) {
       const remSec = Math.max(1, Math.ceil((fleetState.awakeTick - world.tick) / 60));
       const pulse = 0.7 + 0.3 * Math.sin(timeSec * 4);
       drawBanner(t.t(compactBanner ? 'fleetHubrisShort' : 'fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);
@@ -10093,7 +10620,8 @@ class BattleRenderer {
       drawBanner(isAlert ? t.t(compactBanner ? 'fleetClimaxShort' : 'fleetClimaxBanner') : t.t('fleetClimaxBadge'), `rgb(${BRASS})`, pulse, camera.hudTopPad + 68);
     }
 
-    if (playerSide === 'droplet') {
+    // The drill marks its detached ships directly, not their original squad centroid.
+    if (playerSide === 'droplet' && !uiState?.trainingTargets) {
       this._drawThreatPointers(ctx, world, camera, timeSec, t);
     }
 
@@ -10337,7 +10865,7 @@ class BattleRenderer {
     ctx.stroke();
   }
 
-  _drawKillBox(ctx, box, camera, timeSec, t, isPreview, isQueuePreview = false) {
+  _drawKillBox(ctx, box, camera, timeSec, t, isPreview, isQueuePreview = false, hideLabel = false) {
     const z = camera.zoom;
     const color = isQueuePreview
       ? `rgba(${INK}, 0.6)`
@@ -10389,13 +10917,14 @@ class BattleRenderer {
     }
     ctx.restore();
 
+    if (hideLabel) return;
     const label = isPreview
       ? `${isQueuePreview ? `${t.t('boxQueued')}  ·  ` : ''}${t.t('boxShips', { n: box.count })}  ·  ${t.t(box.gradeKey)}`
       : `${box.isAuto ? t.t('boxAuto') : `${t.t('boxActive')}  ${box.grade}`}  ·  ${t.t('boxShips', { n: box.remainingCount })}`;
     drawWorldLabel(ctx, label, box.cx, box.minY - 12 / z, z, camera.portraitRotated, color, 11);
   }
 
-  _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview) {
+  _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview, hideLabel = false) {
     const z = camera.zoom;
     const isSacrifice = box.kind === 'sacrifice';
     const color = isSacrifice
@@ -10442,6 +10971,7 @@ class BattleRenderer {
       }
     }
     ctx.restore();
+    if (hideLabel) return;
 
     let label = '';
     if (isPreview && isSacrifice) {
@@ -12000,43 +12530,81 @@ function buildShareCopy(summary, t) {
   return `【末日之战：水滴】#${summary.seedCode}\n原著仅逃出 2 艘——我掩护 ${summary.escaped} 艘战舰进入前进四逃入深空！评级【${summary.rank} · ${rankTitle}】！\n${gridText}\n同一颗种子，换你扮演水滴来围猎试试？\n${url}`;
 }
 
-// === ui/tutorial.js ===
-// Illustrated Bilingual Field Manual (Tutorial) & Interactive Skippable Onboarding Controller
-// 100% Procedural Inline SVG + Canvas Practice Pad — Zero External Assets!
+// === ui/fieldManual.js ===
+// Keep each page in one layout for both languages.
 
-const TUT_SVGS = {
-  battlefield: `
-    <svg viewBox="0 0 360 150" class="tut-svg" aria-hidden="true">
-      <defs>
-        <radialGradient id="tutBgGrad" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stop-color="#14161a" stop-opacity="0.55"/>
-          <stop offset="100%" stop-color="#050506" stop-opacity="0.95"/>
-        </radialGradient>
-        <linearGradient id="tutA4" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#c9d0d4" stop-opacity="0"/>
-          <stop offset="65%" stop-color="#c9d0d4" stop-opacity="0.9"/>
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
-        </linearGradient>
-      </defs>
-      <rect width="360" height="150" rx="10" fill="url(#tutBgGrad)" stroke="rgba(232,229,222,0.12)"/>
-      <circle cx="180" cy="75" r="64" fill="none" stroke="rgba(232,229,222,0.3)" stroke-width="1.6" stroke-dasharray="7 5"/>
-      <circle cx="180" cy="75" r="32" fill="none" stroke="rgba(232,229,222,0.08)" stroke-width="1"/>
-      <!-- Three Fleet Clusters -->
-      <g fill="#c9b48c"><polygon points="118,62 126,65 118,68"/><polygon points="122,74 130,77 122,80"/><polygon points="115,84 123,87 115,90"/></g>
-      <g fill="#8fa8c0"><polygon points="172,58 180,61 172,64"/><polygon points="176,72 184,75 176,78"/><polygon points="170,86 178,89 170,92"/></g>
-      <g fill="#8fb5a6"><polygon points="224,62 232,65 224,68"/><polygon points="228,74 236,77 228,80"/><polygon points="220,86 228,89 220,92"/></g>
-      <!-- Droplet & Zig-Zag Postman Trail -->
-      <polyline points="82,42 124,65 128,78 178,61 182,76" fill="none" stroke="#e6edf3" stroke-width="1.8"/>
-      <ellipse cx="184" cy="76" rx="7" ry="4" fill="#ffffff" stroke="#c9d0d4" stroke-width="1.5"/>
-      <!-- Escape Spear -->
-      <line x1="232" y1="62" x2="296" y2="32" stroke="url(#tutA4)" stroke-width="3.2" stroke-linecap="round"/>
-      <circle cx="296" cy="32" r="3" fill="#ffffff"/>
-      <text x="180" y="144" text-anchor="middle" fill="#e6edf3" font-size="9" font-family="ui-monospace,monospace">3,600 km ESCAPE RING · 2,000 SHIPS vs 1 DROPLET</text>
-    </svg>`,
 
-  fleetShips: `
-    <svg viewBox="0 0 360 92" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="92" rx="9" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
+// Show the same formation before the first strike and after the fleet disperses.
+function manualDiagram(fleet) {
+  const ships = [];
+  const colors = ['var(--f-asian)', 'var(--f-american)', 'var(--f-european)'];
+  for (let i = 0; i < (fleet ? 8 : 15); i++) {
+    for (let j = 0; j < 5; j++) {
+      const x = 31 + i * 21;
+      const y = 22 + j * 14;
+      const selected = i === 10;
+      const dx = fleet ? (i * 7 + j * 11) % 19 : 0;
+      const dy = fleet ? (i * 13 + j * 5) % 17 - 8 : 0;
+      ships.push(`<path d="M${x + dx} ${y + dy}l-5 -2 12 2 -12 2Z"
+        fill="${selected ? '#fff' : colors[Math.floor(i / 5)]}" opacity="${selected ? 1 : 0.65}"/>`);
+    }
+  }
+  const droplet = `<path d="M0 0l-42 12" stroke="var(--frost)" stroke-width="1.5" opacity=".7"/>
+    <path d="M-13 4L0 -3a3.5 3.5 0 1 1 2 6Z" fill="#fff"/>`;
+  const group = [[236, 39], [259, 33], [279, 46], [243, 61], [268, 68]];
+  const scene = fleet
+    ? `<g transform="translate(96 59) rotate(-10)">${droplet}</g>
+      ${group.map(([x, y]) => `<g transform="translate(${x} ${y})">
+        <circle r="9" fill="none" stroke="#7fb8e9" stroke-dasharray="42 15"/>
+        <path d="M-5 -2L6 0 -5 2Z" fill="#c2e2de"/></g>`).join('')}`
+    : `<path d="M183 78L241 78V22" fill="none" stroke="var(--frost)" stroke-dasharray="3 3"/>
+       <g transform="translate(183 78)">${droplet}</g>`;
+  const [left, top, width, height] = fleet ? [218, 16, 79, 68] : [229, 10, 24, 80];
+  return `<svg class="tut-diagram" viewBox="0 0 360 100" aria-hidden="true">
+    ${ships.join('')}${scene}
+    <rect x="${left}" y="${top}" width="${width}" height="${height}" fill="currentColor"
+      fill-opacity=".06" stroke="currentColor" stroke-dasharray="5 3"/>
+    <path transform="translate(${left + width} ${top + height})" d="M0 0l3 13 3 -4 5 5 2 -2 -5 -5 5 -2Z"
+      fill="white" stroke="#08090b"/>
+  </svg>`;
+}
+
+function manualOverview(t) {
+  const cfg = BATTLE_CFG;
+  return `<p class="tut-lead">${t('末日之战 · 一枚水滴迎战 2,000 艘战舰',
+    'Doomsday Battle · One Droplet against 2,000 ships')}</p>
+    <p>${t('<b>按住鼠标右键拖动</b>，松开下令。触屏用<b>单指拖动</b>。',
+      '<b>Hold the right mouse button and drag</b>, or <b>drag one finger</b> on touchscreens. Release to give an order.')}</p>
+    <div class="tut-sides">
+      <section class="tut-droplet">
+        <h3>${t('水滴', 'Droplet')}</h3>
+        <p>${t('拦截突围的战舰，尽量减少逃逸。', 'Intercept ships before they escape.')}</p>
+        ${manualDiagram(false)}
+        <p>${t('由你框选目标，水滴自动规划穿刺路线。先试着框住<b>一列战舰</b>。', 'Start with <b>one column</b>. You select the targets and the Droplet plots its route.')}</p>
+        <p>${t('优先拦截带蓝圈或黄圈的战舰，阻止它们进入前进四。', 'Switch to ships with blue or gold rings to stop them from launching into Ahead Four.')}</p>
+        <p class="tut-rank"><b>SSS</b>${t('击毁至少 1,880 艘，且逃逸不超过 2 艘', 'Destroy at least 1,880 ships and let at most 2 escape.')}</p>
+      </section>
+      <section class="tut-fleet">
+        <h3>${t('人类舰队', 'Human fleet')}</h3>
+        <p>${t('让尽可能多的船员随舰逃生。', 'Get as many crews to safety as possible.')}</p>
+        ${manualDiagram(true)}
+        <p>${t('开局暂时看不到水滴，<b>15 秒内</b>解锁指挥权。在远离水滴的一侧框住相邻的 <b>4–12 艘战舰</b>。', 'The Droplet starts hidden. Orders unlock within <b>15s</b>. Box <b>4–12 nearby ships</b> far from the Droplet.')}</p>
+        <p>${t('战舰自动注液、点火后进入前进四。换一侧再框一组。', 'Ships fill with fluid, ignite and launch automatically. Start a second group elsewhere to split the pursuit.')}</p>
+        <p class="tut-rank"><b>SSS</b>${t('至少 120 艘载人战舰成功逃逸', 'At least 120 crewed ships escape.')}</p>
+      </section>
+    </div>
+    <div class="tut-note">
+      <p><b>${t('何时算逃逸？', 'When is a ship safe?')}</b> ${t(
+        `进入前进四后，战舰仍可被拦截。存活满 ${cfg.aheadFourEscapeDuration} 秒，或抵达距战场中心 ${cfg.escapeRadius.toLocaleString('en-US')} km 的逃逸线，即算逃逸。`,
+        `Ships remain vulnerable until they survive ${cfg.aheadFourEscapeDuration} seconds in Ahead Four or reach the escape ring ${cfg.escapeRadius.toLocaleString('en-US')} km from the center.`)}</p>
+      <p>${t(`所有战舰退出战场后结算，单局上限为 ${MATCH_SECONDS / 60} 分钟（游戏时间）。`,
+        `The battle ends when no active ships remain or after ${MATCH_SECONDS / 60} minutes of game time.`)}</p>
+    </div>`;
+}
+
+function manualFleets(t) {
+  return `<figure class="tut-fleets">
+    <svg viewBox="0 0 360 66" aria-hidden="true">
       <!-- Asian Fleet -->
       <g transform="translate(60,36)">
         <polygon points="34,-4 34,-7 10,-12 -28,-14 -32,-4 10,-3" fill="#d8ccb8"/>
@@ -12059,458 +12627,152 @@ const TUT_SVGS = {
         <polygon points="8,4 -12,17 -28,17 -14,5" fill="#5d7d71" opacity="0.85"/>
         <circle cx="-33" cy="0" r="5" fill="#dcebe4" opacity="0.75"/>
       </g>
-      <text x="60" y="76" text-anchor="middle" fill="#c9b48c" font-size="10" font-weight="700">ASIAN · 800</text>
-      <text x="180" y="76" text-anchor="middle" fill="#8fa8c0" font-size="10" font-weight="700">N. AMERICAN · 650</text>
-      <text x="300" y="76" text-anchor="middle" fill="#8fb5a6" font-size="10" font-weight="700">EUROPEAN · 550</text>
-    </svg>`,
-};
-
-function tutSvgDeepSeaFlow(en) {
-  return `
-    <svg viewBox="0 0 360 88" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="88" rx="9" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
-      <g transform="translate(52,38)">
-        <circle r="17" fill="none" stroke="rgba(127,163,196,0.22)" stroke-width="2.5"/>
-        <path d="M 0,-17 A 17,17 0 1,1 -14,9" fill="none" stroke="#7fa3c4" stroke-width="3"/>
-        <polygon points="8,0 -6,-5 -6,5" fill="#a2bbd3"/>
-      </g>
-      <path d="M 80,38 L 106,38" stroke="#64748b" stroke-width="1.6"/>
-      <polygon points="106,34 114,38 106,42" fill="#94a3b8"/>
-      <g transform="translate(148,38)">
-        <circle r="17" fill="none" stroke="rgba(214,184,116,0.22)" stroke-width="2.5"/>
-        <circle r="17" fill="none" stroke="#d6b874" stroke-width="3" stroke-dasharray="78 30"/>
-        <polygon points="8,0 -6,-5 -6,5" fill="#efe3c0"/>
-      </g>
-      <path d="M 176,38 L 202,38" stroke="#64748b" stroke-width="1.6"/>
-      <polygon points="202,34 210,38 202,42" fill="#94a3b8"/>
-      <g transform="translate(248,38)">
-        <line x1="-28" y1="0" x2="10" y2="0" stroke="#d4573c" stroke-width="4.5" stroke-linecap="round"/>
-        <line x1="-10" y1="0" x2="16" y2="0" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-        <polygon points="22,0 8,-5 8,5" fill="#ffffff"/>
-      </g>
-      <g transform="translate(320,38)">
-        <circle r="15" fill="none" stroke="#a994c8" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <line x1="-18" y1="0" x2="8" y2="0" stroke="#a994c8" stroke-width="3"/>
-        <polygon points="11,0 1,-4 1,4" fill="#ece6f4"/>
-      </g>
-      <text x="52" y="75" text-anchor="middle" fill="#8fa8c0" font-size="9">${en ? '1. Blue Prep' : '1. 蓝圈注液'}</text>
-      <text x="148" y="75" text-anchor="middle" fill="#d6b874" font-size="9">${en ? '2. Yellow 3s' : '2. 黄圈 3s 点火'}</text>
-      <text x="248" y="75" text-anchor="middle" fill="#f2f5f8" font-size="9">${en ? '3. 120G Ahead-4' : '3. 120G 前进四'}</text>
-      <text x="320" y="75" text-anchor="middle" fill="#a994c8" font-size="9">${en ? '† Over-G Dead' : '† 过载死舰'}</text>
-    </svg>`;
+    </svg>
+    <figcaption>
+      <span>${t('亚洲', 'Asia')} · 800</span>
+      <span>${t('北美', 'N. America')} · 650</span>
+      <span>${t('欧洲', 'Europe')} · 550</span>
+    </figcaption>
+  </figure>`;
 }
 
-function tutSvgBoxGrades(en) {
-  return `
-    <svg viewBox="0 0 360 96" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="96" rx="9" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
-      <rect x="18" y="18" width="96" height="44" rx="4" fill="rgba(232,229,222,0.04)" stroke="#d6b874" stroke-width="2"/>
-      <polyline points="28,28 52,28 76,28 100,28 100,50 76,50 52,50 28,50" fill="none" stroke="#d6b874" stroke-width="1.5" stroke-dasharray="3 2"/>
-      <g fill="#efe3c0"><circle cx="28" cy="28" r="2.5"/><circle cx="52" cy="28" r="2.5"/><circle cx="76" cy="28" r="2.5"/><circle cx="100" cy="28" r="2.5"/><circle cx="100" cy="50" r="2.5"/><circle cx="76" cy="50" r="2.5"/><circle cx="52" cy="50" r="2.5"/><circle cx="28" cy="50" r="2.5"/></g>
-      <text x="66" y="80" text-anchor="middle" fill="#d6b874" font-size="9.5" font-weight="700">${en ? 'S · Fast / Stealth' : 'S 框 · 极速/隐蔽'}</text>
-      <rect x="134" y="16" width="92" height="48" rx="4" fill="rgba(232,229,222,0.03)" stroke="#c9d0d4" stroke-width="1.8"/>
-      <g fill="#e6edf3"><circle cx="152" cy="30" r="2.5"/><circle cx="180" cy="26" r="2.5"/><circle cx="206" cy="34" r="2.5"/><circle cx="164" cy="48" r="2.5"/><circle cx="196" cy="52" r="2.5"/></g>
-      <text x="180" y="80" text-anchor="middle" fill="#c9d0d4" font-size="9.5" font-weight="700">${en ? 'A · Balanced' : 'A 框 · 均衡标准'}</text>
-      <rect x="244" y="12" width="102" height="54" rx="4" fill="rgba(212,87,60,0.06)" stroke="#d4573c" stroke-width="1.8" stroke-dasharray="5 3"/>
-      <g fill="#e9a48f"><circle cx="262" cy="26" r="2.5"/><circle cx="328" cy="24" r="2.5"/><circle cx="294" cy="42" r="2.5"/><circle cx="268" cy="54" r="2.5"/><circle cx="330" cy="52" r="2.5"/></g>
-      <text x="295" y="80" text-anchor="middle" fill="#d4573c" font-size="9.5" font-weight="700">${en ? 'C · Wide / Bait' : 'C 框 · 宽扫 / 诱敌'}</text>
-    </svg>`;
+function manualSignals(t) {
+  const cfg = BATTLE_CFG;
+  const signals = [
+    ['prep', t('蓝圈 · 深海注液', 'Blue ring · Deep Sea'),
+      t(`向舱内注液，帮助船员承受加速时的过载。蓝圈填满的基础用时为 ${cfg.deepSeaTime} 秒，突围框评级会影响用时。`,
+        `Fluid protects the crew during acceleration. The ring fills in ${cfg.deepSeaTime} seconds at base speed. Box grade affects the time.`)],
+    ['stall', t('黄虚线 · 注液受阻', 'Dashed gold · Stalled'),
+      t('强光让注液暂停。虚线消失后，蓝圈会继续填充。', 'A flare has paused the fill. The blue ring resumes when the dashes disappear.')],
+    ['ready', t('黄圈 · 点火倒计时', 'Gold ring · Ignition'),
+      t(`黄圈逐渐缩短，通常 ${cfg.deepSeaIgniteTime} 秒后自动起飞。水滴应优先拦截。`,
+        `The ring shrinks to launch, normally in ${cfg.deepSeaIgniteTime} seconds. Prioritize these ships as the Droplet.`)],
+    ['flight', t('红转白 · 前进四', 'Red to white · Ahead Four'),
+      t('战舰已起飞。尾焰变白后，水滴仍有机会追上。', 'A ship is accelerating. It can still be caught after its trail turns white.')],
+    ['lost', t('暗紫尾焰 · 过载死舰 †', 'Violet trail · Crew lost †'),
+      t('船员已因过载遇难。空舰逃逸单独标记，不计入评级。', 'The crew died from excess acceleration. Escaped hulls marked † do not count toward the fleet’s rank.')],
+  ];
+  return `<div class="tut-sides">
+    <section>
+      <h3>${t('识别突围进度', 'Reading a breakout')}</h3>
+      ${signals.map(([kind, name, desc]) => `<div class="tut-signal">
+        <span class="tut-marker ${kind}" aria-hidden="true"></span>
+        <div><b>${name}</b><p>${desc}</p></div></div>`).join('')}
+    </section>
+    <section class="tut-guide">
+      <h3>${t('框选评级', 'Box grades')}</h3>
+      <p><b>${t('水滴 · 猎杀框', 'Droplet · Kill box')}</b></p>
+      <p>${t('沿舰列拉出窄框，尽量避开空地。评级越高，水滴在框内穿刺越快。',
+        'Draw a narrow box along a line of ships. Leave little empty space. Higher grades increase speed inside the box.')}</p>
+      <p><b>${t('舰队 · 突围框', 'Fleet · Breakout box')}</b></p>
+      <p>${t('框紧相邻的 4–12 艘战舰，容易拿到 S 级，注液快又隐蔽。只框 1–3 艘通常较慢。大框更容易引来水滴，每框最多 24 艘。',
+        'A tight group of 4–12 can earn S for speed and stealth. Groups of 1–3 usually fill slowly. Larger boxes draw attention and take up to 24 ships.')}</p>
+      <p>${t(`可同时维持 ${cfg.deepSeaSlots} 个突围框。进入绝境期后（剩余战舰不超过 18%）增加到 ${cfg.deepSeaSlots + 1} 个，小队也能快速注液。`,
+        `Use up to ${cfg.deepSeaSlots} boxes at once. With 18% or fewer ships left, you get ${cfg.deepSeaSlots + 1} slots and even small groups can fill quickly.`)}</p>
+      <h3>${t('舰型与编制', 'Fleet identification')}</h3>
+      ${manualFleets(t)}
+    </section>
+  </div>`;
 }
 
-function tutSvgMouseUnified(en) {
-  return `
-    <svg viewBox="0 0 360 116" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="116" rx="10" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
-      <g transform="translate(86,58)">
-        <rect x="-28" y="-40" width="56" height="80" rx="26" fill="#0d0f12" stroke="#c9d0d4" stroke-width="2"/>
-        <path d="M -27,-12 L -27,-14 A 25,25 0 0,1 -1,-39 L -1,-12 Z" fill="rgba(143,168,192,0.35)" stroke="#8fa8c0" stroke-width="1.3"/>
-        <path d="M 1,-39 A 25,25 0 0,1 27,-14 L 27,-12 L 1,-12 Z" fill="rgba(214,184,116,0.6)" stroke="#d6b874" stroke-width="1.6"/>
-        <rect x="-4" y="-30" width="8" height="16" rx="4" fill="#ffffff"/>
-      </g>
-      <line x1="66" y1="34" x2="26" y2="34" stroke="#8fa8c0" stroke-width="1.4"/>
-      <text x="22" y="30" text-anchor="start" fill="#c9d0d4" font-size="9.5" font-weight="700">LMB</text>
-      <text x="150" y="32" fill="#d6b874" font-size="11" font-weight="800">${en ? 'Right-Drag / Click = Core Box Action' : '右键拖拽 / 单击 = 拉框核心操作'}</text>
-      <text x="150" y="48" fill="#c9cfd3" font-size="9.3">${en ? 'Droplet: Kill Box (0.3× slow-mo) · Shift+RMB Queue' : '水滴：猎杀框(自动0.3×缓时) · Shift+右键预排'}</text>
-      <text x="150" y="62" fill="#c9cfd3" font-size="9.3">${en ? 'Fleet: Deep-Sea Breakout Box (auto Ahead Four)' : '人类：深海突围框(自动连贯前进四)'}</text>
-      <text x="150" y="84" fill="#c9d0d4" font-size="10.8" font-weight="700">${en ? 'Left-Drag / Wheel = Pan &amp; Zoom Map' : '左键拖拽 / 滚轮 = 移图 &amp; 缩放'}</text>
-      <text x="150" y="100" fill="#8c9195" font-size="9.3">${en ? 'Mobile: 1-Finger Box · 2-Finger Pinch &amp; Pan' : '手机端：单指拉框 · 双指捏合缩放与拖图'}</text>
-    </svg>`;
+function manualSkills(t, labels) {
+  const cfg = BATTLE_CFG;
+  const skill = (key, label, cost, cd, description) => `<div class="tut-skill">
+    <div class="tut-skill-head">
+      <kbd>${key}</kbd>
+      <b>${label.replace(/ \([^)]+\)$/, '')}</b>
+      <span>${cost}&nbsp;ϟ${cd ? ` · ${cd}s` : ''}</span>
+    </div>
+    <p>${description}</p>
+  </div>`;
+  return `<p class="tut-note">${t('按快捷键或点底部技能按钮。每方的三个技能共用一条能量槽（上限 100&nbsp;ϟ），随时间恢复。下列数值为消耗和基础冷却时间。',
+    'Each side shares a regenerating pool of 100&nbsp;ϟ. Values show cost and base cooldown.')}</p>
+    <div class="tut-sides tut-skills">
+      <section class="tut-droplet">
+        <h3>${t('水滴', 'Droplet')}</h3>
+        ${skill('Q', labels.btnSnap, cfg.skillCostSnap, 0, t(`框选远处目标后冲刺。直接击毁前进四战舰可回收 ${cfg.energyRewardSpearCut}&nbsp;ϟ。`,
+          `Box a distant target and dash in. A direct hit on a ship in Ahead Four restores ${cfg.energyRewardSpearCut}&nbsp;ϟ.`))}
+        ${skill('E', labels.btnFlare, cfg.skillCostFlare, cfg.flareCd, t(
+          `发现多组突围舰时，用强光标记它们。对未免疫的战舰，蓝圈回退 ${cfg.flareDeepSeaSetback * 100} 个百分点并暂停 ${cfg.flareDeepSeaStall} 秒，黄圈退回注液阶段。`,
+          `Reveal all launch groups. Unless immune, blue rings lose ${cfg.flareDeepSeaSetback * 100} percentage points and pause for ${cfg.flareDeepSeaStall}s. Gold rings revert to filling.`))}
+        ${skill('Space', labels.btnDragon, cfg.skillCostDragon, cfg.dragonCd, t(
+          `等水滴冲进密集舰群再开。接下来 ${cfg.dragonDuration} 秒内加速穿刺，触发连环爆炸。`,
+          `Wait until the Droplet is inside a dense cluster. Gain speed and trigger chain explosions for ${cfg.dragonDuration}s.`))}
+        <p class="tut-note">${t(`手动框选至少 8 艘并清空猎杀框，S 级回收 ${cfg.energyRewardSBox}&nbsp;ϟ，A 级回收 ${cfg.energyRewardABox}&nbsp;ϟ。`,
+          `Clear a manual box of 8 or more ships to recover ${cfg.energyRewardSBox}&nbsp;ϟ for S or ${cfg.energyRewardABox}&nbsp;ϟ for A.`)}</p>
+      </section>
+      <section class="tut-fleet">
+        <h3>${t('人类舰队', 'Human fleet')}</h3>
+        ${skill('Q', labels.btnFleetFocusPin, 30, 8, t('附近最多 16 艘战舰齐射电磁弹，通常让水滴减速至原速的 32%，持续 2.6 秒。',
+          'Up to 16 nearby ships fire an EM salvo, normally slowing the Droplet to 32% speed for 2.6s.'))}
+        ${skill('E', labels.btnFleetOverpress, 35, 10, t('所有蓝圈的注液进度立即提高 28 个百分点，暴击时提高 44 个百分点。黄圈的点火倒计时也会缩短。',
+          'Advance all blue rings by 28 percentage points (44 on a critical hit) and shorten active ignition countdowns.'))}
+        ${skill('Space', labels.btnFleetCloudCage, 50, 14, t('起飞前需要掩护时，牺牲 2–8 艘可用战舰。命中后打断水滴当前的猎杀路线，通常可困住它 4.5 秒。',
+          'Sacrifice 2–8 ships for cover. A hit breaks the Droplet’s route and usually traps it for 4.5s.'))}
+        <p class="tut-note">${t('每个手动突围框的首舰起飞时恢复 6&nbsp;ϟ。每艘活舰逃逸再恢复 2&nbsp;ϟ。',
+          'Recover 6&nbsp;ϟ for the first launch in each manual box and 2&nbsp;ϟ per crewed escape.')}</p>
+      </section>
+    </div>`;
 }
 
-function tutGetData(lang) {
-  const en = lang === 'en';
-  const deepSeaSvg = tutSvgDeepSeaFlow(en);
-  const boxGradesSvg = tutSvgBoxGrades(en);
-  const mouseSvg = tutSvgMouseUnified(en);
-  return {
-    tabs: [
-      { id: 'overview', label: en ? 'Overview' : '游戏介绍' },
-      { id: 'glossary', label: en ? 'Glossary' : '核心术语' },
-      { id: 'skills', label: en ? 'Skills' : '技能图鉴' },
-      { id: 'controls', label: en ? 'Controls' : '操作指南' },
-    ],
-    title: en ? 'Field manual' : '战术手册',
-    launchObBtn: en ? 'Start training' : '开始实战教学',
-    closeBtn: en ? 'Close' : '关闭',
-
-    overviewHtml: en
-      ? `
-        <div class="tut-hero-grid">
-          <div>${TUT_SVGS.battlefield}</div>
-          <div class="tut-callout-box">
-            <h4>The Doomsday Battle (2,000 vs 1)</h4>
-            <p>Adapted from Cixin Liu's <i>The Dark Forest</i>. One invincible Trisolaran strong-interaction probe (<b>The Droplet</b>) tears through humanity's 2,000 stellar-class warships inside a <b>3,600 km</b> space perimeter.</p>
-            <p><b>Canon Benchmark:</b> In history, only <b>2 warships</b> escaped. Can you seal every escape as The Droplet, or save dozens as Joint Fleet Command?</p>
-            <p><b>Natural Finish:</b> No 5-minute cutoff—matches end naturally once all 2,000 ships are destroyed or escape.</p>
-          </div>
-        </div>
-        <div class="tut-two-col">
-          <div class="tut-card cyan">
-            <h4>Play as The Droplet (Hunter)</h4>
-            <ul>
-              <li><b>Right-Drag</b> Kill Boxes: The Droplet auto-stitches targets using an optimal Postman route (S-strip skewer / 2-Opt TSP).</li>
-              <li><b>Hunt Priority:</b> Prioritize <b>Ahead-Four</b> spears &amp; <b>Deep-Sea</b> prep ships; clear boxes efficiently to earn energy &amp; crit surges.</li>
-              <li><b>SSS Ceiling:</b> ≤2 escaped ships &amp; shortest km/kill Postman distance!</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>Command Human Joint Fleet (Survivor)</h4>
-            <ul>
-              <li><b>15s Canon Hubris Lock:</b> Droplet is invisible for the first 15s while Queue 1 burns—then full command unlocks!</li>
-              <li><b>Right-Drag Breakout Boxes (max 3; 4 in endgame):</b> Compact <b>S</b> boxes stay stealthy &amp; fast; wide <b>B/C</b> boxes lure Droplet as decoys!</li>
-              <li><b>SSS Ceiling:</b> Rescue ≥120 living warships across the 3,600km ring!</li>
-            </ul>
-          </div>
-        </div>
-        <div class="tut-section-title">Three Stellar Fleets (2,000 Warships · Unified Silhouettes)</div>
-        ${TUT_SVGS.fleetShips}
-      `
-      : `
-        <div class="tut-hero-grid">
-          <div>${TUT_SVGS.battlefield}</div>
-          <div class="tut-callout-box">
-            <h4>末日之战全景（2,000 艘战舰 vs 1 枚水滴）</h4>
-            <p>改编自刘慈欣《三体II·黑暗森林》。强互作用力探测器「<b>水滴</b>」突入半径 <b>3,600 km</b> 战场，单枪匹马迎战人类三大恒星级舰队 2,000 艘主力舰。</p>
-            <p><b>原著历史标杆：</b>史上仅 <b>2 艘战舰</b>成功进入深海并挂前进四逃出生天。扮演水滴争取 <b>≤2 艘逃逸（SSS）</b>，或指挥人类舰队改写命运！</p>
-            <p><b>自然终局：</b>无 5 分钟硬截断，场上 2,000 艘战舰全部歼灭或逃逸后自然结算。</p>
-          </div>
-        </div>
-        <div class="tut-two-col">
-          <div class="tut-card cyan">
-            <h4>扮演三体水滴（邮差猎杀）</h4>
-            <ul>
-              <li><b>右键拉猎杀框：</b>框内自动以邮差最优折线连穿歼灭（规整列弓字串烧 / 散群 2-Opt TSP）。</li>
-              <li><b>牧羊犬式围猎：</b>紧盯 <b>深海蓝/黄圈</b> 与 <b>前进四光矛</b>，高效清 S/A 框赢取能量与暴击超频。</li>
-              <li><b>SSS 天花板：</b>逃逸 ≤2 艘并压低水滴均舰航程（邮差效率分）！</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>指挥人类联合舰队（绝境突围）</h4>
-            <ul>
-              <li><b>前 15 秒原著傲慢僵直：</b>水滴完全隐匿、第一队列静止受创，15 秒后全舰指挥权解锁并向 360° 大外环扩散。</li>
-              <li><b>右键拉深海突围框（常规 3 槽 / 绝境 4 槽）：</b>满后自动连贯起飞前进四；小框隐蔽极速，大框高热可亲手声东击西引敌！</li>
-              <li><b>SSS 天花板：</b>掩护 ≥120 艘活舰冲破 3,600 km 深空逃逸线！</li>
-            </ul>
-          </div>
-        </div>
-        <div class="tut-section-title">人类三大舰队编制与专属舰型（主视角 / 小窗 / 小地图三端统一）</div>
-        ${TUT_SVGS.fleetShips}
-      `,
-
-    glossaryHtml: en
-      ? `
-        <div class="tut-section-title">Breakout Lifecycle &amp; Visual Signals</div>
-        ${deepSeaSvg}
-        <div class="tut-glossary-grid">
-          <div class="tut-term"><b style="color:#8fa8c0;">Deep-Sea Prep (Blue Ring)</b><span>Injecting protective fluid (~14.8s base) so crew survive 120G acceleration. Stalls with a dashed gold ring when hit by Droplet's Flare.</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">Ignition Countdown (Yellow 3s)</b><span>Fluid full! Final 3.0s countdown (1.75s in Fleet Last-Stand) before automatically firing Ahead Four—highest-priority intercept target!</span></div>
-          <div class="tut-term"><b style="color:#ffffff;">Ahead Four 120G (Red → White Spear)</b><span>2s crimson acceleration → blazing cyan-white spear (495 u/s). Only Ahead-Four ships can pierce the dashed 3,600 km escape ring.</span></div>
-          <div class="tut-term"><b style="color:#a994c8;">† Over-G Dead Ship (Violet Plume)</b><span>1–6 panicked ships per match fire Ahead Four before finishing Deep-Sea—crew perish instantly. Does NOT count as living escape; Droplet may ignore or cut for +20ϟ.</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">Shared Energy / Command Power (0–100ϟ)</b><span>Powers all 3 faction skills. Droplet earns bonus energy from S/A boxes &amp; Spear Cuts; Fleet regenerates steadily and gains +6ϟ per Breakout Box launch &amp; +2ϟ per escaped ship.</span></div>
-          <div class="tut-term"><b style="color:#d99a6a;">Last-Stand Overdrive (&lt;18% Fleet)</b><span>Fleet endgame climax: unlocks 4th Breakout Slot, removes Tiny penalty (1–8 lone ships get S 1.34×!), boosts regen to 3.8ϟ/s, cooldowns 1.38×, and 46% clutch escape crits!</span></div>
-        </div>
-        <div class="tut-section-title">Box Grading: Postman Efficiency vs Thermal Aggro</div>
-        ${boxGradesSvg}
-      `
-      : `
-        <div class="tut-section-title">逃逸生命周期与战舰视觉信号</div>
-        ${deepSeaSvg}
-        <div class="tut-glossary-grid">
-          <div class="tut-term"><b style="color:#8fa8c0;">深海注液（蓝圈进度）</b><span>向船舱注入深海加速液（基础 ~14.8s），保护官兵承受 120G 过载。遭水滴「强光扫深海」时会转为金色虚线环停滞。</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">点火倒计时（黄圈 3 秒）</b><span>注液完毕进入 3.0s（绝境期 1.75s）起飞前摇，倒计时归零自动挂起前进四——水滴最该优先斩首、人类最该重点保护！</span></div>
-          <div class="tut-term"><b style="color:#ffffff;">前进四 120G（红焰 2s → 炽白光矛）</b><span>唯一能冲破 3,600 km 虚线逃逸线的推进档位（最高 495 u/s）。穿过浓密金属残骸云会被迫减速至 62%。</span></div>
-          <div class="tut-term"><b style="color:#a994c8;">† 过载死舰（暗紫幽灵尾焰）</b><span>每局随机 1~6 艘战舰恐慌未毕深海强推前进四，官兵瞬间压成肉泥。逃出不计入活人逃逸；水滴可放过或顺手斩矛赚 +20ϟ。</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">推进能量 / 指挥算力（0–100ϟ）</b><span>三技能共享资源槽。水滴清 S/A 框、狙杀深海与斩矛可大量回能；人类稳定回充，且手动突围框起飞返还 +6ϟ、活舰逃逸每艘 +2ϟ。</span></div>
-          <div class="tut-term"><b style="color:#d99a6a;">末日绝境超频（残舰 &lt;18%）</b><span>人类局终盘高潮：开放第 4 突围槽、取消小框惩罚（1–8 艘孤舟直享 S 1.34× 极速）、算力回充飙至 3.8ϟ/s、冷却加速 1.38×、贴脸逃生暴击率飙升至 46%！</span></div>
-        </div>
-        <div class="tut-section-title">框选评级：水滴邮差提速 vs 人类热信号声东击西</div>
-        ${boxGradesSvg}
-      `,
-
-    skillsHtml: en
-      ? `
-        <div class="tut-section-title" style="color:#c9d0d4;">The Droplet · 3 Core Skills + 3 Crit Surges</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>Apex Snap (锐角穿刺)</b><span class="tut-cost">30ϟ</span></div>
-            <p>Instant <b>2,300 u/s</b> straight-line spear dash straight to your Kill Box or the most urgent Ahead-Four / Deep-Sea ship. Spear-cutting refunds <b>+20ϟ</b> (net 10ϟ)!</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>Deep-Sea Flare (强光扫深海)</b><span class="tut-cost">25ϟ · CD 15.5s</span></div>
-            <p>Reveals ALL Deep-Sea ships map-wide with countdowns, rolls back prep <b>-20%</b>, stalls them for <b>2.6s</b>, and cleanses EM slow.</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>Silver Dragon (银光巨龙)</b><span class="tut-cost">65ϟ · CD 8.5s</span></div>
-            <p><b>4.6s</b> unstoppable overdrive: immune to EM slow, +18% speed, chain-detonates nearby ships &amp; ignites molten clouds into firestorms!</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>Droplet Manual Crits:</b> S/A/B Clear Overdrive (+50% · 3s) · Clutch Ahead-Four Pursuit (+100% · 2.2s) · 35-Chain Fusion Blast (+8ϟ).</div>
-
-        <div class="tut-section-title" style="color:#d6b874;margin-top:14px;">Human Joint Fleet · 3 Zero-Overlap Skills + 3 Escape Crits</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>EM Brake (电磁急停)</b><span class="tut-cost">30ϟ · CD 8s</span></div>
-            <p><b>Target: Droplet.</b> 16 nearest ships fire converging beams braking Droplet to <b>32% (2.6s)</b>. Crit (26%): <b>20% (3.4s) &amp; shatters Apex Snap!</b></p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>Overpressure (超压注液)</b><span class="tut-cost">35ϟ · CD 10s</span></div>
-            <p><b>Target: Your Boxes.</b> Instantly cleanses ALL enemy Flare stalls &amp; surges every active Breakout Box by <b>+28%</b> (Crit: <b>+44%</b> instant launch!).</p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>Kamikaze Cloud (舍身铸云)</b><span class="tut-cost">50ϟ · CD 14s</span></div>
-            <p><b>Target: Vision.</b> 8 mid-range ships lock on &amp; ram Droplet at 120G Ahead Four, <b>shattering its Kill Box</b> &amp; trapping it in a <b>600km blind-wander storm for 4.5s</b> (Crit: 5.5s + 20ϟ)!</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>Fleet Escape Crits:</b> EM Paralyze Crit · Overpressure +44% Surge · Clutch Ahead-Four Turbo (+85% speed when chased!) · Martyr Nebula Crit.</div>
-      `
-      : `
-        <div class="tut-section-title" style="color:#c9d0d4;">三体水滴 · 三大核心技能与暴击超频</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>锐角穿刺</b><span class="tut-cost">30ϟ</span></div>
-            <p>以 <b>2,300 u/s</b> 银白光矛直线贯通切入目标框或动态追锁最危急的前进四/深海舰。精准斩矛返还 <b>+20ϟ</b>（净耗仅 10ϟ）！</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>强光扫深海</b><span class="tut-cost">25ϟ · CD 15.5s</span></div>
-            <p>全图标亮所有深海舰并显示精确剩余秒数，同时令其注液回退 <b>-20%</b> 并强光压制 <b>2.6s</b>，顺带净化自身电磁减速。</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>银光巨龙</b><span class="tut-cost">65ϟ · CD 8.5s</span></div>
-            <p>持续 <b>4.6s</b> 霸体爆发：免疫电磁减速、高温链爆周边战舰，穿过金属残骸云时整片引燃星云火海！</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>水滴手操三类暴击：</b>清框共振超频 (+50%·3s) · 极限追猎前进四 (+100%·2.2s) · 每 35 连穿聚变爆破 (+8ϟ)。</div>
-
-        <div class="tut-section-title" style="color:#d6b874;margin-top:14px;">人类联合舰队 · 三大零重叠技能与逃亡暴击</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>电磁急停</b><span class="tut-cost">30ϟ · CD 8s</span></div>
-            <p><b>专控水滴：</b>周边 16 艘战舰齐射光束急停水滴至 <b>32%（2.6s）</b>。暴击（26%）：压至 <b>20%（3.4s）并当场折断锐角穿刺！</b></p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>超压注液</b><span class="tut-cost">35ϟ · CD 10s</span></div>
-            <p><b>专保己方框：</b>瞬间净化全图所有突围框的强光压制，并令注液进度暴涨 <b>+28%</b>（暴击 <b>+44%</b> 直接变黄抢飞！）。</p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>舍身铸云</b><span class="tut-cost">50ϟ · CD 14s</span></div>
-            <p><b>强断锁致盲：</b>全图随时可放！中距 8 舰挂 120G 前进四齐撞水滴自爆，<b>强行清空水滴猎杀框</b>并将其困在 <b>600km 金属云内随机锐角盲扫迷航 4.5s</b>（暴击 5.5s + 20ϟ）！</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>人类三类逃亡暴击：</b>电磁瘫痪暴击 · 超压注液 +44% · 贴脸追杀极限逃生 (+85% 引擎狂飙，绝境期 46% 概率！) · 烈士星云暴击。</div>
-      `,
-
-    controlsHtml: en
-      ? `
-        ${mouseSvg}
-        <div class="tut-two-col" style="margin-top:10px;">
-          <div class="tut-card cyan">
-            <h4>Unified Mouse &amp; Keyboard (PC)</h4>
-            <ul>
-              <li><b>Right-Drag:</b> Draw Kill Box (Droplet) or Deep-Sea Breakout Box (Fleet) — auto <b>0.28× Tactical Slow-Mo</b> while aiming!</li>
-              <li><b>Right-Click:</b> Instant surgical intercept / compact S-grade Breakout Box.</li>
-              <li><b>Shift + Right-Drag (Droplet):</b> Queue your Next Kill Box for seamless handoff.</li>
-              <li><b>Left-Drag / Middle-Drag / Arrow Keys:</b> Pan battlefield freely; <b>Scroll Wheel</b> zooms in/out.</li>
-              <li><b>Hotkeys:</b> <code>Q</code> / <code>E</code> / <code>Space</code> (Skills) · <code>V</code> (Optical Scope zoom) · <code>M</code> (Minimap) · <code>R</code> (Restart) · <code>Esc</code> (Pause).</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>RTS Minimap &amp; Mobile Touch</h4>
-            <ul>
-              <li><b>Minimap Left-Click/Drag:</b> Instantly jump &amp; pan the main camera.</li>
-              <li><b>Minimap Right-Click:</b> Direct strike (Droplet) or remote Breakout Box (Fleet) without moving the camera!</li>
-              <li><b>Mobile 1-Finger Drag/Tap:</b> Draw Kill Box / Breakout Box with auto tactical slow-mo.</li>
-              <li><b>Mobile 2-Finger Pinch &amp; Drag:</b> Smooth zoom &amp; pan; Portrait auto-rotates 90° for full-screen clarity.</li>
-            </ul>
-          </div>
-        </div>
-      `
-      : `
-        ${mouseSvg}
-        <div class="tut-two-col" style="margin-top:10px;">
-          <div class="tut-card cyan">
-            <h4>双阵营 100% 统一键鼠操控（PC）</h4>
-            <ul>
-              <li><b>右键拖拽：</b>拉出猎杀框（水滴）或深海突围框（人类）——拖拽期间自动平滑进入 <b>0.28× 战术子弹时间</b>，从容瞄准！</li>
-              <li><b>右键单击：</b>快速精准斩首（水滴）或一键放紧凑 S 级突围框（人类）。</li>
-              <li><b>Shift + 右键（水滴）：</b>预排下一顺位猎杀框，当前框清完无缝衔接。</li>
-              <li><b>左键拖拽 / 中键 / 方向键：</b>自由拖动视野；<b>鼠标滚轮：</b>缩放全场/特写。</li>
-              <li><b>常用快捷键：</b><code>Q</code> / <code>E</code> / <code>Space</code>（三技能）· <code>V</code>（切换光学小窗超微距）· <code>M</code>（收起/展开小地图）· <code>R</code>（重开）· <code>Esc</code>（暂停）。</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>魔兽风小地图 &amp; 手机触控</h4>
-            <ul>
-              <li><b>小地图左键点击/拖动：</b>瞬间定位并拖动主镜头视角。</li>
-              <li><b>小地图右键点击：</b>无需移镜，直接跨图下达精准斩首（水滴）或远端突围框（人类）！</li>
-              <li><b>手机单指拖拽/轻点：</b>直接拉框（自动缓时）或快捷点框。</li>
-              <li><b>手机双指捏合与拖动：</b>自由缩放和拖图；竖屏自动旋转 90° 横阵适配。</li>
-            </ul>
-          </div>
-        </div>
-      `,
-
-    liveOnboardingBeats: [
-      {
-        idx: 0,
-        badge: en ? "Training 1 / 5" : "实战教学 1 / 5",
-        title: en ? "Meet the Droplet" : "认识水滴",
-        body: en ? "Stop the fleet before it crosses the escape ring. You choose the targets. The Droplet flies the route." : "阻止舰队越过逃逸线。由你选择目标，水滴会自动规划穿刺路线。",
-        cta: en ? "Choose targets" : "选择目标",
-        spotlight: 'hud',
-      },
-      {
-        idx: 1,
-        badge: en ? "Training 2 / 5" : "实战教学 2 / 5",
-        title: en ? "Mark a row of ships" : "框选一列战舰",
-        body: en ? "Right-drag across a row, then release. On touchscreens, drag with one finger. Time slows while you aim." : "按住右键沿一列战舰拖动，松开后水滴就会出击。手机用单指拖动。拉框时战局会放慢。",
-        cta: en ? "Try a kill box" : "试着拉框",
-        taskMsg: en ? "Right-drag over ships, or drag with one finger." : "右键拖动框选战舰，手机用单指。",
-        doneMsg: en ? "Target marked. Watch the flight path." : "目标已选定，留意水滴的航迹。",
-        practiceKind: 'box',
-        spotlight: 'canvas',
-      },
-      {
-        idx: 2,
-        badge: en ? "Training 3 / 5" : "实战教学 3 / 5",
-        title: en ? "Find your next target" : "寻找下一个目标",
-        body: en ? "Left-drag to pan and scroll to zoom, or click the corner minimap to jump. On touchscreens, drag or pinch with two fingers." : "左键拖动平移，滚轮缩放，也可点击右下角小地图快速跳镜。手机用双指拖动或捏合。",
-        cta: en ? "Move the view" : "移动视野",
-        taskMsg: en ? "Pan or zoom the battlefield." : "平移或缩放战场。",
-        doneMsg: en ? "View adjusted." : "视野已调整。",
-        practiceKind: 'camera',
-        spotlight: 'minimap',
-      },
-      {
-        idx: 3,
-        badge: en ? "Training 4 / 5" : "实战教学 4 / 5",
-        title: en ? "Intercept a ship" : "拦截战舰",
-        body: en ? "Press <b>Q</b> to dash, <b>E</b> to stall escape preparations, or <b>Space</b> for chain-blast overdrive when energy is high. You can also tap a skill below." : "按 <b>Q</b> 突进目标，按 <b>E</b> 压制逃逸准备，能量充足时按 <b>Space</b> 开启过热链爆。也可以点下方技能键。",
-        cta: en ? "Try a skill" : "试用技能",
-        taskMsg: en ? "Press Q, E, or Space, or tap a skill." : "按 Q、E、Space 或点下方技能键。",
-        doneMsg: en ? "Skill activated." : "技能已释放。",
-        practiceKind: 'skill',
-        spotlight: 'dock',
-      },
-      {
-        idx: 4,
-        badge: en ? "Training 5 / 5" : "实战教学 5 / 5",
-        title: en ? "Watch for ignition" : "留意点火信号",
-        body: en ? "A blue ring marks a ship preparing to escape. When it turns yellow, intercept the ship before it accelerates." : "蓝圈表示战舰正在准备逃逸。圈变黄时战舰即将点火，优先拦截。",
-        svg: deepSeaSvg,
-        isFinal: true,
-        spotlight: null,
-      },
-    ],
-  };
-}
-function renderLiveOnboardingBeat(beatIdx, lang, fromFirstVisit = false) {
-  const d = tutGetData(lang);
-  const en = lang === 'en';
-  const beats = d.liveOnboardingBeats;
-  const idx = Math.max(0, Math.min(beats.length - 1, beatIdx));
-  const bt = beats[idx];
-
-  const badgeEl = document.getElementById('ob-badge');
-  const titleEl = document.getElementById('ob-title');
-  const bodyEl = document.getElementById('ob-body');
-  const visualEl = document.getElementById('ob-visual');
-  const dotsEl = document.getElementById('ob-dots');
-  const ctaBtn = document.getElementById('btn-ob-cta');
-  const skipBtn = document.getElementById('btn-ob-skip');
-  const titleBtn = document.getElementById('btn-ob-home');
-  const finalBtns = document.getElementById('ob-final-actions');
-
-  if (badgeEl) badgeEl.textContent = bt.badge;
-  if (titleEl) titleEl.textContent = bt.title;
-  if (bodyEl) bodyEl.innerHTML = bt.body;
-  if (skipBtn) skipBtn.textContent = en ? 'Skip training (Esc)' : '跳过教学 (Esc)';
-  if (titleBtn) {
-    titleBtn.textContent = en ? 'Title Screen' : '返回主界面';
-    titleBtn.classList.remove('hidden');
-  }
-  if (visualEl) {
-    visualEl.innerHTML = bt.svg || '';
-    visualEl.classList.toggle('hidden', !bt.svg);
-  }
-  if (ctaBtn) {
-    ctaBtn.textContent = bt.cta || '';
-    ctaBtn.classList.toggle('hidden', Boolean(bt.isFinal));
-  }
-  if (finalBtns) {
-    finalBtns.classList.toggle('hidden', !bt.isFinal);
-    const bCont = document.getElementById('btn-ob-continue-match');
-    const bFleet = document.getElementById('btn-ob-play-fleet');
-    const bTut = document.getElementById('btn-ob-open-tut');
-    if (bCont) bCont.textContent = en ? 'Continue battle' : '继续战斗';
-    if (bFleet) bFleet.textContent = en ? 'Play as the fleet' : '指挥舰队';
-    if (bTut) bTut.textContent = en ? 'Field manual' : '战术手册';
-  }
-  if (dotsEl) {
-    dotsEl.innerHTML = '';
-    for (let i = 0; i < beats.length; i++) {
-      const dot = document.createElement('span');
-      dot.className = `ob-dot${i === idx ? ' active' : i < idx ? ' done' : ''}`;
-      dotsEl.appendChild(dot);
-    }
-  }
-  return bt;
-}
-function getLiveOnboardingBeatMeta(beatIdx, lang) {
-  const d = tutGetData(lang);
-  return d.liveOnboardingBeats[Math.max(0, Math.min(d.liveOnboardingBeats.length - 1, beatIdx))];
+function manualControls(t) {
+  const rows = [
+    [t('框选下令', 'Select ships'), t('按住鼠标右键拖动，松开下令', 'Right-drag and release'), t('单指拖动后松开', 'Drag one finger and release')],
+    [t('快速点选', 'Quick order'), t('单击鼠标右键', 'Right-click'), t('单指轻点', 'Tap')],
+    [t('移动视野', 'Pan'), t('左键或中键拖动，也可用方向键', 'Left or middle drag, or arrow keys'), t('双指拖动', 'Drag two fingers')],
+    [t('缩放', 'Zoom'), t('滚动鼠标滚轮', 'Scroll wheel'), t('双指捏合或张开', 'Pinch or spread')],
+    [t('使用技能', 'Skills'), 'Q / E / Space', t('点底部技能按钮', 'Tap a skill at the bottom')],
+    [t('小地图定位', 'Minimap navigation'), t('小地图上左键点击或拖动', 'Left-click or drag on the minimap'), t('在小地图上轻点或拖动', 'Tap or drag on the minimap')],
+  ];
+  return `<p class="tut-note">${t('在战场上拉框时，游戏会逐渐放慢至 0.28 倍速。松开后恢复正常速度。',
+    'As you draw a box on the battlefield, time slows to 0.28×. Release to return to normal speed.')}</p>
+    <table class="tut-controls">
+      <thead><tr><th>${t('操作', 'Action')}</th><th>${t('键盘与鼠标', 'Mouse &amp; keyboard')}</th><th>${t('触屏', 'Touch')}</th></tr></thead>
+      <tbody>${rows.map(([action, mouse, touch]) => `<tr><th scope="row">${action}</th><td>${mouse}</td><td>${touch}</td></tr>`).join('')}</tbody>
+    </table>
+    <div class="tut-guide">
+      <h3>${t('键鼠快捷操作', 'Desktop shortcuts')}</h3>
+      <p>${t('<b>水滴预排目标</b>　执行手动猎杀框时，按住 Shift 用鼠标右键拉框，可预排下一个猎杀框。',
+        '<b>Queue a kill box</b>　While the Droplet is clearing a manual box, hold Shift and right-drag to queue the next one.')}</p>
+      <p>${t('<b>小地图下令</b>　在小地图上单击右键，无需移动主视野即可远程点选。',
+        '<b>Remote order</b>　Right-click the minimap to give a quick order without moving the camera.')}</p>
+      <p class="tut-keys">${[['V', t('小窗倍率', 'Scope zoom')], ['M', t('小地图', 'Minimap')], ['Esc', t('暂停或继续', 'Pause or resume')], ['R', t('重新开局', 'Restart')]]
+        .map(([key, text]) => `<span><kbd>${key}</kbd> ${text}</span>`).join('')}</p>
+    </div>`;
 }
 function renderTutorialModalContent(tabId, lang) {
-  const d = tutGetData(lang);
-  const titleEl = document.getElementById('tut-title');
-  const tabsEl = document.getElementById('tut-tabs');
-  const bodyEl = document.getElementById('tut-body');
-  const launchObEl = document.getElementById('btn-tut-launch-ob');
-  const closeEl = document.getElementById('btn-tut-close-foot');
+  const labels = I18N[lang] || I18N.zh;
+  const t = (zh, en) => lang === 'en' ? en : zh;
+  const pages = [
+    ['overview', t('快速上手', 'Quick start'), manualOverview],
+    ['glossary', t('战场信号', 'Signals'), manualSignals],
+    ['skills', t('技能速查', 'Skills'), manualSkills],
+    ['controls', t('操作指南', 'Controls'), manualControls],
+  ];
+  const [current, , render] = pages.find(([id]) => id === tabId) || pages[0];
+  document.getElementById('tut-title').textContent = labels.btnTutorial;
+  document.getElementById('btn-tut-launch-ob').textContent = t('开始实战教学', 'Start training');
+  document.getElementById('btn-tut-close-foot').textContent = labels.btnClose;
+  document.getElementById('btn-close-tut').setAttribute('aria-label', labels.btnClose);
 
-  if (titleEl) titleEl.textContent = d.title;
-  if (launchObEl) launchObEl.textContent = d.launchObBtn;
-  if (closeEl) closeEl.textContent = d.closeBtn;
-
-  if (tabsEl) {
-    tabsEl.innerHTML = '';
-    d.tabs.forEach((tb) => {
-      const btn = document.createElement('button');
-      btn.className = `pill-btn tut-tab-btn${tb.id === tabId ? ' active' : ''}`;
-      btn.textContent = tb.label;
-      btn.dataset.tab = tb.id;
-      tabsEl.appendChild(btn);
-    });
+  const tabs = document.getElementById('tut-tabs');
+  for (const [id, name] of pages) {
+    // Reuse buttons to retain keyboard focus when the page changes.
+    let button = tabs.querySelector(`[data-tab="${id}"]`);
+    if (!button) {
+      button = document.createElement('button');
+      button.className = 'pill-btn tut-tab-btn';
+      button.dataset.tab = id;
+      button.setAttribute('aria-controls', 'tut-body');
+      tabs.appendChild(button);
+    }
+    button.textContent = name;
+    button.classList.toggle('active', id === current);
+    button.setAttribute('aria-pressed', String(id === current));
   }
-  if (bodyEl) {
-    const map = {
-      overview: d.overviewHtml,
-      glossary: d.glossaryHtml,
-      skills: d.skillsHtml,
-      controls: d.controlsHtml,
-    };
-    bodyEl.innerHTML = map[tabId] || d.overviewHtml;
-    bodyEl.scrollTop = 0;
-  }
+  const body = document.getElementById('tut-body');
+  body.innerHTML = render(t, labels);
+  body.scrollTop = 0;
 }
 
 // === core/replay.js ===
@@ -12802,6 +13064,402 @@ function deleteBattleRecord(platform, id) {
   return next;
 }
 
+// === ui/training.js ===
+// A training run owns one disposable world. The director only issues orders
+// after setup, so ships, movement, damage, cooldowns and trails carry through.
+
+
+const tour = ['status', 'skills', 'optics', 'map', 'zoom', 'pan'];
+const lessonOrder = {
+  droplet: ['intro', ...tour, 'row', 'dragon', 'flare', 'dash', 'finish'],
+  fleet: ['intro', 'arrival', ...tour, 'breakout', 'boost', 'brake', 'cloud', 'finish'],
+};
+
+// At 60 Hz the two sides need different numbers of ticks to reach the same
+// teaching beat. Scale playback only, leaving longer for the final action.
+const lessonActions = {
+  row: ['B'], dragon: ['D', 'act-dragon', 0.85], flare: ['F', 'act-flare', 0.2], dash: ['S', 'act-snap', 0.4],
+  breakout: ['O', null, 0.7], boost: ['R', 'act-fleet-overpress', 0.75], brake: ['H', 'act-fleet-pin', 0.55],
+  cloud: ['Z', 'act-fleet-cage', 0.6],
+};
+const LESSON_PAUSE_SECONDS = 0.65;
+// Let the last impact, floating text and launch trails play out before offering the recap.
+const LESSON_RESULT_SECONDS = 2;
+function trainingStep(side, index) {
+  const order = lessonOrder[side];
+  const id = order[index];
+  const [code, button, pace = 1] = lessonActions[id] || [];
+  return {
+    id, index, total: order.length, code, button, pace: id === 'arrival' ? 2 : pace,
+    tour: tour.includes(id), firstAction: order.findIndex(name => lessonActions[name]),
+    box: code === 'B' || code === 'O', lastAction: order[index + 1] === 'finish',
+  };
+}
+
+// Start on the far side of the formation. If the opening run clipped that
+// corner, try another intact column without moving or replacing any ships.
+function cornerGroup(world) {
+  const { matrixCols, matrixRows } = world.cfg;
+  const last = matrixCols - 1;
+  const columns = world.droplet.x < 0 ? [last, 0] : [0, last];
+  for (const col of columns) {
+    for (const row of [0, matrixRows - 5]) {
+      const group = Array.from({ length: 5 }, (_, i) => world.ships[(row + i) * matrixCols + col]);
+      if (group.every(s => s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER)) return group;
+    }
+  }
+  return null;
+}
+
+function groupBounds(ships) {
+  const xs = ships.map(s => s.x);
+  const ys = ships.map(s => s.y);
+  // With 10 units of hit tolerance, pad outwards to start just one column
+  // preparing. Other ships can cross these bounds once the fleet scatters.
+  const left = ships[0].col === 0;
+  return [Math.min(...xs) - (left ? 32 : 9), Math.min(...ys) - 17,
+    Math.max(...xs) + (left ? 9 : 32), Math.max(...ys) + 17].map(Math.round);
+}
+function createTrainingBattle(side) {
+  const world = createWorld({ playerSide: side, seed: 'TUT-01' });
+  const { droplet, fleetState } = world;
+  const fleet = side === 'fleet';
+  // Faster refills and preparation are local to the drill. Never mutate BATTLE_CFG.
+  // Leave the fleet time to watch the approach and fire before ignition.
+  world.cfg = { ...world.cfg, energyRegenPerSec: 10, deepSeaTime: fleet ? 11 : 7.6, transitBoxMult: fleet ? 1.5 : world.cfg.transitBoxMult };
+  droplet.energy = world.cfg.energyMax;
+  fleetState.energy = fleetState.energyMax;
+  fleetState.energyRegenPerSec = 12;
+  // Keep the real entry point, blindness, damage and unlock conditions. The
+  // initial route draws the Droplet away from the squad we'll select at unlock.
+  if (fleet) setDropletKillBox(world, -1130, -170, -590, 260, true);
+  else fleetState.awakeTick = 3 * 60;
+  world.events.length = 0;
+  return { world, targets: [], orderTick: world.tick, signalTick: null, interrupted: false };
+}
+
+// The overview fits the real escape line between the explanation and controls.
+// Keep the same camera so wheel, pinch and pan continue to work during the tour.
+function frameTrainingOverview(camera, top, bottom) {
+  const diameter = Math.max(70, Math.min(camera.width - 42, bottom - top - 26));
+  camera.minZoom = camera.targetZoom = diameter / (2 * camera.escapeRadius);
+  const offset = (camera.centerY - (top + bottom) / 2) / camera.targetZoom;
+  if (camera.portraitRotated) camera.panToWorld(offset, 0);
+  else camera.panToWorld(0, offset);
+}
+
+// After exploring the battlefield, restore the wide shot before the first order.
+function frameTrainingBattle(camera, world) {
+  camera.resetForWorld(world);
+  const { width, height, centerY, portraitRotated } = camera;
+  if (portraitRotated) {
+    const zoom = Math.max(0.10, Math.min((width - 40) / 1350, (height - 310) / 2550, 0.4));
+    camera.zoom = camera.targetZoom = zoom;
+    camera.panToWorld(-1240 + (centerY - 195) / zoom, 0, true);
+  } else {
+    const top = height < 480 ? 143 : 182;
+    // Include the full formation and the Droplet's entry above the action dock.
+    const zoom = Math.min(0.46, width / 3190, Math.max(0.11, (height - top - 92) / 1000));
+    camera.zoom = camera.targetZoom = zoom;
+    camera.panToWorld(0, Math.min(50, (centerY - top) / zoom - 350), true);
+  }
+}
+function trainingBoxSelection(battle, step, coords) {
+  const { world, targets } = battle;
+  if (step.id === 'row') {
+    return evaluateKillBox(world, ...coords, 0).count ? { coords } : { error: 'guideEmpty' };
+  }
+  const box = evaluateBreakoutBox(world, ...coords);
+  if (!box.count) return { error: 'guideEmpty' };
+  if (box.count !== targets.length || !targets.every(s => box.shipIds.includes(s.id))) return { error: 'trainSmall' };
+  return { coords: groupBounds(targets) };
+}
+
+// A skipped action is demonstrated in the same world, including skill costs.
+function issueTrainingOrder(battle, step, coords) {
+  const { world, targets } = battle;
+  if (!step.code || (step.id === 'breakout' && !targets.length)) return false;
+  if (!coords) coords = step.id === 'row' ? [-320, -95, 320, -50]
+    : step.id === 'breakout' ? groupBounds(targets) : [];
+  if (!dispatchPlayerAction(world, null, step.code, ...coords)) return false;
+  // The shock of Silver Dragon sends the surviving squads into the same
+  // staggered radial evasion used in battle. The opening remains stationary.
+  if (step.id === 'dragon') commandFleetGlobalScatter(world);
+  battle.orderTick = world.tick;
+  battle.signalTick = null;
+  return true;
+}
+
+function rangeToGroup(battle) {
+  const d = battle.world.droplet;
+  return Math.min(...battle.targets.map(s => Math.hypot(s.x - d.x, s.y - d.y)));
+}
+
+// Advance until the next tactical decision. Hit-stop frames do not count as
+// elapsed time. The caller consumes the same FX/audio events as a normal match.
+function advanceTraining(battle, step) {
+  const { world } = battle;
+  const { droplet, tick } = world;
+  if (!step.code && step.id !== 'arrival') return false;
+  stepWorld(world);
+  if (step.id === 'arrival') {
+    if (!world.fleetState.phase && !world.finished) return false;
+    battle.targets = cornerGroup(world) || [];
+    battle.interrupted = world.finished || !battle.targets.length;
+    return true;
+  }
+  const elapsed = world.tick - battle.orderTick;
+  // Only time automatic playback. Reading a prompt never spends this budget.
+  // If a required state becomes unreachable, offer a retry instead of waiting forever.
+  if (world.finished || elapsed >= 8 * 60) {
+    battle.interrupted = true;
+    return true;
+  }
+  if (world.tick === tick) return false;
+  switch (step.id) {
+    case 'row': {
+      if (elapsed < 270) return false;
+      const nearby = world.grid.queryRadius(droplet.x, droplet.y, 140, []);
+      return nearby.length >= 12 || elapsed >= 330;
+    }
+    case 'dragon': {
+      if (!battle.targets.length && elapsed >= 24) {
+        const targets = cornerGroup(world);
+        if (targets && setFleetBreakoutBox(world, ...groupBounds(targets))) battle.targets = targets;
+      }
+      return battle.targets.length > 0 && battle.targets.every(s => s.prepProgress >= 0.4);
+    }
+    case 'flare':
+      if (elapsed < 40 || droplet.skillGlobalCd > 0 || droplet.energy < world.cfg.skillCostSnap) return false;
+      setDropletKillBox(world, ...groupBounds(battle.targets));
+      return true;
+    case 'dash':
+      if (trainingResult(battle).count === battle.targets.length && battle.signalTick == null) battle.signalTick = world.tick;
+      return battle.signalTick != null
+        ? world.tick - battle.signalTick >= 35 && !droplet.snapDash?.active
+        : elapsed >= 240;
+    case 'breakout':
+      if (battle.signalTick == null && battle.targets.every(s => s.prepProgress >= 0.32)) {
+        setDropletKillBox(world, ...groupBounds(battle.targets), true);
+        battle.signalTick = world.tick;
+      }
+      return battle.signalTick != null && world.tick - battle.signalTick >= 21;
+    case 'boost':
+      return rangeToGroup(battle) <= 650;
+    case 'brake':
+      // Leave room for the interceptors to reach the Droplet before it hits the group.
+      return rangeToGroup(battle) <= 400 && world.fleetState.energy >= 50 &&
+        battle.targets.every(s => s.state === ShipState.DEEP_SEA_READY);
+    case 'cloud':
+      if (trainingResult(battle).count === battle.targets.length && battle.signalTick == null) battle.signalTick = world.tick;
+      return (battle.signalTick != null && world.tick - battle.signalTick >= 50) || elapsed >= 300;
+    default:
+      return false;
+  }
+}
+
+// Make the fleet gesture large enough at phone zoom. Only the top and right
+// edges extend into empty space. Use the same bounds for preview and release.
+function fleetGuideBounds(targets, zoom) {
+  const [x0, y0, x1, y1] = groupBounds(targets);
+  return [x0, Math.min(y0, y1 - 34 / zoom), Math.max(x1, x0 + 20 / zoom), y1];
+}
+function snapTrainingDrag(targets, zoom, coords) {
+  const [x0, y0, x1, y1] = coords;
+  const drag = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
+  const near = fleetGuideBounds(targets, zoom).every((v, i) => Math.abs(drag[i] - v) * zoom <= 8);
+  return near ? groupBounds(targets) : coords;
+}
+function trainingGroupRect(targets, camera, drag = false) {
+  const [x0, y0, x1, y1] = drag ? fleetGuideBounds(targets, camera.zoom) : groupBounds(targets);
+  const a = camera.worldToScreen(x0, y0);
+  const b = camera.worldToScreen(x1, y1);
+  return {
+    left: Math.min(a.x, b.x), top: Math.min(a.y, b.y),
+    width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y),
+  };
+}
+function trainingResult(scene) {
+  const fleet = scene.world.playerSide === 'fleet';
+  const count = scene.targets.filter(ship => fleet
+    ? ship.state === ShipState.AHEAD_FOUR || ship.state === ShipState.ESCAPED
+    : ship.state === ShipState.DESTROYED).length;
+  return { count, total: scene.targets.length };
+}
+
+// === ui/tutorial.js ===
+function lessonCopy(step, side, lang, skipped = false) {
+  const en = lang === 'en';
+  const fleet = side === 'fleet';
+  const touch = platform.getViewport().isTouch;
+  const pick = (zh, english) => en ? english : zh;
+  const drag = touch ? pick('单指拖动', 'Drag one finger') : pick('按住鼠标右键拉框', 'Drag with the right mouse button');
+  const use = (key, zh, english) => touch ? pick('点「' + zh + '」', 'Tap ' + english) : pick('按一下 ' + key, 'Press ' + key);
+  const prompt = {
+    dragon: use('Space', '银光巨龙', 'Silver Dragon'),
+    flare: use('E', '强光扫深海', 'Deep-Sea Flare'),
+    dash: use('Q', '锐角穿刺', 'Apex Snap'),
+    boost: use('E', '超压注液', 'Overpressure'),
+    brake: use('Q', '电磁急停', 'EM Brake'),
+    cloud: use('Space', '舍身铸云', 'Cloud Blackout'),
+  }[step.id];
+  const zoom = touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
+    : pick('滚动鼠标中键（滚轮），向上放大，向下缩小', 'Scroll the mouse wheel up to zoom in or down to zoom out');
+  const pan = touch ? pick('双指拖动画面', 'Drag with two fingers') : pick('按住鼠标左键或中键拖动', 'Drag with the left or middle mouse button');
+  const resource = fleet ? pick('指挥算力', 'command power') : pick('推进能量', 'propulsion energy');
+  const scenes = {
+    intro: fleet ? {
+      title: pick('带领舰队突围', 'Lead the fleet out'),
+      body: pick('舰队起初无法发现水滴，盲视期最长 15 秒。指挥权解锁后，框选一支小队，掩护它们完成深海注液、点火进入前进四。', 'The fleet cannot detect the Droplet or take orders for up to 15 seconds. Once command unlocks, box a squad and protect it through Deep Sea preparation and launch into Ahead Four.'),
+    } : {
+      title: pick('认识水滴', 'Meet the Droplet'),
+      body: pick('由你框选目标，水滴会自动规划穿刺路线。优先拦截正在深海注液的战舰，阻止它们进入前进四逃逸。', 'Box your targets. The Droplet flies the route. Intercept ships preparing for Deep Sea before they launch into Ahead Four.'),
+    },
+    arrival: {
+      title: pick('水滴入场 · 盲视期', 'First contact · Blind window'),
+      task: pick('舰队还没发现水滴，暂时无法下令。留意消失的战舰和上方的战损。', 'The fleet has not detected the Droplet yet. Watch ships disappear and losses rise until command unlocks.'),
+    },
+    status: {
+      title: pick('上方 · 战局状态', 'Top bar · Battle status'),
+      task: pick((fleet ? '水滴已现身，指挥权已解锁。' : '') + '顶部显示用时、战损和逃逸数，色带表示三支舰队的剩余兵力。右上角可静音、查手册、重开或暂停。',
+        (fleet ? 'Droplet detected. Command unlocked. ' : '') + 'Track time, losses, escapes and each fleet’s strength here. Find sound, the manual, restart and pause on the right.'),
+    },
+    skills: {
+      title: pick('下方 · 技能区', 'Bottom bar · Skills'),
+      task: pick('技能共用' + resource + '。ϟ 表示消耗，秒数表示持续时间或冷却倒计时。' + (touch ? '实操时轻点技能施放。' : '实操时按 Q、Space、E 或点击技能施放。'),
+        'Skills share ' + resource + '. Check costs (ϟ) and timers here. ' + (touch ? 'Tap a skill during the drill.' : 'Use Q, Space and E or click a skill during the drill.')),
+    },
+    optics: {
+      title: pick('左上 · 放大镜头', 'Upper left · Close-up camera'),
+      task: pick('小窗跟随水滴，放大显示附近的战舰与碰撞。' + (touch ? '点小窗下方的倍率按钮切换放大模式。' : '按 V 切换放大模式。'),
+        'This camera follows the Droplet and shows nearby ships and impacts. ' + (touch ? 'Tap the zoom control below it to change magnification.' : 'Press V to change magnification.')),
+    },
+    map: {
+      title: pick('右下 · 战场缩略图', 'Lower right · Minimap'),
+      task: pick('白框是当前视野。' + (touch ? '轻点或拖动缩略图，快速移动视角。' : '左键点击或拖动缩略图，快速移动视角。按 M 收起或展开。'),
+        'The white frame shows your view. ' + (touch ? 'Tap or drag on the map to move the camera.' : 'Click or drag to move the camera. Press M to hide or show the map.')),
+    },
+    zoom: {
+      title: pick('缩放视野 · 深空逃逸线', 'Zoom · Escape line'),
+      task: pick(zoom + '。舰队在大圆内活动，金色虚线是半径 3,600 公里的逃逸线。',
+        zoom + '. The fleet maneuvers inside the gold escape ring, 3,600 km from the center.'),
+    },
+    pan: {
+      title: pick('移动视角', 'Pan the camera'),
+      task: pick(pan + '，看看舰阵两端。点「复位视角」回到舰阵中央。',
+        pan + ' to explore both flanks. Choose Reset view to return to the formation.'),
+    },
+    row: {
+      title: pick('切入舰阵', 'Enter the formation'),
+      task: pick(drag + '，框住一列战舰后松开。', drag + ' across a row of ships, then release.'),
+      done: pick('目标已选定，留意水滴的航迹。', 'Targets marked. Watch the Droplet fly the route.'),
+    },
+    dragon: {
+      title: pick('密集舰群 · 银光巨龙', 'Dense formation · Silver Dragon'),
+      task: pick('水滴周围挤满了战舰。' + prompt + '，在密集处引发连锁爆炸。', 'The Droplet is surrounded. ' + prompt + ' to trigger chain blasts in the crowd.'),
+      done: pick('舰队开始四散。留意角落里亮起的 5 个蓝圈。', 'The fleet is scattering. Watch for five blue rings in the corner.'),
+    },
+    flare: {
+      title: pick('拖延点火 · 强光扫深海', 'Delay ignition · Deep-Sea Flare'),
+      task: pick('角落的 5 艘战舰正在注液。' + prompt + '，让注液进度回退并暂停。', 'Five ships in the corner are preparing to escape. ' + prompt + ' to push back and pause their progress.'),
+      done: pick('蓝圈变成了黄虚线，注液暂时中断。', 'The dashed gold rings show that preparation has stalled.'),
+    },
+    dash: {
+      title: pick('抢在点火前 · 锐角穿刺', 'Intercept · Apex Snap'),
+      task: pick('教学已框选这片区域。' + prompt + '，优先拦截 5 艘注液舰。', 'The area is boxed for you. ' + prompt + ' to intercept the five preparing ships first.'),
+      done: pick('留意白色航迹，水滴正冲向目标。', 'Follow the white trail into the group.'),
+    },
+    breakout: {
+      title: pick('框选突围小队', 'Choose a breakout squad'),
+      task: pick(drag + '，框住舰阵角落标出的 5 艘战舰。', drag + ' around the five marked ships in the corner.'),
+      done: pick('蓝圈表示正在深海注液，注满后会自动点火。', 'Blue rings show preparation. The ships will launch automatically.'),
+    },
+    boost: {
+      title: pick('抢先点火 · 超压注液', 'Prepare to launch · Overpressure'),
+      task: pick('蓝圈还没满。' + prompt + '，加快深海注液。', prompt + ' to fill the blue rings faster.'),
+      done: pick('注液进度提高了。留意水滴，它正冲向突围小队。', 'The blue rings advanced. Watch the Droplet close in on your ships.'),
+    },
+    brake: {
+      title: pick('水滴逼近 · 电磁急停', 'Incoming Droplet · EM Brake'),
+      task: pick(prompt + '，指挥附近战舰齐射电磁弹，让水滴减速。', prompt + ' to order an EM salvo from nearby ships and slow the Droplet.'),
+      done: pick('电磁弹命中，水滴减速了。留意它和小队之间的距离。', 'The salvo slowed the Droplet. Watch the gap between it and your ships.'),
+    },
+    cloud: {
+      title: pick('最后掩护 · 舍身铸云', 'Cover the launch · Cloud Blackout'),
+      task: pick('水滴快到突围框了！' + prompt + '，牺牲部分战舰制造干扰云，掩护小队点火。', 'The Droplet is almost at the box! ' + prompt + ' to sacrifice ships for cover as the group launches.'),
+      done: pick('观察干扰云和黄圈。倒计时结束，小队就会自动进入前进四。', 'Watch the cloud and the yellow rings. The group launches automatically.'),
+    },
+    finish: {
+      title: pick(skipped ? '练习结束' : '训练完成', skipped ? 'Practice ended' : 'Training complete'),
+      body: pick(fleet ? '框选小队，用 E 加快注液。水滴逼近时，按 Q 指挥战舰齐射电磁弹，让水滴减速，再用 Space 掩护点火。' : '舰群密集时用 Space。见到蓝圈先用 E 压制。正式对局中，记得自己框选这组战舰，再用 Q 冲刺。', fleet ? 'Box a small group. Use E to fill the blue rings faster, Q to slow the Droplet with an EM salvo, and Space to cover the launch.' : 'Use Space in a crowd. Stall blue rings with E. In a match, box the group yourself before dashing with Q.'),
+    },
+  };
+  return {
+    ...scenes[step.id],
+    action: step.id === 'zoom' ? zoom : step.id === 'pan' ? pan : step.box ? drag : prompt,
+    view: touch
+      ? pick('双指捏合或张开缩放 · 双指拖动画面', 'Pinch to zoom · Two-finger drag to pan')
+      : pick('滚轮缩放视野 · 按住鼠标左键拖动画面', 'Scroll to zoom · Left-drag to pan'),
+    badge: pick(fleet ? '舰队教学' : '水滴教学', fleet ? 'Fleet training' : 'Droplet training') + '  ' + (step.index + 1) + ' / ' + step.total,
+  };
+}
+function renderLessonKeys(element, text) {
+  element.replaceChildren(...text.split(/\b(Space|E|Q|V|M)\b/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const key = document.createElement('kbd');
+    key.textContent = part;
+    return key;
+  }));
+}
+function renderLiveOnboardingBeat(step, scene, lang, skipped) {
+  const side = scene.world.playerSide;
+  const el = id => document.getElementById(id);
+  const en = lang === 'en';
+  const fleet = side === 'fleet';
+  const intro = step.id === 'intro';
+  const final = step.id === 'finish';
+  const copy = lessonCopy(step, side, lang, skipped);
+  el('ob-badge').textContent = copy.badge;
+  el('ob-title').textContent = copy.title;
+  renderLessonKeys(el('ob-body'), copy.body);
+  if (final && !skipped) {
+    const { count, total } = trainingResult(scene);
+    const result = en ? (fleet ? 'ships launched into Ahead Four' : 'ships intercepted')
+      : (fleet ? '艘进入前进四' : '艘被成功拦截');
+    const score = document.createElement('span');
+    score.textContent = count + ' / ' + total;
+    el('ob-title').replaceChildren(score, ' ' + result);
+  }
+  el('ob-sides').classList.toggle('hidden', !intro);
+  el('btn-ob-droplet').textContent = en ? 'Droplet' : '水滴';
+  el('btn-ob-fleet').textContent = en ? 'Human fleet' : '人类舰队';
+  el('btn-ob-droplet').setAttribute('aria-pressed', String(!fleet));
+  el('btn-ob-fleet').setAttribute('aria-pressed', String(fleet));
+  el('ob-view').textContent = copy.view;
+  el('ob-note').classList.toggle('hidden', !intro);
+  el('ob-note').textContent = en ? 'One practice battle · Faster preparation and recharge · No score or replay' : '连续教学战局 · 加快注液与回能 · 不计分，不保存录像';
+  el('btn-ob-home').textContent = en ? 'Title screen' : '返回主界面';
+  el('btn-ob-skip').classList.toggle('hidden', final);
+  el('btn-ob-skip').textContent = en ? 'Play now' : '跳过并开局';
+  el('btn-ob-cta').textContent = fleet ? (en ? 'Watch first contact' : '观察水滴入场') : (en ? 'Explore the battlefield' : '认识战场');
+  el('btn-ob-cta').classList.toggle('hidden', final);
+  el('ob-final-actions').classList.toggle('hidden', !final);
+  el('btn-ob-continue-match').textContent = en ? 'Start a match' : '正式开局';
+  el('btn-ob-play-fleet').textContent = fleet ? (en ? 'Train as Droplet' : '练习水滴') : (en ? 'Train as fleet' : '练习舰队');
+  if (scene.interrupted) {
+    el('ob-title').textContent = en ? 'Practice interrupted' : '练习中断';
+    el('ob-body').textContent = en ? 'The group missed its window. Try the drill again or start a match.' : '小队错过了演练时机，可以重新练习或直接开局。';
+    el('btn-ob-play-fleet').textContent = en ? 'Retry' : '重新练习';
+  }
+  el('btn-ob-open-tut').textContent = en ? 'Field manual' : '战术手册';
+  el('ob-dots').replaceChildren();
+  for (let i = 0; i < step.total; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'ob-dot' + (i === step.index ? ' active' : i < step.index ? ' done' : '');
+    el('ob-dots').appendChild(dot);
+  }
+}
+
 // === core/featuredReplays.js ===
 // Built-in Verified Dual-Faction Masterclass Replays (100% deterministic command recordings, zero cheats!)
 // Generated & bit-exact verified by tools/recordMasterReplay.mjs
@@ -13061,6 +13719,142 @@ function sendGameplayMetric(payload) {
     }
   } catch {
     // Telemetry is strictly fire-and-forget and never affects gameplay
+  }
+}
+
+// === ui/firstGuide.js ===
+// Presentation only. No commands, simulation timers, RNG or changes to the fleet.
+
+
+const seenSides = new Set();
+const guideKey = (side) => 'dd_first_guide_' + side;
+function needsFirstGuide(side) {
+  return !seenSides.has(side) && !platform.getStorage(guideKey(side));
+}
+function skillFailure(world, code) {
+  const { droplet: d, cfg, fleetState: f } = world;
+  const fleet = world.playerSide === 'fleet';
+  if (fleet && !f.phase) return { key: 'guideLocked' };
+  const [cost, cd] = {
+    S: [cfg.skillCostSnap, 0], D: [cfg.skillCostDragon, d.dragonCd], F: [cfg.skillCostFlare, d.flareCd],
+    H: [30, f.pinSkillCd], R: [35, f.overpressSkillCd], Z: [50, f.cageSkillCd],
+  }[code];
+  if (code === 'S' && d.snapDash?.active) return { key: 'guideActive' };
+  const remaining = Math.max(cd, fleet ? 0 : d.skillGlobalCd, code === 'D' ? d.dragonTimer : 0);
+  if (remaining > 0) return { key: 'guideCooldown', vars: { s: Math.ceil(remaining * 10) / 10 } };
+  const missing = cost - Math.floor(fleet ? f.energy : d.energy);
+  if (missing > 0) return { key: 'guideEnergy', vars: { n: missing } };
+  return { key: code === 'R' ? 'guideNoBox' : 'guideNoTarget' };
+}
+
+function selectable(ship) {
+  return ship.state === ShipState.ARRAY_IDLE || ship.state === ShipState.MANEUVER;
+}
+
+// Keep a stable live ship inside the example, even after the formation breaks.
+function guideRect(world, camera, anchor, training = false) {
+  const fleet = world.playerSide === 'fleet';
+  const vertical = camera.portraitRotated;
+  const length = training ? Math.max(76, camera.zoom * 550)
+    : fleet ? Math.max(21, camera.zoom * 145) : Math.max(54, camera.zoom * 380);
+  // Put the excess finger/mouse clearance outside the formation. This keeps the
+  // highlighted group small at phone zoom without requiring a 3px-wide gesture.
+  const breadth = fleet ? 18 : 15;
+  const inset = fleet ? camera.zoom * 20 : 7;
+  const outward = Math.max(0, breadth / 2 - inset) / camera.zoom;
+  const project = ship => camera.worldToScreen(ship.x, ship.y - outward);
+  const width = vertical ? breadth : length;
+  const height = vertical ? length : breadth;
+  const fits = (p) => Math.abs(p.x - camera.width / 2) + width / 2 < camera.width * 0.44
+    && p.y - height / 2 > camera.hudTopPad + 60 && p.y + height / 2 < camera.height - camera.hudBottomPad - 38;
+  if (!anchor || !selectable(anchor) || !fits(project(anchor))) {
+    anchor = null;
+    let best = Infinity;
+    const sign = world.droplet.x < 0 ? 1 : -1;
+    const edge = -world.cfg.matrixRows * world.cfg.shipSpacingY / 2;
+    // Keep the lesson above the briefing card in both camera orientations.
+    const aim = training
+      ? project({ x: vertical ? -480 : 0, y: vertical ? -50 : edge })
+      : project({ x: sign * (fleet ? 900 : 475), y: edge });
+    for (const ship of world.ships) {
+      if (!selectable(ship)) continue;
+      const p = project(ship);
+      if (!fits(p)) continue;
+      const score = (p.x - aim.x) ** 2 + (p.y - aim.y) ** 2;
+      if (score < best) {
+        best = score;
+        anchor = ship;
+      }
+    }
+  }
+  if (!anchor) return null;
+  const p = project(anchor);
+  return { anchor, left: p.x - width / 2, top: p.y - height / 2, width, height };
+}
+class FirstGuide {
+  constructor(side, touch) {
+    this.side = side;
+    this.touch = touch;
+    this.pans = 0;
+    this.boxed = false;
+    this.stage = 0;
+    this.nextScan = 0;
+    this.until = 0;
+    this.tip = null;
+    seenSides.add(side);
+    if (!platform.getStorage(guideKey(side))) platform.setStorage(guideKey(side), 'seen');
+  }
+
+  skip() {
+    if (!this.boxed) platform.setStorage(guideKey(this.side), 'skipped');
+  }
+
+  hint(key, tick, vars, duration = 150) {
+    this.tip = { key, vars };
+    this.skillError = false;
+    this.until = tick + duration;
+  }
+
+  onBox(tick) {
+    if (this.boxed) return;
+    this.boxed = true;
+    platform.setStorage(guideKey(this.side), 'completed');
+    if (this.side === 'fleet') this.hint('guideLaunch', tick, null, 240);
+    else {
+      this.tip = null;
+      this.until = tick + 135; // Let the player watch the first pass.
+    }
+  }
+
+  message(world) {
+    const { tick, fleetState: f, ships } = world;
+    const fleet = this.side === 'fleet';
+    if (tick < this.until && !(this.tip?.key === 'guideLocked' && f.phase)) return this.tip;
+    if (!this.boxed) {
+      if (fleet && !f.phase) return { key: 'guideWatch' };
+      const key = fleet ? 'guideFleet' : 'guideDrag';
+      return { key: this.touch ? key + 'Touch' : key };
+    }
+    if (fleet) {
+      if (this.stage === 0) {
+        this.stage++;
+        this.hint('guideBoost', tick, null, 270);
+        return this.tip;
+      }
+      return null;
+    }
+    // Match the renderer's visibility rule for blue preparation rings.
+    if (this.stage >= 3 || tick < this.nextScan) return null;
+    this.nextScan = tick + 6;
+    const signals = [ShipState.DEEP_SEA_PREP, ShipState.DEEP_SEA_READY, ShipState.AHEAD_FOUR];
+    for (let i = 2; i >= this.stage; i--) {
+      if (!ships.some(s => s.state === signals[i] && !s.overGDead &&
+        (i !== 0 || s.prepProgress >= 0.15 || world.droplet.flareTimer > 0))) continue;
+      this.stage = i + 1;
+      this.hint(['guideBlue', 'guideYellow', 'guideRed'][i], tick, null, 240);
+      return this.tip;
+    }
+    return null;
   }
 }
 
@@ -13452,6 +14246,9 @@ function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMs
 
 
 
+
+
+
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('game-canvas');
@@ -13554,34 +14351,17 @@ const app = {
   tutTab: 'overview',
   obActive: false,
   obOpen: false,
-  obBeat: 0,
-  obMode: 'idle', // 'idle' | 'briefing' | 'practice' | 'payoff'
-  obFromFirstVisit: false,
-  obPayoffTimer: null,
+  obStep: null,
+  obBattle: null,
+  obView: null,
+  obMode: 'idle', // idle, briefing, arrival, tour, practice, payoff, review
+  obPause: 0,
+  obSkipped: false,
+  obHint: null,
+  obAnchor: null,
+  guide: null,
   modalPrevScreen: null,
 };
-
-function clearOnboardingSpotlights() {
-  document.querySelectorAll('.ob-spotlight').forEach((el) => el.classList.remove('ob-spotlight'));
-}
-
-function applyOnboardingSpotlight(key) {
-  clearOnboardingSpotlights();
-  if (key === 'hud') {
-    const el = document.querySelector('.hud-top');
-    if (el) el.classList.add('ob-spotlight');
-  } else if (key === 'dock') {
-    const eBar = $('energy-bar-wrap');
-    const dock = $('action-dock');
-    if (eBar) eBar.classList.add('ob-spotlight');
-    if (dock) dock.classList.add('ob-spotlight');
-  } else if (key === 'minimap') {
-    const pip = $('pip-controls');
-    const mm = $('minimap-controls');
-    if (pip) pip.classList.add('ob-spotlight');
-    if (mm) mm.classList.add('ob-spotlight');
-  }
-}
 
 function trackUiAction(action) {
   sendGameplayMetric({
@@ -13617,122 +14397,355 @@ function closeTutorialModal(keepPaused = false) {
   }
 }
 
-function startLiveOnboarding(fromFirstVisit = false) {
-  trackUiAction('onboarding_start');
-  clearTimeout(app.obPayoffTimer);
-  clearOnboardingSpotlights();
-  app.obActive = true;
-  app.obFromFirstVisit = fromFirstVisit;
-  app.obBeat = 0;
-  app.obMode = 'briefing';
-  app.modalPrevScreen = null;
-  // Launch a real live Droplet match immediately so player learns directly inside the actual battlefield!
-  app.seed = 'TUT-01';
-  startNewMatch('droplet', true, false);
-  // Advance 14 ticks so Droplet & 2,000-ship three-fleet matrix gleam vividly on frame 1!
-  for (let k = 0; k < 14; k++) {
-    stepWorld(app.world, updateDropletAI, updateFleetAI);
-    fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
-    app.world.events.length = 0;
+function startLiveOnboarding(side = 'droplet') {
+  if (app.obActive && app.obStep.id !== 'intro') exitTraining();
+  if (!app.obActive) {
+    const { pipOpen, pipBoost, minimapOpen } = app.uiState;
+    app.obView = { pipOpen, pipBoost, minimapOpen };
   }
-  updateHudDom();
+  audio.unlock();
+  setFirstGuide(null);
+  app.obActive = true;
+  app.obSkipped = false;
+  app.playerSide = side;
+  app.modalPrevScreen = null;
+  app.dailyMatchKey = null;
+  app.recorder = null;
+  app.replayPlayer.active = false;
+  app.replayPlayer.record = null;
+  $('action-dock').classList.remove('hidden');
+  $('replay-dock').classList.add('hidden');
+  app.uiState.pipBoost = false;
+  $('title-overlay').classList.add('hidden');
+  $('pause-overlay').classList.add('hidden');
+  $('btn-guide-again').classList.add('hidden');
+  $('hud').classList.add('in-training');
+  $('hud').classList.remove('hidden');
+  app.obBattle = createTrainingBattle(side);
+  app.world = app.obBattle.world;
+  app.uiState.trainingTargets = null;
+  fx.clear();
+  buildActionDock();
   showLiveOnboardingBeat(0);
 }
 
-function showLiveOnboardingBeat(beatIdx) {
-  clearTimeout(app.obPayoffTimer);
-  app.obActive = true;
-  app.obBeat = beatIdx;
-  app.obMode = 'briefing';
-  app.obOpen = true;
-  app.screen = 'paused';
-  $('live-guide-bar').classList.add('hidden');
-
-  // Guarantee enough energy on Beat 3 (Skills) so player can ALWAYS fire Q or E immediately!
-  if (beatIdx === 3 && app.world && app.world.droplet) {
-    app.world.droplet.energy = Math.max(app.world.droplet.energy, 45);
-    updateHudDom();
+function onLessonCameraMove(gesture = '') {
+  if (!app.obActive) return;
+  $('btn-lesson-reset').classList.remove('hidden');
+  if (app.obStep.id === gesture) {
+    const zoom = gesture === 'zoom';
+    $('lesson-pace').textContent = t.lang === 'en' ? (zoom ? '✓ Zoomed' : '✓ Panned') : (zoom ? '✓ 已缩放' : '✓ 已移动');
   }
-  const bt = renderLiveOnboardingBeat(beatIdx, t.lang, app.obFromFirstVisit);
-  if (beatIdx === 4) trackUiAction('onboarding_done');
-  applyOnboardingSpotlight(bt.spotlight);
-  $('onboarding-overlay').classList.remove('hidden');
+}
+
+function frameLesson(smooth = false) {
+  const { x, y, zoom } = camera;
+  const scene = app.obStep.id;
+  $('btn-lesson-reset').classList.toggle('hidden', scene !== 'pan' && scene !== 'zoom');
+  frameTrainingBattle(camera, app.world);
+  if (scene === 'zoom') {
+    const top = $('live-guide-bar').getBoundingClientRect().bottom;
+    const dock = $('energy-bar-wrap').getBoundingClientRect();
+    frameTrainingOverview(camera, top, dock.top || camera.height);
+  }
+  if (smooth && !titleMotion.matches) Object.assign(camera, { x, y, zoom });
+  else Object.assign(camera, { x: camera.userPanX, y: camera.userPanY, zoom: camera.targetZoom });
+}
+
+// The two corner cameras are drawn on the canvas. Frame their actual hit areas
+// and the measured HUD elements, including after a resize or a panel toggle.
+function syncLessonSpot() {
+  const spot = $('lesson-spot');
+  spot.classList.add('hidden');
+  if (app.obMode !== 'tour') return;
+  const id = app.obStep.id;
+  let rect;
+  if (id === 'status') {
+    rect = document.querySelector('.hud-top').getBoundingClientRect();
+    rect.height = Math.max(rect.height, $('ghost-right-txt').getBoundingClientRect().bottom - rect.y);
+  }
+  if (id === 'skills') rect = document.querySelector('.hud-bottom').getBoundingClientRect();
+  if (id === 'optics') rect = app.uiState.pipOpen ? renderer.getPipRect(camera) : $('pip-controls').getBoundingClientRect();
+  if (id === 'map') rect = app.uiState.minimapOpen ? renderer.getMinimapRect(camera) : $('minimap-controls').getBoundingClientRect();
+  if (!rect) return;
+  const { x, y, w = rect.width, h = rect.height } = rect;
+  const pad = 4;
+  Object.assign(spot.style, {
+    left: (x - pad) + 'px', top: (y - pad) + 'px',
+    width: (w + 2 * pad) + 'px', height: (h + 2 * pad) + 'px',
+  });
+  spot.classList.remove('hidden');
+}
+
+function showLiveOnboardingBeat(index) {
+  const step = trainingStep(app.playerSide, index);
+  app.obStep = step;
+  app.obHint = app.obAnchor = null;
+  app.obOpen = step.id === 'intro' || step.id === 'finish';
+  app.obPause = 0;
+  app.obMode = app.obOpen ? 'briefing' : step.tour ? 'tour' : step.id === 'arrival' ? 'arrival' : 'practice';
+  $('hud').dataset.lesson = step.id;
+  $('hud').classList.toggle('tour', step.tour);
+  $('hud').classList.toggle('drill', Boolean(step.code));
+  app.uiState.guideCountdown = step.id === 'arrival';
+  app.uiState.trainingOverview = step.id === 'zoom';
+  if (!step.code || step.box) {
+    app.uiState.pipOpen = step.id === 'optics';
+    app.uiState.minimapOpen = step.id === 'map';
+  }
+  app.screen = app.obOpen ? 'paused' : 'playing';
+  // A changing instruction must not interrupt a pan or a two-finger gesture.
+  if (app.obOpen) {
+    app.pointer.down = app.pointer.panning = app.pointer.minimapPan = false;
+    app.activeTouches.clear();
+  }
+  app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+  app.uiState.slowMoAlpha = 0;
+  app.simTimeScale = 1;
+  accumulator = 0;
+  updateHudDom();
+  $('first-guide-demo').classList.add('hidden');
+  $('guide-end').textContent = t.t(app.playerSide === 'fleet' ? 'trainRelease' : 'guideRelease');
+  $('onboarding-overlay').classList.toggle('hidden', !app.obOpen);
+  if (app.obOpen) renderLiveOnboardingBeat(step, app.obBattle, t.lang, app.obSkipped);
+  if (step.id === 'finish') {
+    trackUiAction(app.obSkipped ? 'onboarding_skip' : 'onboarding_done');
+    if (!app.obSkipped) platform.setStorage('dd_onboarding_done_' + app.playerSide, true);
+  }
+  updateLiveGuideDom();
+  if (step.id === 'zoom' || step.id === 'pan') frameLesson(true);
+  else if (step.id === 'intro' || step.box) frameLesson();
+  syncPipControlsUI();
 }
 
 function beginOnboardingPractice() {
-  const bt = getLiveOnboardingBeatMeta(app.obBeat, t.lang);
-  if (!bt.practiceKind) {
-    showLiveOnboardingBeat(app.obBeat + 1);
-    return;
-  }
-  clearOnboardingSpotlights();
-  app.obOpen = false;
-  app.obMode = 'practice';
-  $('onboarding-overlay').classList.add('hidden');
-  app.screen = 'playing';
-  updateLiveGuideDom();
+  trackUiAction('onboarding_start');
+  showLiveOnboardingBeat(1);
 }
 
-function skipLiveOnboarding(returnToTitle = false) {
-  if (app.obActive && app.obBeat < 4) trackUiAction('onboarding_skip');
-  clearTimeout(app.obPayoffTimer);
-  clearOnboardingSpotlights();
-  app.obActive = false;
-  app.obOpen = false;
+function exitTraining() {
+  if (app.obStep.index && app.obStep.id !== 'finish') trackUiAction('onboarding_skip');
+  app.obActive = app.obOpen = false;
   app.obMode = 'idle';
+  app.pointer.down = app.pointer.panning = app.pointer.minimapPan = false;
+  app.activeTouches.clear();
+  app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+  canvas.style.cursor = 'default';
+  app.uiState.trainingTargets = null;
+  app.obBattle = app.obAnchor = app.obHint = app.obStep = null;
   app.modalPrevScreen = null;
-  $('onboarding-overlay').classList.add('hidden');
-  $('live-guide-bar').classList.add('hidden');
-  platform.setStorage('dd_onboarding_done', true);
-
-  if (returnToTitle) {
-    app.screen = 'title';
-    $('hud').classList.add('hidden');
-    $('pause-overlay').classList.add('hidden');
-    $('title-overlay').classList.remove('hidden');
-    app.world = null;
-  } else if (app.world && !app.world.finished) {
-    app.screen = 'playing';
+  app.world = null;
+  app.screen = 'title';
+  Object.assign(app.uiState, app.obView);
+  app.uiState.trainingOverview = app.uiState.guideCountdown = false;
+  delete $('hud').dataset.lesson;
+  $('hud').classList.remove('tour', 'drill');
+  $('lesson-spot').classList.add('hidden');
+  app.uiState.slowMoAlpha = 0;
+  app.simTimeScale = 1;
+  accumulator = 0;
+  fx.clear();
+  $('hud').classList.remove('in-training');
+  for (const id of ['hud', 'onboarding-overlay', 'first-guide-demo', 'live-guide-bar', 'pause-overlay']) {
+    $(id).classList.add('hidden');
   }
+  $('title-overlay').classList.remove('hidden');
+  lastTitleFrame = -Infinity;
+}
+
+function playAfterTraining() {
+  const side = app.playerSide;
+  if (!app.obStep.index) trackUiAction('onboarding_skip');
+  exitTraining();
+  const roll = !app.urlSeedLocked;
+  app.urlSeedLocked = false;
+  startNewMatch(side, false, roll, true);
 }
 
 function updateLiveGuideDom() {
-  const bar = $('live-guide-bar');
-  const txt = $('live-guide-txt');
-  const bNext = $('btn-live-guide-next');
-  const bSkip = $('btn-live-guide-skip');
-  if (!bar || !txt) return;
-  if (!app.obActive || (app.obMode !== 'practice' && app.obMode !== 'payoff') || app.replayPlayer.active) {
-    bar.classList.add('hidden');
-    return;
-  }
-  const bt = getLiveOnboardingBeatMeta(app.obBeat, t.lang);
+  const step = app.obStep;
+  const active = app.obActive && app.screen === 'playing' && !app.obOpen;
+  const done = app.obMode === 'payoff';
+  const review = app.obMode === 'review';
+  const arrival = app.obMode === 'arrival';
   const en = t.lang === 'en';
-  const isDone = app.obMode === 'payoff';
-  bar.classList.toggle('done', isDone);
-  txt.textContent = isDone ? (bt.doneMsg || '') : (bt.taskMsg || '');
-  if (bNext) {
-    bNext.textContent = en ? 'Next →' : '下一步 →';
-    bNext.classList.toggle('hidden', isDone);
+  for (const button of $('action-dock').children) {
+    button.classList.toggle('lesson-focus', active && app.obMode === 'practice' && button.id === step.button);
   }
-  if (bSkip) bSkip.textContent = en ? 'Skip' : '跳过教学';
-  bar.classList.remove('hidden');
+  $('live-guide-bar').classList.toggle('hidden', !active);
+  if (!active) return;
+  const copy = lessonCopy(step, app.playerSide, t.lang);
+  $('lesson-stage').textContent = (step.index + 1) + ' / ' + step.total + '　' + copy.title;
+  $('lesson-view').textContent = step.box && !done ? copy.view : '';
+  $('live-guide-bar').classList.toggle('done', done);
+  $('live-guide-bar').classList.toggle('review', review);
+  $('live-guide-bar').classList.toggle('mouse', step.tour && !platform.getViewport().isTouch);
+  const message = $('live-guide-txt');
+  if (review) {
+    const { count, total } = trainingResult(app.obBattle);
+    const fleet = app.playerSide === 'fleet';
+    message.textContent = count + ' / ' + total + (en
+      ? (fleet ? ' ships launched into Ahead Four.' : ' ships intercepted.')
+      : (fleet ? ' 艘已点火进入前进四。' : ' 艘注液舰已被拦截。'));
+  } else if ((step.tour || arrival) && !copy.action) {
+    renderLessonKeys(message, copy.task);
+  } else if (done || app.obHint) {
+    message.textContent = done ? copy.done : t.t(app.obHint.key, app.obHint.vars);
+  } else {
+    const [before, after] = copy.task.split(copy.action);
+    const action = document.createElement('strong');
+    renderLessonKeys(action, copy.action);
+    message.replaceChildren(before, action, after);
+  }
+  $('lesson-pace').textContent = done ? (step.pace < 1 ? t.t('trainSlow') : '')
+    : step.tour || review || arrival ? '' : t.t('trainWaiting');
+  if (arrival) updateArrivalClock();
+  $('btn-lesson-reset').textContent = t.lang === 'en' ? 'Reset view' : '复位视角';
+  $('btn-live-guide-next').textContent = review ? (en ? 'View results' : '查看战果')
+    : step.id === 'pan' ? (en ? 'Start drill' : '开始实操')
+    : step.tour ? (en ? 'Next' : '下一步') : t.t('guideNext');
+  $('btn-live-guide-next').classList.toggle('hidden', done || arrival);
+  $('btn-tour-skip').textContent = en ? 'Skip tour' : '跳过导览';
+  $('btn-tour-skip').classList.toggle('hidden', !step.tour || step.id === 'pan');
+  $('btn-live-guide-skip').textContent = t.lang === 'en' ? 'Exit' : '退出教学';
 }
 
-function advanceLiveGuide(kind) {
-  if (!app.obActive || app.obMode !== 'practice') return;
-  const bt = getLiveOnboardingBeatMeta(app.obBeat, t.lang);
-  if (!bt || bt.practiceKind !== kind) return;
+function updateArrivalClock() {
+  const { fleetState, tick } = app.world;
+  const seconds = Math.max(0, Math.ceil((fleetState.awakeTick - tick) / 60));
+  const en = t.lang === 'en';
+  const text = fleetState.phase ? (en ? 'Command unlocked' : '指挥权已解锁')
+    : (en ? 'Command in ' + seconds + 's' : seconds + ' 秒后解锁') + ' · 2×';
+  if ($('lesson-pace').textContent === text) return;
+  $('lesson-pace').textContent = text;
+  if (fleetState.phase) $('live-guide-txt').textContent = en
+    ? 'The Droplet is visible. Follow its white trail.' : '水滴已现身。沿着白色航迹找到它。';
+}
+
+function playLessonOrder(coords, demonstrate = false) {
+  if (app.screen !== 'playing' || app.obMode !== 'practice') return;
+  if (!issueTrainingOrder(app.obBattle, app.obStep, coords)) {
+    guideFeedback(app.obStep.box ? { key: 'guideEmpty' } : skillFailure(app.world, app.obStep.code));
+    return;
+  }
+  if (demonstrate) app.obSkipped = true;
   app.obMode = 'payoff';
+  app.obHint = null;
+  accumulator = 0;
   updateLiveGuideDom();
-  clearTimeout(app.obPayoffTimer);
-  // Let player enjoy real explosions / skill beam live before pausing smoothly into the next beat!
-  const delayMs = kind === 'camera' ? 1350 : 2250;
-  app.obPayoffTimer = setTimeout(() => {
-    if (app.obActive && app.obMode === 'payoff') {
-      showLiveOnboardingBeat(app.obBeat + 1);
+}
+
+function setFirstGuide(guide) {
+  app.guide = guide;
+  $('first-guide').classList.add('hidden');
+  $('first-guide-demo').classList.add('hidden');
+  $('hud').classList.remove('guiding');
+  app.uiState.guideCountdown = false;
+}
+
+function updateFirstGuide() {
+  const { guide, world } = app;
+  const playing = app.screen === 'playing' && !app.replayPlayer.active;
+  const tip = playing ? guide.message(world) : null;
+  const locked = playing && guide.side === 'fleet' && !world.fleetState.phase;
+  app.uiState.guideCountdown = locked;
+  $('hud').classList.toggle('guiding', Boolean(tip));
+  $('first-guide').classList.toggle('hidden', !tip);
+  if (tip) {
+    const clock = locked ? Math.max(1, Math.ceil((world.fleetState.awakeTick - world.tick) / 60)) + 's' : '';
+    const message = t.t(tip.key, tip.vars);
+    if ($('first-guide-clock').textContent !== clock) $('first-guide-clock').textContent = clock;
+    if ($('first-guide-text').textContent !== message) $('first-guide-text').textContent = message;
+  }
+
+  const rect = playing && !locked && !guide.boxed && guideRect(world, camera, guide.anchor);
+  if (rect) guide.anchor = rect.anchor;
+  drawGuideDemo(rect, false);
+}
+
+function drawGuideDemo(rect, training) {
+  const demo = $('first-guide-demo');
+  demo.classList.toggle('hidden', !rect);
+  if (!rect) return;
+  demo.classList.toggle('aiming', app.pointer.down && !app.pointer.panning);
+  demo.classList.toggle('training', training);
+  const signal = training && app.playerSide === 'droplet' && !!app.uiState.trainingTargets;
+  demo.classList.toggle('end-below', training && !signal && rect.left + rect.width + 105 > camera.width);
+  demo.classList.toggle('label-below', signal && (camera.portraitRotated
+    ? app.obBattle.targets[0].col !== 0 : app.obBattle.targets[0].row !== 0));
+  demo.classList.toggle('priority', signal);
+  if (signal && $('guide-targets').textContent !== t.t('trainTargets')) $('guide-targets').textContent = t.t('trainTargets');
+  for (const prop of ['left', 'top', 'width', 'height']) demo.style[prop] = Math.round(rect[prop]) + 'px';
+}
+
+function guideFeedback({ key, vars }) {
+  if (app.guide) app.guide.hint(key, app.world.tick, vars);
+  else if (app.obMode === 'practice') {
+    app.obHint = { key, vars, until: performance.now() + 2100 };
+    updateLiveGuideDom();
+  } else showToast(t.t(key, vars));
+}
+
+function trySkill(code) {
+  if (app.screen !== 'playing' || app.replayPlayer.active) return;
+  if (app.obActive) {
+    if (app.obMode !== 'practice') return;
+    if (code === app.obStep.code) playLessonOrder();
+    else guideFeedback({ key: app.obStep.box ? 'trainDrag' : 'trainSkill' });
+    return;
+  }
+  if (dispatchPlayerAction(app.world, app.recorder, code)) {
+    if (app.guide?.skillError) {
+      app.guide.until = 0;
+      app.guide.skillError = false;
     }
-  }, delayMs);
+  } else {
+    guideFeedback(skillFailure(app.world, code));
+    if (app.guide) app.guide.skillError = true;
+  }
+}
+
+function dragBox(code, start, end) {
+  const coords = [start.x, start.y, end.x, end.y].map(Math.round);
+  if (app.obActive) {
+    if (app.obMode !== 'practice' || !app.obStep.box) return;
+    const drag = code === 'O' ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords) : coords;
+    const selection = trainingBoxSelection(app.obBattle, app.obStep, drag);
+    if (selection.error) return guideFeedback({ key: selection.error });
+    playLessonOrder(selection.coords);
+    return;
+  }
+  const ok = dispatchPlayerAction(app.world, app.recorder, code, ...coords);
+  if (!app.guide || app.guide.boxed) return;
+  // An empty kill box is still a legal move order. Only count the actual selection.
+  const hit = code === 'O' ? ok : ok && evaluateKillBox(app.world, ...coords, 0).count > 0;
+  if (hit) {
+    app.guide?.onBox(app.world.tick);
+  } else {
+    const busy = code === 'O' && evaluateBreakoutBox(app.world, ...coords).count > 0;
+    guideFeedback({ key: busy ? 'guideBusy' : 'guideEmpty' });
+  }
+}
+
+function updateGuides() {
+  if (app.guide) updateFirstGuide();
+  if (!app.obActive) return;
+  const { targets } = app.obBattle;
+  const highlight = app.playerSide === 'droplet' && targets.length > 0;
+  app.uiState.trainingTargets = targets.length ? targets : null;
+  const practice = app.obMode === 'practice';
+  const boxing = practice && app.obStep.box;
+  const signal = highlight && (app.obStep.id === 'dragon' || (practice && app.obStep.id === 'flare'));
+  const visible = app.screen === 'playing' && (boxing || signal);
+  const rect = visible && (app.obStep.id === 'row'
+    ? guideRect(app.world, camera, app.obAnchor, true)
+    : trainingGroupRect(targets, camera, boxing));
+  if (rect?.anchor) app.obAnchor = rect.anchor;
+  drawGuideDemo(rect, true);
+  if (app.screen === 'playing' && app.obHint && performance.now() >= app.obHint.until) {
+    app.obHint = null;
+    updateLiveGuideDom();
+  }
 }
 
 function hydrateFromUrl() {
@@ -13797,6 +14810,7 @@ function syncMinimapControlsUI() {
   if (!wrap || !bToggle) return;
 
   const rect = renderer.getMinimapRect(camera);
+  wrap.classList.toggle('collapsed', !app.uiState.minimapOpen);
   if (app.uiState.minimapOpen) {
     wrap.style.left = `${rect.x}px`;
     const toggleY = camera.width < 820 ? rect.y - 26 : rect.y + rect.h + 5;
@@ -13809,6 +14823,7 @@ function syncMinimapControlsUI() {
     wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (camera.width < 820 ? camera.hudBottomPad + 60 : 36))}px`;
     bToggle.textContent = t.t('minimapShow');
   }
+  if (app.obActive) syncLessonSpot();
 }
 
 function resizeCanvas() {
@@ -13818,7 +14833,9 @@ function resizeCanvas() {
   canvas.height = Math.floor(vp.height * vp.dpr);
   ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
   camera.resize(vp.width, vp.height);
-  if (app.screen === 'title') fitTitleCamera();
+  app.obAnchor = null;
+  if (app.obActive) frameLesson();
+  else if (app.screen === 'title') fitTitleCamera();
   else if (app.world) camera.resetForWorld(app.world);
   syncPipControlsUI();
 }
@@ -13936,9 +14953,15 @@ function applyI18n() {
   $('btn-tutorial').textContent = t.t('btnTutorial');
   $('btn-onboarding').textContent = t.t('btnOnboarding');
   $('btn-pause-tutorial').textContent = t.t('btnPauseTutorial');
+  const touch = platform.getViewport().isTouch;
+  $('guide-start').classList.toggle('mouse', !touch);
+  $('guide-start').textContent = t.t(touch ? 'guideFinger' : 'guideHold');
+  $('guide-end').textContent = t.t('guideRelease');
+  $('btn-guide-again').textContent = t.t('guideAgain');
+  $('btn-guide-skip').textContent = t.t('guideSkip');
   $('btn-pause-onboarding').textContent = t.t('btnPauseOnboarding');
   if (app.tutOpen) renderTutorialModalContent(app.tutTab, t.lang);
-  if (app.obOpen) renderLiveOnboardingBeat(app.obBeat, t.lang, app.obFromFirstVisit);
+  if (app.obOpen) renderLiveOnboardingBeat(app.obStep, app.obBattle, t.lang, app.obSkipped);
   updateLiveGuideDom();
   $('btn-coach-same-seed').textContent = t.t('btnCoachSameSeed');
   $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
@@ -13965,7 +14988,8 @@ function applyI18n() {
   syncPipControlsUI();
 }
 
-function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false) {
+function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false, fromTitle = false) {
+  if (app.obActive) return startLiveOnboarding(app.playerSide);
   audio.unlock();
   closeDailyModal();
   app.replayPlayer.active = false;
@@ -13987,6 +15011,9 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
       app.dailyMatchKey = null;
     }
   }
+  const ordinary = !app.dailyMatchKey && !app.challengeInfo && app.seed !== 'TUT-01' && (!fromTitle || rollFreshSeed);
+  $('btn-guide-again').classList.toggle('hidden', !ordinary);
+  setFirstGuide(ordinary && fromTitle && needsFirstGuide(side) ? new FirstGuide(side, platform.getViewport().isTouch) : null);
   app.difficulty = 'normal'; // V2.9 One True Standard Mode (unified global leaderboard & comparison scale!)
   app.fleetMobileMode = 'select';
   app.uiState.previewBox = null;
@@ -14043,7 +15070,9 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     app.introTimer = 2.8;
     $('intro-quote').textContent = t.t('quoteRun');
     $('intro-author').textContent = t.t('quoteRunAuthor');
-    $('intro-hint').textContent = app.playerSide === 'droplet' ? t.t('introDropletHint') : t.t('introFleetHint');
+    $('intro-hint').textContent = app.guide
+      ? t.t(side === 'droplet' ? 'guideIntro' : 'guideWatch')
+      : t.t(side === 'droplet' ? 'introDropletHint' : 'introFleetHint');
     $('intro-overlay').classList.remove('hidden');
     $('hud').classList.add('hidden');
   }
@@ -14079,7 +15108,7 @@ function buildActionDock() {
   if (!app.world) return;
   const isMobile = platform.getViewport().isTouch;
 
-  const addBtn = (id, text, sub, onClick) => {
+  const addBtn = (id, text, sub, code) => {
     const b = document.createElement('button');
     b.id = id;
     b.className = 'act-btn';
@@ -14091,8 +15120,7 @@ function buildActionDock() {
     b.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       audio.unlock();
-      onClick();
-      advanceLiveGuide('skill');
+      trySkill(code);
     });
     dock.appendChild(b);
   };
@@ -14102,17 +15130,17 @@ function buildActionDock() {
     $('touch-tip').textContent = isMobile ? t.t('dropletTipMobile') : t.t('dropletTip');
     $('energy-bar-wrap').classList.remove('hidden');
     const cfg = app.world.cfg;
-    addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'S'));
-    addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'D'));
-    addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'F'));
+    addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, 'S');
+    addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, 'D');
+    addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, 'F');
     tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
   } else {
     $('touch-tip').textContent = isMobile ? t.t('fleetTipMobile') : t.t('fleetTip');
     // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30ϟ) | E Overpressure (35ϟ) | Space Kamikaze Cloud (50ϟ · 14s CD)!
     $('energy-bar-wrap').classList.remove('hidden');
-    addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'H'));
-    addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'R'));
-    addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'Z'));
+    addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', 'H');
+    addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', 'R');
+    addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', 'Z');
     tickCosts = [30, 35, 50];
   }
   document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick, i) => {
@@ -14122,9 +15150,10 @@ function buildActionDock() {
 
 function updateHudDom() {
   const w = app.world;
-  if (!w || app.screen !== 'playing') return;
+  if (!w || (app.screen !== 'playing' && !app.obOpen)) return;
   const { stats, droplet, fleetState, cfg, playerSide } = w;
 
+  if (app.obMode === 'arrival') updateArrivalClock();
   const elapsedSec = Math.floor(w.tick / 60);
   $('h-time-lbl').textContent = t.t('timeLeft');
   $('h-time-val').textContent = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
@@ -14305,6 +15334,8 @@ function formatTelemetryText(item) {
 }
 
 function enterSettlement() {
+  if (app.obActive) return exitTraining();
+  setFirstGuide(null);
   app.screen = 'settlement';
   app.summary = computeMatchSummary(app.world);
   app.replayAnimTime = 0;
@@ -14504,6 +15535,7 @@ canvas.addEventListener('pointerdown', (e) => {
   // Warcraft III-Style RTS Minimap Interaction (Left-Click/Drag Pan Camera; Right-Click Direct Strike/Scatter!)
   if (renderer.hitTestMinimap(e.clientX, e.clientY, camera, app.uiState)) {
     const mWorld = renderer.minimapScreenToWorld(e.clientX, e.clientY, camera, app.world);
+    if (app.obActive && e.button === 2) return;
     if (e.button === 2 && !app.replayPlayer.active) {
       if (app.playerSide === 'droplet') {
         dispatchPlayerAction(app.world, app.recorder, 'Q', mWorld.x, mWorld.y);
@@ -14516,6 +15548,8 @@ canvas.addEventListener('pointerdown', (e) => {
     }
     app.pointer.down = true;
     app.pointer.minimapPan = true;
+    if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
+    onLessonCameraMove();
     app.pointer.button = e.button;
     app.pointer.isTouch = e.pointerType === 'touch';
     camera.panToWorld(mWorld.x, mWorld.y, true);
@@ -14526,7 +15560,10 @@ canvas.addEventListener('pointerdown', (e) => {
 
   const wPos = camera.screenToWorld(e.clientX, e.clientY);
   const isTouch = e.pointerType === 'touch';
-
+  // Camera controls remain live when the simulation is waiting for a lesson action.
+  const pan = !isTouch && (e.button === 0 || e.button === 1);
+  if (app.obActive && !pan && (app.obMode !== 'practice' || !app.obStep.box)) return;
+  if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
   app.pointer.down = true;
   app.pointer.minimapPan = false;
   app.pointer.button = e.button;
@@ -14581,9 +15618,12 @@ canvas.addEventListener('pointermove', (e) => {
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const center = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
       if (app.lastPinchDist > 10 && dist > 10) {
+        const previous = camera.targetZoom;
         camera.zoomBy(dist / app.lastPinchDist);
+        if (camera.targetZoom !== previous) onLessonCameraMove('zoom');
       }
       if (app.lastPinchCenter) {
+        if (center.x !== app.lastPinchCenter.x || center.y !== app.lastPinchCenter.y) onLessonCameraMove('pan');
         camera.panByScreenDelta(center.x - app.lastPinchCenter.x, center.y - app.lastPinchCenter.y);
       }
       app.lastPinchDist = dist;
@@ -14604,8 +15644,8 @@ canvas.addEventListener('pointermove', (e) => {
   app.pointer.lastY = e.clientY;
 
   if (app.pointer.panning) {
+    if (dx || dy) onLessonCameraMove('pan');
     camera.panByScreenDelta(dx, dy);
-    if (Math.abs(dx) + Math.abs(dy) > 3) advanceLiveGuide('camera');
     return;
   }
 
@@ -14619,7 +15659,9 @@ canvas.addEventListener('pointermove', (e) => {
     app.uiState.previewBox = evaluateKillBox(app.world, ws.x, ws.y, wPos.x, wPos.y, 28);
   } else if (app.playerSide === 'fleet' && app.uiState.fleetBreakoutPreview) {
     const ws = app.pointer.worldStart;
-    app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, ws.x, ws.y, wPos.x, wPos.y);
+    const coords = [ws.x, ws.y, wPos.x, wPos.y];
+    const drag = app.obActive ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords.map(Math.round)) : coords;
+    app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, ...drag);
   }
 });
 
@@ -14650,7 +15692,23 @@ function handlePointerEnd(e) {
   app.pointer.shiftKey = false;
   canvas.style.cursor = 'default';
 
-  if (app.screen !== 'playing' || !app.world || wasPanning || app.replayPlayer.active) return;
+  if (e.type === 'pointercancel' || app.screen !== 'playing' || !app.world || app.replayPlayer.active) {
+    app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+    return;
+  }
+  if (app.obActive && !wasPanning && screenDrag < 18) {
+    app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+    guideFeedback({ key: 'trainDrag' });
+    return;
+  }
+  if (wasPanning) {
+    const guide = app.guide;
+    if (guide && !guide.boxed && (guide.side === 'droplet' || app.world.fleetState.phase) && btn === 0 && screenDrag >= 18 && ++guide.pans === 2) {
+      guide.touch = false;
+      guide.hint('guidePan', app.world.tick);
+    }
+    return;
+  }
 
   if (app.playerSide === 'droplet') {
     app.uiState.previewBox = null;
@@ -14661,9 +15719,8 @@ function handlePointerEnd(e) {
         if (isQueue) dispatchPlayerAction(app.world, app.recorder, 'N', we.x - 145, we.y - 145, we.x + 145, we.y + 145);
         else dispatchPlayerAction(app.world, app.recorder, 'Q', we.x, we.y);
       } else {
-        dispatchPlayerAction(app.world, app.recorder, isQueue ? 'N' : 'B', ws.x, ws.y, we.x, we.y);
+        dragBox(isQueue ? 'N' : 'B', ws, we);
       }
-      advanceLiveGuide('box');
     }
   } else if (app.uiState.fleetBreakoutPreview) {
     app.uiState.fleetBreakoutPreview = null;
@@ -14672,9 +15729,8 @@ function handlePointerEnd(e) {
         // Quick Right-Click / Tap = instant compact S-grade Breakout Box around cursor!
         dispatchPlayerAction(app.world, app.recorder, 'O', we.x - 135, we.y - 115, we.x + 135, we.y + 115);
       } else {
-        dispatchPlayerAction(app.world, app.recorder, 'O', ws.x, ws.y, we.x, we.y);
+        dragBox('O', ws, we);
       }
-      advanceLiveGuide('box');
     }
   }
 }
@@ -14693,9 +15749,10 @@ function zoomWithWheel(e) {
     return;
   }
   e.preventDefault();
+  const previous = camera.targetZoom;
   camera.zoomBy(e.deltaY > 0 ? 0.90 : 1.11);
-  if (app.screen === 'playing') advanceLiveGuide('camera');
-  else if (titleMotion.matches) lastTitleFrame = -Infinity;
+  if (camera.targetZoom !== previous) onLessonCameraMove('zoom');
+  if (app.screen === 'title' && titleMotion.matches) lastTitleFrame = -Infinity;
 }
 
 canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
@@ -14712,7 +15769,7 @@ window.addEventListener('keydown', (e) => {
     enterPlayingState();
     return;
   }
-  if (e.code === 'KeyR' && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
+  if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
     startNewMatch(app.playerSide, true, true);
     return;
   }
@@ -14720,14 +15777,18 @@ window.addEventListener('keydown', (e) => {
     if (!$('about-overlay').classList.contains('hidden')) { $('about-overlay').classList.add('hidden'); return; }
     if (app.dailyModal.open) { closeDailyModal(); return; }
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
-    if (app.obActive) { skipLiveOnboarding(false); return; }
     if (app.tutOpen) { closeTutorialModal(); return; }
+    if (app.obActive && $('pause-overlay').classList.contains('hidden')) { exitTraining(); return; }
     if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); }
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
     return;
   }
   if (app.screen !== 'playing' || !app.world) return;
 
+  if (app.obActive && !app.obStep.code) {
+    if (e.code === 'KeyV' && app.obStep.id !== 'optics') return;
+    if (e.code === 'KeyM' && app.obStep.id !== 'map') return;
+  }
   if (e.code === 'KeyV') {
     app.uiState.pipBoost = !app.uiState.pipBoost;
     if (!app.uiState.pipOpen) app.uiState.pipOpen = true;
@@ -14749,15 +15810,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (app.playerSide === 'droplet') {
-    if (e.code === 'KeyQ') { dispatchPlayerAction(app.world, app.recorder, 'S'); advanceLiveGuide('skill'); }
-    else if (e.code === 'Space') { e.preventDefault(); dispatchPlayerAction(app.world, app.recorder, 'D'); advanceLiveGuide('skill'); }
-    else if (e.code === 'KeyE') { dispatchPlayerAction(app.world, app.recorder, 'F'); advanceLiveGuide('skill'); }
-  } else {
-    // V4.4 Zero-Overlap Hotkeys: Q (EM Brake 30ϟ), E (Overpressure 35ϟ), Space (Kamikaze Cloud 50ϟ)!
-    if (e.code === 'KeyQ') { dispatchPlayerAction(app.world, app.recorder, 'H'); advanceLiveGuide('skill'); }
-    else if (e.code === 'KeyE') { dispatchPlayerAction(app.world, app.recorder, 'R'); advanceLiveGuide('skill'); }
-    else if (e.code === 'Space') { e.preventDefault(); dispatchPlayerAction(app.world, app.recorder, 'Z'); advanceLiveGuide('skill'); }
+  const human = app.playerSide === 'fleet';
+  if (e.code === 'KeyQ') trySkill(human ? 'H' : 'S');
+  else if (e.code === 'KeyE') trySkill(human ? 'R' : 'F');
+  else if (e.code === 'Space') {
+    e.preventDefault();
+    trySkill(human ? 'Z' : 'D');
   }
 });
 
@@ -14807,38 +15865,45 @@ $('btn-start-droplet').addEventListener('click', () => {
   const roll = !app.urlSeedLocked;
   app.urlSeedLocked = false;
   app.dailyMatchKey = null;
-  startNewMatch('droplet', false, roll);
+  startNewMatch('droplet', false, roll, true);
 });
 $('btn-start-fleet').addEventListener('click', () => {
   const roll = !app.urlSeedLocked;
   app.urlSeedLocked = false;
   app.dailyMatchKey = null;
-  startNewMatch('fleet', false, roll);
+  startNewMatch('fleet', false, roll, true);
 });
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
   trackUiAction('match_restart');
-  if (app.obActive) skipLiveOnboarding(false);
   startNewMatch(app.playerSide, true, true);
 });
 $('btn-hud-pause').addEventListener('click', () => { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); });
 $('btn-pause-tutorial').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
   openTutorialModal('overview');
-  if (app.screen === 'paused' && !app.obActive) app.modalPrevScreen = 'pauseMenu';
+  if (app.screen === 'paused') app.modalPrevScreen = 'pauseMenu';
+});
+$('btn-guide-skip').addEventListener('click', () => {
+  app.guide?.skip();
+  setFirstGuide(null);
+});
+$('btn-guide-again').addEventListener('click', () => {
+  setFirstGuide(new FirstGuide(app.playerSide, platform.getViewport().isTouch));
+  $('btn-resume').click();
 });
 $('btn-pause-onboarding').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
-  startLiveOnboarding(false);
+  startLiveOnboarding(app.playerSide);
 });
 $('btn-tutorial').addEventListener('click', () => openTutorialModal('overview'));
-$('btn-onboarding').addEventListener('click', () => startLiveOnboarding(false));
+$('btn-onboarding').addEventListener('click', () => startLiveOnboarding('droplet'));
 $('btn-close-tut').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-close-foot').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-launch-ob').addEventListener('click', () => {
   closeTutorialModal(true);
-  startLiveOnboarding(false);
+  startLiveOnboarding(app.playerSide);
 });
 $('tut-tabs').addEventListener('click', (e) => {
   const btn = e.target.closest('.tut-tab-btn');
@@ -14846,22 +15911,32 @@ $('tut-tabs').addEventListener('click', (e) => {
   app.tutTab = btn.dataset.tab;
   renderTutorialModalContent(app.tutTab, t.lang);
 });
-$('btn-ob-skip').addEventListener('click', () => skipLiveOnboarding(false));
-$('btn-ob-home').addEventListener('click', () => skipLiveOnboarding(true));
-$('btn-ob-cta').addEventListener('click', () => beginOnboardingPractice());
-$('btn-ob-continue-match').addEventListener('click', () => skipLiveOnboarding(false));
+$('btn-ob-droplet').addEventListener('click', () => startLiveOnboarding('droplet'));
+$('btn-ob-fleet').addEventListener('click', () => startLiveOnboarding('fleet'));
+$('btn-ob-skip').addEventListener('click', playAfterTraining);
+$('btn-ob-home').addEventListener('click', exitTraining);
+$('btn-ob-cta').addEventListener('click', beginOnboardingPractice);
+$('btn-ob-continue-match').addEventListener('click', playAfterTraining);
 $('btn-ob-play-fleet').addEventListener('click', () => {
-  skipLiveOnboarding(false);
-  startNewMatch('fleet', true, true);
+  const otherSide = app.playerSide === 'fleet' ? 'droplet' : 'fleet';
+  startLiveOnboarding(app.obBattle.interrupted ? app.playerSide : otherSide);
 });
 $('btn-ob-open-tut').addEventListener('click', () => {
-  skipLiveOnboarding(false);
+  exitTraining();
   openTutorialModal('overview');
 });
-$('btn-live-guide-next').addEventListener('click', () => {
-  if (app.obActive) showLiveOnboardingBeat(app.obBeat + 1);
+$('btn-lesson-reset').addEventListener('click', () => {
+  if (app.obActive && app.screen === 'playing') frameLesson();
 });
-$('btn-live-guide-skip').addEventListener('click', () => skipLiveOnboarding(false));
+$('btn-live-guide-next').addEventListener('click', () => {
+  if (app.screen !== 'playing') return;
+  if (app.obMode === 'tour' || app.obMode === 'review') showLiveOnboardingBeat(app.obStep.index + 1);
+  else playLessonOrder(undefined, true);
+});
+$('btn-tour-skip').addEventListener('click', () => {
+  if (app.screen === 'playing' && app.obMode === 'tour') showLiveOnboardingBeat(app.obStep.firstAction);
+});
+$('btn-live-guide-skip').addEventListener('click', exitTraining);
 $('btn-pip-mode').addEventListener('pointerdown', (e) => {
   e.stopPropagation();
   app.uiState.pipBoost = !app.uiState.pipBoost;
@@ -14880,7 +15955,8 @@ $('btn-minimap-toggle').addEventListener('pointerdown', (e) => {
 $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); });
 $('btn-pause-restart').addEventListener('click', () => { trackUiAction('match_restart'); startNewMatch(app.playerSide, true, true); });
 $('btn-pause-title').addEventListener('click', () => {
-  if (app.obActive) { skipLiveOnboarding(true); return; }
+  setFirstGuide(null);
+  if (app.obActive) { exitTraining(); return; }
   trackUiAction('match_quit');
   app.dailyMatchKey = null;
   app.screen = 'title';
@@ -15230,6 +16306,8 @@ function inferReplayCoachTip(act, side) {
 }
 
 function enterReplayVisualChrome(titleText, isLiveCoach) {
+  setFirstGuide(null);
+  $('btn-guide-again').classList.add('hidden');
   app.screen = 'playing';
   $('title-overlay').classList.add('hidden');
   $('intro-overlay').classList.add('hidden');
@@ -16194,6 +17272,37 @@ function frame(now) {
       if (rp.followDroplet && app.world.droplet) {
         camera.panToWorld(app.world.droplet.x, app.world.droplet.y, false);
       }
+    } else if (app.obActive) {
+      // Hold the outcome before revealing the next instruction. Reading it
+      // must not cost the player any of the remaining interception window.
+      if (app.obPause > 0) {
+        app.obPause -= rawDt;
+        if (app.obPause <= 0) {
+          const interrupted = app.obBattle.interrupted;
+          if (interrupted) app.obSkipped = true;
+          if (!interrupted && app.obStep.lastAction) {
+            app.obMode = 'review';
+            updateLiveGuideDom();
+          } else {
+            showLiveOnboardingBeat(interrupted ? app.obStep.total - 1 : app.obStep.index + 1);
+          }
+        }
+      } else if (app.obMode === 'payoff' || app.obMode === 'arrival') {
+        accumulator += rawDt * app.obStep.pace;
+        while (accumulator >= DT) {
+          const next = advanceTraining(app.obBattle, app.obStep);
+          fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
+          audio.consumeWorldEvents(app.world);
+          app.world.events.length = 0;
+          accumulator -= DT;
+          if (next) {
+            app.obPause = app.obStep.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS;
+            if (app.obMode === 'arrival') updateArrivalClock();
+            else $('lesson-pace').textContent = '';
+            break;
+          }
+        }
+      }
     } else {
       // V2.8 #1 Tactical Slow-Mo (Bullet-Time) while player is dragging a Kill-Box or Fleet Box/Scatter!
       // Only scales accumulator (DT = 1/60 remains exact), keeping 100% bit-exact determinism!
@@ -16233,13 +17342,14 @@ function frame(now) {
       if (app.keysDown.has('ArrowUp')) py += panPx;
       if (app.keysDown.has('ArrowDown')) py -= panPx;
       if (px !== 0 || py !== 0) {
+        onLessonCameraMove();
         if (app.replayPlayer.active) app.replayPlayer.followDroplet = false;
         camera.panByScreenDelta(px, py);
       }
     }
 
     // Refresh live drag preview box every few frames so ship counts stay fresh as fleet scatters!
-    if (app.screen === 'playing' && !app.replayPlayer.active && app.pointer.down && !app.pointer.panning && hudCounter % 3 === 0) {
+    if (app.screen === 'playing' && !app.obActive && !app.replayPlayer.active && app.pointer.down && !app.pointer.panning && hudCounter % 3 === 0) {
       const ws = app.pointer.worldStart;
       const wc = app.pointer.worldCurr;
       if (app.playerSide === 'droplet' && (app.pointer.isTouch || app.pointer.button === 2)) {
@@ -16251,6 +17361,7 @@ function frame(now) {
 
     camera.update(app.world, rawDt, app.world.rng.fx);
     fx.update(rawDt);
+    updateGuides();
     renderer.render(ctx, app.world, camera, fx, app.uiState, t);
 
     hudCounter++;
@@ -16259,6 +17370,7 @@ function frame(now) {
       if (app.replayPlayer.active) updateReplayDockDom();
     }
   } else if (app.world) {
+    updateGuides();
     renderer.render(ctx, app.world, camera, fx, app.uiState, t);
   }
 

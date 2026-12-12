@@ -36,7 +36,8 @@ import { FXSystem } from './render/fx.js';
 import { BattleRenderer } from './render/renderer.js';
 import { ProceduralAudio } from './audio/audio.js';
 import { drawCalligraphyArt, buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
-import { renderTutorialModalContent, renderLiveOnboardingBeat, getLiveOnboardingBeatMeta } from './ui/tutorial.js';
+import { renderTutorialModalContent } from './ui/fieldManual.js';
+import { renderLiveOnboardingBeat, lessonCopy, renderLessonKeys } from './ui/tutorial.js';
 import {
   createReplayRecorder,
   dispatchPlayerAction,
@@ -65,6 +66,11 @@ import {
   buildShareShortUrl,
   sendGameplayMetric,
 } from './core/dailyApi.js';
+import {
+  LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, trainingResult, frameTrainingOverview, createTrainingBattle, advanceTraining, issueTrainingOrder,
+  trainingBoxSelection, trainingGroupRect, frameTrainingBattle, snapTrainingDrag,
+} from './ui/training.js';
+import { FirstGuide, needsFirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
 import { initFeedback } from './ui/feedback.js';
 import { initSiteLike } from './ui/siteLike.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
@@ -171,34 +177,17 @@ const app = {
   tutTab: 'overview',
   obActive: false,
   obOpen: false,
-  obBeat: 0,
-  obMode: 'idle', // 'idle' | 'briefing' | 'practice' | 'payoff'
-  obFromFirstVisit: false,
-  obPayoffTimer: null,
+  obStep: null,
+  obBattle: null,
+  obView: null,
+  obMode: 'idle', // idle, briefing, arrival, tour, practice, payoff, review
+  obPause: 0,
+  obSkipped: false,
+  obHint: null,
+  obAnchor: null,
+  guide: null,
   modalPrevScreen: null,
 };
-
-function clearOnboardingSpotlights() {
-  document.querySelectorAll('.ob-spotlight').forEach((el) => el.classList.remove('ob-spotlight'));
-}
-
-function applyOnboardingSpotlight(key) {
-  clearOnboardingSpotlights();
-  if (key === 'hud') {
-    const el = document.querySelector('.hud-top');
-    if (el) el.classList.add('ob-spotlight');
-  } else if (key === 'dock') {
-    const eBar = $('energy-bar-wrap');
-    const dock = $('action-dock');
-    if (eBar) eBar.classList.add('ob-spotlight');
-    if (dock) dock.classList.add('ob-spotlight');
-  } else if (key === 'minimap') {
-    const pip = $('pip-controls');
-    const mm = $('minimap-controls');
-    if (pip) pip.classList.add('ob-spotlight');
-    if (mm) mm.classList.add('ob-spotlight');
-  }
-}
 
 function trackUiAction(action) {
   sendGameplayMetric({
@@ -234,122 +223,355 @@ function closeTutorialModal(keepPaused = false) {
   }
 }
 
-function startLiveOnboarding(fromFirstVisit = false) {
-  trackUiAction('onboarding_start');
-  clearTimeout(app.obPayoffTimer);
-  clearOnboardingSpotlights();
-  app.obActive = true;
-  app.obFromFirstVisit = fromFirstVisit;
-  app.obBeat = 0;
-  app.obMode = 'briefing';
-  app.modalPrevScreen = null;
-  // Launch a real live Droplet match immediately so player learns directly inside the actual battlefield!
-  app.seed = 'TUT-01';
-  startNewMatch('droplet', true, false);
-  // Advance 14 ticks so Droplet & 2,000-ship three-fleet matrix gleam vividly on frame 1!
-  for (let k = 0; k < 14; k++) {
-    stepWorld(app.world, updateDropletAI, updateFleetAI);
-    fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
-    app.world.events.length = 0;
+function startLiveOnboarding(side = 'droplet') {
+  if (app.obActive && app.obStep.id !== 'intro') exitTraining();
+  if (!app.obActive) {
+    const { pipOpen, pipBoost, minimapOpen } = app.uiState;
+    app.obView = { pipOpen, pipBoost, minimapOpen };
   }
-  updateHudDom();
+  audio.unlock();
+  setFirstGuide(null);
+  app.obActive = true;
+  app.obSkipped = false;
+  app.playerSide = side;
+  app.modalPrevScreen = null;
+  app.dailyMatchKey = null;
+  app.recorder = null;
+  app.replayPlayer.active = false;
+  app.replayPlayer.record = null;
+  $('action-dock').classList.remove('hidden');
+  $('replay-dock').classList.add('hidden');
+  app.uiState.pipBoost = false;
+  $('title-overlay').classList.add('hidden');
+  $('pause-overlay').classList.add('hidden');
+  $('btn-guide-again').classList.add('hidden');
+  $('hud').classList.add('in-training');
+  $('hud').classList.remove('hidden');
+  app.obBattle = createTrainingBattle(side);
+  app.world = app.obBattle.world;
+  app.uiState.trainingTargets = null;
+  fx.clear();
+  buildActionDock();
   showLiveOnboardingBeat(0);
 }
 
-function showLiveOnboardingBeat(beatIdx) {
-  clearTimeout(app.obPayoffTimer);
-  app.obActive = true;
-  app.obBeat = beatIdx;
-  app.obMode = 'briefing';
-  app.obOpen = true;
-  app.screen = 'paused';
-  $('live-guide-bar').classList.add('hidden');
-
-  // Guarantee enough energy on Beat 3 (Skills) so player can ALWAYS fire Q or E immediately!
-  if (beatIdx === 3 && app.world && app.world.droplet) {
-    app.world.droplet.energy = Math.max(app.world.droplet.energy, 45);
-    updateHudDom();
+function onLessonCameraMove(gesture = '') {
+  if (!app.obActive) return;
+  $('btn-lesson-reset').classList.remove('hidden');
+  if (app.obStep.id === gesture) {
+    const zoom = gesture === 'zoom';
+    $('lesson-pace').textContent = t.lang === 'en' ? (zoom ? '✓ Zoomed' : '✓ Panned') : (zoom ? '✓ 已缩放' : '✓ 已移动');
   }
-  const bt = renderLiveOnboardingBeat(beatIdx, t.lang, app.obFromFirstVisit);
-  if (beatIdx === 4) trackUiAction('onboarding_done');
-  applyOnboardingSpotlight(bt.spotlight);
-  $('onboarding-overlay').classList.remove('hidden');
+}
+
+function frameLesson(smooth = false) {
+  const { x, y, zoom } = camera;
+  const scene = app.obStep.id;
+  $('btn-lesson-reset').classList.toggle('hidden', scene !== 'pan' && scene !== 'zoom');
+  frameTrainingBattle(camera, app.world);
+  if (scene === 'zoom') {
+    const top = $('live-guide-bar').getBoundingClientRect().bottom;
+    const dock = $('energy-bar-wrap').getBoundingClientRect();
+    frameTrainingOverview(camera, top, dock.top || camera.height);
+  }
+  if (smooth && !titleMotion.matches) Object.assign(camera, { x, y, zoom });
+  else Object.assign(camera, { x: camera.userPanX, y: camera.userPanY, zoom: camera.targetZoom });
+}
+
+// The two corner cameras are drawn on the canvas. Frame their actual hit areas
+// and the measured HUD elements, including after a resize or a panel toggle.
+function syncLessonSpot() {
+  const spot = $('lesson-spot');
+  spot.classList.add('hidden');
+  if (app.obMode !== 'tour') return;
+  const id = app.obStep.id;
+  let rect;
+  if (id === 'status') {
+    rect = document.querySelector('.hud-top').getBoundingClientRect();
+    rect.height = Math.max(rect.height, $('ghost-right-txt').getBoundingClientRect().bottom - rect.y);
+  }
+  if (id === 'skills') rect = document.querySelector('.hud-bottom').getBoundingClientRect();
+  if (id === 'optics') rect = app.uiState.pipOpen ? renderer.getPipRect(camera) : $('pip-controls').getBoundingClientRect();
+  if (id === 'map') rect = app.uiState.minimapOpen ? renderer.getMinimapRect(camera) : $('minimap-controls').getBoundingClientRect();
+  if (!rect) return;
+  const { x, y, w = rect.width, h = rect.height } = rect;
+  const pad = 4;
+  Object.assign(spot.style, {
+    left: (x - pad) + 'px', top: (y - pad) + 'px',
+    width: (w + 2 * pad) + 'px', height: (h + 2 * pad) + 'px',
+  });
+  spot.classList.remove('hidden');
+}
+
+function showLiveOnboardingBeat(index) {
+  const step = trainingStep(app.playerSide, index);
+  app.obStep = step;
+  app.obHint = app.obAnchor = null;
+  app.obOpen = step.id === 'intro' || step.id === 'finish';
+  app.obPause = 0;
+  app.obMode = app.obOpen ? 'briefing' : step.tour ? 'tour' : step.id === 'arrival' ? 'arrival' : 'practice';
+  $('hud').dataset.lesson = step.id;
+  $('hud').classList.toggle('tour', step.tour);
+  $('hud').classList.toggle('drill', Boolean(step.code));
+  app.uiState.guideCountdown = step.id === 'arrival';
+  app.uiState.trainingOverview = step.id === 'zoom';
+  if (!step.code || step.box) {
+    app.uiState.pipOpen = step.id === 'optics';
+    app.uiState.minimapOpen = step.id === 'map';
+  }
+  app.screen = app.obOpen ? 'paused' : 'playing';
+  // A changing instruction must not interrupt a pan or a two-finger gesture.
+  if (app.obOpen) {
+    app.pointer.down = app.pointer.panning = app.pointer.minimapPan = false;
+    app.activeTouches.clear();
+  }
+  app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+  app.uiState.slowMoAlpha = 0;
+  app.simTimeScale = 1;
+  accumulator = 0;
+  updateHudDom();
+  $('first-guide-demo').classList.add('hidden');
+  $('guide-end').textContent = t.t(app.playerSide === 'fleet' ? 'trainRelease' : 'guideRelease');
+  $('onboarding-overlay').classList.toggle('hidden', !app.obOpen);
+  if (app.obOpen) renderLiveOnboardingBeat(step, app.obBattle, t.lang, app.obSkipped);
+  if (step.id === 'finish') {
+    trackUiAction(app.obSkipped ? 'onboarding_skip' : 'onboarding_done');
+    if (!app.obSkipped) platform.setStorage('dd_onboarding_done_' + app.playerSide, true);
+  }
+  updateLiveGuideDom();
+  if (step.id === 'zoom' || step.id === 'pan') frameLesson(true);
+  else if (step.id === 'intro' || step.box) frameLesson();
+  syncPipControlsUI();
 }
 
 function beginOnboardingPractice() {
-  const bt = getLiveOnboardingBeatMeta(app.obBeat, t.lang);
-  if (!bt.practiceKind) {
-    showLiveOnboardingBeat(app.obBeat + 1);
-    return;
-  }
-  clearOnboardingSpotlights();
-  app.obOpen = false;
-  app.obMode = 'practice';
-  $('onboarding-overlay').classList.add('hidden');
-  app.screen = 'playing';
-  updateLiveGuideDom();
+  trackUiAction('onboarding_start');
+  showLiveOnboardingBeat(1);
 }
 
-function skipLiveOnboarding(returnToTitle = false) {
-  if (app.obActive && app.obBeat < 4) trackUiAction('onboarding_skip');
-  clearTimeout(app.obPayoffTimer);
-  clearOnboardingSpotlights();
-  app.obActive = false;
-  app.obOpen = false;
+function exitTraining() {
+  if (app.obStep.index && app.obStep.id !== 'finish') trackUiAction('onboarding_skip');
+  app.obActive = app.obOpen = false;
   app.obMode = 'idle';
+  app.pointer.down = app.pointer.panning = app.pointer.minimapPan = false;
+  app.activeTouches.clear();
+  app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+  canvas.style.cursor = 'default';
+  app.uiState.trainingTargets = null;
+  app.obBattle = app.obAnchor = app.obHint = app.obStep = null;
   app.modalPrevScreen = null;
-  $('onboarding-overlay').classList.add('hidden');
-  $('live-guide-bar').classList.add('hidden');
-  platform.setStorage('dd_onboarding_done', true);
-
-  if (returnToTitle) {
-    app.screen = 'title';
-    $('hud').classList.add('hidden');
-    $('pause-overlay').classList.add('hidden');
-    $('title-overlay').classList.remove('hidden');
-    app.world = null;
-  } else if (app.world && !app.world.finished) {
-    app.screen = 'playing';
+  app.world = null;
+  app.screen = 'title';
+  Object.assign(app.uiState, app.obView);
+  app.uiState.trainingOverview = app.uiState.guideCountdown = false;
+  delete $('hud').dataset.lesson;
+  $('hud').classList.remove('tour', 'drill');
+  $('lesson-spot').classList.add('hidden');
+  app.uiState.slowMoAlpha = 0;
+  app.simTimeScale = 1;
+  accumulator = 0;
+  fx.clear();
+  $('hud').classList.remove('in-training');
+  for (const id of ['hud', 'onboarding-overlay', 'first-guide-demo', 'live-guide-bar', 'pause-overlay']) {
+    $(id).classList.add('hidden');
   }
+  $('title-overlay').classList.remove('hidden');
+  lastTitleFrame = -Infinity;
+}
+
+function playAfterTraining() {
+  const side = app.playerSide;
+  if (!app.obStep.index) trackUiAction('onboarding_skip');
+  exitTraining();
+  const roll = !app.urlSeedLocked;
+  app.urlSeedLocked = false;
+  startNewMatch(side, false, roll, true);
 }
 
 function updateLiveGuideDom() {
-  const bar = $('live-guide-bar');
-  const txt = $('live-guide-txt');
-  const bNext = $('btn-live-guide-next');
-  const bSkip = $('btn-live-guide-skip');
-  if (!bar || !txt) return;
-  if (!app.obActive || (app.obMode !== 'practice' && app.obMode !== 'payoff') || app.replayPlayer.active) {
-    bar.classList.add('hidden');
-    return;
-  }
-  const bt = getLiveOnboardingBeatMeta(app.obBeat, t.lang);
+  const step = app.obStep;
+  const active = app.obActive && app.screen === 'playing' && !app.obOpen;
+  const done = app.obMode === 'payoff';
+  const review = app.obMode === 'review';
+  const arrival = app.obMode === 'arrival';
   const en = t.lang === 'en';
-  const isDone = app.obMode === 'payoff';
-  bar.classList.toggle('done', isDone);
-  txt.textContent = isDone ? (bt.doneMsg || '') : (bt.taskMsg || '');
-  if (bNext) {
-    bNext.textContent = en ? 'Next →' : '下一步 →';
-    bNext.classList.toggle('hidden', isDone);
+  for (const button of $('action-dock').children) {
+    button.classList.toggle('lesson-focus', active && app.obMode === 'practice' && button.id === step.button);
   }
-  if (bSkip) bSkip.textContent = en ? 'Skip' : '跳过教学';
-  bar.classList.remove('hidden');
+  $('live-guide-bar').classList.toggle('hidden', !active);
+  if (!active) return;
+  const copy = lessonCopy(step, app.playerSide, t.lang);
+  $('lesson-stage').textContent = (step.index + 1) + ' / ' + step.total + '　' + copy.title;
+  $('lesson-view').textContent = step.box && !done ? copy.view : '';
+  $('live-guide-bar').classList.toggle('done', done);
+  $('live-guide-bar').classList.toggle('review', review);
+  $('live-guide-bar').classList.toggle('mouse', step.tour && !platform.getViewport().isTouch);
+  const message = $('live-guide-txt');
+  if (review) {
+    const { count, total } = trainingResult(app.obBattle);
+    const fleet = app.playerSide === 'fleet';
+    message.textContent = count + ' / ' + total + (en
+      ? (fleet ? ' ships launched into Ahead Four.' : ' ships intercepted.')
+      : (fleet ? ' 艘已点火进入前进四。' : ' 艘注液舰已被拦截。'));
+  } else if ((step.tour || arrival) && !copy.action) {
+    renderLessonKeys(message, copy.task);
+  } else if (done || app.obHint) {
+    message.textContent = done ? copy.done : t.t(app.obHint.key, app.obHint.vars);
+  } else {
+    const [before, after] = copy.task.split(copy.action);
+    const action = document.createElement('strong');
+    renderLessonKeys(action, copy.action);
+    message.replaceChildren(before, action, after);
+  }
+  $('lesson-pace').textContent = done ? (step.pace < 1 ? t.t('trainSlow') : '')
+    : step.tour || review || arrival ? '' : t.t('trainWaiting');
+  if (arrival) updateArrivalClock();
+  $('btn-lesson-reset').textContent = t.lang === 'en' ? 'Reset view' : '复位视角';
+  $('btn-live-guide-next').textContent = review ? (en ? 'View results' : '查看战果')
+    : step.id === 'pan' ? (en ? 'Start drill' : '开始实操')
+    : step.tour ? (en ? 'Next' : '下一步') : t.t('guideNext');
+  $('btn-live-guide-next').classList.toggle('hidden', done || arrival);
+  $('btn-tour-skip').textContent = en ? 'Skip tour' : '跳过导览';
+  $('btn-tour-skip').classList.toggle('hidden', !step.tour || step.id === 'pan');
+  $('btn-live-guide-skip').textContent = t.lang === 'en' ? 'Exit' : '退出教学';
 }
 
-function advanceLiveGuide(kind) {
-  if (!app.obActive || app.obMode !== 'practice') return;
-  const bt = getLiveOnboardingBeatMeta(app.obBeat, t.lang);
-  if (!bt || bt.practiceKind !== kind) return;
+function updateArrivalClock() {
+  const { fleetState, tick } = app.world;
+  const seconds = Math.max(0, Math.ceil((fleetState.awakeTick - tick) / 60));
+  const en = t.lang === 'en';
+  const text = fleetState.phase ? (en ? 'Command unlocked' : '指挥权已解锁')
+    : (en ? 'Command in ' + seconds + 's' : seconds + ' 秒后解锁') + ' · 2×';
+  if ($('lesson-pace').textContent === text) return;
+  $('lesson-pace').textContent = text;
+  if (fleetState.phase) $('live-guide-txt').textContent = en
+    ? 'The Droplet is visible. Follow its white trail.' : '水滴已现身。沿着白色航迹找到它。';
+}
+
+function playLessonOrder(coords, demonstrate = false) {
+  if (app.screen !== 'playing' || app.obMode !== 'practice') return;
+  if (!issueTrainingOrder(app.obBattle, app.obStep, coords)) {
+    guideFeedback(app.obStep.box ? { key: 'guideEmpty' } : skillFailure(app.world, app.obStep.code));
+    return;
+  }
+  if (demonstrate) app.obSkipped = true;
   app.obMode = 'payoff';
+  app.obHint = null;
+  accumulator = 0;
   updateLiveGuideDom();
-  clearTimeout(app.obPayoffTimer);
-  // Let player enjoy real explosions / skill beam live before pausing smoothly into the next beat!
-  const delayMs = kind === 'camera' ? 1350 : 2250;
-  app.obPayoffTimer = setTimeout(() => {
-    if (app.obActive && app.obMode === 'payoff') {
-      showLiveOnboardingBeat(app.obBeat + 1);
+}
+
+function setFirstGuide(guide) {
+  app.guide = guide;
+  $('first-guide').classList.add('hidden');
+  $('first-guide-demo').classList.add('hidden');
+  $('hud').classList.remove('guiding');
+  app.uiState.guideCountdown = false;
+}
+
+function updateFirstGuide() {
+  const { guide, world } = app;
+  const playing = app.screen === 'playing' && !app.replayPlayer.active;
+  const tip = playing ? guide.message(world) : null;
+  const locked = playing && guide.side === 'fleet' && !world.fleetState.phase;
+  app.uiState.guideCountdown = locked;
+  $('hud').classList.toggle('guiding', Boolean(tip));
+  $('first-guide').classList.toggle('hidden', !tip);
+  if (tip) {
+    const clock = locked ? Math.max(1, Math.ceil((world.fleetState.awakeTick - world.tick) / 60)) + 's' : '';
+    const message = t.t(tip.key, tip.vars);
+    if ($('first-guide-clock').textContent !== clock) $('first-guide-clock').textContent = clock;
+    if ($('first-guide-text').textContent !== message) $('first-guide-text').textContent = message;
+  }
+
+  const rect = playing && !locked && !guide.boxed && guideRect(world, camera, guide.anchor);
+  if (rect) guide.anchor = rect.anchor;
+  drawGuideDemo(rect, false);
+}
+
+function drawGuideDemo(rect, training) {
+  const demo = $('first-guide-demo');
+  demo.classList.toggle('hidden', !rect);
+  if (!rect) return;
+  demo.classList.toggle('aiming', app.pointer.down && !app.pointer.panning);
+  demo.classList.toggle('training', training);
+  const signal = training && app.playerSide === 'droplet' && !!app.uiState.trainingTargets;
+  demo.classList.toggle('end-below', training && !signal && rect.left + rect.width + 105 > camera.width);
+  demo.classList.toggle('label-below', signal && (camera.portraitRotated
+    ? app.obBattle.targets[0].col !== 0 : app.obBattle.targets[0].row !== 0));
+  demo.classList.toggle('priority', signal);
+  if (signal && $('guide-targets').textContent !== t.t('trainTargets')) $('guide-targets').textContent = t.t('trainTargets');
+  for (const prop of ['left', 'top', 'width', 'height']) demo.style[prop] = Math.round(rect[prop]) + 'px';
+}
+
+function guideFeedback({ key, vars }) {
+  if (app.guide) app.guide.hint(key, app.world.tick, vars);
+  else if (app.obMode === 'practice') {
+    app.obHint = { key, vars, until: performance.now() + 2100 };
+    updateLiveGuideDom();
+  } else showToast(t.t(key, vars));
+}
+
+function trySkill(code) {
+  if (app.screen !== 'playing' || app.replayPlayer.active) return;
+  if (app.obActive) {
+    if (app.obMode !== 'practice') return;
+    if (code === app.obStep.code) playLessonOrder();
+    else guideFeedback({ key: app.obStep.box ? 'trainDrag' : 'trainSkill' });
+    return;
+  }
+  if (dispatchPlayerAction(app.world, app.recorder, code)) {
+    if (app.guide?.skillError) {
+      app.guide.until = 0;
+      app.guide.skillError = false;
     }
-  }, delayMs);
+  } else {
+    guideFeedback(skillFailure(app.world, code));
+    if (app.guide) app.guide.skillError = true;
+  }
+}
+
+function dragBox(code, start, end) {
+  const coords = [start.x, start.y, end.x, end.y].map(Math.round);
+  if (app.obActive) {
+    if (app.obMode !== 'practice' || !app.obStep.box) return;
+    const drag = code === 'O' ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords) : coords;
+    const selection = trainingBoxSelection(app.obBattle, app.obStep, drag);
+    if (selection.error) return guideFeedback({ key: selection.error });
+    playLessonOrder(selection.coords);
+    return;
+  }
+  const ok = dispatchPlayerAction(app.world, app.recorder, code, ...coords);
+  if (!app.guide || app.guide.boxed) return;
+  // An empty kill box is still a legal move order. Only count the actual selection.
+  const hit = code === 'O' ? ok : ok && evaluateKillBox(app.world, ...coords, 0).count > 0;
+  if (hit) {
+    app.guide?.onBox(app.world.tick);
+  } else {
+    const busy = code === 'O' && evaluateBreakoutBox(app.world, ...coords).count > 0;
+    guideFeedback({ key: busy ? 'guideBusy' : 'guideEmpty' });
+  }
+}
+
+function updateGuides() {
+  if (app.guide) updateFirstGuide();
+  if (!app.obActive) return;
+  const { targets } = app.obBattle;
+  const highlight = app.playerSide === 'droplet' && targets.length > 0;
+  app.uiState.trainingTargets = targets.length ? targets : null;
+  const practice = app.obMode === 'practice';
+  const boxing = practice && app.obStep.box;
+  const signal = highlight && (app.obStep.id === 'dragon' || (practice && app.obStep.id === 'flare'));
+  const visible = app.screen === 'playing' && (boxing || signal);
+  const rect = visible && (app.obStep.id === 'row'
+    ? guideRect(app.world, camera, app.obAnchor, true)
+    : trainingGroupRect(targets, camera, boxing));
+  if (rect?.anchor) app.obAnchor = rect.anchor;
+  drawGuideDemo(rect, true);
+  if (app.screen === 'playing' && app.obHint && performance.now() >= app.obHint.until) {
+    app.obHint = null;
+    updateLiveGuideDom();
+  }
 }
 
 function hydrateFromUrl() {
@@ -414,6 +636,7 @@ function syncMinimapControlsUI() {
   if (!wrap || !bToggle) return;
 
   const rect = renderer.getMinimapRect(camera);
+  wrap.classList.toggle('collapsed', !app.uiState.minimapOpen);
   if (app.uiState.minimapOpen) {
     wrap.style.left = `${rect.x}px`;
     const toggleY = camera.width < 820 ? rect.y - 26 : rect.y + rect.h + 5;
@@ -426,6 +649,7 @@ function syncMinimapControlsUI() {
     wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (camera.width < 820 ? camera.hudBottomPad + 60 : 36))}px`;
     bToggle.textContent = t.t('minimapShow');
   }
+  if (app.obActive) syncLessonSpot();
 }
 
 function resizeCanvas() {
@@ -435,7 +659,9 @@ function resizeCanvas() {
   canvas.height = Math.floor(vp.height * vp.dpr);
   ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
   camera.resize(vp.width, vp.height);
-  if (app.screen === 'title') fitTitleCamera();
+  app.obAnchor = null;
+  if (app.obActive) frameLesson();
+  else if (app.screen === 'title') fitTitleCamera();
   else if (app.world) camera.resetForWorld(app.world);
   syncPipControlsUI();
 }
@@ -553,9 +779,15 @@ function applyI18n() {
   $('btn-tutorial').textContent = t.t('btnTutorial');
   $('btn-onboarding').textContent = t.t('btnOnboarding');
   $('btn-pause-tutorial').textContent = t.t('btnPauseTutorial');
+  const touch = platform.getViewport().isTouch;
+  $('guide-start').classList.toggle('mouse', !touch);
+  $('guide-start').textContent = t.t(touch ? 'guideFinger' : 'guideHold');
+  $('guide-end').textContent = t.t('guideRelease');
+  $('btn-guide-again').textContent = t.t('guideAgain');
+  $('btn-guide-skip').textContent = t.t('guideSkip');
   $('btn-pause-onboarding').textContent = t.t('btnPauseOnboarding');
   if (app.tutOpen) renderTutorialModalContent(app.tutTab, t.lang);
-  if (app.obOpen) renderLiveOnboardingBeat(app.obBeat, t.lang, app.obFromFirstVisit);
+  if (app.obOpen) renderLiveOnboardingBeat(app.obStep, app.obBattle, t.lang, app.obSkipped);
   updateLiveGuideDom();
   $('btn-coach-same-seed').textContent = t.t('btnCoachSameSeed');
   $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
@@ -582,7 +814,8 @@ function applyI18n() {
   syncPipControlsUI();
 }
 
-function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false) {
+function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false, fromTitle = false) {
+  if (app.obActive) return startLiveOnboarding(app.playerSide);
   audio.unlock();
   closeDailyModal();
   app.replayPlayer.active = false;
@@ -604,6 +837,9 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
       app.dailyMatchKey = null;
     }
   }
+  const ordinary = !app.dailyMatchKey && !app.challengeInfo && app.seed !== 'TUT-01' && (!fromTitle || rollFreshSeed);
+  $('btn-guide-again').classList.toggle('hidden', !ordinary);
+  setFirstGuide(ordinary && fromTitle && needsFirstGuide(side) ? new FirstGuide(side, platform.getViewport().isTouch) : null);
   app.difficulty = 'normal'; // V2.9 One True Standard Mode (unified global leaderboard & comparison scale!)
   app.fleetMobileMode = 'select';
   app.uiState.previewBox = null;
@@ -660,7 +896,9 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     app.introTimer = 2.8;
     $('intro-quote').textContent = t.t('quoteRun');
     $('intro-author').textContent = t.t('quoteRunAuthor');
-    $('intro-hint').textContent = app.playerSide === 'droplet' ? t.t('introDropletHint') : t.t('introFleetHint');
+    $('intro-hint').textContent = app.guide
+      ? t.t(side === 'droplet' ? 'guideIntro' : 'guideWatch')
+      : t.t(side === 'droplet' ? 'introDropletHint' : 'introFleetHint');
     $('intro-overlay').classList.remove('hidden');
     $('hud').classList.add('hidden');
   }
@@ -696,7 +934,7 @@ function buildActionDock() {
   if (!app.world) return;
   const isMobile = platform.getViewport().isTouch;
 
-  const addBtn = (id, text, sub, onClick) => {
+  const addBtn = (id, text, sub, code) => {
     const b = document.createElement('button');
     b.id = id;
     b.className = 'act-btn';
@@ -708,8 +946,7 @@ function buildActionDock() {
     b.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       audio.unlock();
-      onClick();
-      advanceLiveGuide('skill');
+      trySkill(code);
     });
     dock.appendChild(b);
   };
@@ -719,17 +956,17 @@ function buildActionDock() {
     $('touch-tip').textContent = isMobile ? t.t('dropletTipMobile') : t.t('dropletTip');
     $('energy-bar-wrap').classList.remove('hidden');
     const cfg = app.world.cfg;
-    addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'S'));
-    addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'D'));
-    addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, () => dispatchPlayerAction(app.world, app.recorder, 'F'));
+    addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, 'S');
+    addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, 'D');
+    addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, 'F');
     tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
   } else {
     $('touch-tip').textContent = isMobile ? t.t('fleetTipMobile') : t.t('fleetTip');
     // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30ϟ) | E Overpressure (35ϟ) | Space Kamikaze Cloud (50ϟ · 14s CD)!
     $('energy-bar-wrap').classList.remove('hidden');
-    addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'H'));
-    addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'R'));
-    addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', () => dispatchPlayerAction(app.world, app.recorder, 'Z'));
+    addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', 'H');
+    addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', 'R');
+    addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', 'Z');
     tickCosts = [30, 35, 50];
   }
   document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick, i) => {
@@ -739,9 +976,10 @@ function buildActionDock() {
 
 function updateHudDom() {
   const w = app.world;
-  if (!w || app.screen !== 'playing') return;
+  if (!w || (app.screen !== 'playing' && !app.obOpen)) return;
   const { stats, droplet, fleetState, cfg, playerSide } = w;
 
+  if (app.obMode === 'arrival') updateArrivalClock();
   const elapsedSec = Math.floor(w.tick / 60);
   $('h-time-lbl').textContent = t.t('timeLeft');
   $('h-time-val').textContent = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
@@ -922,6 +1160,8 @@ function formatTelemetryText(item) {
 }
 
 function enterSettlement() {
+  if (app.obActive) return exitTraining();
+  setFirstGuide(null);
   app.screen = 'settlement';
   app.summary = computeMatchSummary(app.world);
   app.replayAnimTime = 0;
@@ -1121,6 +1361,7 @@ canvas.addEventListener('pointerdown', (e) => {
   // Warcraft III-Style RTS Minimap Interaction (Left-Click/Drag Pan Camera; Right-Click Direct Strike/Scatter!)
   if (renderer.hitTestMinimap(e.clientX, e.clientY, camera, app.uiState)) {
     const mWorld = renderer.minimapScreenToWorld(e.clientX, e.clientY, camera, app.world);
+    if (app.obActive && e.button === 2) return;
     if (e.button === 2 && !app.replayPlayer.active) {
       if (app.playerSide === 'droplet') {
         dispatchPlayerAction(app.world, app.recorder, 'Q', mWorld.x, mWorld.y);
@@ -1133,6 +1374,8 @@ canvas.addEventListener('pointerdown', (e) => {
     }
     app.pointer.down = true;
     app.pointer.minimapPan = true;
+    if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
+    onLessonCameraMove();
     app.pointer.button = e.button;
     app.pointer.isTouch = e.pointerType === 'touch';
     camera.panToWorld(mWorld.x, mWorld.y, true);
@@ -1143,7 +1386,10 @@ canvas.addEventListener('pointerdown', (e) => {
 
   const wPos = camera.screenToWorld(e.clientX, e.clientY);
   const isTouch = e.pointerType === 'touch';
-
+  // Camera controls remain live when the simulation is waiting for a lesson action.
+  const pan = !isTouch && (e.button === 0 || e.button === 1);
+  if (app.obActive && !pan && (app.obMode !== 'practice' || !app.obStep.box)) return;
+  if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
   app.pointer.down = true;
   app.pointer.minimapPan = false;
   app.pointer.button = e.button;
@@ -1198,9 +1444,12 @@ canvas.addEventListener('pointermove', (e) => {
       const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       const center = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
       if (app.lastPinchDist > 10 && dist > 10) {
+        const previous = camera.targetZoom;
         camera.zoomBy(dist / app.lastPinchDist);
+        if (camera.targetZoom !== previous) onLessonCameraMove('zoom');
       }
       if (app.lastPinchCenter) {
+        if (center.x !== app.lastPinchCenter.x || center.y !== app.lastPinchCenter.y) onLessonCameraMove('pan');
         camera.panByScreenDelta(center.x - app.lastPinchCenter.x, center.y - app.lastPinchCenter.y);
       }
       app.lastPinchDist = dist;
@@ -1221,8 +1470,8 @@ canvas.addEventListener('pointermove', (e) => {
   app.pointer.lastY = e.clientY;
 
   if (app.pointer.panning) {
+    if (dx || dy) onLessonCameraMove('pan');
     camera.panByScreenDelta(dx, dy);
-    if (Math.abs(dx) + Math.abs(dy) > 3) advanceLiveGuide('camera');
     return;
   }
 
@@ -1236,7 +1485,9 @@ canvas.addEventListener('pointermove', (e) => {
     app.uiState.previewBox = evaluateKillBox(app.world, ws.x, ws.y, wPos.x, wPos.y, 28);
   } else if (app.playerSide === 'fleet' && app.uiState.fleetBreakoutPreview) {
     const ws = app.pointer.worldStart;
-    app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, ws.x, ws.y, wPos.x, wPos.y);
+    const coords = [ws.x, ws.y, wPos.x, wPos.y];
+    const drag = app.obActive ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords.map(Math.round)) : coords;
+    app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, ...drag);
   }
 });
 
@@ -1267,7 +1518,23 @@ function handlePointerEnd(e) {
   app.pointer.shiftKey = false;
   canvas.style.cursor = 'default';
 
-  if (app.screen !== 'playing' || !app.world || wasPanning || app.replayPlayer.active) return;
+  if (e.type === 'pointercancel' || app.screen !== 'playing' || !app.world || app.replayPlayer.active) {
+    app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+    return;
+  }
+  if (app.obActive && !wasPanning && screenDrag < 18) {
+    app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+    guideFeedback({ key: 'trainDrag' });
+    return;
+  }
+  if (wasPanning) {
+    const guide = app.guide;
+    if (guide && !guide.boxed && (guide.side === 'droplet' || app.world.fleetState.phase) && btn === 0 && screenDrag >= 18 && ++guide.pans === 2) {
+      guide.touch = false;
+      guide.hint('guidePan', app.world.tick);
+    }
+    return;
+  }
 
   if (app.playerSide === 'droplet') {
     app.uiState.previewBox = null;
@@ -1278,9 +1545,8 @@ function handlePointerEnd(e) {
         if (isQueue) dispatchPlayerAction(app.world, app.recorder, 'N', we.x - 145, we.y - 145, we.x + 145, we.y + 145);
         else dispatchPlayerAction(app.world, app.recorder, 'Q', we.x, we.y);
       } else {
-        dispatchPlayerAction(app.world, app.recorder, isQueue ? 'N' : 'B', ws.x, ws.y, we.x, we.y);
+        dragBox(isQueue ? 'N' : 'B', ws, we);
       }
-      advanceLiveGuide('box');
     }
   } else if (app.uiState.fleetBreakoutPreview) {
     app.uiState.fleetBreakoutPreview = null;
@@ -1289,9 +1555,8 @@ function handlePointerEnd(e) {
         // Quick Right-Click / Tap = instant compact S-grade Breakout Box around cursor!
         dispatchPlayerAction(app.world, app.recorder, 'O', we.x - 135, we.y - 115, we.x + 135, we.y + 115);
       } else {
-        dispatchPlayerAction(app.world, app.recorder, 'O', ws.x, ws.y, we.x, we.y);
+        dragBox('O', ws, we);
       }
-      advanceLiveGuide('box');
     }
   }
 }
@@ -1310,9 +1575,10 @@ function zoomWithWheel(e) {
     return;
   }
   e.preventDefault();
+  const previous = camera.targetZoom;
   camera.zoomBy(e.deltaY > 0 ? 0.90 : 1.11);
-  if (app.screen === 'playing') advanceLiveGuide('camera');
-  else if (titleMotion.matches) lastTitleFrame = -Infinity;
+  if (camera.targetZoom !== previous) onLessonCameraMove('zoom');
+  if (app.screen === 'title' && titleMotion.matches) lastTitleFrame = -Infinity;
 }
 
 canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
@@ -1329,7 +1595,7 @@ window.addEventListener('keydown', (e) => {
     enterPlayingState();
     return;
   }
-  if (e.code === 'KeyR' && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
+  if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
     startNewMatch(app.playerSide, true, true);
     return;
   }
@@ -1337,14 +1603,18 @@ window.addEventListener('keydown', (e) => {
     if (!$('about-overlay').classList.contains('hidden')) { $('about-overlay').classList.add('hidden'); return; }
     if (app.dailyModal.open) { closeDailyModal(); return; }
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
-    if (app.obActive) { skipLiveOnboarding(false); return; }
     if (app.tutOpen) { closeTutorialModal(); return; }
+    if (app.obActive && $('pause-overlay').classList.contains('hidden')) { exitTraining(); return; }
     if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); }
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
     return;
   }
   if (app.screen !== 'playing' || !app.world) return;
 
+  if (app.obActive && !app.obStep.code) {
+    if (e.code === 'KeyV' && app.obStep.id !== 'optics') return;
+    if (e.code === 'KeyM' && app.obStep.id !== 'map') return;
+  }
   if (e.code === 'KeyV') {
     app.uiState.pipBoost = !app.uiState.pipBoost;
     if (!app.uiState.pipOpen) app.uiState.pipOpen = true;
@@ -1366,15 +1636,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (app.playerSide === 'droplet') {
-    if (e.code === 'KeyQ') { dispatchPlayerAction(app.world, app.recorder, 'S'); advanceLiveGuide('skill'); }
-    else if (e.code === 'Space') { e.preventDefault(); dispatchPlayerAction(app.world, app.recorder, 'D'); advanceLiveGuide('skill'); }
-    else if (e.code === 'KeyE') { dispatchPlayerAction(app.world, app.recorder, 'F'); advanceLiveGuide('skill'); }
-  } else {
-    // V4.4 Zero-Overlap Hotkeys: Q (EM Brake 30ϟ), E (Overpressure 35ϟ), Space (Kamikaze Cloud 50ϟ)!
-    if (e.code === 'KeyQ') { dispatchPlayerAction(app.world, app.recorder, 'H'); advanceLiveGuide('skill'); }
-    else if (e.code === 'KeyE') { dispatchPlayerAction(app.world, app.recorder, 'R'); advanceLiveGuide('skill'); }
-    else if (e.code === 'Space') { e.preventDefault(); dispatchPlayerAction(app.world, app.recorder, 'Z'); advanceLiveGuide('skill'); }
+  const human = app.playerSide === 'fleet';
+  if (e.code === 'KeyQ') trySkill(human ? 'H' : 'S');
+  else if (e.code === 'KeyE') trySkill(human ? 'R' : 'F');
+  else if (e.code === 'Space') {
+    e.preventDefault();
+    trySkill(human ? 'Z' : 'D');
   }
 });
 
@@ -1424,38 +1691,45 @@ $('btn-start-droplet').addEventListener('click', () => {
   const roll = !app.urlSeedLocked;
   app.urlSeedLocked = false;
   app.dailyMatchKey = null;
-  startNewMatch('droplet', false, roll);
+  startNewMatch('droplet', false, roll, true);
 });
 $('btn-start-fleet').addEventListener('click', () => {
   const roll = !app.urlSeedLocked;
   app.urlSeedLocked = false;
   app.dailyMatchKey = null;
-  startNewMatch('fleet', false, roll);
+  startNewMatch('fleet', false, roll, true);
 });
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
   trackUiAction('match_restart');
-  if (app.obActive) skipLiveOnboarding(false);
   startNewMatch(app.playerSide, true, true);
 });
 $('btn-hud-pause').addEventListener('click', () => { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); });
 $('btn-pause-tutorial').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
   openTutorialModal('overview');
-  if (app.screen === 'paused' && !app.obActive) app.modalPrevScreen = 'pauseMenu';
+  if (app.screen === 'paused') app.modalPrevScreen = 'pauseMenu';
+});
+$('btn-guide-skip').addEventListener('click', () => {
+  app.guide?.skip();
+  setFirstGuide(null);
+});
+$('btn-guide-again').addEventListener('click', () => {
+  setFirstGuide(new FirstGuide(app.playerSide, platform.getViewport().isTouch));
+  $('btn-resume').click();
 });
 $('btn-pause-onboarding').addEventListener('click', () => {
   $('pause-overlay').classList.add('hidden');
-  startLiveOnboarding(false);
+  startLiveOnboarding(app.playerSide);
 });
 $('btn-tutorial').addEventListener('click', () => openTutorialModal('overview'));
-$('btn-onboarding').addEventListener('click', () => startLiveOnboarding(false));
+$('btn-onboarding').addEventListener('click', () => startLiveOnboarding('droplet'));
 $('btn-close-tut').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-close-foot').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-launch-ob').addEventListener('click', () => {
   closeTutorialModal(true);
-  startLiveOnboarding(false);
+  startLiveOnboarding(app.playerSide);
 });
 $('tut-tabs').addEventListener('click', (e) => {
   const btn = e.target.closest('.tut-tab-btn');
@@ -1463,22 +1737,32 @@ $('tut-tabs').addEventListener('click', (e) => {
   app.tutTab = btn.dataset.tab;
   renderTutorialModalContent(app.tutTab, t.lang);
 });
-$('btn-ob-skip').addEventListener('click', () => skipLiveOnboarding(false));
-$('btn-ob-home').addEventListener('click', () => skipLiveOnboarding(true));
-$('btn-ob-cta').addEventListener('click', () => beginOnboardingPractice());
-$('btn-ob-continue-match').addEventListener('click', () => skipLiveOnboarding(false));
+$('btn-ob-droplet').addEventListener('click', () => startLiveOnboarding('droplet'));
+$('btn-ob-fleet').addEventListener('click', () => startLiveOnboarding('fleet'));
+$('btn-ob-skip').addEventListener('click', playAfterTraining);
+$('btn-ob-home').addEventListener('click', exitTraining);
+$('btn-ob-cta').addEventListener('click', beginOnboardingPractice);
+$('btn-ob-continue-match').addEventListener('click', playAfterTraining);
 $('btn-ob-play-fleet').addEventListener('click', () => {
-  skipLiveOnboarding(false);
-  startNewMatch('fleet', true, true);
+  const otherSide = app.playerSide === 'fleet' ? 'droplet' : 'fleet';
+  startLiveOnboarding(app.obBattle.interrupted ? app.playerSide : otherSide);
 });
 $('btn-ob-open-tut').addEventListener('click', () => {
-  skipLiveOnboarding(false);
+  exitTraining();
   openTutorialModal('overview');
 });
-$('btn-live-guide-next').addEventListener('click', () => {
-  if (app.obActive) showLiveOnboardingBeat(app.obBeat + 1);
+$('btn-lesson-reset').addEventListener('click', () => {
+  if (app.obActive && app.screen === 'playing') frameLesson();
 });
-$('btn-live-guide-skip').addEventListener('click', () => skipLiveOnboarding(false));
+$('btn-live-guide-next').addEventListener('click', () => {
+  if (app.screen !== 'playing') return;
+  if (app.obMode === 'tour' || app.obMode === 'review') showLiveOnboardingBeat(app.obStep.index + 1);
+  else playLessonOrder(undefined, true);
+});
+$('btn-tour-skip').addEventListener('click', () => {
+  if (app.screen === 'playing' && app.obMode === 'tour') showLiveOnboardingBeat(app.obStep.firstAction);
+});
+$('btn-live-guide-skip').addEventListener('click', exitTraining);
 $('btn-pip-mode').addEventListener('pointerdown', (e) => {
   e.stopPropagation();
   app.uiState.pipBoost = !app.uiState.pipBoost;
@@ -1497,7 +1781,8 @@ $('btn-minimap-toggle').addEventListener('pointerdown', (e) => {
 $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); });
 $('btn-pause-restart').addEventListener('click', () => { trackUiAction('match_restart'); startNewMatch(app.playerSide, true, true); });
 $('btn-pause-title').addEventListener('click', () => {
-  if (app.obActive) { skipLiveOnboarding(true); return; }
+  setFirstGuide(null);
+  if (app.obActive) { exitTraining(); return; }
   trackUiAction('match_quit');
   app.dailyMatchKey = null;
   app.screen = 'title';
@@ -1847,6 +2132,8 @@ function inferReplayCoachTip(act, side) {
 }
 
 function enterReplayVisualChrome(titleText, isLiveCoach) {
+  setFirstGuide(null);
+  $('btn-guide-again').classList.add('hidden');
   app.screen = 'playing';
   $('title-overlay').classList.add('hidden');
   $('intro-overlay').classList.add('hidden');
@@ -2811,6 +3098,37 @@ function frame(now) {
       if (rp.followDroplet && app.world.droplet) {
         camera.panToWorld(app.world.droplet.x, app.world.droplet.y, false);
       }
+    } else if (app.obActive) {
+      // Hold the outcome before revealing the next instruction. Reading it
+      // must not cost the player any of the remaining interception window.
+      if (app.obPause > 0) {
+        app.obPause -= rawDt;
+        if (app.obPause <= 0) {
+          const interrupted = app.obBattle.interrupted;
+          if (interrupted) app.obSkipped = true;
+          if (!interrupted && app.obStep.lastAction) {
+            app.obMode = 'review';
+            updateLiveGuideDom();
+          } else {
+            showLiveOnboardingBeat(interrupted ? app.obStep.total - 1 : app.obStep.index + 1);
+          }
+        }
+      } else if (app.obMode === 'payoff' || app.obMode === 'arrival') {
+        accumulator += rawDt * app.obStep.pace;
+        while (accumulator >= DT) {
+          const next = advanceTraining(app.obBattle, app.obStep);
+          fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
+          audio.consumeWorldEvents(app.world);
+          app.world.events.length = 0;
+          accumulator -= DT;
+          if (next) {
+            app.obPause = app.obStep.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS;
+            if (app.obMode === 'arrival') updateArrivalClock();
+            else $('lesson-pace').textContent = '';
+            break;
+          }
+        }
+      }
     } else {
       // V2.8 #1 Tactical Slow-Mo (Bullet-Time) while player is dragging a Kill-Box or Fleet Box/Scatter!
       // Only scales accumulator (DT = 1/60 remains exact), keeping 100% bit-exact determinism!
@@ -2850,13 +3168,14 @@ function frame(now) {
       if (app.keysDown.has('ArrowUp')) py += panPx;
       if (app.keysDown.has('ArrowDown')) py -= panPx;
       if (px !== 0 || py !== 0) {
+        onLessonCameraMove();
         if (app.replayPlayer.active) app.replayPlayer.followDroplet = false;
         camera.panByScreenDelta(px, py);
       }
     }
 
     // Refresh live drag preview box every few frames so ship counts stay fresh as fleet scatters!
-    if (app.screen === 'playing' && !app.replayPlayer.active && app.pointer.down && !app.pointer.panning && hudCounter % 3 === 0) {
+    if (app.screen === 'playing' && !app.obActive && !app.replayPlayer.active && app.pointer.down && !app.pointer.panning && hudCounter % 3 === 0) {
       const ws = app.pointer.worldStart;
       const wc = app.pointer.worldCurr;
       if (app.playerSide === 'droplet' && (app.pointer.isTouch || app.pointer.button === 2)) {
@@ -2868,6 +3187,7 @@ function frame(now) {
 
     camera.update(app.world, rawDt, app.world.rng.fx);
     fx.update(rawDt);
+    updateGuides();
     renderer.render(ctx, app.world, camera, fx, app.uiState, t);
 
     hudCounter++;
@@ -2876,6 +3196,7 @@ function frame(now) {
       if (app.replayPlayer.active) updateReplayDockDom();
     }
   } else if (app.world) {
+    updateGuides();
     renderer.render(ctx, app.world, camera, fx, app.uiState, t);
   }
 

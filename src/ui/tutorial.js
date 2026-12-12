@@ -1,514 +1,176 @@
-// Illustrated Bilingual Field Manual (Tutorial) & Interactive Skippable Onboarding Controller
-// 100% Procedural Inline SVG + Canvas Practice Pad — Zero External Assets!
+import { trainingResult } from './training.js';
+import { platform } from '../core/platform.js';
 
-const TUT_SVGS = {
-  battlefield: `
-    <svg viewBox="0 0 360 150" class="tut-svg" aria-hidden="true">
-      <defs>
-        <radialGradient id="tutBgGrad" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stop-color="#14161a" stop-opacity="0.55"/>
-          <stop offset="100%" stop-color="#050506" stop-opacity="0.95"/>
-        </radialGradient>
-        <linearGradient id="tutA4" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#c9d0d4" stop-opacity="0"/>
-          <stop offset="65%" stop-color="#c9d0d4" stop-opacity="0.9"/>
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
-        </linearGradient>
-      </defs>
-      <rect width="360" height="150" rx="10" fill="url(#tutBgGrad)" stroke="rgba(232,229,222,0.12)"/>
-      <circle cx="180" cy="75" r="64" fill="none" stroke="rgba(232,229,222,0.3)" stroke-width="1.6" stroke-dasharray="7 5"/>
-      <circle cx="180" cy="75" r="32" fill="none" stroke="rgba(232,229,222,0.08)" stroke-width="1"/>
-      <!-- Three Fleet Clusters -->
-      <g fill="#c9b48c"><polygon points="118,62 126,65 118,68"/><polygon points="122,74 130,77 122,80"/><polygon points="115,84 123,87 115,90"/></g>
-      <g fill="#8fa8c0"><polygon points="172,58 180,61 172,64"/><polygon points="176,72 184,75 176,78"/><polygon points="170,86 178,89 170,92"/></g>
-      <g fill="#8fb5a6"><polygon points="224,62 232,65 224,68"/><polygon points="228,74 236,77 228,80"/><polygon points="220,86 228,89 220,92"/></g>
-      <!-- Droplet & Zig-Zag Postman Trail -->
-      <polyline points="82,42 124,65 128,78 178,61 182,76" fill="none" stroke="#e6edf3" stroke-width="1.8"/>
-      <ellipse cx="184" cy="76" rx="7" ry="4" fill="#ffffff" stroke="#c9d0d4" stroke-width="1.5"/>
-      <!-- Escape Spear -->
-      <line x1="232" y1="62" x2="296" y2="32" stroke="url(#tutA4)" stroke-width="3.2" stroke-linecap="round"/>
-      <circle cx="296" cy="32" r="3" fill="#ffffff"/>
-      <text x="180" y="144" text-anchor="middle" fill="#e6edf3" font-size="9" font-family="ui-monospace,monospace">3,600 km ESCAPE RING · 2,000 SHIPS vs 1 DROPLET</text>
-    </svg>`,
-
-  fleetShips: `
-    <svg viewBox="0 0 360 92" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="92" rx="9" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
-      <!-- Asian Fleet -->
-      <g transform="translate(60,36)">
-        <polygon points="34,-4 34,-7 10,-12 -28,-14 -32,-4 10,-3" fill="#d8ccb8"/>
-        <polygon points="34,4 34,7 10,12 -28,14 -32,4 10,3" fill="#6e6558"/>
-        <line x1="30" y1="-5" x2="8" y2="-5" stroke="#c9b48c" stroke-width="2"/>
-        <line x1="30" y1="5" x2="8" y2="5" stroke="#c9b48c" stroke-width="2"/>
-        <circle cx="-33" cy="0" r="5" fill="#e6dcc8" opacity="0.7"/>
-      </g>
-      <!-- American Fleet -->
-      <g transform="translate(180,36)">
-        <polygon points="36,0 8,-8 -28,-15 -32,0 -28,15 8,8" fill="#cfe0f4"/>
-        <polygon points="36,0 8,8 -28,15 -32,0" fill="#4f6785"/>
-        <line x1="30" y1="0" x2="-16" y2="0" stroke="#8fa8c0" stroke-width="2"/>
-        <circle cx="-34" cy="0" r="5" fill="#dde7f1" opacity="0.75"/>
-      </g>
-      <!-- European Fleet -->
-      <g transform="translate(300,36)">
-        <polygon points="36,0 10,-6 -30,-5 -30,5 10,6" fill="#c2e2de"/>
-        <polygon points="8,-4 -12,-17 -28,-17 -14,-5" fill="#8fb5a6" opacity="0.85"/>
-        <polygon points="8,4 -12,17 -28,17 -14,5" fill="#5d7d71" opacity="0.85"/>
-        <circle cx="-33" cy="0" r="5" fill="#dcebe4" opacity="0.75"/>
-      </g>
-      <text x="60" y="76" text-anchor="middle" fill="#c9b48c" font-size="10" font-weight="700">ASIAN · 800</text>
-      <text x="180" y="76" text-anchor="middle" fill="#8fa8c0" font-size="10" font-weight="700">N. AMERICAN · 650</text>
-      <text x="300" y="76" text-anchor="middle" fill="#8fb5a6" font-size="10" font-weight="700">EUROPEAN · 550</text>
-    </svg>`,
-};
-
-function tutSvgDeepSeaFlow(en) {
-  return `
-    <svg viewBox="0 0 360 88" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="88" rx="9" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
-      <g transform="translate(52,38)">
-        <circle r="17" fill="none" stroke="rgba(127,163,196,0.22)" stroke-width="2.5"/>
-        <path d="M 0,-17 A 17,17 0 1,1 -14,9" fill="none" stroke="#7fa3c4" stroke-width="3"/>
-        <polygon points="8,0 -6,-5 -6,5" fill="#a2bbd3"/>
-      </g>
-      <path d="M 80,38 L 106,38" stroke="#64748b" stroke-width="1.6"/>
-      <polygon points="106,34 114,38 106,42" fill="#94a3b8"/>
-      <g transform="translate(148,38)">
-        <circle r="17" fill="none" stroke="rgba(214,184,116,0.22)" stroke-width="2.5"/>
-        <circle r="17" fill="none" stroke="#d6b874" stroke-width="3" stroke-dasharray="78 30"/>
-        <polygon points="8,0 -6,-5 -6,5" fill="#efe3c0"/>
-      </g>
-      <path d="M 176,38 L 202,38" stroke="#64748b" stroke-width="1.6"/>
-      <polygon points="202,34 210,38 202,42" fill="#94a3b8"/>
-      <g transform="translate(248,38)">
-        <line x1="-28" y1="0" x2="10" y2="0" stroke="#d4573c" stroke-width="4.5" stroke-linecap="round"/>
-        <line x1="-10" y1="0" x2="16" y2="0" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-        <polygon points="22,0 8,-5 8,5" fill="#ffffff"/>
-      </g>
-      <g transform="translate(320,38)">
-        <circle r="15" fill="none" stroke="#a994c8" stroke-width="1.8" stroke-dasharray="4 3"/>
-        <line x1="-18" y1="0" x2="8" y2="0" stroke="#a994c8" stroke-width="3"/>
-        <polygon points="11,0 1,-4 1,4" fill="#ece6f4"/>
-      </g>
-      <text x="52" y="75" text-anchor="middle" fill="#8fa8c0" font-size="9">${en ? '1. Blue Prep' : '1. 蓝圈注液'}</text>
-      <text x="148" y="75" text-anchor="middle" fill="#d6b874" font-size="9">${en ? '2. Yellow 3s' : '2. 黄圈 3s 点火'}</text>
-      <text x="248" y="75" text-anchor="middle" fill="#f2f5f8" font-size="9">${en ? '3. 120G Ahead-4' : '3. 120G 前进四'}</text>
-      <text x="320" y="75" text-anchor="middle" fill="#a994c8" font-size="9">${en ? '† Over-G Dead' : '† 过载死舰'}</text>
-    </svg>`;
-}
-
-function tutSvgBoxGrades(en) {
-  return `
-    <svg viewBox="0 0 360 96" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="96" rx="9" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
-      <rect x="18" y="18" width="96" height="44" rx="4" fill="rgba(232,229,222,0.04)" stroke="#d6b874" stroke-width="2"/>
-      <polyline points="28,28 52,28 76,28 100,28 100,50 76,50 52,50 28,50" fill="none" stroke="#d6b874" stroke-width="1.5" stroke-dasharray="3 2"/>
-      <g fill="#efe3c0"><circle cx="28" cy="28" r="2.5"/><circle cx="52" cy="28" r="2.5"/><circle cx="76" cy="28" r="2.5"/><circle cx="100" cy="28" r="2.5"/><circle cx="100" cy="50" r="2.5"/><circle cx="76" cy="50" r="2.5"/><circle cx="52" cy="50" r="2.5"/><circle cx="28" cy="50" r="2.5"/></g>
-      <text x="66" y="80" text-anchor="middle" fill="#d6b874" font-size="9.5" font-weight="700">${en ? 'S · Fast / Stealth' : 'S 框 · 极速/隐蔽'}</text>
-      <rect x="134" y="16" width="92" height="48" rx="4" fill="rgba(232,229,222,0.03)" stroke="#c9d0d4" stroke-width="1.8"/>
-      <g fill="#e6edf3"><circle cx="152" cy="30" r="2.5"/><circle cx="180" cy="26" r="2.5"/><circle cx="206" cy="34" r="2.5"/><circle cx="164" cy="48" r="2.5"/><circle cx="196" cy="52" r="2.5"/></g>
-      <text x="180" y="80" text-anchor="middle" fill="#c9d0d4" font-size="9.5" font-weight="700">${en ? 'A · Balanced' : 'A 框 · 均衡标准'}</text>
-      <rect x="244" y="12" width="102" height="54" rx="4" fill="rgba(212,87,60,0.06)" stroke="#d4573c" stroke-width="1.8" stroke-dasharray="5 3"/>
-      <g fill="#e9a48f"><circle cx="262" cy="26" r="2.5"/><circle cx="328" cy="24" r="2.5"/><circle cx="294" cy="42" r="2.5"/><circle cx="268" cy="54" r="2.5"/><circle cx="330" cy="52" r="2.5"/></g>
-      <text x="295" y="80" text-anchor="middle" fill="#d4573c" font-size="9.5" font-weight="700">${en ? 'C · Wide / Bait' : 'C 框 · 宽扫 / 诱敌'}</text>
-    </svg>`;
-}
-
-function tutSvgMouseUnified(en) {
-  return `
-    <svg viewBox="0 0 360 116" class="tut-svg" aria-hidden="true">
-      <rect width="360" height="116" rx="10" fill="#08090b" stroke="rgba(232,229,222,0.12)"/>
-      <g transform="translate(86,58)">
-        <rect x="-28" y="-40" width="56" height="80" rx="26" fill="#0d0f12" stroke="#c9d0d4" stroke-width="2"/>
-        <path d="M -27,-12 L -27,-14 A 25,25 0 0,1 -1,-39 L -1,-12 Z" fill="rgba(143,168,192,0.35)" stroke="#8fa8c0" stroke-width="1.3"/>
-        <path d="M 1,-39 A 25,25 0 0,1 27,-14 L 27,-12 L 1,-12 Z" fill="rgba(214,184,116,0.6)" stroke="#d6b874" stroke-width="1.6"/>
-        <rect x="-4" y="-30" width="8" height="16" rx="4" fill="#ffffff"/>
-      </g>
-      <line x1="66" y1="34" x2="26" y2="34" stroke="#8fa8c0" stroke-width="1.4"/>
-      <text x="22" y="30" text-anchor="start" fill="#c9d0d4" font-size="9.5" font-weight="700">LMB</text>
-      <text x="150" y="32" fill="#d6b874" font-size="11" font-weight="800">${en ? 'Right-Drag / Click = Core Box Action' : '右键拖拽 / 单击 = 拉框核心操作'}</text>
-      <text x="150" y="48" fill="#c9cfd3" font-size="9.3">${en ? 'Droplet: Kill Box (0.3× slow-mo) · Shift+RMB Queue' : '水滴：猎杀框(自动0.3×缓时) · Shift+右键预排'}</text>
-      <text x="150" y="62" fill="#c9cfd3" font-size="9.3">${en ? 'Fleet: Deep-Sea Breakout Box (auto Ahead Four)' : '人类：深海突围框(自动连贯前进四)'}</text>
-      <text x="150" y="84" fill="#c9d0d4" font-size="10.8" font-weight="700">${en ? 'Left-Drag / Wheel = Pan &amp; Zoom Map' : '左键拖拽 / 滚轮 = 移图 &amp; 缩放'}</text>
-      <text x="150" y="100" fill="#8c9195" font-size="9.3">${en ? 'Mobile: 1-Finger Box · 2-Finger Pinch &amp; Pan' : '手机端：单指拉框 · 双指捏合缩放与拖图'}</text>
-    </svg>`;
-}
-
-function tutGetData(lang) {
+export function lessonCopy(step, side, lang, skipped = false) {
   const en = lang === 'en';
-  const deepSeaSvg = tutSvgDeepSeaFlow(en);
-  const boxGradesSvg = tutSvgBoxGrades(en);
-  const mouseSvg = tutSvgMouseUnified(en);
+  const fleet = side === 'fleet';
+  const touch = platform.getViewport().isTouch;
+  const pick = (zh, english) => en ? english : zh;
+  const drag = touch ? pick('单指拖动', 'Drag one finger') : pick('按住鼠标右键拉框', 'Drag with the right mouse button');
+  const use = (key, zh, english) => touch ? pick('点「' + zh + '」', 'Tap ' + english) : pick('按一下 ' + key, 'Press ' + key);
+  const prompt = {
+    dragon: use('Space', '银光巨龙', 'Silver Dragon'),
+    flare: use('E', '强光扫深海', 'Deep-Sea Flare'),
+    dash: use('Q', '锐角穿刺', 'Apex Snap'),
+    boost: use('E', '超压注液', 'Overpressure'),
+    brake: use('Q', '电磁急停', 'EM Brake'),
+    cloud: use('Space', '舍身铸云', 'Cloud Blackout'),
+  }[step.id];
+  const zoom = touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
+    : pick('滚动鼠标中键（滚轮），向上放大，向下缩小', 'Scroll the mouse wheel up to zoom in or down to zoom out');
+  const pan = touch ? pick('双指拖动画面', 'Drag with two fingers') : pick('按住鼠标左键或中键拖动', 'Drag with the left or middle mouse button');
+  const resource = fleet ? pick('指挥算力', 'command power') : pick('推进能量', 'propulsion energy');
+  const scenes = {
+    intro: fleet ? {
+      title: pick('带领舰队突围', 'Lead the fleet out'),
+      body: pick('舰队起初无法发现水滴，盲视期最长 15 秒。指挥权解锁后，框选一支小队，掩护它们完成深海注液、点火进入前进四。', 'The fleet cannot detect the Droplet or take orders for up to 15 seconds. Once command unlocks, box a squad and protect it through Deep Sea preparation and launch into Ahead Four.'),
+    } : {
+      title: pick('认识水滴', 'Meet the Droplet'),
+      body: pick('由你框选目标，水滴会自动规划穿刺路线。优先拦截正在深海注液的战舰，阻止它们进入前进四逃逸。', 'Box your targets. The Droplet flies the route. Intercept ships preparing for Deep Sea before they launch into Ahead Four.'),
+    },
+    arrival: {
+      title: pick('水滴入场 · 盲视期', 'First contact · Blind window'),
+      task: pick('舰队还没发现水滴，暂时无法下令。留意消失的战舰和上方的战损。', 'The fleet has not detected the Droplet yet. Watch ships disappear and losses rise until command unlocks.'),
+    },
+    status: {
+      title: pick('上方 · 战局状态', 'Top bar · Battle status'),
+      task: pick((fleet ? '水滴已现身，指挥权已解锁。' : '') + '顶部显示用时、战损和逃逸数，色带表示三支舰队的剩余兵力。右上角可静音、查手册、重开或暂停。',
+        (fleet ? 'Droplet detected. Command unlocked. ' : '') + 'Track time, losses, escapes and each fleet’s strength here. Find sound, the manual, restart and pause on the right.'),
+    },
+    skills: {
+      title: pick('下方 · 技能区', 'Bottom bar · Skills'),
+      task: pick('技能共用' + resource + '。ϟ 表示消耗，秒数表示持续时间或冷却倒计时。' + (touch ? '实操时轻点技能施放。' : '实操时按 Q、Space、E 或点击技能施放。'),
+        'Skills share ' + resource + '. Check costs (ϟ) and timers here. ' + (touch ? 'Tap a skill during the drill.' : 'Use Q, Space and E or click a skill during the drill.')),
+    },
+    optics: {
+      title: pick('左上 · 放大镜头', 'Upper left · Close-up camera'),
+      task: pick('小窗跟随水滴，放大显示附近的战舰与碰撞。' + (touch ? '点小窗下方的倍率按钮切换放大模式。' : '按 V 切换放大模式。'),
+        'This camera follows the Droplet and shows nearby ships and impacts. ' + (touch ? 'Tap the zoom control below it to change magnification.' : 'Press V to change magnification.')),
+    },
+    map: {
+      title: pick('右下 · 战场缩略图', 'Lower right · Minimap'),
+      task: pick('白框是当前视野。' + (touch ? '轻点或拖动缩略图，快速移动视角。' : '左键点击或拖动缩略图，快速移动视角。按 M 收起或展开。'),
+        'The white frame shows your view. ' + (touch ? 'Tap or drag on the map to move the camera.' : 'Click or drag to move the camera. Press M to hide or show the map.')),
+    },
+    zoom: {
+      title: pick('缩放视野 · 深空逃逸线', 'Zoom · Escape line'),
+      task: pick(zoom + '。舰队在大圆内活动，金色虚线是半径 3,600 公里的逃逸线。',
+        zoom + '. The fleet maneuvers inside the gold escape ring, 3,600 km from the center.'),
+    },
+    pan: {
+      title: pick('移动视角', 'Pan the camera'),
+      task: pick(pan + '，看看舰阵两端。点「复位视角」回到舰阵中央。',
+        pan + ' to explore both flanks. Choose Reset view to return to the formation.'),
+    },
+    row: {
+      title: pick('切入舰阵', 'Enter the formation'),
+      task: pick(drag + '，框住一列战舰后松开。', drag + ' across a row of ships, then release.'),
+      done: pick('目标已选定，留意水滴的航迹。', 'Targets marked. Watch the Droplet fly the route.'),
+    },
+    dragon: {
+      title: pick('密集舰群 · 银光巨龙', 'Dense formation · Silver Dragon'),
+      task: pick('水滴周围挤满了战舰。' + prompt + '，在密集处引发连锁爆炸。', 'The Droplet is surrounded. ' + prompt + ' to trigger chain blasts in the crowd.'),
+      done: pick('舰队开始四散。留意角落里亮起的 5 个蓝圈。', 'The fleet is scattering. Watch for five blue rings in the corner.'),
+    },
+    flare: {
+      title: pick('拖延点火 · 强光扫深海', 'Delay ignition · Deep-Sea Flare'),
+      task: pick('角落的 5 艘战舰正在注液。' + prompt + '，让注液进度回退并暂停。', 'Five ships in the corner are preparing to escape. ' + prompt + ' to push back and pause their progress.'),
+      done: pick('蓝圈变成了黄虚线，注液暂时中断。', 'The dashed gold rings show that preparation has stalled.'),
+    },
+    dash: {
+      title: pick('抢在点火前 · 锐角穿刺', 'Intercept · Apex Snap'),
+      task: pick('教学已框选这片区域。' + prompt + '，优先拦截 5 艘注液舰。', 'The area is boxed for you. ' + prompt + ' to intercept the five preparing ships first.'),
+      done: pick('留意白色航迹，水滴正冲向目标。', 'Follow the white trail into the group.'),
+    },
+    breakout: {
+      title: pick('框选突围小队', 'Choose a breakout squad'),
+      task: pick(drag + '，框住舰阵角落标出的 5 艘战舰。', drag + ' around the five marked ships in the corner.'),
+      done: pick('蓝圈表示正在深海注液，注满后会自动点火。', 'Blue rings show preparation. The ships will launch automatically.'),
+    },
+    boost: {
+      title: pick('抢先点火 · 超压注液', 'Prepare to launch · Overpressure'),
+      task: pick('蓝圈还没满。' + prompt + '，加快深海注液。', prompt + ' to fill the blue rings faster.'),
+      done: pick('注液进度提高了。留意水滴，它正冲向突围小队。', 'The blue rings advanced. Watch the Droplet close in on your ships.'),
+    },
+    brake: {
+      title: pick('水滴逼近 · 电磁急停', 'Incoming Droplet · EM Brake'),
+      task: pick(prompt + '，指挥附近战舰齐射电磁弹，让水滴减速。', prompt + ' to order an EM salvo from nearby ships and slow the Droplet.'),
+      done: pick('电磁弹命中，水滴减速了。留意它和小队之间的距离。', 'The salvo slowed the Droplet. Watch the gap between it and your ships.'),
+    },
+    cloud: {
+      title: pick('最后掩护 · 舍身铸云', 'Cover the launch · Cloud Blackout'),
+      task: pick('水滴快到突围框了！' + prompt + '，牺牲部分战舰制造干扰云，掩护小队点火。', 'The Droplet is almost at the box! ' + prompt + ' to sacrifice ships for cover as the group launches.'),
+      done: pick('观察干扰云和黄圈。倒计时结束，小队就会自动进入前进四。', 'Watch the cloud and the yellow rings. The group launches automatically.'),
+    },
+    finish: {
+      title: pick(skipped ? '练习结束' : '训练完成', skipped ? 'Practice ended' : 'Training complete'),
+      body: pick(fleet ? '框选小队，用 E 加快注液。水滴逼近时，按 Q 指挥战舰齐射电磁弹，让水滴减速，再用 Space 掩护点火。' : '舰群密集时用 Space。见到蓝圈先用 E 压制。正式对局中，记得自己框选这组战舰，再用 Q 冲刺。', fleet ? 'Box a small group. Use E to fill the blue rings faster, Q to slow the Droplet with an EM salvo, and Space to cover the launch.' : 'Use Space in a crowd. Stall blue rings with E. In a match, box the group yourself before dashing with Q.'),
+    },
+  };
   return {
-    tabs: [
-      { id: 'overview', label: en ? 'Overview' : '游戏介绍' },
-      { id: 'glossary', label: en ? 'Glossary' : '核心术语' },
-      { id: 'skills', label: en ? 'Skills' : '技能图鉴' },
-      { id: 'controls', label: en ? 'Controls' : '操作指南' },
-    ],
-    title: en ? 'Field manual' : '战术手册',
-    launchObBtn: en ? 'Start training' : '开始实战教学',
-    closeBtn: en ? 'Close' : '关闭',
-
-    overviewHtml: en
-      ? `
-        <div class="tut-hero-grid">
-          <div>${TUT_SVGS.battlefield}</div>
-          <div class="tut-callout-box">
-            <h4>The Doomsday Battle (2,000 vs 1)</h4>
-            <p>Adapted from Cixin Liu's <i>The Dark Forest</i>. One invincible Trisolaran strong-interaction probe (<b>The Droplet</b>) tears through humanity's 2,000 stellar-class warships inside a <b>3,600 km</b> space perimeter.</p>
-            <p><b>Canon Benchmark:</b> In history, only <b>2 warships</b> escaped. Can you seal every escape as The Droplet, or save dozens as Joint Fleet Command?</p>
-            <p><b>Natural Finish:</b> No 5-minute cutoff—matches end naturally once all 2,000 ships are destroyed or escape.</p>
-          </div>
-        </div>
-        <div class="tut-two-col">
-          <div class="tut-card cyan">
-            <h4>Play as The Droplet (Hunter)</h4>
-            <ul>
-              <li><b>Right-Drag</b> Kill Boxes: The Droplet auto-stitches targets using an optimal Postman route (S-strip skewer / 2-Opt TSP).</li>
-              <li><b>Hunt Priority:</b> Prioritize <b>Ahead-Four</b> spears &amp; <b>Deep-Sea</b> prep ships; clear boxes efficiently to earn energy &amp; crit surges.</li>
-              <li><b>SSS Ceiling:</b> ≤2 escaped ships &amp; shortest km/kill Postman distance!</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>Command Human Joint Fleet (Survivor)</h4>
-            <ul>
-              <li><b>15s Canon Hubris Lock:</b> Droplet is invisible for the first 15s while Queue 1 burns—then full command unlocks!</li>
-              <li><b>Right-Drag Breakout Boxes (max 3; 4 in endgame):</b> Compact <b>S</b> boxes stay stealthy &amp; fast; wide <b>B/C</b> boxes lure Droplet as decoys!</li>
-              <li><b>SSS Ceiling:</b> Rescue ≥120 living warships across the 3,600km ring!</li>
-            </ul>
-          </div>
-        </div>
-        <div class="tut-section-title">Three Stellar Fleets (2,000 Warships · Unified Silhouettes)</div>
-        ${TUT_SVGS.fleetShips}
-      `
-      : `
-        <div class="tut-hero-grid">
-          <div>${TUT_SVGS.battlefield}</div>
-          <div class="tut-callout-box">
-            <h4>末日之战全景（2,000 艘战舰 vs 1 枚水滴）</h4>
-            <p>改编自刘慈欣《三体II·黑暗森林》。强互作用力探测器「<b>水滴</b>」突入半径 <b>3,600 km</b> 战场，单枪匹马迎战人类三大恒星级舰队 2,000 艘主力舰。</p>
-            <p><b>原著历史标杆：</b>史上仅 <b>2 艘战舰</b>成功进入深海并挂前进四逃出生天。扮演水滴争取 <b>≤2 艘逃逸（SSS）</b>，或指挥人类舰队改写命运！</p>
-            <p><b>自然终局：</b>无 5 分钟硬截断，场上 2,000 艘战舰全部歼灭或逃逸后自然结算。</p>
-          </div>
-        </div>
-        <div class="tut-two-col">
-          <div class="tut-card cyan">
-            <h4>扮演三体水滴（邮差猎杀）</h4>
-            <ul>
-              <li><b>右键拉猎杀框：</b>框内自动以邮差最优折线连穿歼灭（规整列弓字串烧 / 散群 2-Opt TSP）。</li>
-              <li><b>牧羊犬式围猎：</b>紧盯 <b>深海蓝/黄圈</b> 与 <b>前进四光矛</b>，高效清 S/A 框赢取能量与暴击超频。</li>
-              <li><b>SSS 天花板：</b>逃逸 ≤2 艘并压低水滴均舰航程（邮差效率分）！</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>指挥人类联合舰队（绝境突围）</h4>
-            <ul>
-              <li><b>前 15 秒原著傲慢僵直：</b>水滴完全隐匿、第一队列静止受创，15 秒后全舰指挥权解锁并向 360° 大外环扩散。</li>
-              <li><b>右键拉深海突围框（常规 3 槽 / 绝境 4 槽）：</b>满后自动连贯起飞前进四；小框隐蔽极速，大框高热可亲手声东击西引敌！</li>
-              <li><b>SSS 天花板：</b>掩护 ≥120 艘活舰冲破 3,600 km 深空逃逸线！</li>
-            </ul>
-          </div>
-        </div>
-        <div class="tut-section-title">人类三大舰队编制与专属舰型（主视角 / 小窗 / 小地图三端统一）</div>
-        ${TUT_SVGS.fleetShips}
-      `,
-
-    glossaryHtml: en
-      ? `
-        <div class="tut-section-title">Breakout Lifecycle &amp; Visual Signals</div>
-        ${deepSeaSvg}
-        <div class="tut-glossary-grid">
-          <div class="tut-term"><b style="color:#8fa8c0;">Deep-Sea Prep (Blue Ring)</b><span>Injecting protective fluid (~14.8s base) so crew survive 120G acceleration. Stalls with a dashed gold ring when hit by Droplet's Flare.</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">Ignition Countdown (Yellow 3s)</b><span>Fluid full! Final 3.0s countdown (1.75s in Fleet Last-Stand) before automatically firing Ahead Four—highest-priority intercept target!</span></div>
-          <div class="tut-term"><b style="color:#ffffff;">Ahead Four 120G (Red → White Spear)</b><span>2s crimson acceleration → blazing cyan-white spear (495 u/s). Only Ahead-Four ships can pierce the dashed 3,600 km escape ring.</span></div>
-          <div class="tut-term"><b style="color:#a994c8;">† Over-G Dead Ship (Violet Plume)</b><span>1–6 panicked ships per match fire Ahead Four before finishing Deep-Sea—crew perish instantly. Does NOT count as living escape; Droplet may ignore or cut for +20ϟ.</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">Shared Energy / Command Power (0–100ϟ)</b><span>Powers all 3 faction skills. Droplet earns bonus energy from S/A boxes &amp; Spear Cuts; Fleet regenerates steadily and gains +6ϟ per Breakout Box launch &amp; +2ϟ per escaped ship.</span></div>
-          <div class="tut-term"><b style="color:#d99a6a;">Last-Stand Overdrive (&lt;18% Fleet)</b><span>Fleet endgame climax: unlocks 4th Breakout Slot, removes Tiny penalty (1–8 lone ships get S 1.34×!), boosts regen to 3.8ϟ/s, cooldowns 1.38×, and 46% clutch escape crits!</span></div>
-        </div>
-        <div class="tut-section-title">Box Grading: Postman Efficiency vs Thermal Aggro</div>
-        ${boxGradesSvg}
-      `
-      : `
-        <div class="tut-section-title">逃逸生命周期与战舰视觉信号</div>
-        ${deepSeaSvg}
-        <div class="tut-glossary-grid">
-          <div class="tut-term"><b style="color:#8fa8c0;">深海注液（蓝圈进度）</b><span>向船舱注入深海加速液（基础 ~14.8s），保护官兵承受 120G 过载。遭水滴「强光扫深海」时会转为金色虚线环停滞。</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">点火倒计时（黄圈 3 秒）</b><span>注液完毕进入 3.0s（绝境期 1.75s）起飞前摇，倒计时归零自动挂起前进四——水滴最该优先斩首、人类最该重点保护！</span></div>
-          <div class="tut-term"><b style="color:#ffffff;">前进四 120G（红焰 2s → 炽白光矛）</b><span>唯一能冲破 3,600 km 虚线逃逸线的推进档位（最高 495 u/s）。穿过浓密金属残骸云会被迫减速至 62%。</span></div>
-          <div class="tut-term"><b style="color:#a994c8;">† 过载死舰（暗紫幽灵尾焰）</b><span>每局随机 1~6 艘战舰恐慌未毕深海强推前进四，官兵瞬间压成肉泥。逃出不计入活人逃逸；水滴可放过或顺手斩矛赚 +20ϟ。</span></div>
-          <div class="tut-term"><b style="color:#d6b874;">推进能量 / 指挥算力（0–100ϟ）</b><span>三技能共享资源槽。水滴清 S/A 框、狙杀深海与斩矛可大量回能；人类稳定回充，且手动突围框起飞返还 +6ϟ、活舰逃逸每艘 +2ϟ。</span></div>
-          <div class="tut-term"><b style="color:#d99a6a;">末日绝境超频（残舰 &lt;18%）</b><span>人类局终盘高潮：开放第 4 突围槽、取消小框惩罚（1–8 艘孤舟直享 S 1.34× 极速）、算力回充飙至 3.8ϟ/s、冷却加速 1.38×、贴脸逃生暴击率飙升至 46%！</span></div>
-        </div>
-        <div class="tut-section-title">框选评级：水滴邮差提速 vs 人类热信号声东击西</div>
-        ${boxGradesSvg}
-      `,
-
-    skillsHtml: en
-      ? `
-        <div class="tut-section-title" style="color:#c9d0d4;">The Droplet · 3 Core Skills + 3 Crit Surges</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>Apex Snap (锐角穿刺)</b><span class="tut-cost">30ϟ</span></div>
-            <p>Instant <b>2,300 u/s</b> straight-line spear dash straight to your Kill Box or the most urgent Ahead-Four / Deep-Sea ship. Spear-cutting refunds <b>+20ϟ</b> (net 10ϟ)!</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>Deep-Sea Flare (强光扫深海)</b><span class="tut-cost">25ϟ · CD 15.5s</span></div>
-            <p>Reveals ALL Deep-Sea ships map-wide with countdowns, rolls back prep <b>-20%</b>, stalls them for <b>2.6s</b>, and cleanses EM slow.</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>Silver Dragon (银光巨龙)</b><span class="tut-cost">65ϟ · CD 8.5s</span></div>
-            <p><b>4.6s</b> unstoppable overdrive: immune to EM slow, +18% speed, chain-detonates nearby ships &amp; ignites molten clouds into firestorms!</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>Droplet Manual Crits:</b> S/A/B Clear Overdrive (+50% · 3s) · Clutch Ahead-Four Pursuit (+100% · 2.2s) · 35-Chain Fusion Blast (+8ϟ).</div>
-
-        <div class="tut-section-title" style="color:#d6b874;margin-top:14px;">Human Joint Fleet · 3 Zero-Overlap Skills + 3 Escape Crits</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>EM Brake (电磁急停)</b><span class="tut-cost">30ϟ · CD 8s</span></div>
-            <p><b>Target: Droplet.</b> 16 nearest ships fire converging beams braking Droplet to <b>32% (2.6s)</b>. Crit (26%): <b>20% (3.4s) &amp; shatters Apex Snap!</b></p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>Overpressure (超压注液)</b><span class="tut-cost">35ϟ · CD 10s</span></div>
-            <p><b>Target: Your Boxes.</b> Instantly cleanses ALL enemy Flare stalls &amp; surges every active Breakout Box by <b>+28%</b> (Crit: <b>+44%</b> instant launch!).</p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>Kamikaze Cloud (舍身铸云)</b><span class="tut-cost">50ϟ · CD 14s</span></div>
-            <p><b>Target: Vision.</b> 8 mid-range ships lock on &amp; ram Droplet at 120G Ahead Four, <b>shattering its Kill Box</b> &amp; trapping it in a <b>600km blind-wander storm for 4.5s</b> (Crit: 5.5s + 20ϟ)!</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>Fleet Escape Crits:</b> EM Paralyze Crit · Overpressure +44% Surge · Clutch Ahead-Four Turbo (+85% speed when chased!) · Martyr Nebula Crit.</div>
-      `
-      : `
-        <div class="tut-section-title" style="color:#c9d0d4;">三体水滴 · 三大核心技能与暴击超频</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>锐角穿刺</b><span class="tut-cost">30ϟ</span></div>
-            <p>以 <b>2,300 u/s</b> 银白光矛直线贯通切入目标框或动态追锁最危急的前进四/深海舰。精准斩矛返还 <b>+20ϟ</b>（净耗仅 10ϟ）！</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>强光扫深海</b><span class="tut-cost">25ϟ · CD 15.5s</span></div>
-            <p>全图标亮所有深海舰并显示精确剩余秒数，同时令其注液回退 <b>-20%</b> 并强光压制 <b>2.6s</b>，顺带净化自身电磁减速。</p>
-          </div>
-          <div class="tut-skill-card cyan">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>银光巨龙</b><span class="tut-cost">65ϟ · CD 8.5s</span></div>
-            <p>持续 <b>4.6s</b> 霸体爆发：免疫电磁减速、高温链爆周边战舰，穿过金属残骸云时整片引燃星云火海！</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>水滴手操三类暴击：</b>清框共振超频 (+50%·3s) · 极限追猎前进四 (+100%·2.2s) · 每 35 连穿聚变爆破 (+8ϟ)。</div>
-
-        <div class="tut-section-title" style="color:#d6b874;margin-top:14px;">人类联合舰队 · 三大零重叠技能与逃亡暴击</div>
-        <div class="tut-skill-grid">
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Q</span><b>电磁急停</b><span class="tut-cost">30ϟ · CD 8s</span></div>
-            <p><b>专控水滴：</b>周边 16 艘战舰齐射光束急停水滴至 <b>32%（2.6s）</b>。暴击（26%）：压至 <b>20%（3.4s）并当场折断锐角穿刺！</b></p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">E</span><b>超压注液</b><span class="tut-cost">35ϟ · CD 10s</span></div>
-            <p><b>专保己方框：</b>瞬间净化全图所有突围框的强光压制，并令注液进度暴涨 <b>+28%</b>（暴击 <b>+44%</b> 直接变黄抢飞！）。</p>
-          </div>
-          <div class="tut-skill-card gold">
-            <div class="tut-sk-head"><span class="tut-key">Space</span><b>舍身铸云</b><span class="tut-cost">50ϟ · CD 14s</span></div>
-            <p><b>强断锁致盲：</b>全图随时可放！中距 8 舰挂 120G 前进四齐撞水滴自爆，<b>强行清空水滴猎杀框</b>并将其困在 <b>600km 金属云内随机锐角盲扫迷航 4.5s</b>（暴击 5.5s + 20ϟ）！</p>
-          </div>
-        </div>
-        <div class="tut-mini-note"><b>人类三类逃亡暴击：</b>电磁瘫痪暴击 · 超压注液 +44% · 贴脸追杀极限逃生 (+85% 引擎狂飙，绝境期 46% 概率！) · 烈士星云暴击。</div>
-      `,
-
-    controlsHtml: en
-      ? `
-        ${mouseSvg}
-        <div class="tut-two-col" style="margin-top:10px;">
-          <div class="tut-card cyan">
-            <h4>Unified Mouse &amp; Keyboard (PC)</h4>
-            <ul>
-              <li><b>Right-Drag:</b> Draw Kill Box (Droplet) or Deep-Sea Breakout Box (Fleet) — auto <b>0.28× Tactical Slow-Mo</b> while aiming!</li>
-              <li><b>Right-Click:</b> Instant surgical intercept / compact S-grade Breakout Box.</li>
-              <li><b>Shift + Right-Drag (Droplet):</b> Queue your Next Kill Box for seamless handoff.</li>
-              <li><b>Left-Drag / Middle-Drag / Arrow Keys:</b> Pan battlefield freely; <b>Scroll Wheel</b> zooms in/out.</li>
-              <li><b>Hotkeys:</b> <code>Q</code> / <code>E</code> / <code>Space</code> (Skills) · <code>V</code> (Optical Scope zoom) · <code>M</code> (Minimap) · <code>R</code> (Restart) · <code>Esc</code> (Pause).</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>RTS Minimap &amp; Mobile Touch</h4>
-            <ul>
-              <li><b>Minimap Left-Click/Drag:</b> Instantly jump &amp; pan the main camera.</li>
-              <li><b>Minimap Right-Click:</b> Direct strike (Droplet) or remote Breakout Box (Fleet) without moving the camera!</li>
-              <li><b>Mobile 1-Finger Drag/Tap:</b> Draw Kill Box / Breakout Box with auto tactical slow-mo.</li>
-              <li><b>Mobile 2-Finger Pinch &amp; Drag:</b> Smooth zoom &amp; pan; Portrait auto-rotates 90° for full-screen clarity.</li>
-            </ul>
-          </div>
-        </div>
-      `
-      : `
-        ${mouseSvg}
-        <div class="tut-two-col" style="margin-top:10px;">
-          <div class="tut-card cyan">
-            <h4>双阵营 100% 统一键鼠操控（PC）</h4>
-            <ul>
-              <li><b>右键拖拽：</b>拉出猎杀框（水滴）或深海突围框（人类）——拖拽期间自动平滑进入 <b>0.28× 战术子弹时间</b>，从容瞄准！</li>
-              <li><b>右键单击：</b>快速精准斩首（水滴）或一键放紧凑 S 级突围框（人类）。</li>
-              <li><b>Shift + 右键（水滴）：</b>预排下一顺位猎杀框，当前框清完无缝衔接。</li>
-              <li><b>左键拖拽 / 中键 / 方向键：</b>自由拖动视野；<b>鼠标滚轮：</b>缩放全场/特写。</li>
-              <li><b>常用快捷键：</b><code>Q</code> / <code>E</code> / <code>Space</code>（三技能）· <code>V</code>（切换光学小窗超微距）· <code>M</code>（收起/展开小地图）· <code>R</code>（重开）· <code>Esc</code>（暂停）。</li>
-            </ul>
-          </div>
-          <div class="tut-card gold">
-            <h4>魔兽风小地图 &amp; 手机触控</h4>
-            <ul>
-              <li><b>小地图左键点击/拖动：</b>瞬间定位并拖动主镜头视角。</li>
-              <li><b>小地图右键点击：</b>无需移镜，直接跨图下达精准斩首（水滴）或远端突围框（人类）！</li>
-              <li><b>手机单指拖拽/轻点：</b>直接拉框（自动缓时）或快捷点框。</li>
-              <li><b>手机双指捏合与拖动：</b>自由缩放和拖图；竖屏自动旋转 90° 横阵适配。</li>
-            </ul>
-          </div>
-        </div>
-      `,
-
-    liveOnboardingBeats: [
-      {
-        idx: 0,
-        badge: en ? "Training 1 / 5" : "实战教学 1 / 5",
-        title: en ? "Meet the Droplet" : "认识水滴",
-        body: en ? "Stop the fleet before it crosses the escape ring. You choose the targets. The Droplet flies the route." : "阻止舰队越过逃逸线。由你选择目标，水滴会自动规划穿刺路线。",
-        cta: en ? "Choose targets" : "选择目标",
-        spotlight: 'hud',
-      },
-      {
-        idx: 1,
-        badge: en ? "Training 2 / 5" : "实战教学 2 / 5",
-        title: en ? "Mark a row of ships" : "框选一列战舰",
-        body: en ? "Right-drag across a row, then release. On touchscreens, drag with one finger. Time slows while you aim." : "按住右键沿一列战舰拖动，松开后水滴就会出击。手机用单指拖动。拉框时战局会放慢。",
-        cta: en ? "Try a kill box" : "试着拉框",
-        taskMsg: en ? "Right-drag over ships, or drag with one finger." : "右键拖动框选战舰，手机用单指。",
-        doneMsg: en ? "Target marked. Watch the flight path." : "目标已选定，留意水滴的航迹。",
-        practiceKind: 'box',
-        spotlight: 'canvas',
-      },
-      {
-        idx: 2,
-        badge: en ? "Training 3 / 5" : "实战教学 3 / 5",
-        title: en ? "Find your next target" : "寻找下一个目标",
-        body: en ? "Left-drag to pan and scroll to zoom, or click the corner minimap to jump. On touchscreens, drag or pinch with two fingers." : "左键拖动平移，滚轮缩放，也可点击右下角小地图快速跳镜。手机用双指拖动或捏合。",
-        cta: en ? "Move the view" : "移动视野",
-        taskMsg: en ? "Pan or zoom the battlefield." : "平移或缩放战场。",
-        doneMsg: en ? "View adjusted." : "视野已调整。",
-        practiceKind: 'camera',
-        spotlight: 'minimap',
-      },
-      {
-        idx: 3,
-        badge: en ? "Training 4 / 5" : "实战教学 4 / 5",
-        title: en ? "Intercept a ship" : "拦截战舰",
-        body: en ? "Press <b>Q</b> to dash, <b>E</b> to stall escape preparations, or <b>Space</b> for chain-blast overdrive when energy is high. You can also tap a skill below." : "按 <b>Q</b> 突进目标，按 <b>E</b> 压制逃逸准备，能量充足时按 <b>Space</b> 开启过热链爆。也可以点下方技能键。",
-        cta: en ? "Try a skill" : "试用技能",
-        taskMsg: en ? "Press Q, E, or Space, or tap a skill." : "按 Q、E、Space 或点下方技能键。",
-        doneMsg: en ? "Skill activated." : "技能已释放。",
-        practiceKind: 'skill',
-        spotlight: 'dock',
-      },
-      {
-        idx: 4,
-        badge: en ? "Training 5 / 5" : "实战教学 5 / 5",
-        title: en ? "Watch for ignition" : "留意点火信号",
-        body: en ? "A blue ring marks a ship preparing to escape. When it turns yellow, intercept the ship before it accelerates." : "蓝圈表示战舰正在准备逃逸。圈变黄时战舰即将点火，优先拦截。",
-        svg: deepSeaSvg,
-        isFinal: true,
-        spotlight: null,
-      },
-    ],
+    ...scenes[step.id],
+    action: step.id === 'zoom' ? zoom : step.id === 'pan' ? pan : step.box ? drag : prompt,
+    view: touch
+      ? pick('双指捏合或张开缩放 · 双指拖动画面', 'Pinch to zoom · Two-finger drag to pan')
+      : pick('滚轮缩放视野 · 按住鼠标左键拖动画面', 'Scroll to zoom · Left-drag to pan'),
+    badge: pick(fleet ? '舰队教学' : '水滴教学', fleet ? 'Fleet training' : 'Droplet training') + '  ' + (step.index + 1) + ' / ' + step.total,
   };
 }
 
-export function renderLiveOnboardingBeat(beatIdx, lang, fromFirstVisit = false) {
-  const d = tutGetData(lang);
+export function renderLessonKeys(element, text) {
+  element.replaceChildren(...text.split(/\b(Space|E|Q|V|M)\b/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const key = document.createElement('kbd');
+    key.textContent = part;
+    return key;
+  }));
+}
+
+export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
+  const side = scene.world.playerSide;
+  const el = id => document.getElementById(id);
   const en = lang === 'en';
-  const beats = d.liveOnboardingBeats;
-  const idx = Math.max(0, Math.min(beats.length - 1, beatIdx));
-  const bt = beats[idx];
-
-  const badgeEl = document.getElementById('ob-badge');
-  const titleEl = document.getElementById('ob-title');
-  const bodyEl = document.getElementById('ob-body');
-  const visualEl = document.getElementById('ob-visual');
-  const dotsEl = document.getElementById('ob-dots');
-  const ctaBtn = document.getElementById('btn-ob-cta');
-  const skipBtn = document.getElementById('btn-ob-skip');
-  const titleBtn = document.getElementById('btn-ob-home');
-  const finalBtns = document.getElementById('ob-final-actions');
-
-  if (badgeEl) badgeEl.textContent = bt.badge;
-  if (titleEl) titleEl.textContent = bt.title;
-  if (bodyEl) bodyEl.innerHTML = bt.body;
-  if (skipBtn) skipBtn.textContent = en ? 'Skip training (Esc)' : '跳过教学 (Esc)';
-  if (titleBtn) {
-    titleBtn.textContent = en ? 'Title Screen' : '返回主界面';
-    titleBtn.classList.remove('hidden');
+  const fleet = side === 'fleet';
+  const intro = step.id === 'intro';
+  const final = step.id === 'finish';
+  const copy = lessonCopy(step, side, lang, skipped);
+  el('ob-badge').textContent = copy.badge;
+  el('ob-title').textContent = copy.title;
+  renderLessonKeys(el('ob-body'), copy.body);
+  if (final && !skipped) {
+    const { count, total } = trainingResult(scene);
+    const result = en ? (fleet ? 'ships launched into Ahead Four' : 'ships intercepted')
+      : (fleet ? '艘进入前进四' : '艘被成功拦截');
+    const score = document.createElement('span');
+    score.textContent = count + ' / ' + total;
+    el('ob-title').replaceChildren(score, ' ' + result);
   }
-  if (visualEl) {
-    visualEl.innerHTML = bt.svg || '';
-    visualEl.classList.toggle('hidden', !bt.svg);
+  el('ob-sides').classList.toggle('hidden', !intro);
+  el('btn-ob-droplet').textContent = en ? 'Droplet' : '水滴';
+  el('btn-ob-fleet').textContent = en ? 'Human fleet' : '人类舰队';
+  el('btn-ob-droplet').setAttribute('aria-pressed', String(!fleet));
+  el('btn-ob-fleet').setAttribute('aria-pressed', String(fleet));
+  el('ob-view').textContent = copy.view;
+  el('ob-note').classList.toggle('hidden', !intro);
+  el('ob-note').textContent = en ? 'One practice battle · Faster preparation and recharge · No score or replay' : '连续教学战局 · 加快注液与回能 · 不计分，不保存录像';
+  el('btn-ob-home').textContent = en ? 'Title screen' : '返回主界面';
+  el('btn-ob-skip').classList.toggle('hidden', final);
+  el('btn-ob-skip').textContent = en ? 'Play now' : '跳过并开局';
+  el('btn-ob-cta').textContent = fleet ? (en ? 'Watch first contact' : '观察水滴入场') : (en ? 'Explore the battlefield' : '认识战场');
+  el('btn-ob-cta').classList.toggle('hidden', final);
+  el('ob-final-actions').classList.toggle('hidden', !final);
+  el('btn-ob-continue-match').textContent = en ? 'Start a match' : '正式开局';
+  el('btn-ob-play-fleet').textContent = fleet ? (en ? 'Train as Droplet' : '练习水滴') : (en ? 'Train as fleet' : '练习舰队');
+  if (scene.interrupted) {
+    el('ob-title').textContent = en ? 'Practice interrupted' : '练习中断';
+    el('ob-body').textContent = en ? 'The group missed its window. Try the drill again or start a match.' : '小队错过了演练时机，可以重新练习或直接开局。';
+    el('btn-ob-play-fleet').textContent = en ? 'Retry' : '重新练习';
   }
-  if (ctaBtn) {
-    ctaBtn.textContent = bt.cta || '';
-    ctaBtn.classList.toggle('hidden', Boolean(bt.isFinal));
-  }
-  if (finalBtns) {
-    finalBtns.classList.toggle('hidden', !bt.isFinal);
-    const bCont = document.getElementById('btn-ob-continue-match');
-    const bFleet = document.getElementById('btn-ob-play-fleet');
-    const bTut = document.getElementById('btn-ob-open-tut');
-    if (bCont) bCont.textContent = en ? 'Continue battle' : '继续战斗';
-    if (bFleet) bFleet.textContent = en ? 'Play as the fleet' : '指挥舰队';
-    if (bTut) bTut.textContent = en ? 'Field manual' : '战术手册';
-  }
-  if (dotsEl) {
-    dotsEl.innerHTML = '';
-    for (let i = 0; i < beats.length; i++) {
-      const dot = document.createElement('span');
-      dot.className = `ob-dot${i === idx ? ' active' : i < idx ? ' done' : ''}`;
-      dotsEl.appendChild(dot);
-    }
-  }
-  return bt;
-}
-
-export function getLiveOnboardingBeatMeta(beatIdx, lang) {
-  const d = tutGetData(lang);
-  return d.liveOnboardingBeats[Math.max(0, Math.min(d.liveOnboardingBeats.length - 1, beatIdx))];
-}
-
-export function renderTutorialModalContent(tabId, lang) {
-  const d = tutGetData(lang);
-  const titleEl = document.getElementById('tut-title');
-  const tabsEl = document.getElementById('tut-tabs');
-  const bodyEl = document.getElementById('tut-body');
-  const launchObEl = document.getElementById('btn-tut-launch-ob');
-  const closeEl = document.getElementById('btn-tut-close-foot');
-
-  if (titleEl) titleEl.textContent = d.title;
-  if (launchObEl) launchObEl.textContent = d.launchObBtn;
-  if (closeEl) closeEl.textContent = d.closeBtn;
-
-  if (tabsEl) {
-    tabsEl.innerHTML = '';
-    d.tabs.forEach((tb) => {
-      const btn = document.createElement('button');
-      btn.className = `pill-btn tut-tab-btn${tb.id === tabId ? ' active' : ''}`;
-      btn.textContent = tb.label;
-      btn.dataset.tab = tb.id;
-      tabsEl.appendChild(btn);
-    });
-  }
-  if (bodyEl) {
-    const map = {
-      overview: d.overviewHtml,
-      glossary: d.glossaryHtml,
-      skills: d.skillsHtml,
-      controls: d.controlsHtml,
-    };
-    bodyEl.innerHTML = map[tabId] || d.overviewHtml;
-    bodyEl.scrollTop = 0;
+  el('btn-ob-open-tut').textContent = en ? 'Field manual' : '战术手册';
+  el('ob-dots').replaceChildren();
+  for (let i = 0; i < step.total; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'ob-dot' + (i === step.index ? ' active' : i < step.index ? ' done' : '');
+    el('ob-dots').appendChild(dot);
   }
 }
