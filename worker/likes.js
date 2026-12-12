@@ -37,11 +37,15 @@ export async function handleSiteLikes(request, env, ctx) {
   // Only the Worker can emit this action. Never accept it through the client beacon.
   if (added && metrics === true && headers.get('DNT') !== '1' && headers.get('Sec-GPC') !== '1') {
     const action = 'site_like';
+    const country = getRequestCountry(request);
     const language = lang === 'zh' ? 'zh' : 'en';
     const device = mobile === true ? 'mobile' : 'desktop';
     recordBusinessEvent(env, 'ui_action', {
-      ctx, mode: action, country: getRequestCountry(request), detail: language + ':' + device,
-      rollupRows: [{ metric: 'ui_action', dim: action }],
+      ctx, mode: action, country, detail: language + ':' + device,
+      rollupRows: [
+        { metric: 'ui_action', dim: action },
+        { metric: 'site_like_country', dim: country || 'XX' },
+      ],
       logFields: { action, lang: language, device },
     });
   }

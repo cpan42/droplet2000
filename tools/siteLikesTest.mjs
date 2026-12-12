@@ -42,7 +42,7 @@ assert.equal((await post({ token: 'a'.repeat(600) })).status, 413);
 assert.equal((await post({ event: 'ui_action', action: 'site_like' }, {}, '/api/metrics')).status, 400);
 
 const attempts = await Promise.all([1, 2, 3].map(async () => {
-  const res = await post({ token, metrics: true, lang: 'zh' });
+  const res = await post({ token, metrics: true, lang: 'zh', country: 'FR' }, { 'CF-IPCountry': 'jp' });
   assert.equal(res.status, 200);
   return res.json();
 }));
@@ -56,12 +56,21 @@ for (const [key, headers, metrics] of [
   const result = await post({ token: key.repeat(32), metrics }, headers);
   assert.equal((await result.json()).added, true);
 }
-for (let n = 6; n < 10; n++) assert.equal((await post({ token })).status, 200);
-assert.equal((await post({ token: 'e'.repeat(32) })).status, 429);
-assert.deepEqual(await (await get()).json(), { total: 4 });
+for (const [key, headers] of [['e', { 'CF-IPCountry': 'US' }], ['f', {}]]) {
+  const res = await post({ token: key.repeat(32), metrics: true }, headers);
+  assert.equal((await res.json()).added, true);
+}
+for (let n = 8; n < 10; n++) assert.equal((await post({ token })).status, 200);
+assert.equal((await post({ token: '0'.repeat(32) })).status, 429);
+assert.deepEqual(await (await get()).json(), { total: 6 });
 await Promise.all(pending);
-assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_daily WHERE metric='ui_action' AND dim='site_like'").get().n, 1);
-assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_minute WHERE metric='ui:site_like'").get().n, 1);
+assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_daily WHERE metric='ui_action' AND dim='site_like'").get().n, 3);
+assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_minute WHERE metric='ui:site_like'").get().n, 3);
+const daily = sql.prepare("SELECT dim, cnt FROM metrics_daily WHERE metric='site_like_country' ORDER BY dim").all();
+const hot = sql.prepare("SELECT metric, cnt FROM metrics_minute WHERE metric LIKE 'like:%' ORDER BY metric").all();
+assert.deepEqual(daily.map(r => [r.dim, r.cnt]), [['JP', 1], ['US', 1], ['XX', 1]]);
+assert.deepEqual(hot.map(r => [r.metric, r.cnt]), [['like:JP', 1], ['like:US', 1], ['like:XX', 1]]);
+assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM metrics_daily WHERE metric='geo'").get().n, 0);
 Date.now = realNow;
 sql.close();
-console.log('PASS site likes: 4 likes, 1 measured, no duplicate writes or events');
+console.log('PASS site likes: 6 likes, 3 measured by country, no duplicate writes or events');
