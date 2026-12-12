@@ -15,6 +15,12 @@ export async function handleFeedback(request, env, ctx) {
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff]/u.test(message)) {
     return jsonResponse({ error: 'Invalid feedback' }, { status: 400 });
   }
+  const rawEmail = body.data.email ?? '';
+  const email = typeof rawEmail === 'string' ? rawEmail.trim() : null;
+  // Accept a single mailbox, never a display name or a list of recipients.
+  if (email === null || email.length > 254 || (email && !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i.test(email))) {
+    return jsonResponse({ error: 'Invalid email' }, { status: 400 });
+  }
   const limit = await checkRateLimit(env.DB, ctx, request, env, { scope: 'feedback', limitPerMin: 5 });
   if (!limit.allowed) {
     return jsonResponse({ error: 'Try again later' }, {
@@ -24,8 +30,8 @@ export async function handleFeedback(request, env, ctx) {
   // Never echo the message in telemetry or error responses. Retried submissions are idempotent.
   try {
     await env.DB.prepare(
-      'INSERT INTO site_feedback (submission_id, message, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(submission_id) DO NOTHING'
-    ).bind(submissionId, message.trim(), Date.now()).run();
+      'INSERT INTO site_feedback (submission_id, message, email, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(submission_id) DO NOTHING'
+    ).bind(submissionId, message.trim(), email || null, Date.now()).run();
     return jsonResponse({ ok: true });
   } catch {
     return jsonResponse({ error: 'Feedback unavailable' }, { status: 503 });

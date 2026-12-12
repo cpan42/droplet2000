@@ -2434,19 +2434,23 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .about-section:first-child { border-top: 0; padding-top: 0; }
 .feedback-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
 #feedback-label { color: var(--brass); font: 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-#feedback-message {
-  display: block; width: 100%; margin: 8px 0; padding: 9px 11px; resize: vertical;
-  min-height: 70px; max-height: 32vh; background: #07090c; border: 1px solid var(--hair-2);
-  color: var(--ink); font: 14px/1.5 var(--sans); touch-action: pan-y;
-  user-select: text; -webkit-user-select: text; -webkit-touch-callout: default;
+.feedback-contact { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; color: var(--ink-2); font-size: 12px; }
+#feedback-email { flex: 1; width: 0; min-width: 0; }
+#feedback-email, #feedback-message {
+  padding: 8px 10px; background: #07090c; border: 1px solid var(--hair-2); color: var(--ink);
+  font: 14px/1.5 var(--sans); user-select: text; -webkit-user-select: text; -webkit-touch-callout: default;
 }
-#feedback-message:focus { outline: 1px solid var(--brass); outline-offset: -1px; }
-#feedback-message::placeholder { color: #94989c; }
+#feedback-message {
+  display: block; width: 100%; margin: 8px 0; resize: vertical;
+  min-height: 70px; max-height: 32vh; touch-action: pan-y;
+}
+#feedback-email:focus, #feedback-message:focus { outline: 1px solid var(--brass); outline-offset: -1px; }
+#feedback-email::placeholder, #feedback-message::placeholder { color: #94989c; }
 #feedback-send { flex: none; color: var(--brass); border-color: var(--brass); }
 #feedback-send:disabled { opacity: .5; cursor: default; background: transparent; }
 #feedback-status { color: var(--brass); }
 @media (max-width: 680px) {
-  #feedback-message { font-size: 16px; }
+  #feedback-email, #feedback-message { font-size: 16px; }
   #feedback-form .feedback-row:last-child { flex-wrap: wrap; gap: 6px; }
   #feedback-send { margin-left: auto; }
   #t-about-title { font-size: 18px; letter-spacing: .04em; }
@@ -2910,6 +2914,11 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
             <span id="feedback-count" class="mono">0 / 300</span>
           </div>
           <textarea id="feedback-message" rows="3" aria-describedby="feedback-hint feedback-count" dir="auto" required></textarea>
+          <div class="feedback-contact">
+            <label id="feedback-email-label" for="feedback-email">邮箱（选填）</label>
+            <input id="feedback-email" type="email" maxlength="254" autocomplete="email" autocapitalize="none"
+                   spellcheck="false" aria-describedby="feedback-hint" placeholder="you@example.com" />
+          </div>
           <div class="feedback-row">
             <div>
               <div id="feedback-hint"></div>
@@ -3151,7 +3160,9 @@ const I18N = {
     siteLikeStorage: '请允许网站存储后再点赞。',
     feedbackLabel: '意见与建议',
     feedbackPlaceholder: '哪里玩得不顺手？你希望我们改进什么？',
-    feedbackHint: '仅管理员可见，请勿填写个人信息。',
+    feedbackEmail: '邮箱（选填）',
+    feedbackEmailError: '请检查邮箱格式，或留空发送。',
+    feedbackHint: '仅管理员可见。邮箱仅用于回复本条反馈。',
     feedbackSend: '发送反馈',
     feedbackSending: '发送中…',
     feedbackThanks: '已收到，谢谢你的反馈！',
@@ -3527,7 +3538,9 @@ const I18N = {
     siteLikeStorage: 'Allow site storage to like this site.',
     feedbackLabel: 'Feedback',
     feedbackPlaceholder: 'What could we improve? Tell us about your experience.',
-    feedbackHint: 'Only admins can read this. Please leave out personal details.',
+    feedbackEmail: 'Email (optional)',
+    feedbackEmailError: 'Check your email address or leave it blank.',
+    feedbackHint: 'Only admins can see this. Your email is used only to reply.',
     feedbackSend: 'Send feedback',
     feedbackSending: 'Sending…',
     feedbackThanks: 'Thanks for your feedback!',
@@ -13056,6 +13069,7 @@ function initFeedback(t) {
   if (!isDailyOnlineEnabled()) return () => {};
   const form = document.getElementById('feedback-form');
   const field = document.getElementById('feedback-message');
+  const email = document.getElementById('feedback-email');
   const send = document.getElementById('feedback-send');
   const status = document.getElementById('feedback-status');
   const counter = document.getElementById('feedback-count');
@@ -13069,6 +13083,8 @@ function initFeedback(t) {
     send.disabled = sending || !field.value.trim() || length > 300;
     send.textContent = t.t(sending ? 'feedbackSending' : 'feedbackSend');
     field.readOnly = sending;
+    email.readOnly = sending;
+    document.getElementById('feedback-email-label').textContent = t.t('feedbackEmail');
     field.placeholder = t.t('feedbackPlaceholder');
     document.getElementById('feedback-label').textContent = t.t('feedbackLabel');
     document.getElementById('feedback-hint').textContent = t.t('feedbackHint');
@@ -13094,6 +13110,11 @@ function initFeedback(t) {
       render();
     }
   });
+  email.addEventListener('input', edit);
+  email.addEventListener('invalid', () => {
+    notice = 'feedbackEmailError';
+    render();
+  });
   field.addEventListener('input', edit);
   field.addEventListener('compositionend', edit);
   form.addEventListener('submit', async event => {
@@ -13110,13 +13131,16 @@ function initFeedback(t) {
       const response = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submissionId, message: field.value }),
+        body: JSON.stringify({ submissionId, message: field.value, email: email.value.trim() }),
         signal: controller.signal,
       });
       if (response.status === 429) {
         notice = 'feedbackSlow';
+      } else if (response.status === 400 && (await response.json()).error === 'Invalid email') {
+        notice = 'feedbackEmailError';
       } else if (response.ok && (await response.json()).ok) {
         field.value = '';
+        email.value = '';
         submissionId = '';
         notice = 'feedbackThanks';
       } else {

@@ -450,6 +450,11 @@
             <span id="feedback-count" class="mono">0 / 300</span>
           </div>
           <textarea id="feedback-message" rows="3" aria-describedby="feedback-hint feedback-count" dir="auto" required></textarea>
+          <div class="feedback-contact">
+            <label id="feedback-email-label" for="feedback-email">邮箱（选填）</label>
+            <input id="feedback-email" type="email" maxlength="254" autocomplete="email" autocapitalize="none"
+                   spellcheck="false" aria-describedby="feedback-hint" placeholder="you@example.com" />
+          </div>
           <div class="feedback-row">
             <div>
               <div id="feedback-hint"></div>

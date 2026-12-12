@@ -81,12 +81,17 @@ for (const invalid of [null, '   ', 'a\0b', '你'.repeat(301), '🚀'.repeat(301
   assert.equal((await submit(invalid)).status, 400);
 }
 assert.equal((await submit('x'.repeat(5000))).status, 413);
+const email = 'player+feedback@example.org';
+for (const invalid of [1, {}, 'not an address', 'a@example.org,b@example.org', 'a@example.org\nBcc:b@example.org', 'a'.repeat(256)]) {
+  assert.equal((await post({ email: invalid, submissionId: token, message: 'Note' }, {}, '/api/feedback')).status, 400);
+}
 const full = '你'.repeat(299) + '🚀';
-assert.deepEqual(await (await submit(full)).json(), { ok: true });
+assert.deepEqual(await (await post({ submissionId: token, message: full, email: ' ' + email + ' ' }, {}, '/api/feedback')).json(), { ok: true });
 assert.equal((await submit(full)).status, 200);
 const another = 'A note\nwith <tags>';
 assert.equal((await submit(another, '1'.repeat(32))).status, 200);
 assert.deepEqual(sql.prepare('SELECT message FROM site_feedback ORDER BY id').all().map(r => r.message), [full, another]);
+assert.deepEqual(sql.prepare('SELECT email FROM site_feedback ORDER BY id').all().map(r => r.email), [email, null]);
 for (let n = 3; n < 5; n++) await submit(full);
 assert.equal((await submit(full)).status, 429);
 await Promise.all(pending);

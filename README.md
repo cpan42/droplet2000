@@ -92,7 +92,7 @@ Desktop mouse & keyboard bindings are **100% identical** on both sides:
 
 - **Offline standalone bundle (`dist/index.html`)**: 100% network-free — makes **zero** HTTP requests and sets zero cookies.
 - The online site uses first-party, cookie-free aggregate analytics and honors browser **Do Not Track (DNT)** and **Global Privacy Control (GPC)** signals.
-- **About → Feedback** lets you send up to 300 characters to the site administrators. The site saves your message, submission time and a random submission ID for retries. Feedback stays separate from analytics. Please leave out personal information.
+- **About → Feedback** lets you send up to 300 characters to the site administrators. The site saves your message, submission time, a random submission ID for retries and an optional email address for replies. Feedback and contact details stay separate from analytics.
 
 ## Disclaimer
 

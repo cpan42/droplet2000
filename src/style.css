@@ -2424,19 +2424,23 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .about-section:first-child { border-top: 0; padding-top: 0; }
 .feedback-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
 #feedback-label { color: var(--brass); font: 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-#feedback-message {
-  display: block; width: 100%; margin: 8px 0; padding: 9px 11px; resize: vertical;
-  min-height: 70px; max-height: 32vh; background: #07090c; border: 1px solid var(--hair-2);
-  color: var(--ink); font: 14px/1.5 var(--sans); touch-action: pan-y;
-  user-select: text; -webkit-user-select: text; -webkit-touch-callout: default;
+.feedback-contact { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; color: var(--ink-2); font-size: 12px; }
+#feedback-email { flex: 1; width: 0; min-width: 0; }
+#feedback-email, #feedback-message {
+  padding: 8px 10px; background: #07090c; border: 1px solid var(--hair-2); color: var(--ink);
+  font: 14px/1.5 var(--sans); user-select: text; -webkit-user-select: text; -webkit-touch-callout: default;
 }
-#feedback-message:focus { outline: 1px solid var(--brass); outline-offset: -1px; }
-#feedback-message::placeholder { color: #94989c; }
+#feedback-message {
+  display: block; width: 100%; margin: 8px 0; resize: vertical;
+  min-height: 70px; max-height: 32vh; touch-action: pan-y;
+}
+#feedback-email:focus, #feedback-message:focus { outline: 1px solid var(--brass); outline-offset: -1px; }
+#feedback-email::placeholder, #feedback-message::placeholder { color: #94989c; }
 #feedback-send { flex: none; color: var(--brass); border-color: var(--brass); }
 #feedback-send:disabled { opacity: .5; cursor: default; background: transparent; }
 #feedback-status { color: var(--brass); }
 @media (max-width: 680px) {
-  #feedback-message { font-size: 16px; }
+  #feedback-email, #feedback-message { font-size: 16px; }
   #feedback-form .feedback-row:last-child { flex-wrap: wrap; gap: 6px; }
   #feedback-send { margin-left: auto; }
   #t-about-title { font-size: 18px; letter-spacing: .04em; }

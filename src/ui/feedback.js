@@ -4,6 +4,7 @@ export function initFeedback(t) {
   if (!isDailyOnlineEnabled()) return () => {};
   const form = document.getElementById('feedback-form');
   const field = document.getElementById('feedback-message');
+  const email = document.getElementById('feedback-email');
   const send = document.getElementById('feedback-send');
   const status = document.getElementById('feedback-status');
   const counter = document.getElementById('feedback-count');
@@ -17,6 +18,8 @@ export function initFeedback(t) {
     send.disabled = sending || !field.value.trim() || length > 300;
     send.textContent = t.t(sending ? 'feedbackSending' : 'feedbackSend');
     field.readOnly = sending;
+    email.readOnly = sending;
+    document.getElementById('feedback-email-label').textContent = t.t('feedbackEmail');
     field.placeholder = t.t('feedbackPlaceholder');
     document.getElementById('feedback-label').textContent = t.t('feedbackLabel');
     document.getElementById('feedback-hint').textContent = t.t('feedbackHint');
@@ -42,6 +45,11 @@ export function initFeedback(t) {
       render();
     }
   });
+  email.addEventListener('input', edit);
+  email.addEventListener('invalid', () => {
+    notice = 'feedbackEmailError';
+    render();
+  });
   field.addEventListener('input', edit);
   field.addEventListener('compositionend', edit);
   form.addEventListener('submit', async event => {
@@ -58,13 +66,16 @@ export function initFeedback(t) {
       const response = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submissionId, message: field.value }),
+        body: JSON.stringify({ submissionId, message: field.value, email: email.value.trim() }),
         signal: controller.signal,
       });
       if (response.status === 429) {
         notice = 'feedbackSlow';
+      } else if (response.status === 400 && (await response.json()).error === 'Invalid email') {
+        notice = 'feedbackEmailError';
       } else if (response.ok && (await response.json()).ok) {
         field.value = '';
+        email.value = '';
         submissionId = '';
         notice = 'feedbackThanks';
       } else {
