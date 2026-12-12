@@ -453,42 +453,42 @@
     </div>
   </div>
 
-  <!-- About -->
-  <div id="about-overlay" class="overlay hidden">
-    <div class="settlement-card about-card" role="dialog" aria-labelledby="t-about-title">
-      <div class="top-bar-row">
-        <div>
-          <h2 id="t-about-title">关于本项目</h2>
-          <div id="t-about-sub" class="modal-sub mono"></div>
+  <!-- About / closing sequence -->
+  <div id="about-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="t-about-title">
+    <canvas id="about-scene" aria-hidden="true"></canvas>
+    <header class="about-toolbar">
+      <button id="btn-close-about">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
+        <span id="about-back"></span>
+      </button>
+      <button id="btn-about-lang" type="button">EN</button>
+      <button id="btn-about-audio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-8v6"/></svg>
+        <span id="about-track"></span>
+      </button>
+    </header>
+    <div class="about-caption">
+      <div class="about-kicker mono">DROPLET 2000</div>
+      <h2 id="t-about-title"></h2>
+      <p id="about-epilogue"></p>
+    </div>
+    <div class="about-content">
+      <nav class="about-nav">
+        <button id="about-credits-btn" aria-controls="about-credits" aria-pressed="true"></button>
+        <button id="about-info-btn" aria-controls="about-info" aria-pressed="false"></button>
+        <button id="about-feedback-btn" aria-controls="feedback-form" aria-pressed="false" class="hidden"></button>
+      </nav>
+      <section id="about-credits" aria-labelledby="about-credits-btn">
+        <div id="credit-window" tabindex="0" aria-labelledby="about-credits-btn">
+          <div id="credit-roll"></div>
         </div>
-        <button id="btn-close-about" class="pill-btn close-btn">✕</button>
-      </div>
-
-      <div class="about-body">
+      </section>
+      <div id="about-info" class="about-body hidden" tabindex="0" aria-labelledby="about-info-btn">
+        <div id="t-about-sub" class="mono"></div>
         <section class="about-section">
           <h3 id="t-about-intro-title">项目简介</h3>
           <p id="t-about-intro-body"></p>
         </section>
-
-        <form id="feedback-form" class="about-section hidden">
-          <div class="feedback-row">
-            <label id="feedback-label" for="feedback-message">意见与建议</label>
-            <span id="feedback-count" class="mono">0 / 300</span>
-          </div>
-          <textarea id="feedback-message" rows="3" aria-describedby="feedback-hint feedback-count" dir="auto" required></textarea>
-          <div class="feedback-contact">
-            <label id="feedback-email-label" for="feedback-email">邮箱（选填）</label>
-            <input id="feedback-email" type="email" maxlength="254" autocomplete="email" autocapitalize="none"
-                   spellcheck="false" aria-describedby="feedback-hint" placeholder="you@example.com" />
-          </div>
-          <div class="feedback-row">
-            <div>
-              <div id="feedback-hint"></div>
-              <div id="feedback-status" role="status"></div>
-            </div>
-            <button id="feedback-send" class="pill-btn" type="submit" disabled>发送反馈</button>
-          </div>
-        </form>
 
         <section class="about-section">
           <h3 id="t-about-links-title">开源与联系</h3>
@@ -512,6 +512,32 @@
           <p id="t-about-priv-body"></p>
         </section>
       </div>
+      <form id="feedback-form" class="about-section hidden">
+        <div class="feedback-row">
+          <label id="feedback-label" for="feedback-message">意见与建议</label>
+          <span id="feedback-count" class="mono">0 / 300</span>
+        </div>
+        <textarea id="feedback-message" rows="3" aria-describedby="feedback-hint feedback-count" dir="auto" required></textarea>
+        <div class="feedback-contact">
+          <label id="feedback-email-label" for="feedback-email">邮箱（选填）</label>
+          <input id="feedback-email" type="email" maxlength="254" autocomplete="email" autocapitalize="none"
+                 spellcheck="false" aria-describedby="feedback-hint" placeholder="you@example.com" />
+        </div>
+        <div class="feedback-row">
+          <div>
+            <div id="feedback-hint"></div>
+            <div id="feedback-status" role="status"></div>
+          </div>
+          <button id="feedback-send" class="pill-btn" type="submit" disabled>发送反馈</button>
+        </div>
+      </form>
+      <footer class="about-transport">
+        <div class="about-line"><div id="about-progress"></div></div>
+        <button id="btn-about-motion">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path id="about-motion-icon" d="M5 2v12M11 2v12"/></svg>
+          <span id="about-motion-label"></span>
+        </button>
+      </footer>
     </div>
   </div>
 

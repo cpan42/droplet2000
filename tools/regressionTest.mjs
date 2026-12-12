@@ -29,6 +29,7 @@ import {
   decodeReplayInput,
   sanitizeActionArgs,
 } from '../src/core/replay.js';
+import { CREDITS } from '../src/config/credits.js';
 import { I18N } from '../src/core/i18n.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -270,6 +271,21 @@ for (const k of zhKeys) {
 for (const k of enKeys) {
   if (!zhKeys.has(k)) fail(`I18N key '${k}' exists in en but missing in zh`);
 }
+function checkCredit(value, field) {
+  for (const lang of ['zh', 'en']) {
+    const text = typeof value === 'string' ? value : value?.[lang];
+    if (typeof text !== 'string' || !text.trim()) fail('Missing ' + lang + ' credit in ' + field);
+  }
+}
+if (!CREDITS.groups.length) fail('Missing credits');
+CREDITS.groups.forEach(({ role, names, detail }, i) => {
+  const group = 'CREDITS.groups[' + i + ']';
+  checkCredit(role, group + '.role');
+  if (!Array.isArray(names) || !names.length) fail('Missing names in ' + group);
+  else names.forEach((name, j) => checkCredit(name, group + '.names[' + j + ']'));
+  if (detail !== undefined) checkCredit(detail, group + '.detail');
+});
+checkCredit(CREDITS.dedication, 'CREDITS.dedication');
 if (missingIds.size === 0 && zhKeys.size === enKeys.size) {
   console.log(`  PASS ${htmlIds.size} HTML IDs verified; I18N zh/en parity exact (${zhKeys.size} keys)!`);
 }
