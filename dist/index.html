@@ -327,8 +327,11 @@ body.is-title #game-canvas {
   @keyframes like-pulse { 40% { transform: scale(1.24); } }
 }
 @media (max-width: 510px) {
+  .title-bar { position: relative; }
   .title-bar:has(.site-like:not(.hidden)), .title-brand { gap: 4px; }
-  #site-like-note:not(:empty) { position: fixed; top: calc(var(--safe-top) + 52px); }
+  /* Anchor feedback below the entire header, even if the controls wrap. */
+  .site-like { position: static; }
+  #site-like-note:not(:empty) { width: max-content; max-width: 100%; white-space: normal; }
   .title-bar:has(.site-like:not(.hidden)) .menu-settings { gap: 0; }
   .wordmark:has(+ .site-like:not(.hidden)) { font-size: 13px; letter-spacing: .05em; gap: 3px; }
   .wordmark:has(+ .site-like:not(.hidden)) .brand-mark { width: 23px; margin-right: 1px; }
