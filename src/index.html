@@ -444,6 +444,21 @@
           <p id="t-about-intro-body"></p>
         </section>
 
+        <form id="feedback-form" class="about-section hidden">
+          <div class="feedback-row">
+            <label id="feedback-label" for="feedback-message">意见与建议</label>
+            <span id="feedback-count" class="mono">0 / 300</span>
+          </div>
+          <textarea id="feedback-message" rows="3" aria-describedby="feedback-hint feedback-count" dir="auto" required></textarea>
+          <div class="feedback-row">
+            <div>
+              <div id="feedback-hint"></div>
+              <div id="feedback-status" role="status"></div>
+            </div>
+            <button id="feedback-send" class="pill-btn" type="submit" disabled>发送反馈</button>
+          </div>
+        </form>
+
         <section class="about-section">
           <h3 id="t-about-links-title">开源与联系</h3>
           <div class="about-kv mono">

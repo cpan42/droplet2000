@@ -71,6 +71,27 @@ const hot = sql.prepare("SELECT metric, cnt FROM metrics_minute WHERE metric LIK
 assert.deepEqual(daily.map(r => [r.dim, r.cnt]), [['JP', 1], ['US', 1], ['XX', 1]]);
 assert.deepEqual(hot.map(r => [r.metric, r.cnt]), [['like:JP', 1], ['like:US', 1], ['like:XX', 1]]);
 assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM metrics_daily WHERE metric='geo'").get().n, 0);
+// The public feedback route accepts a single private message, never a read.
+const submit = (message, id = token, headers = {}) =>
+  post({ submissionId: id, message }, headers, '/api/feedback');
+const read = await worker.fetch(new Request(origin + '/api/feedback'), { DB }, ctx);
+assert.equal(read.status, 404);
+assert.equal((await submit('hello', token, { Origin: 'https://example.org' })).status, 403);
+for (const invalid of [null, '   ', 'a\0b', '你'.repeat(301), '🚀'.repeat(301)]) {
+  assert.equal((await submit(invalid)).status, 400);
+}
+assert.equal((await submit('x'.repeat(5000))).status, 413);
+const full = '你'.repeat(299) + '🚀';
+assert.deepEqual(await (await submit(full)).json(), { ok: true });
+assert.equal((await submit(full)).status, 200);
+const another = 'A note\nwith <tags>';
+assert.equal((await submit(another, '1'.repeat(32))).status, 200);
+assert.deepEqual(sql.prepare('SELECT message FROM site_feedback ORDER BY id').all().map(r => r.message), [full, another]);
+for (let n = 3; n < 5; n++) await submit(full);
+assert.equal((await submit(full)).status, 429);
+await Promise.all(pending);
+console.log('PASS private feedback: input validation, deduplication, no public reads, rate limit');
+
 Date.now = realNow;
 sql.close();
 console.log('PASS site likes: 6 likes, 3 measured by country, no duplicate writes or events');

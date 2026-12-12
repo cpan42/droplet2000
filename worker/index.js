@@ -1,5 +1,6 @@
 // Cloudflare Worker entrypoint for droplet2000.com (Daily Battle API + Shareable Battle Links + Static Assets).
 
+import { handleFeedback } from './feedback.js';
 import { handleSiteLikes } from './likes.js';
 import {
   jsonResponse,
@@ -74,6 +75,10 @@ export default {
           country,
         });
         return jsonResponse({ error: 'Database binding unavailable' }, { status: 503 });
+      }
+
+      if (pathname === '/api/feedback' && request.method === 'POST') {
+        return await handleFeedback(request, env, ctx);
       }
 
       if (pathname === '/api/likes' && (request.method === 'GET' || request.method === 'POST')) {
