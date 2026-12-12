@@ -172,6 +172,8 @@ function mapToHotMinuteMetrics(r) {
       return [dim.endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human'];
     case 'ui_action':
       return dim ? [`ui:${cleanStr(dim, 28)}`] : [];
+    case 'site_like_country':
+      return ['like:' + dim];
     case 'geo':
       return dim ? [`geo:${cleanStr(dim, 8)}`] : [];
     case 'client':
