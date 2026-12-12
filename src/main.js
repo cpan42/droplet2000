@@ -65,6 +65,7 @@ import {
   buildShareShortUrl,
   sendGameplayMetric,
 } from './core/dailyApi.js';
+import { initSiteLike } from './ui/siteLike.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
 
 const $ = (id) => document.getElementById(id);
@@ -459,6 +460,7 @@ function toggleAudioMute() {
 }
 
 function applyI18n() {
+  renderSiteLike();
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
@@ -2886,6 +2888,7 @@ function frame(now) {
   }
 }
 
+const renderSiteLike = initSiteLike(t);
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();

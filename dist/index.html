@@ -273,6 +273,7 @@ body.is-title #game-canvas {
   display: flex;
   align-items: center;
   gap: clamp(14px, 3vw, 68px);
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--hair-2);
 }
 .wordmark {
@@ -291,6 +292,51 @@ body.is-title #game-canvas {
 .menu-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 18px; }
 .title-bar .pill-btn, .menu-links .pill-btn { color: #b5b8b9; border: 0; padding: 6px 10px; }
 .title-bar .pill-btn:hover, .menu-links .pill-btn:hover { color: #fff; background: #202426; }
+.title-brand { display: flex; align-items: center; gap: 12px; }
+.site-like { position: relative; }
+#btn-site-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 12px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#btn-site-like svg { flex: none; }
+#btn-site-like:hover, #btn-site-like.liked { color: var(--copper); }
+#btn-site-like:disabled { background: transparent; cursor: default; }
+#btn-site-like.liked svg, #btn-site-like[aria-busy="true"] svg { fill: currentColor; }
+#btn-site-like[aria-busy="true"] { opacity: .65; cursor: progress; }
+#site-like-note:not(:empty) {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 7px 11px;
+  background: rgba(8, 9, 11, .96);
+  border: 1px solid var(--hair-2);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #btn-site-like.liked:has(+ #site-like-note:not(:empty)) svg { animation: like-pulse .38s ease-out; }
+  @keyframes like-pulse { 40% { transform: scale(1.24); } }
+}
+@media (max-width: 510px) {
+  .title-bar:has(.site-like:not(.hidden)), .title-brand { gap: 4px; }
+  #site-like-note:not(:empty) { position: fixed; top: calc(var(--safe-top) + 52px); }
+  .title-bar:has(.site-like:not(.hidden)) .menu-settings { gap: 0; }
+  .wordmark:has(+ .site-like:not(.hidden)) { font-size: 13px; letter-spacing: .05em; gap: 3px; }
+  .wordmark:has(+ .site-like:not(.hidden)) .brand-mark { width: 23px; margin-right: 1px; }
+  #btn-site-like { gap: 4px; }
+}
+@media (max-width: 380px) {
+  .title-bar:has(.site-like:not(.hidden)) .pill-btn { padding-inline: 4px; font-size: 12px; letter-spacing: 0; }
+}
 .title-main { max-width: 670px; margin-block: auto; padding-block: 22px; text-align: center; }
 .contact-plate { text-shadow: 0 1px 12px #000; }
 #title-art { display: block; width: clamp(95px, 9vw, 150px); height: auto; margin: 0 auto 22px; transform: scaleX(-1); }
@@ -2405,7 +2451,18 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   <!-- Title -->
   <div id="title-overlay" class="overlay title-screen">
     <header class="title-bar">
-      <div class="wordmark"><svg class="brand-mark" viewBox="0 0 64 36" aria-hidden="true"><line x1="2" y1="18" x2="62" y2="18" stroke="#c88a68" stroke-width="1.35" stroke-opacity="0.92"/><path d="M 8 18 C 17 16.2, 31 6.5, 43.5 6.5 C 51.5 6.5, 57 11.6, 57 18 C 57 24.4, 51.5 29.5, 43.5 29.5 C 31 29.5, 17 19.8, 8 18 Z" fill="#07080a" stroke="#e8e5de" stroke-width="1.5"/><circle cx="46.5" cy="14" r="2.1" fill="#ffffff" fill-opacity="0.88"/></svg>DROPLET<span>2000</span></div>
+      <div class="title-brand">
+        <div class="wordmark"><svg class="brand-mark" viewBox="0 0 64 36" aria-hidden="true"><line x1="2" y1="18" x2="62" y2="18" stroke="#c88a68" stroke-width="1.35" stroke-opacity="0.92"/><path d="M 8 18 C 17 16.2, 31 6.5, 43.5 6.5 C 51.5 6.5, 57 11.6, 57 18 C 57 24.4, 51.5 29.5, 43.5 29.5 C 31 29.5, 17 19.8, 8 18 Z" fill="#07080a" stroke="#e8e5de" stroke-width="1.5"/><circle cx="46.5" cy="14" r="2.1" fill="#ffffff" fill-opacity="0.88"/></svg>DROPLET<span>2000</span></div>
+        <div class="site-like hidden">
+          <button id="btn-site-like" class="pill-btn" type="button">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20.8 3.6 12.5C-1.7 6.8 6.3-.7 12 5.7 17.7-.7 25.7 6.8 20.4 12.5Z"/>
+            </svg>
+            <span id="site-like-count" class="mono">–</span>
+          </button>
+          <span id="site-like-note" role="status"></span>
+        </div>
+      </div>
       <div class="menu-settings">
         <a id="btn-github" class="pill-btn icon-link hidden" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub · cpan42/droplet2000"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
         <button id="btn-lang" class="pill-btn">EN</button>
@@ -3048,6 +3105,11 @@ const I18N = {
     quoteRunAuthor: '—— 丁仪 · 螳螂号考察队最后通讯',
     disclaimer: '致敬刘慈欣《三体II：黑暗森林》',
     privacyNote: '无 Cookie 匿名聚合统计 · 无广告追踪',
+    siteLike: '喜欢这个网站',
+    siteLiked: '已点赞',
+    siteLikeThanks: '谢谢点赞，祝你玩得开心！',
+    siteLikeError: '未能确认点赞，请重试。',
+    siteLikeStorage: '请允许网站存储后再点赞。',
     btnAbout: '关于',
     aboutTitle: '关于《末日之战：水滴》',
     aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
@@ -3059,7 +3121,7 @@ const I18N = {
     aboutCopyrightTitle: '版权与侵权联系声明',
     aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利、不含原著文本节选与第三方版权素材；如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
     aboutPrivacyTitle: '隐私说明',
-    aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点仅记录无 Cookie 的第一方匿名聚合统计，不收集个人身份信息或广告画像，并自动尊重浏览器的 DNT / GPC 隐私开关。',
+    aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点的匿名统计不使用 Cookie，尊重 DNT / GPC 隐私设置。点赞时浏览器会保存点赞状态，服务器只保存随机标识的哈希用于去重。',
     playDroplet: '三体水滴',
     playDropletDesc: '框选目标，截断人类舰队逃逸航线。',
     playFleet: '人类联合舰队',
@@ -3410,6 +3472,11 @@ const I18N = {
     quoteRunAuthor: '— Ding Yi · Final Transmission from Mantis',
     disclaimer: "A Fan Tribute to Cixin Liu's The Dark Forest",
     privacyNote: 'Cookie-free anonymous stats · No ads or tracking',
+    siteLike: 'Like this site',
+    siteLiked: 'Already liked',
+    siteLikeThanks: 'Thanks for the like! Enjoy the game.',
+    siteLikeError: 'Couldn’t confirm your like. Please retry.',
+    siteLikeStorage: 'Allow site storage to like this site.',
     btnAbout: 'About',
     aboutTitle: 'About Doomsday: The Droplet',
     aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
@@ -3421,7 +3488,7 @@ const I18N = {
     aboutCopyrightTitle: 'Copyright & Takedown Notice',
     aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This project is strictly non-commercial and contains zero novel excerpts or third-party copyrighted assets. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
     aboutPrivacyTitle: 'Privacy',
-    aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. The online deployment collects only first-party, cookie-free anonymous aggregate counters with no personal data or ad tracking, and automatically honors browser DNT / GPC signals.',
+    aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. Anonymous online stats are cookie-free and honor DNT / GPC. When you like the site, your browser saves the like and the server stores only a hash of a random token to prevent duplicates.',
     playDroplet: 'The Droplet',
     playDropletDesc: "Mark targets and cut off the fleet's escape routes.",
     playFleet: 'Joint Fleet',
@@ -12893,7 +12960,6 @@ async function fetchSharedReplayByCode(code) {
   }
   return data;
 }
-
 function isPrivacyOptOutEnabled() {
   try {
     if (typeof navigator !== 'undefined') {
@@ -12926,6 +12992,141 @@ function sendGameplayMetric(payload) {
   } catch {
     // Telemetry is strictly fire-and-forget and never affects gameplay
   }
+}
+
+// === ui/siteLike.js ===
+function initSiteLike(t) {
+  if (!isDailyOnlineEnabled()) return () => {};
+  const button = document.getElementById('btn-site-like');
+  const count = document.getElementById('site-like-count');
+  const note = document.getElementById('site-like-note');
+  const key = 'dd_site_like_v1';
+  // Before confirmation store the retry token. After success only the count is needed.
+  const saved = platform.getStorage(key);
+  let liked = Number.isSafeInteger(saved);
+  let total = liked ? saved : null;
+  let pending = false;
+  let message = '';
+  let hideTimer;
+  let pollTimer;
+  let inView = false;
+
+  function render() {
+    const label = t.t(liked ? 'siteLiked' : 'siteLike');
+    const value = total === null ? '–' : total.toLocaleString(t.lang);
+    count.textContent = value;
+    button.disabled = liked || pending;
+    button.setAttribute('aria-busy', String(pending));
+    button.classList.toggle('liked', liked);
+    button.title = label;
+    button.setAttribute('aria-label', label + ' · ' + value);
+    note.textContent = message ? t.t(message) : '';
+  }
+
+  function notify(key) {
+    message = key;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { message = ''; render(); }, 2800);
+  }
+
+  async function request(options) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch('/api/likes', { ...options, signal: controller.signal });
+      if (!response.ok) throw new Error('Site likes unavailable');
+      const data = await response.json();
+      if (!Number.isSafeInteger(data.total) || data.total < 0) throw new Error('Invalid site likes');
+      // A delayed poll must never reverse a confirmed like.
+      total = Math.max(total ?? 0, data.total);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function refresh() {
+    try {
+      await request();
+      render();
+    } catch { /* Retain the last known total until the next poll. */ }
+  }
+  function syncPolling() {
+    clearInterval(pollTimer);
+    if (inView && !document.hidden) {
+      refresh();
+      pollTimer = setInterval(refresh, 15000);
+    }
+  }
+
+  function getToken() {
+    const current = platform.getStorage(key);
+    if (Number.isSafeInteger(current)) {
+      liked = true;
+      total = Math.max(total ?? 0, current);
+      return null;
+    }
+    if (typeof current === 'string' && /^[a-f0-9]{32}$/.test(current)) return current;
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    platform.setStorage(key, token);
+    return platform.getStorage(key) === token ? token : null;
+  }
+
+  button.addEventListener('click', async () => {
+    if (pending || liked) return;
+    message = '';
+    pending = true;
+    render();
+    try {
+      // Serialize first-time token creation across simultaneous tabs.
+      const token = navigator.locks ? await navigator.locks.request(key, getToken) : getToken();
+      if (!token) {
+        if (!liked) notify('siteLikeStorage');
+        return;
+      }
+      await request({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, metrics: !isPrivacyOptOutEnabled(), lang: t.lang, mobile: window.innerWidth <= 680 }),
+      });
+      // A retry can confirm an earlier successful write whose response was lost.
+      if (!liked) notify('siteLikeThanks');
+      liked = true;
+      platform.setStorage(key, total);
+    } catch {
+      if (!liked) notify('siteLikeError');
+    } finally {
+      pending = false;
+      render();
+    }
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== key) return;
+    const confirmed = platform.getStorage(key);
+    if (Number.isSafeInteger(confirmed)) {
+      liked = true;
+      total = Math.max(total ?? 0, confirmed);
+      render();
+    }
+  });
+  document.addEventListener('visibilitychange', syncPolling);
+  button.parentElement.classList.remove('hidden');
+  if (typeof IntersectionObserver === 'function') {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPolling();
+    }).observe(button);
+  } else {
+    const title = document.getElementById('title-overlay');
+    const checkTitle = () => {
+      inView = !title.classList.contains('hidden');
+      syncPolling();
+    };
+    new MutationObserver(checkTitle).observe(title, { attributes: true, attributeFilter: ['class'] });
+    checkTitle();
+  }
+  render();
+  return render;
 }
 
 // === ui/dailyModal.js ===
@@ -13067,6 +13268,7 @@ function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMs
 
 // === main.js ===
 // V2.0 Main Application Controller — Single Focused Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape
+
 
 
 
@@ -13477,6 +13679,7 @@ function toggleAudioMute() {
 }
 
 function applyI18n() {
+  renderSiteLike();
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
@@ -15904,6 +16107,7 @@ function frame(now) {
   }
 }
 
+const renderSiteLike = initSiteLike(t);
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();

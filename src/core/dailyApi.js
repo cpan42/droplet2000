@@ -235,7 +235,7 @@ export async function fetchSharedReplayByCode(code) {
   return data;
 }
 
-function isPrivacyOptOutEnabled() {
+export function isPrivacyOptOutEnabled() {
   try {
     if (typeof navigator !== 'undefined') {
       if (navigator.globalPrivacyControl === true) return true;
