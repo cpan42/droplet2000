@@ -65,6 +65,7 @@ import {
   buildShareShortUrl,
   sendGameplayMetric,
 } from './core/dailyApi.js';
+import { initFeedback } from './ui/feedback.js';
 import { initSiteLike } from './ui/siteLike.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
 
@@ -461,6 +462,7 @@ function toggleAudioMute() {
 
 function applyI18n() {
   renderSiteLike();
+  renderFeedback();
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
@@ -1317,6 +1319,7 @@ canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if (e.target?.tagName === 'TEXTAREA' && (e.code !== 'Escape' || e.isComposing)) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     app.keysDown.add(e.code);
@@ -1407,6 +1410,7 @@ $('btn-pause-audio').addEventListener('click', toggleAudioMute);
 $('btn-about').addEventListener('click', () => {
   trackUiAction('about_open');
   $('about-overlay').classList.remove('hidden');
+  $('about-overlay').scrollTop = 0;
 });
 $('btn-close-about').addEventListener('click', () => {
   $('about-overlay').classList.add('hidden');
@@ -2889,6 +2893,7 @@ function frame(now) {
 }
 
 const renderSiteLike = initSiteLike(t);
+const renderFeedback = initFeedback(t);
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();

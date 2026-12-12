@@ -2425,11 +2425,36 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   }
 }
 
-#about-overlay { z-index: 48; background: rgba(4, 5, 7, 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation-duration: 0.22s; }
+#about-overlay { justify-content: flex-start; z-index: 48; background: rgba(4, 5, 7, 0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation-duration: 0.22s; }
 .about-card { max-width: 580px; background: #0b0d11; border-color: var(--hair-2); }
+.about-card .top-bar-row { flex-wrap: nowrap; align-items: flex-start; }
+.about-card .close-btn { flex: none; }
 .about-body { display: grid; gap: 14px; margin-top: 14px; text-align: left; }
 .about-section { border-top: 1px solid var(--hair); padding-top: 12px; }
 .about-section:first-child { border-top: 0; padding-top: 0; }
+.feedback-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
+#feedback-label { color: var(--brass); font: 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.feedback-contact { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; color: var(--ink-2); font-size: 12px; }
+#feedback-email { flex: 1; width: 0; min-width: 0; }
+#feedback-email, #feedback-message {
+  padding: 8px 10px; background: #07090c; border: 1px solid var(--hair-2); color: var(--ink);
+  font: 14px/1.5 var(--sans); user-select: text; -webkit-user-select: text; -webkit-touch-callout: default;
+}
+#feedback-message {
+  display: block; width: 100%; margin: 8px 0; resize: vertical;
+  min-height: 70px; max-height: 32vh; touch-action: pan-y;
+}
+#feedback-email:focus, #feedback-message:focus { outline: 1px solid var(--brass); outline-offset: -1px; }
+#feedback-email::placeholder, #feedback-message::placeholder { color: #94989c; }
+#feedback-send { flex: none; color: var(--brass); border-color: var(--brass); }
+#feedback-send:disabled { opacity: .5; cursor: default; background: transparent; }
+#feedback-status { color: var(--brass); }
+@media (max-width: 680px) {
+  #feedback-email, #feedback-message { font-size: 16px; }
+  #feedback-form .feedback-row:last-child { flex-wrap: wrap; gap: 6px; }
+  #feedback-send { margin-left: auto; }
+  #t-about-title { font-size: 18px; letter-spacing: .04em; }
+}
 .about-section h3 { margin: 0 0 6px; font: 400 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
 .about-section p { margin: 0; font-size: 13px; line-height: 1.65; color: #c8cbc9; }
 .about-kv { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 5px 0; font-size: 12.5px; color: #d7d7d4; border-bottom: 1px solid rgba(232,229,222,.07); }
@@ -2883,6 +2908,26 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
           <p id="t-about-intro-body"></p>
         </section>
 
+        <form id="feedback-form" class="about-section hidden">
+          <div class="feedback-row">
+            <label id="feedback-label" for="feedback-message">意见与建议</label>
+            <span id="feedback-count" class="mono">0 / 300</span>
+          </div>
+          <textarea id="feedback-message" rows="3" aria-describedby="feedback-hint feedback-count" dir="auto" required></textarea>
+          <div class="feedback-contact">
+            <label id="feedback-email-label" for="feedback-email">邮箱（选填）</label>
+            <input id="feedback-email" type="email" maxlength="254" autocomplete="email" autocapitalize="none"
+                   spellcheck="false" aria-describedby="feedback-hint" placeholder="you@example.com" />
+          </div>
+          <div class="feedback-row">
+            <div>
+              <div id="feedback-hint"></div>
+              <div id="feedback-status" role="status"></div>
+            </div>
+            <button id="feedback-send" class="pill-btn" type="submit" disabled>发送反馈</button>
+          </div>
+        </form>
+
         <section class="about-section">
           <h3 id="t-about-links-title">开源与联系</h3>
           <div class="about-kv mono">
@@ -3113,6 +3158,17 @@ const I18N = {
     siteLikeThanks: '谢谢点赞，祝你玩得开心！',
     siteLikeError: '未能确认点赞，请重试。',
     siteLikeStorage: '请允许网站存储后再点赞。',
+    feedbackLabel: '意见与建议',
+    feedbackPlaceholder: '哪里玩得不顺手？你希望我们改进什么？',
+    feedbackEmail: '邮箱（选填）',
+    feedbackEmailError: '请检查邮箱格式，或留空发送。',
+    feedbackHint: '仅管理员可见。邮箱仅用于回复本条反馈。',
+    feedbackSend: '发送反馈',
+    feedbackSending: '发送中…',
+    feedbackThanks: '已收到，谢谢你的反馈！',
+    feedbackLimit: '已保留前 300 个字。',
+    feedbackError: '发送失败，请重试。',
+    feedbackSlow: '发送太频繁，请稍后重试。',
     btnAbout: '关于',
     aboutTitle: '关于《末日之战：水滴》',
     aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
@@ -3480,6 +3536,17 @@ const I18N = {
     siteLikeThanks: 'Thanks for the like! Enjoy the game.',
     siteLikeError: 'Couldn’t confirm your like. Please retry.',
     siteLikeStorage: 'Allow site storage to like this site.',
+    feedbackLabel: 'Feedback',
+    feedbackPlaceholder: 'What could we improve? Tell us about your experience.',
+    feedbackEmail: 'Email (optional)',
+    feedbackEmailError: 'Check your email address or leave it blank.',
+    feedbackHint: 'Only admins can see this. Your email is used only to reply.',
+    feedbackSend: 'Send feedback',
+    feedbackSending: 'Sending…',
+    feedbackThanks: 'Thanks for your feedback!',
+    feedbackLimit: 'Only the first 300 characters were kept.',
+    feedbackError: 'Couldn’t send. Please try again.',
+    feedbackSlow: 'Too many submissions. Please try again later.',
     btnAbout: 'About',
     aboutTitle: 'About Doomsday: The Droplet',
     aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
@@ -12997,6 +13064,100 @@ function sendGameplayMetric(payload) {
   }
 }
 
+// === ui/feedback.js ===
+function initFeedback(t) {
+  if (!isDailyOnlineEnabled()) return () => {};
+  const form = document.getElementById('feedback-form');
+  const field = document.getElementById('feedback-message');
+  const email = document.getElementById('feedback-email');
+  const send = document.getElementById('feedback-send');
+  const status = document.getElementById('feedback-status');
+  const counter = document.getElementById('feedback-count');
+  let sending = false;
+  let submissionId = '';
+  let notice = '';
+
+  function render() {
+    const length = Array.from(field.value).length;
+    counter.textContent = length + ' / 300';
+    send.disabled = sending || !field.value.trim() || length > 300;
+    send.textContent = t.t(sending ? 'feedbackSending' : 'feedbackSend');
+    field.readOnly = sending;
+    email.readOnly = sending;
+    document.getElementById('feedback-email-label').textContent = t.t('feedbackEmail');
+    field.placeholder = t.t('feedbackPlaceholder');
+    document.getElementById('feedback-label').textContent = t.t('feedbackLabel');
+    document.getElementById('feedback-hint').textContent = t.t('feedbackHint');
+    status.textContent = notice ? t.t(notice) : '';
+  }
+
+  function edit(event) {
+    if (event.isComposing) return;
+    submissionId = '';
+    notice = '';
+    // Count Unicode code points like the Worker. Native maxlength counts UTF-16 units.
+    const chars = Array.from(field.value);
+    if (chars.length > 300) {
+      field.value = chars.slice(0, 300).join('');
+      notice = 'feedbackLimit';
+    }
+    render();
+  }
+
+  document.getElementById('btn-about').addEventListener('click', () => {
+    if (notice === 'feedbackThanks') {
+      notice = '';
+      render();
+    }
+  });
+  email.addEventListener('input', edit);
+  email.addEventListener('invalid', () => {
+    notice = 'feedbackEmailError';
+    render();
+  });
+  field.addEventListener('input', edit);
+  field.addEventListener('compositionend', edit);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (sending || send.disabled) return;
+    sending = true;
+    notice = '';
+    render();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      // Reuse this ID on timeout until the draft changes.
+      submissionId ||= crypto.randomUUID().replaceAll('-', '');
+      const response = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ submissionId, message: field.value, email: email.value.trim() }),
+        signal: controller.signal,
+      });
+      if (response.status === 429) {
+        notice = 'feedbackSlow';
+      } else if (response.status === 400 && (await response.json()).error === 'Invalid email') {
+        notice = 'feedbackEmailError';
+      } else if (response.ok && (await response.json()).ok) {
+        field.value = '';
+        email.value = '';
+        submissionId = '';
+        notice = 'feedbackThanks';
+      } else {
+        notice = 'feedbackError';
+      }
+    } catch {
+      notice = 'feedbackError';
+    } finally {
+      clearTimeout(timer);
+      sending = false;
+      render();
+    }
+  });
+  form.classList.remove('hidden');
+  return render;
+}
+
 // === ui/siteLike.js ===
 function initSiteLike(t) {
   if (!isDailyOnlineEnabled()) return () => {};
@@ -13271,6 +13432,7 @@ function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMs
 
 // === main.js ===
 // V2.0 Main Application Controller — Single Focused Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape
+
 
 
 
@@ -13683,6 +13845,7 @@ function toggleAudioMute() {
 
 function applyI18n() {
   renderSiteLike();
+  renderFeedback();
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
@@ -14539,6 +14702,7 @@ canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if (e.target?.tagName === 'TEXTAREA' && (e.code !== 'Escape' || e.isComposing)) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     app.keysDown.add(e.code);
@@ -14629,6 +14793,7 @@ $('btn-pause-audio').addEventListener('click', toggleAudioMute);
 $('btn-about').addEventListener('click', () => {
   trackUiAction('about_open');
   $('about-overlay').classList.remove('hidden');
+  $('about-overlay').scrollTop = 0;
 });
 $('btn-close-about').addEventListener('click', () => {
   $('about-overlay').classList.add('hidden');
@@ -16111,6 +16276,7 @@ function frame(now) {
 }
 
 const renderSiteLike = initSiteLike(t);
+const renderFeedback = initFeedback(t);
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();
