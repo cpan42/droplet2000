@@ -1,0 +1,67 @@
+// Run the Worker against the real migration SQL without a local HTTP server.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import worker from '../worker/index.js';
+
+const sql = new DatabaseSync(':memory:');
+for (const file of fs.readdirSync('migrations').filter(f => f.endsWith('.sql')).sort()) {
+  sql.exec(fs.readFileSync('migrations/' + file, 'utf8'));
+}
+const DB = {
+  prepare(query) {
+    const stmt = sql.prepare(query.replace(/\?(\d+)/g, '?'));
+    return {
+      args: [],
+      bind(...args) { this.args = args; return this; },
+      async first() { return stmt.get(...this.args); },
+      async run() { return { results: stmt.all(...this.args) }; },
+    };
+  },
+  async batch(stmts) { return Promise.all(stmts.map(s => s.run())); },
+};
+// Keep the rate-limit assertions within one minute even on a minute boundary.
+const realNow = Date.now;
+Date.now = () => 1800000000000;
+const pending = [];
+const ctx = { waitUntil(task) { pending.push(task); } };
+const origin = 'https://droplet2000.com';
+const token = 'a'.repeat(32);
+const get = () => worker.fetch(new Request(origin + '/api/likes'), { DB }, ctx);
+function post(data, headers = {}, path = '/api/likes') {
+  return worker.fetch(new Request(origin + path, {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(data),
+  }), { DB }, ctx);
+}
+assert.deepEqual(await (await get()).json(), { total: 0 });
+assert.equal((await post({ token }, { Origin: 'https://example.org' })).status, 403);
+assert.equal((await post({ token: 'short' })).status, 400);
+assert.equal((await post({ token: 'a'.repeat(600) })).status, 413);
+assert.equal((await post({ event: 'ui_action', action: 'site_like' }, {}, '/api/metrics')).status, 400);
+
+const attempts = await Promise.all([1, 2, 3].map(async () => {
+  const res = await post({ token, metrics: true, lang: 'zh' });
+  assert.equal(res.status, 200);
+  return res.json();
+}));
+assert.equal(attempts.filter(x => x.added).length, 1);
+assert.ok(attempts.every(x => x.total === 1));
+assert.notEqual(sql.prepare('SELECT token_hash FROM site_likes').get().token_hash, token);
+
+for (const [key, headers, metrics] of [
+  ['b', { DNT: '1' }, true], ['c', { 'Sec-GPC': '1' }, true], ['d', {}, false],
+]) {
+  const result = await post({ token: key.repeat(32), metrics }, headers);
+  assert.equal((await result.json()).added, true);
+}
+for (let n = 6; n < 10; n++) assert.equal((await post({ token })).status, 200);
+assert.equal((await post({ token: 'e'.repeat(32) })).status, 429);
+assert.deepEqual(await (await get()).json(), { total: 4 });
+await Promise.all(pending);
+assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_daily WHERE metric='ui_action' AND dim='site_like'").get().n, 1);
+assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_minute WHERE metric='ui:site_like'").get().n, 1);
+Date.now = realNow;
+sql.close();
+console.log('PASS site likes: 4 likes, 1 measured, no duplicate writes or events');

@@ -29,6 +29,8 @@ test:
 	node tools/smokeTest.mjs
 	node tools/regressionTest.mjs
 	node tools/workerTest.mjs
+	node tools/siteLikesTest.mjs
+	node tools/siteLikeUiTest.mjs
 
 ## Apply local D1 migrations and run real Wrangler local E2E test
 test-worker-local: build-site
