@@ -14364,7 +14364,6 @@ function drawShard(g, f, time, x, y, width, sprites) {
   const spin = f.angle + time*f.spin;
   const face = Math.cos(spin);
   const size = f.size*width/1000;
-  g.save();
   g.translate(x,y);
   g.rotate(f.angle + time*f.spin*.46);
   if (f.hot) {
@@ -14399,7 +14398,6 @@ function drawShard(g, f, time, x, y, width, sprites) {
     g.lineTo(-.48*w,-h*.57);
     g.fill();
   }
-  g.restore();
 }
 class WreckageScene {
   constructor(canvas, sprites) {
@@ -14432,19 +14430,37 @@ class WreckageScene {
       this.debris = debrisField();
     }
     const g = canvas.getContext('2d', { alpha: false });
-    g.resetTransform();
-    g.drawImage(this.sky,0,0);
-    g.scale(ratio,ratio);
-    // Uniform drift in screen space. Wrap beyond the shaded edge of the shot.
+    // Two camera passes per 72-second score. Only the camera runs at 2x.
+    const approach = (1 - Math.cos(2 * Math.PI * (time % 36) / 36 + .58)) * .5;
+    const cx = .395 * w, cy = .51 * h;
+    const dx = .015 * approach * w * (portrait ? .83 : 1);
+    const dy = -.023 * approach * h * (portrait ? .54 : 1);
+    function project(depth) {
+      const zoom = 1 + (.043 + .207 * depth) * approach;
+      g.translate(cx + dx * depth, cy + dy * depth);
+      g.scale(zoom, zoom);
+      g.translate(-cx, -cy);
+    }
+
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.save();
+    project(0);
+    g.drawImage(this.sky, 0, 0, width, height);
+    g.restore();
+    // Larger fragments are closer to the camera and move farther than Jupiter.
     for (const f of this.debris) {
       const travel = time*f.speed*(.5+f.size/14);
       const x = ((f.x+travel+.15)%1.3-.15)*w;
       const y = ((f.y+travel*.26+1.3)%1.3)*h;
+      g.save();
+      project(.15 + f.size * .04);
       drawShard(g, f, time, x,y,w,this.sprites);
+      g.restore();
     }
     const scale = Math.min(w/930,h/760);
     const low = portrait ? height < 710 : height < 510;
     g.save();
+    project(1);
     g.translate((.395 + .024*Math.sin(time*.038))*w, ((low ? .463 : .52)-.016*Math.sin(time*.062))*h);
     g.rotate(-.37 + .09*Math.sin(time*.053));
     g.scale(scale, scale);
