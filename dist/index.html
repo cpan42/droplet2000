@@ -369,7 +369,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 @media (max-width: 679px) {
   .title-bar { min-height: 52px; }
   .title-bar .pill-btn { padding-inline: 6px; }
-  #hud::before { height: calc(74px + var(--safe-top)); }
   #title-art { margin-bottom: 13px; }
   .subtitle { font-size: 14px; }
   .menu-links { margin-top: 12px; gap: 0 2px; }
@@ -451,7 +450,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  padding: calc(7px + var(--safe-top)) calc(16px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(16px + var(--safe-left));
 }
 
 #hud::before {
@@ -459,27 +458,28 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
-  height: calc(87px + var(--safe-top));
+  height: calc(52px + var(--safe-top));
   background: linear-gradient(#07090bf5 0%, #07090beb 70%, transparent);
 }
 .hud-top {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(300px, 520px) minmax(150px, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 820px) minmax(max-content, 1fr);
   grid-template-areas: "left center right";
-  align-items: start;
-  gap: 18px;
-  width: 100%;
-  height: 56px;
+  align-items: center;
+  gap: 20px;
+  line-height: 1.1;
+  min-height: 32px;
 }
 
 .hud-left { grid-area: left; }
-.hud-center { grid-area: center; }
 .hud-right { grid-area: right; justify-self: end; }
 
-.hud-left {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.hud-center {
+  grid-area: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
 }
 
 .hud-metric {
@@ -503,36 +503,22 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 
 .m-time .m-val {
-  font-size: 22px;
+  font-size: 18px;
   letter-spacing: 0.04em;
 }
 
 .hud-phase {
+  margin-top: 2px;
   font-family: var(--serif);
-  font-size: 11.5px;
-  letter-spacing: 0.2em;
+  font-size: 11px;
+  letter-spacing: 0.1em;
   color: var(--ink-2);
   white-space: nowrap;
 }
 
-.hud-center {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  pointer-events: none;
-}
-
-.hud-count {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.m-kills .m-val {
-  font-size: 22px;
-  color: var(--ink);
-}
+.m-kills .m-val, .m-esc .m-val { font-size: 19px; }
+.m-kills .m-val { min-width: 8ch; }
+.m-esc .m-val { min-width: 3ch; }
 
 .m-kills .m-val small,
 .m-res .m-val small,
@@ -549,6 +535,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 /* The 2,000 ships as one line — three fleet segments, sized by fleet strength */
 .fleet-status-strip {
   display: flex;
+  height: 20px;
   gap: 3px;
   width: 100%;
 }
@@ -606,48 +593,10 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   transform: translateY(-1px);
 }
 
-/* Pace against history — a hairline and the canon ghost tick */
-.ghost-bar-wrap {
-  position: relative;
-  height: 1px;
-  margin-top: 20px;
-  background: var(--hair);
-}
-
-.ghost-fill-player {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 1px;
-  background: var(--ember);
-  transition: width 0.3s linear;
-}
-
-.ghost-marker-canon {
-  position: absolute;
-  top: -3px;
-  width: 1px;
-  height: 7px;
-  background: var(--ink-2);
-}
-
-.ghost-bar-text {
-  white-space: nowrap;
-}
-
-#ghost-right-txt {
-  position: absolute;
-  right: 0;
-  top: 5px;
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  color: var(--ink-3);
-}
-
 .hud-right {
   display: flex;
-  align-items: flex-start;
-  gap: 22px;
+  align-items: center;
+  gap: 16px;
   pointer-events: auto;
 }
 
@@ -703,7 +652,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 .hud-telemetry {
   position: fixed;
   right: calc(16px + var(--safe-right));
-  top: calc(84px + var(--safe-top));
+  top: calc(50px + var(--safe-top));
   width: min(300px, 48vw);
   display: flex;
   flex-direction: column;
@@ -774,24 +723,19 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
+  --dock-width: 504px;
 }
 
-.touch-tip {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-  text-align: center;
-  max-width: 92vw;
-}
+.hud-bottom:lang(en) { --dock-width: 606px; }
 
 .energy-bar-wrap {
   position: relative;
-  width: min(420px, 88vw);
-  height: 18px;
+  width: min(var(--dock-width), 100%);
+  height: 16px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -839,17 +783,18 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 
 .action-dock {
-  display: flex;
-  justify-content: center;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(var(--dock-width), 100%);
+  gap: 5px;
   pointer-events: auto;
 }
 
 .act-btn {
   position: relative;
-  min-width: 132px;
-  min-height: 40px;
-  padding: 6px 14px 7px 10px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 9px;
   border: 1px solid var(--hair);
   border-radius: 1px;
   background: rgba(5, 5, 6, 0.72);
@@ -857,19 +802,18 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   font: inherit;
   cursor: pointer;
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 7px;
   align-items: center;
   text-align: left;
+  line-height: 1.1;
   transition: opacity 0.2s, border-color 0.2s, background-color 0.2s;
 }
 
 .act-btn .k {
-  grid-row: 1 / span 2;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -881,15 +825,14 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 
 .act-btn .n {
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
 .act-btn .sub {
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: 10.5px;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -1087,7 +1030,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 /* Keep the gesture visible through the guide. Only Skip receives input. */
 #first-guide {
   position: fixed;
-  top: calc(84px + var(--safe-top));
+  top: calc(50px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -1244,14 +1187,13 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 @media (max-width: 779px) {
   #hud.guiding #pip-controls:has(#btn-pip-mode.hidden) { transform: translateY(78px); }
 }
-@media (max-height: 480px) {
+@media (max-height: 480px), (max-width: 760px) {
   #first-guide { top: calc(70px + var(--safe-top)); }
 }
 @media (max-width: 680px) {
   #first-guide { gap: 8px; padding-left: 10px; font-size: 12px; }
   #btn-guide-skip { padding: 0 8px; }
 }
-#hud.guiding .touch-tip, #hud:has(.live-guide-bar:not(.hidden)) .touch-tip { display: none; }
 
 .live-guide-bar {
   position: fixed;
@@ -1315,7 +1257,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 #hud.in-training {
   background: linear-gradient(to top, #050506 0, #050506eb 72px, transparent 110px);
 }
-.in-training :is(.hud-telemetry, .pip-controls, .touch-tip) { display: none; }
+.in-training :is(.hud-telemetry, .pip-controls) { display: none; }
 .in-training .act-btn.lesson-focus {
   border-color: var(--brass);
   background: rgba(214,184,116,.15);
@@ -1356,14 +1298,6 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   #live-guide-txt { width: 100%; order: 2; }
   #lesson-view { order: 3; margin-top: 0; font-size: 11px; }
   .live-guide-bar .pip-mini-btn { padding-inline: 4px; }
-  .in-training .action-dock { width: 100%; }
-  .in-training .act-btn { flex: 1; text-align: center; display: flex; flex-direction: column; justify-content: center; min-height: 46px; padding: 4px; }
-  .in-training .act-btn .n { white-space: normal; letter-spacing: 0; line-height: 1.15; }
-  .in-training .act-btn .k { display: none; }
-}
-@media (max-width: 360px) {
-  .in-training .hud-count { gap: 6px; }
-  .in-training .m-kills .m-val small { display: none; }
 }
 @media (max-height: 480px) {
   .live-guide-bar { top: calc(64px + var(--safe-top)); padding: 4px 8px; font-size: 12px; }
@@ -1381,7 +1315,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   box-shadow: 0 0 0 150vmax #02020380, 0 0 18px #d6b87440;
 }
 .in-training[data-lesson="skills"] .act-btn { opacity: 1; }
-.in-training[data-lesson="skills"] .hud-bottom { width: fit-content; max-width: 100%; }
+.in-training[data-lesson="skills"] .hud-bottom { width: min(var(--dock-width), 100%); }
 .in-training[data-lesson="optics"] #pip-controls,
 .in-training[data-lesson="map"] #minimap-controls,
 .in-training.drill .pip-controls {
@@ -2893,46 +2827,71 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   .rank-badge { font-size: 72px; }
 }
 
-@media (max-width: 860px) {
-  .hud-top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 14px;
+@media (max-width: 1399px) {
+  .hud-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .hud-center, .hud-right { gap: 10px; }
+  .hud-metric { gap: 4px; }
+  .hud-metric .m-lbl, .hud-phase { letter-spacing: .04em; }
+  .fleet-chip-txt { gap: 3px; letter-spacing: 0; }
+  .fleet-status-strip .fleet-chip { flex: 1; }
+}
+
+@media (max-width: 1119px) {
+  .hud-right .m-spd, .m-kills .m-val small, .m-time .m-lbl { display: none; }
+  .m-kills .m-val { min-width: 4ch; }
+  .hud-phase { font-size: 10px; }
+  .m-time .m-val, .m-kills .m-val, .m-esc .m-val { font-size: 16px; }
+}
+
+@media (max-width: 959px) {
+  .hud-left { display: flex; align-items: center; gap: 6px; }
+  .hud-phase { margin: 0; }
+  .hud-right .m-res .m-lbl { font-size: 9px; letter-spacing: 0; }
+}
+
+@media (max-width: 760px) {
+  #hud {
+    padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
   }
-  .hud-right { gap: 12px; }
-  .hud-right .m-spd { display: none; }
+  #hud::before { height: calc(72px + var(--safe-top)); }
+  .hud-top {
+    grid-template-columns: auto 1fr 1fr auto;
+    grid-template-areas: "left kills escaped right" "fleets fleets fleets fleets";
+    gap: 4px 6px;
+  }
+  .hud-center { display: contents; }
+  .hud-right .m-res { display: none; }
+  .m-kills { grid-area: kills; justify-self: center; }
+  .m-esc { grid-area: escaped; justify-self: center; }
+  .fleet-status-strip { grid-area: fleets; }
+  .hud-metric { gap: 3px; }
+  .hud-metric .m-lbl { font-size: 9px; letter-spacing: 0; }
+  .hud-icon-btn { min-width: 24px; padding: 0 3px; }
+  .fleet-chip-txt { top: 6px; font-size: 10px; }
+  .fleet-chip-txt .f-dot { display: none; }
+  .hud-telemetry { width: 62vw; top: calc(66px + var(--safe-top)); }
+  .tele-item { font-size: 10px; }
+}
+
+@media (max-width: 560px) {
+  .act-btn { grid-template-columns: 1fr auto; }
+  .act-btn .k { display: none; }
+  .act-btn .n, .act-btn .sub { white-space: normal; text-align: center; }
+}
+
+@media (max-width: 380px) {
+  .act-btn:lang(en) { grid-template-columns: 1fr; justify-items: center; }
+}
+
+@media (max-width: 360px) {
+  .hud-left { flex-direction: column; gap: 1px; }
+  .m-time .m-val, .m-kills .m-val, .m-esc .m-val { font-size: 13px; }
 }
 
 @media (max-width: 680px) {
-  #hud {
-    padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
-  }
-  .hud-top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "time count right" "fleets fleets fleets" "phase phase pace";
-    grid-template-rows: 24px 22px 14px;
-    gap: 3px 10px;
-    align-items: center;
-    height: auto;
-  }
-  .hud-left, .hud-center { display: contents; }
-  .m-time { grid-area: time; }
-  .hud-count { grid-area: count; justify-content: center; gap: 10px; }
-  .hud-phase { grid-area: phase; font-size: 10px; letter-spacing: .06em; }
-  .fleet-status-strip { grid-area: fleets; align-self: start; }
-  .ghost-bar-wrap { grid-area: pace; width: 82px; margin: 0; align-self: start; }
-  #ghost-right-txt { top: 2px; font-size: 9px; letter-spacing: .03em; }
-  .m-time .m-val, .m-kills .m-val { font-size: 16px; }
-  .m-time .m-lbl, .hud-right .m-res { display: none; }
-  .hud-metric { gap: 3px; }
-  .hud-metric .m-lbl { font-size: 9px; letter-spacing: .04em; }
-  .m-kills .m-val small { font-size: 9px; }
-  .hud-icon-btn { min-width: 24px; padding: 0 3px; }
-  .fleet-chip-txt { top: 6px; font-size: 10px; gap: 3px; letter-spacing: 0; }
-  .fleet-chip-txt .f-dot { display: none; }
-  .hud-telemetry { width: 62vw; top: calc(86px + var(--safe-top)); }
-  .tele-item { font-size: 10px; }
-  .act-btn { min-width: 0; padding: 5px 10px 6px 8px; column-gap: 7px; }
-  .act-btn .n { font-size: 11.5px; letter-spacing: 0.04em; }
+  .act-btn { min-height: 40px; padding: 4px; column-gap: 4px; }
+  .act-btn .n { font-size: 11px; letter-spacing: 0; }
+  .act-btn .sub { font-size: 10px; }
 
   .hero-card,
   .settlement-card { padding: 22px 18px; }
@@ -3773,21 +3732,14 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
           <span id="h-time-val" class="m-val mono">00:00</span>
           <span id="h-time-lbl" class="m-lbl">战局用时</span>
         </div>
-        <div class="hud-phase"><span id="ghost-left-txt" class="ghost-bar-text"></span></div>
+        <div id="h-phase" class="hud-phase"></div>
       </div>
 
       <div class="hud-center">
-        <div class="hud-count">
-          <div class="hud-metric m-kills">
-            <span id="h-kills-lbl" class="m-lbl">已歼灭</span>
-            <span id="h-kills-val" class="m-val mono">0</span>
-          </div>
-          <div class="hud-metric m-esc">
-            <span id="h-esc-lbl" class="m-lbl">已逃逸</span>
-            <span id="h-esc-val" class="m-val mono">0</span>
-          </div>
+        <div class="hud-metric m-kills">
+          <span id="h-kills-lbl" class="m-lbl">已歼灭</span>
+          <span id="h-kills-val" class="m-val mono">0</span>
         </div>
-
         <div id="fleet-status-strip" class="fleet-status-strip mono">
           <div class="fleet-chip f-asian">
             <div id="f-bar-0" class="fleet-chip-bar" style="width:100%"></div>
@@ -3802,11 +3754,9 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
             <span class="fleet-chip-txt"><i class="f-dot" style="background:var(--f-european)"></i><span id="f-lbl-1">欧洲舰队</span> <b id="f-val-1">550</b> <em id="f-esc-1"></em></span>
           </div>
         </div>
-
-        <div class="ghost-bar-wrap mono" aria-hidden="true">
-          <div id="ghost-fill-player" class="ghost-fill-player" style="width:0%"></div>
-          <div id="ghost-marker-canon" class="ghost-marker-canon" style="left:0%"></div>
-          <span id="ghost-right-txt" class="ghost-bar-text"></span>
+        <div class="hud-metric m-esc">
+          <span id="h-esc-lbl" class="m-lbl">已逃逸</span>
+          <span id="h-esc-val" class="m-val mono">0</span>
         </div>
       </div>
 
@@ -3865,7 +3815,6 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
     </div>
 
     <div class="hud-bottom">
-      <div id="touch-tip" class="touch-tip"></div>
       <div id="energy-bar-wrap" class="energy-bar-wrap mono hidden">
         <div id="energy-bar-fill" class="energy-bar-fill" style="width:60%"></div>
         <span class="energy-tick" style="left:25%"></span>
@@ -4777,7 +4726,6 @@ const I18N = {
     fleetEuropeanShort: '欧洲',
     fleetEscTag: '逃{n}',
     timeLeft: '用时',
-    historyGhost: '原著进度',
     destroyed: '已歼灭',
     escaped: '已逃逸',
     speed: '航速',
@@ -4826,10 +4774,6 @@ const I18N = {
     btnWingStd: '编队: 12舰 (Q)',
     btnWingFast: '编队: 5舰快攻 (Q)',
     btnDecoy: '弃舰求生 (X)',
-    dropletTip: '右键拉框攻击（拉框自动缓时 · Shift+右键预排下一框）· 左键/方向键移图 · Q 锐角穿刺(30) · Space 银光巨龙(65) · E 强光扫深海(25)',
-    dropletTipMobile: '单指拉框攻击(自动战术缓时)/轻点斩首 · 双指缩放拖图 · Q(30)/E(25)/巨龙(65)',
-    fleetTip: '右键拉框 = 深海突围框（大框引敌 · 小框隐蔽 · 满后自动前进四）· 左键/方向键移图 · Q 电磁急停(30) · E 超压注液(35) · Space 舍身铸云(50·8舰撞击致盲迷航)',
-    fleetTipMobile: '单指拉框 = 深海突围框（大框引敌/小框偷跑 · 自动前进四）· 双指缩放拖图 · Q(30)/E(35)/铸云(50)',
 
     // Telemetry events
     evHistory1: 'T+01:18 · 历史上，第一队列一百艘战舰于此刻全灭',
@@ -5227,7 +5171,6 @@ const I18N = {
     fleetEuropeanShort: 'EU',
     fleetEscTag: 'E:{n}',
     timeLeft: 'ELAPSED',
-    historyGhost: 'CANON PACE',
     destroyed: 'PURGED',
     escaped: 'ESCAPED',
     speed: 'SPEED',
@@ -5275,10 +5218,6 @@ const I18N = {
     btnWingStd: 'Wing: 12 Ships (Q)',
     btnWingFast: 'Wing: 5 Fast (Q)',
     btnDecoy: 'Lifeboats (X)',
-    dropletTip: 'Right-Drag Attack (Auto Slow-Mo · Shift+Right Queue Next) · Left-Drag Pan · Q Snap(30) · Space Dragon(65) · E Flare(25)',
-    dropletTipMobile: '1-Finger Box (Auto Slow-Mo) / Tap Strike · 2-Finger Pinch/Pan · Shared Energy',
-    fleetTip: 'Right-Drag = Deep-Sea Breakout Box (Big box lures · Compact S-box stealth · auto Ahead Four) · Left-Drag Pan · Q EM Brake(30) · E Overpressure(35) · Space Kamikaze Cloud(50)',
-    fleetTipMobile: '1-Finger Drag = Deep-Sea Breakout Box (auto Ahead Four) · 2-Finger Zoom/Pan · Q(30)/E(35)/Kamikaze(50)',
 
     evHistory1: 'T+01:18 · Canon: First Queue of 100 warships annihilated',
     evHistory2: 'T+02:39 · Canon: Second Queue destroyed in a straight line',
@@ -5977,28 +5916,6 @@ const ShipState = {
   ESCAPED: 7,
   ABANDONED: 8, // Canon lifeboat evacuation: crew ejected, empty hull powered down & drifting dark
 };
-
-const HISTORY_ANCHORS = [
-  [0, 0.0],
-  [13, 0.05],
-  [27, 0.10],
-  [52, 0.15],
-  [130, 0.30],
-  [200, 0.52],
-  [300, 0.999],
-];
-function getHistoricalKillFraction(sec) {
-  if (sec <= 0) return 0;
-  if (sec >= 300) return 0.999;
-  for (let i = 0; i < HISTORY_ANCHORS.length - 1; i++) {
-    const [t0, v0] = HISTORY_ANCHORS[i];
-    const [t1, v1] = HISTORY_ANCHORS[i + 1];
-    if (sec >= t0 && sec <= t1) {
-      return v0 + ((sec - t0) / (t1 - t0)) * (v1 - v0);
-    }
-  }
-  return 0.999;
-}
 function normalizeAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
   while (a < -Math.PI) a += Math.PI * 2;
@@ -10561,8 +10478,8 @@ class Camera2D {
     this.minZoom = 0.08;
     this.width = 1280;
     this.height = 720;
-    this.hudTopPad = 94;
-    this.hudBottomPad = 112;
+    this.hudTopPad = 44;
+    this.hudBottomPad = 62;
     this.centerY = 360;
     this.portraitRotated = false;
     this.shakeAmp = 0;
@@ -10574,17 +10491,16 @@ class Camera2D {
   }
 
   _recomputeBounds() {
-    const narrow = this.width < 680;
-    // V4.7 Compact Top/Bottom HUD -> reclaim ~74px vertical space to dramatically enlarge the full-disc world circle!
-    this.hudTopPad = narrow ? 78 : 70;
-    this.hudBottomPad = narrow ? 82 : 70;
+    // Match the HUD bands in style.css. Narrow screens move the fleet strip to row two.
+    this.hudTopPad = this.width <= 760 ? 64 : 44;
+    this.hudBottomPad = this.width <= 680 ? 70 : 62;
     const availW = Math.max(200, this.width - 24);
-    const availH = Math.max(200, this.height - this.hudTopPad - this.hudBottomPad);
+    const availH = Math.max(1, this.height - this.hudTopPad - this.hudBottomPad);
     this.centerY = this.hudTopPad + availH * 0.5;
 
     // Guarantee full dashed Escape Circle fills maximum unobstructed space between compact top & bottom HUD at minZoom!
     const fitCircleZoom = Math.min(availW, availH) / (this.escapeRadius * 2.03);
-    this.minZoom = Math.max(0.04, Math.min(0.18, fitCircleZoom * 0.99));
+    this.minZoom = Math.min(0.18, fitCircleZoom * 0.99);
     if (this.targetZoom < this.minZoom) this.targetZoom = this.minZoom;
     if (this.zoom < this.minZoom) this.zoom = this.minZoom;
   }
@@ -10614,7 +10530,7 @@ class Camera2D {
     this._recomputeBounds();
 
     const availW = Math.max(200, this.width - 36);
-    const availH = Math.max(200, this.height - this.hudTopPad - this.hudBottomPad);
+    const availH = Math.max(1, this.height - this.hudTopPad - this.hudBottomPad);
     const longSpan = Math.max(availW, availH);
     const shortSpan = Math.min(availW, availH);
     // Matrix is ~2500 x 720; leave generous perimeter for outer scatter & Ahead-Four breakouts
@@ -13163,11 +13079,13 @@ class BattleRenderer {
     const availH = Math.max(150, H - camera.hudTopPad - camera.hudBottomPad - 24);
     const headerH = 20;
     const footerH = 18;
-    if (W < 820) {
+    // Move above the dock when even the smallest side map would overlap it.
+    if (W < 1000) {
       const plot = Math.min(132, Math.max(106, Math.round(availH * 0.30)));
       const w = plot + 8;
       const h = plot + headerH + footerH;
       return {
+        compact: true,
         x: W - w - 10,
         y: H - camera.hudBottomPad - h - 30,
         w,
@@ -15222,12 +15140,15 @@ function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail = fals
       }
       droplet(342, 87);
       break;
-    case 'history':
-      label(t('本局战损', 'Destroyed'), 124, 60, white, 16);
-      line(42, 90, 378, 90, '#ffffff30', 7);
-      line(42, 90, 256, 90, gold, 7);
-      line(183, 77, 183, 103, white, 2);
-      label(t('原著进度', 'Reference'), 183, 125, gray, 16);
+    case 'fleetStatus':
+      [gold, blue, '#92bcad'].forEach((color, i) => {
+        const x = 84 + i * 126;
+        label([t('亚洲', 'Asia'), t('北美', 'N. America'), t('欧洲', 'Europe')][i], x, 47, color, 16);
+        line(x - 56, 72, x + 56, 72, '#ffffff30', 6);
+        line(x - 56, 72, x - 56 + [84, 56, 28][i], 72, color, 6);
+        label([600, 325, 138][i], x, 98, white, 18);
+        label(t('逃 ', 'E:') + [28, 61, 48][i], x, 126, blue, 15);
+      });
       break;
     case 'ranks':
       droplet(88, 56);
@@ -15583,6 +15504,10 @@ function glossaryNotes(t) {
     '2,000 艘战舰列成 20 排。金色双叉来自亚洲舰队，浅蓝尖锥来自北美舰队，青绿色后掠翼来自欧洲舰队。',
     'The 2,000 ships form 20 rows. Look for gold twin prongs from Asia, blue wedges from North America and green swept wings from Europe.',
     null, '亚洲舰队 北美舰队 欧洲舰队 舰型 编制 Asia North America Europe');
+  add('fleetStatus', '舰队状态栏', 'Fleet status',
+    '顶部三段色条从左到右代表亚洲、北美和欧洲舰队，亮色部分表示仍在战场的比例。下方显示在场舰数，蓝色数字单列已逃逸舰数。',
+    'From left to right, the bars track the Asian, North American and European fleets. The lit portion shows the fraction still in battle. The numbers below show ships remaining and, in blue, ships that escaped.',
+    null, '战况 在场 已逃逸 亚洲 北美 欧洲 remaining escaped');
   add('heroes', '名舰', 'Named ships',
     '六艘名舰中，量子号和青铜时代号的注液速度提高 18%，青铜时代号进入前进四后还会快 22%。每艘名舰载人逃逸加 600 分。',
     'Of the six named ships, Quantum and Bronze Age fill 18% faster. Bronze Age also flies 22% faster in Ahead Four. Each named ship that escapes with its crew earns 600 points.',
@@ -15789,10 +15714,6 @@ function glossaryNotes(t) {
     ['flight', 0, '1×', 'flight', 0, '1.85×', '→'], '逃逸暴击 crit');
 
   category = 'report';
-  add('history', '原著进度', 'Canon progress',
-    '顶部横条显示本局战损比例，细竖线标记原著战役在同一时刻的参考进度。横条超过竖线，表示本局的战舰损失更快。',
-    'The top bar shows the share of ships destroyed. The tick marks the reference battle at the same time. A bar past the tick means ships are being lost faster here.',
-    null, '历史进度 原著标杆 时间线 ghost');
   add('boats', '有生逃逸', 'Crewed escapes',
     '成功脱离战场且仍有船员存活的战舰数。战报把过载死舰单列在 † 后。获救人数还会计入救生艇带走的人员。',
     'Ships that leave the battle with living crews. Overloaded hulls appear separately under †. The rescued crew total also includes lifeboat survivors.',
@@ -17382,6 +17303,10 @@ const CREDITS = {
     },
     {
       role: { zh: '美术与视觉特效', en: 'Art & visual effects' },
+      names: ['Google Neon', 'OpenAI Astra'],
+    },
+    {
+      role: { zh: '配乐', en: 'Music' },
       names: ['Google Neon', 'OpenAI Astra'],
     },
     {
@@ -18982,10 +18907,7 @@ function syncLessonSpot() {
   if (app.obMode !== 'tour') return;
   const id = app.obStep.id;
   let rect;
-  if (id === 'status') {
-    rect = document.querySelector('.hud-top').getBoundingClientRect();
-    rect.height = Math.max(rect.height, $('ghost-right-txt').getBoundingClientRect().bottom - rect.y);
-  }
+  if (id === 'status') rect = document.querySelector('.hud-top').getBoundingClientRect();
   if (id === 'skills') rect = document.querySelector('.hud-bottom').getBoundingClientRect();
   if (id === 'optics') rect = app.uiState.pipOpen ? renderer.getPipRect(camera) : $('pip-controls').getBoundingClientRect();
   if (id === 'map') rect = app.uiState.minimapOpen ? renderer.getMinimapRect(camera) : $('minimap-controls').getBoundingClientRect();
@@ -19351,14 +19273,14 @@ function syncMinimapControlsUI() {
   wrap.classList.toggle('collapsed', !app.uiState.minimapOpen);
   if (app.uiState.minimapOpen) {
     wrap.style.left = `${rect.x}px`;
-    const toggleY = camera.width < 820 ? rect.y - 26 : rect.y + rect.h + 5;
+    const toggleY = rect.compact ? rect.y - 26 : rect.y + rect.h + 5;
     wrap.style.top = `${toggleY}px`;
     wrap.style.right = 'auto';
     bToggle.textContent = t.t('minimapHide');
   } else {
     wrap.style.left = 'auto';
     wrap.style.right = '12px';
-    wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (camera.width < 820 ? camera.hudBottomPad + 60 : 36))}px`;
+    wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (rect.compact ? camera.hudBottomPad + 60 : 36))}px`;
     bToggle.textContent = t.t('minimapShow');
   }
   if (app.obActive) syncLessonSpot();
@@ -19603,7 +19525,6 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   $('battles-overlay').classList.add('hidden');
   $('replay-dock').classList.add('hidden');
   $('action-dock').classList.remove('hidden');
-  $('touch-tip').classList.remove('hidden');
 
   if (skipIntro) {
     enterPlayingState();
@@ -19660,7 +19581,7 @@ function buildActionDock() {
   const dock = $('action-dock');
   dock.innerHTML = '';
   if (!app.world) return;
-  const isMobile = platform.getViewport().isTouch;
+  $('energy-bar-wrap').classList.remove('hidden');
 
   const addBtn = (id, text, sub, code) => {
     const b = document.createElement('button');
@@ -19681,17 +19602,13 @@ function buildActionDock() {
 
   let tickCosts;
   if (app.playerSide === 'droplet') {
-    $('touch-tip').textContent = isMobile ? t.t('dropletTipMobile') : t.t('dropletTip');
-    $('energy-bar-wrap').classList.remove('hidden');
     const cfg = app.world.cfg;
     addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, 'S');
     addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, 'D');
     addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, 'F');
     tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
   } else {
-    $('touch-tip').textContent = isMobile ? t.t('fleetTipMobile') : t.t('fleetTip');
     // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30ϟ) | E Overpressure (35ϟ) | Space Kamikaze Cloud (50ϟ · 14s CD)!
-    $('energy-bar-wrap').classList.remove('hidden');
     addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', 'H');
     addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', 'R');
     addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', 'Z');
@@ -19829,17 +19746,12 @@ function updateHudDom() {
     }
   }
 
-  // Historical Ghost bar
-  const canonFrac = getHistoricalKillFraction(w.tick / 60);
-  const playerFrac = stats.destroyed / Math.max(1, stats.totalShips);
-  $('ghost-fill-player').style.width = `${Math.min(100, playerFrac * 100).toFixed(1)}%`;
-  $('ghost-marker-canon').style.left = `${Math.min(99, canonFrac * 100).toFixed(1)}%`;
-  $('ghost-left-txt').textContent = t.t(`phase${fleetState.phase}`);
-  $('ghost-right-txt').textContent = `${t.t('historyGhost')} ${Math.round(canonFrac * 100)}%`;
+  const phase = t.t(`phase${fleetState.phase}`);
+  $('h-phase').textContent = camera.width < 960 ? phase.split(/\s/, 1)[0] : phase;
 
   // Real-time Three-Fleet Status Strip (Asian 800 | North American 650 | European 550)
   if (stats.fleets) {
-    const compact = camera.width < 640;
+    const compact = camera.width < 1200;
     const fKeys = [
       compact ? 'fleetAsianShort' : 'fleetAsian',
       compact ? 'fleetEuropeanShort' : 'fleetEuropean',
@@ -19854,7 +19766,7 @@ function updateHudDom() {
       const esc = $(`f-esc-${f}`);
       if (bar) bar.style.width = `${pct.toFixed(1)}%`;
       if (lbl) lbl.textContent = t.t(fKeys[f]);
-      if (val) val.textContent = compact ? `${fl.alive}` : `${fl.alive}/${fl.total}`;
+      if (val) val.textContent = camera.width < 1120 ? `${fl.alive}` : `${fl.alive}/${fl.total}`;
       if (esc) esc.textContent = fl.escaped > 0 ? t.t('fleetEscTag', { n: fl.escaped }) : '';
     }
   }
@@ -21044,7 +20956,6 @@ function enterReplayVisualChrome(titleText, isLiveCoach) {
   $('hud').classList.remove('hidden');
 
   $('action-dock').classList.add('hidden');
-  $('touch-tip').classList.add('hidden');
   $('energy-bar-wrap').classList.remove('hidden');
   $('replay-dock').classList.remove('hidden');
   $('replay-dock').classList.remove('clip-mode');
@@ -21231,7 +21142,6 @@ function exitReplayPlayback() {
   $('replay-dock').classList.add('hidden');
   $('rep-coach-tip').classList.add('hidden');
   $('action-dock').classList.remove('hidden');
-  $('touch-tip').classList.remove('hidden');
   $('hud').classList.add('hidden');
 
   // A demo or a saved replay may belong to a different map or side.

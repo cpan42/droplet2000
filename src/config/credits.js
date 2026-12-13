@@ -22,6 +22,10 @@ export const CREDITS = {
       names: ['Google Neon', 'OpenAI Astra'],
     },
     {
+      role: { zh: '配乐', en: 'Music' },
+      names: ['Google Neon', 'OpenAI Astra'],
+    },
+    {
       role: { zh: '主程序', en: 'Lead programmers' },
       names: ['Google Neon', 'OpenAI Astra'],
     },

@@ -10,7 +10,6 @@ import {
   createWorld,
   stepWorld,
   computeMatchSummary,
-  getHistoricalKillFraction,
   getActiveSyncSlotCount,
   getActiveBreakoutBoxes,
   evaluateKillBox,
@@ -329,10 +328,7 @@ function syncLessonSpot() {
   if (app.obMode !== 'tour') return;
   const id = app.obStep.id;
   let rect;
-  if (id === 'status') {
-    rect = document.querySelector('.hud-top').getBoundingClientRect();
-    rect.height = Math.max(rect.height, $('ghost-right-txt').getBoundingClientRect().bottom - rect.y);
-  }
+  if (id === 'status') rect = document.querySelector('.hud-top').getBoundingClientRect();
   if (id === 'skills') rect = document.querySelector('.hud-bottom').getBoundingClientRect();
   if (id === 'optics') rect = app.uiState.pipOpen ? renderer.getPipRect(camera) : $('pip-controls').getBoundingClientRect();
   if (id === 'map') rect = app.uiState.minimapOpen ? renderer.getMinimapRect(camera) : $('minimap-controls').getBoundingClientRect();
@@ -698,14 +694,14 @@ function syncMinimapControlsUI() {
   wrap.classList.toggle('collapsed', !app.uiState.minimapOpen);
   if (app.uiState.minimapOpen) {
     wrap.style.left = `${rect.x}px`;
-    const toggleY = camera.width < 820 ? rect.y - 26 : rect.y + rect.h + 5;
+    const toggleY = rect.compact ? rect.y - 26 : rect.y + rect.h + 5;
     wrap.style.top = `${toggleY}px`;
     wrap.style.right = 'auto';
     bToggle.textContent = t.t('minimapHide');
   } else {
     wrap.style.left = 'auto';
     wrap.style.right = '12px';
-    wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (camera.width < 820 ? camera.hudBottomPad + 60 : 36))}px`;
+    wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (rect.compact ? camera.hudBottomPad + 60 : 36))}px`;
     bToggle.textContent = t.t('minimapShow');
   }
   if (app.obActive) syncLessonSpot();
@@ -950,7 +946,6 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   $('battles-overlay').classList.add('hidden');
   $('replay-dock').classList.add('hidden');
   $('action-dock').classList.remove('hidden');
-  $('touch-tip').classList.remove('hidden');
 
   if (skipIntro) {
     enterPlayingState();
@@ -1007,7 +1002,7 @@ function buildActionDock() {
   const dock = $('action-dock');
   dock.innerHTML = '';
   if (!app.world) return;
-  const isMobile = platform.getViewport().isTouch;
+  $('energy-bar-wrap').classList.remove('hidden');
 
   const addBtn = (id, text, sub, code) => {
     const b = document.createElement('button');
@@ -1028,17 +1023,13 @@ function buildActionDock() {
 
   let tickCosts;
   if (app.playerSide === 'droplet') {
-    $('touch-tip').textContent = isMobile ? t.t('dropletTipMobile') : t.t('dropletTip');
-    $('energy-bar-wrap').classList.remove('hidden');
     const cfg = app.world.cfg;
     addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, 'S');
     addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, 'D');
     addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, 'F');
     tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
   } else {
-    $('touch-tip').textContent = isMobile ? t.t('fleetTipMobile') : t.t('fleetTip');
     // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30ϟ) | E Overpressure (35ϟ) | Space Kamikaze Cloud (50ϟ · 14s CD)!
-    $('energy-bar-wrap').classList.remove('hidden');
     addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', 'H');
     addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', 'R');
     addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', 'Z');
@@ -1176,17 +1167,12 @@ function updateHudDom() {
     }
   }
 
-  // Historical Ghost bar
-  const canonFrac = getHistoricalKillFraction(w.tick / 60);
-  const playerFrac = stats.destroyed / Math.max(1, stats.totalShips);
-  $('ghost-fill-player').style.width = `${Math.min(100, playerFrac * 100).toFixed(1)}%`;
-  $('ghost-marker-canon').style.left = `${Math.min(99, canonFrac * 100).toFixed(1)}%`;
-  $('ghost-left-txt').textContent = t.t(`phase${fleetState.phase}`);
-  $('ghost-right-txt').textContent = `${t.t('historyGhost')} ${Math.round(canonFrac * 100)}%`;
+  const phase = t.t(`phase${fleetState.phase}`);
+  $('h-phase').textContent = camera.width < 960 ? phase.split(/\s/, 1)[0] : phase;
 
   // Real-time Three-Fleet Status Strip (Asian 800 | North American 650 | European 550)
   if (stats.fleets) {
-    const compact = camera.width < 640;
+    const compact = camera.width < 1200;
     const fKeys = [
       compact ? 'fleetAsianShort' : 'fleetAsian',
       compact ? 'fleetEuropeanShort' : 'fleetEuropean',
@@ -1201,7 +1187,7 @@ function updateHudDom() {
       const esc = $(`f-esc-${f}`);
       if (bar) bar.style.width = `${pct.toFixed(1)}%`;
       if (lbl) lbl.textContent = t.t(fKeys[f]);
-      if (val) val.textContent = compact ? `${fl.alive}` : `${fl.alive}/${fl.total}`;
+      if (val) val.textContent = camera.width < 1120 ? `${fl.alive}` : `${fl.alive}/${fl.total}`;
       if (esc) esc.textContent = fl.escaped > 0 ? t.t('fleetEscTag', { n: fl.escaped }) : '';
     }
   }
@@ -2391,7 +2377,6 @@ function enterReplayVisualChrome(titleText, isLiveCoach) {
   $('hud').classList.remove('hidden');
 
   $('action-dock').classList.add('hidden');
-  $('touch-tip').classList.add('hidden');
   $('energy-bar-wrap').classList.remove('hidden');
   $('replay-dock').classList.remove('hidden');
   $('replay-dock').classList.remove('clip-mode');
@@ -2578,7 +2563,6 @@ function exitReplayPlayback() {
   $('replay-dock').classList.add('hidden');
   $('rep-coach-tip').classList.add('hidden');
   $('action-dock').classList.remove('hidden');
-  $('touch-tip').classList.remove('hidden');
   $('hud').classList.add('hidden');
 
   // A demo or a saved replay may belong to a different map or side.

@@ -11,6 +11,15 @@ import { Camera2D } from '../src/render/camera.js';
 import { FirstGuide, guideRect, needsFirstGuide, skillFailure } from '../src/ui/firstGuide.js';
 
 const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 760], [1440, 900], [1920, 1080]];
+// At the widest zoom the escape ring must clear both HUD bands, even on a short landscape phone.
+for (const [width, height] of [...sizes, [680, 320]]) {
+  const camera = new Camera2D();
+  camera.resize(width, height);
+  const radius = camera.escapeRadius * camera.minZoom;
+  assert.ok(camera.centerY - radius >= camera.hudTopPad, `Top HUD overlaps at ${width}×${height}`);
+  assert.ok(camera.centerY + radius <= height - camera.hudBottomPad, `Bottom HUD overlaps at ${width}×${height}`);
+}
+
 for (const playerSide of ['droplet', 'fleet']) {
   const fleet = playerSide === 'fleet';
   for (const seed of ['GUIDE0', 'GUIDE1', 'GUIDE2']) {

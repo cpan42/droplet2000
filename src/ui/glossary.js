@@ -18,6 +18,10 @@ export function glossaryNotes(t) {
     '2,000 艘战舰列成 20 排。金色双叉来自亚洲舰队，浅蓝尖锥来自北美舰队，青绿色后掠翼来自欧洲舰队。',
     'The 2,000 ships form 20 rows. Look for gold twin prongs from Asia, blue wedges from North America and green swept wings from Europe.',
     null, '亚洲舰队 北美舰队 欧洲舰队 舰型 编制 Asia North America Europe');
+  add('fleetStatus', '舰队状态栏', 'Fleet status',
+    '顶部三段色条从左到右代表亚洲、北美和欧洲舰队，亮色部分表示仍在战场的比例。下方显示在场舰数，蓝色数字单列已逃逸舰数。',
+    'From left to right, the bars track the Asian, North American and European fleets. The lit portion shows the fraction still in battle. The numbers below show ships remaining and, in blue, ships that escaped.',
+    null, '战况 在场 已逃逸 亚洲 北美 欧洲 remaining escaped');
   add('heroes', '名舰', 'Named ships',
     '六艘名舰中，量子号和青铜时代号的注液速度提高 18%，青铜时代号进入前进四后还会快 22%。每艘名舰载人逃逸加 600 分。',
     'Of the six named ships, Quantum and Bronze Age fill 18% faster. Bronze Age also flies 22% faster in Ahead Four. Each named ship that escapes with its crew earns 600 points.',
@@ -224,10 +228,6 @@ export function glossaryNotes(t) {
     ['flight', 0, '1×', 'flight', 0, '1.85×', '→'], '逃逸暴击 crit');
 
   category = 'report';
-  add('history', '原著进度', 'Canon progress',
-    '顶部横条显示本局战损比例，细竖线标记原著战役在同一时刻的参考进度。横条超过竖线，表示本局的战舰损失更快。',
-    'The top bar shows the share of ships destroyed. The tick marks the reference battle at the same time. A bar past the tick means ships are being lost faster here.',
-    null, '历史进度 原著标杆 时间线 ghost');
   add('boats', '有生逃逸', 'Crewed escapes',
     '成功脱离战场且仍有船员存活的战舰数。战报把过载死舰单列在 † 后。获救人数还会计入救生艇带走的人员。',
     'Ships that leave the battle with living crews. Overloaded hulls appear separately under †. The rescued crew total also includes lifeboat survivors.',

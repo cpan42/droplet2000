@@ -2026,11 +2026,13 @@ export class BattleRenderer {
     const availH = Math.max(150, H - camera.hudTopPad - camera.hudBottomPad - 24);
     const headerH = 20;
     const footerH = 18;
-    if (W < 820) {
+    // Move above the dock when even the smallest side map would overlap it.
+    if (W < 1000) {
       const plot = Math.min(132, Math.max(106, Math.round(availH * 0.30)));
       const w = plot + 8;
       const h = plot + headerH + footerH;
       return {
+        compact: true,
         x: W - w - 10,
         y: H - camera.hudBottomPad - h - 30,
         w,
