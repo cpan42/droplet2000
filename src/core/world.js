@@ -3423,6 +3423,7 @@ export function computeMatchSummary(world) {
     distanceBonus,
     vaporizedCrew: (K + (stats.overGEscaped || 0)) * crewPerShip,
     rescuedCrew,
+    heroEscaped: stats.heroEscaped,
     elapsedSec: Math.round(world.tick / 60),
     fleetBreakdown: stats.fleets ? stats.fleets.map((f) => ({ ...f })) : null,
     eventLog: world.telemetryHistory ? world.telemetryHistory.slice() : [],

@@ -1753,7 +1753,9 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
 }
 
 .settle-head {
-  padding-bottom: 14px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--hair);
 }
 
@@ -1763,7 +1765,14 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
   color: var(--ink-2);
 }
 
+#btn-settle-title {
+  justify-self: start;
+  border: none;
+  padding-left: 0;
+}
+
 #settle-seed-badge {
+  text-align: right;
   font-size: 11px;
   letter-spacing: 0.18em;
   color: var(--ink-3);
@@ -1771,10 +1780,10 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
 
 .settlement-grid {
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.15fr) minmax(280px, 0.9fr);
-  gap: 34px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.9fr);
+  gap: clamp(18px, 2.3vw, 34px);
   align-items: stretch;
-  margin-top: 26px;
+  margin-top: 22px;
 }
 
 .settle-summary {
@@ -1814,15 +1823,29 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
   color: var(--ink);
 }
 
+html[lang="en"] .rank-title { letter-spacing: .025em; }
+
 .rank-score {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
   margin-top: 6px;
   font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--ink-3);
+  letter-spacing: .1em;
+  color: var(--ink-2);
+}
+
+#settle-score {
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: .015em;
+  color: var(--brass);
 }
 
 .settle-quote {
-  margin: 22px 0 0;
+  margin: 16px 0 0;
   text-wrap: balance;
   font-family: var(--serif);
   font-size: 14px;
@@ -1843,12 +1866,12 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
 .stats-mini-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin: 22px 0 6px;
+  margin: 16px 0 4px;
   border-top: 1px solid var(--hair);
 }
 
 .stat-box {
-  padding: 12px 0 12px;
+  padding: 9px 0;
   border-bottom: 1px solid var(--hair);
 }
 
@@ -1862,14 +1885,14 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
 }
 
 .stat-box .k {
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
 }
 
 .stat-box .v {
   margin-top: 4px;
-  font-size: 24px;
+  font-size: clamp(19px, 1.7vw, 23px);
   font-weight: 300;
   color: var(--ink);
 }
@@ -1887,6 +1910,8 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
   line-height: 1.6;
   color: var(--ink-2);
 }
+
+.settle-detail-line:empty { display: none; }
 
 .settle-detail-line.casualty {
   font-family: var(--serif);
@@ -1935,6 +1960,33 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
   animation: fadeIn 1.6s ease 0.3s both;
 }
 
+#btn-watch-this-replay {
+  align-self: center;
+  margin-top: 20px;
+  min-height: 42px;
+  padding-inline: 28px;
+  background: rgba(214, 184, 116, .08);
+  letter-spacing: .1em;
+}
+#btn-watch-this-replay:enabled::before {
+  content: "";
+  display: inline-block;
+  margin-right: 10px;
+  border: 5px solid transparent;
+  border-right: none;
+  border-left: 8px solid currentColor;
+}
+#btn-watch-this-replay:enabled:hover {
+  background: rgba(214, 184, 116, .16);
+  border-color: var(--brass);
+}
+#btn-watch-this-replay:disabled {
+  color: var(--ink-3);
+  border-color: var(--hair);
+  background: transparent;
+  cursor: default;
+}
+
 .settle-epilogue {
   margin-top: clamp(14px, 3vh, 32px);
   text-align: center;
@@ -1962,6 +2014,7 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
 
 .snap-row {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 2px;
   margin-top: 8px;
@@ -1986,7 +2039,7 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  max-height: 500px;
+  max-height: 540px;
   animation: fadeIn 1.6s ease 0.5s both;
 }
 
@@ -2000,8 +2053,8 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
 }
 
 .settle-event-title {
-  font-size: 10.5px;
-  letter-spacing: 0.24em;
+  font-size: 13px;
+  letter-spacing: 0.1em;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -2047,7 +2100,7 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
 
 .event-log-list {
   flex: 1;
-  min-height: 220px;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -2105,9 +2158,12 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   position: fixed;
   bottom: calc(110px + var(--safe-bottom));
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   z-index: 60;
+  width: max-content;
   max-width: 90vw;
+  pointer-events: none;
+  overflow-wrap: anywhere;
   padding: 9px 18px;
   background: rgba(5, 5, 6, 0.94);
   border: 1px solid var(--hair-2);
@@ -2789,9 +2845,33 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
 /* =========================================================================
    Responsive
    ========================================================================= */
+@media (min-width: 681px) and (max-height: 810px) {
+  #settlement-overlay .settlement-card { padding-block: 10px; }
+  .settlement-grid { margin-top: 14px; }
+  .rank-badge { font-size: 76px; }
+  .settle-quote, .settle-history, .stats-mini-grid { margin-top: 10px; }
+  .stat-box { padding-block: 6px; }
+  .settle-actions { margin-top: 14px; padding-top: 12px; }
+  .settle-event-panel { max-height: 490px; }
+  .settle-summary .dialog-disclosure summary { padding-block: 6px; }
+  .coach-card { margin-top: 8px; padding-top: 8px; }
+  .coach-card-diag { margin-bottom: 6px; }
+  .settle-quote { line-height: 1.6; }
+  .settle-overg { margin-top: 4px; }
+}
+
 @media (max-width: 1060px) {
-  .settlement-grid { grid-template-columns: 1fr 1.08fr; }
-  .settle-event-panel { grid-column: 1 / -1; max-height: 300px; }
+  #settlement-overlay .settlement-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 16px 20px;
+    padding: 12px;
+  }
+  .settlement-grid { display: contents; }
+  .settle-head, .settle-actions, .daily-submit-bar { grid-column: 1 / -1; }
+  .settle-actions { margin-top: 0; }
+  .settle-event-panel { grid-column: 1 / -1; order: 1; height: 300px; }
+  .rank-badge { font-size: 72px; }
 }
 
 @media (max-width: 860px) {
@@ -2837,10 +2917,40 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
 
   .hero-card,
   .settlement-card { padding: 22px 18px; }
-  #settlement-overlay .settlement-card { padding: 18px 6px; }
-  .settlement-grid { grid-template-columns: 1fr; gap: 26px; }
-  .settle-event-panel { grid-column: auto; max-height: 280px; }
-  .rank-badge { font-size: 72px; }
+  #settlement-overlay .settlement-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 100%;
+    gap: 0;
+    padding: 0 4px 18px;
+  }
+  /* Keep the result and primary actions together above the map and long log. */
+  .settlement-grid, .settle-summary, .settle-map { display: contents; }
+  #settlement-overlay :is(.settlement-card, .settle-map, .settle-summary) > * { flex-shrink: 0; }
+  .settle-summary .rank-row > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .settle-summary .settle-overg { order: 3; }
+  .settle-head { grid-template-columns: 1fr auto; gap: 4px; margin-bottom: 18px; }
+  .settle-head h2 { grid-column: 1 / -1; grid-row: 2; font-size: 12px; letter-spacing: .18em; }
+  #settle-seed-badge { letter-spacing: .06em; }
+  .rank-badge { font-size: 64px; }
+  .rank-title { font-size: 16px; }
+  .rank-row { gap: 14px; }
+  .rank-score { gap: 2px 7px; font-size: 11px; letter-spacing: .04em; }
+  #settle-score { font-size: clamp(20px, 6vw, 26px); }
+  .settle-quote, .settle-history, .stats-mini-grid { margin-top: 10px; }
+  .stat-box { padding-block: 7px; }
+  .stat-box .k { letter-spacing: .03em; }
+  #btn-watch-this-replay { width: 100%; margin-top: 12px; }
+  .settle-actions { order: 1; margin: 8px 0; padding: 0; border: 0; gap: 0; }
+  .settle-actions-main { width: 100%; }
+  .settle-actions-main .pill-btn { flex: 1 0 auto; min-height: 40px; padding-inline: 6px; letter-spacing: 0; }
+  .daily-submit-bar { order: 2; }
+  .settle-summary details { order: 3; }
+  #replay-canvas, .snap-row, .settle-epilogue { order: 4; }
+  .coach-card { order: 5; }
+  .settle-event-panel { order: 6; margin-top: 22px; height: 320px; }
+
   .battle-item { flex-direction: column; align-items: stretch; }
   .battle-actions { justify-content: flex-start; padding-left: 60px; }
 }
@@ -3263,7 +3373,8 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   margin: .35em 0; font: 400 clamp(29px, 3.2vw, 64px)/1.3 var(--serif); letter-spacing: .12em;
 }
 html[lang="en"] #t-about-title { letter-spacing: .01em; }
-#about-epilogue { margin: 0; color: #c3c2bf; font: clamp(14px, 1.1vw, 19px)/1.6 var(--serif); letter-spacing: .11em; }
+#about-epilogue { margin: 0; color: #c3c2bf; font: clamp(14px, 1.1vw, 19px)/1.6 var(--serif); letter-spacing: .11em; text-wrap: balance; }
+html[lang="en"] #about-epilogue { letter-spacing: .045em; }
 .about-content {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(37%, 620px); right: calc(var(--safe-right) + var(--edge));
@@ -3291,19 +3402,6 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .credit-block small { display: block; margin-top: 6px; color: #afaaa5; font: 13px/1.55 var(--serif); letter-spacing: .08em; }
 .credit-dedication { font: 18px/2 var(--serif); letter-spacing: .16em; }
 .credit-dedication::before { content: "✧"; display: block; margin: 2em auto 1em; color: var(--gold); }
-.credit-epilogue {
-  margin: 10vh auto 0;
-  max-width: 23em;
-  font: clamp(15px, 1.2vw, 20px)/1.9 var(--serif);
-  letter-spacing: .05em;
-  text-wrap: balance;
-}
-.credit-epilogue cite {
-  display: block;
-  margin-top: 1.4em;
-  font: 12px/1.6 var(--sans);
-  color: var(--ink-2);
-}
 .about-transport { display: flex; gap: 20px; align-items: center; }
 .about-line { height: 1px; background: var(--hair); flex: 1; }
 .about-content:has(#about-credits.hidden) #about-progress { visibility: hidden; }
@@ -3314,6 +3412,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .about-body .about-section { border-top: 1px solid var(--hair); margin-top: 16px; padding-top: 16px; }
 @media (max-height: 520px) {
   .about-toolbar { top: var(--safe-top); }
+  .about-caption { max-width: 44%; }
   .about-content { top: calc(40px + var(--safe-top)); bottom: var(--safe-bottom); width: 43%; }
   #about-overlay .about-nav { gap: 16px; }
   #about-overlay .about-nav button { font-size: 11px; padding-bottom: 2px; }
@@ -3631,6 +3730,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   <div id="settlement-overlay" class="overlay hidden">
     <div class="settlement-card" role="dialog" aria-labelledby="t-settle-title">
       <div class="top-bar-row settle-head">
+        <button id="btn-settle-title" class="pill-btn" aria-keyshortcuts="Escape"></button>
         <h2 id="t-settle-title">末日之战 · 终局战报</h2>
         <span id="settle-seed-badge" class="mono"></span>
       </div>
@@ -3641,24 +3741,20 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
             <div id="settle-rank" class="rank-badge">S</div>
             <div>
               <div id="settle-rank-title" class="rank-title"></div>
-              <div id="settle-score" class="rank-score mono"></div>
+              <div class="rank-score"><span id="settle-score-label"></span> <strong id="settle-score" class="mono"></strong></div>
             </div>
           </div>
           <div id="settle-quote" class="settle-quote"></div>
           <div id="settle-history" class="settle-history"></div>
 
-          <div class="stats-mini-grid">
-            <div class="stat-box"><div id="st-k-lbl" class="k"></div><div id="st-k-val" class="v mono"></div></div>
-            <div class="stat-box"><div id="st-e-lbl" class="k"></div><div id="st-e-val" class="v mono"></div></div>
-            <div class="stat-box"><div id="st-c-lbl" class="k"></div><div id="st-c-val" class="v mono"></div></div>
-            <div class="stat-box"><div id="st-s-lbl" class="k"></div><div id="st-s-val" class="v mono"></div></div>
-          </div>
+          <div id="settle-stats" class="stats-mini-grid"></div>
 
           <div id="settle-overg-line" class="settle-overg mono hidden"></div>
 
           <details class="dialog-disclosure">
             <summary id="t-settle-breakdown">战损明细</summary>
             <div id="settle-casualty" class="settle-detail-line casualty"></div>
+            <div id="settle-enemy-line" class="settle-detail-line"></div>
             <div id="settle-dist-line" class="settle-detail-line mono"></div>
             <div id="settle-fleets-line" class="settle-detail-line mono"></div>
           </details>
@@ -3667,8 +3763,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
             <div id="coach-card-title" class="coach-card-title">战术复盘</div>
             <div id="coach-card-diag" class="coach-card-diag"></div>
             <div class="coach-card-btns">
-              <button id="btn-coach-same-seed" class="pill-btn">观看同种子示范</button>
-              <button id="btn-coach-featured" class="pill-btn">观看大师示范</button>
+              <button id="btn-coach-same-seed" class="pill-btn"></button>
             </div>
           </div>
         </section>
@@ -3680,6 +3775,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
             <button id="btn-snap-esc" class="pill-btn snap-btn hidden"></button>
             <button id="btn-snap-chain" class="pill-btn snap-btn hidden"></button>
           </div>
+          <button id="btn-watch-this-replay" class="pill-btn gold"></button>
           <div class="settle-epilogue">
             <div id="settle-fleet-lost"></div>
             <div id="settle-silence"></div>
@@ -3688,7 +3784,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 
         <section id="settle-event-panel" class="settle-event-panel">
           <div class="settle-event-head">
-            <div id="t-event-log-title" class="settle-event-title">全场战局事件编年史</div>
+            <div id="t-event-log-title" class="settle-event-title">战局回顾</div>
             <button id="btn-copy-event-log" class="pill-btn">复制日志</button>
           </div>
           <div id="event-log-filters" class="event-log-filters"></div>
@@ -3715,7 +3811,6 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
         <div class="settle-actions-main">
           <button id="btn-settle-replay" class="pill-btn primary"></button>
           <button id="btn-settle-swap" class="pill-btn"></button>
-          <button id="btn-watch-this-replay" class="pill-btn"></button>
           <button id="btn-settle-battles" class="pill-btn"></button>
         </div>
         <details class="dialog-disclosure">
@@ -3937,7 +4032,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" role="status" class="toast hidden"></div>
 
   <script>
 (function() {
@@ -4041,9 +4136,18 @@ const platform = {
     return out;
   },
 
+  // Only construct a link. Offline exports never request the public site.
+  gameShareBase() {
+    const loc = isBrowser && window.location;
+    if (!loc || loc.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(loc.hostname)) {
+      return 'https:' + '//droplet2000.com/';
+    }
+    // A challenge issued from a shared replay must not reopen that replay.
+    return loc.origin + (loc.pathname.startsWith('/r/') ? '/' : loc.pathname);
+  },
+
   buildChallengeUrl(params) {
-    if (!isBrowser || !window.location) return '';
-    const base = window.location.href.split('#')[0].split('?')[0];
+    const base = this.gameShareBase();
     const query = Object.entries(params)
       .filter(([, v]) => v !== undefined && v !== null && v !== '')
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
@@ -4077,7 +4181,23 @@ const platform = {
     }
   },
 
-  async shareOrDownloadImage(canvas, filename, title, text, onShared) {
+  downloadBlob(blob, filename) {
+    if (!isBrowser || !blob) return false;
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    try {
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      return true;
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+  },
+
+  async shareOrDownloadImage(canvas, filename, title) {
     if (isWeChatMiniGame) {
       return new Promise((resolve) => {
         canvas.toTempFilePath({
@@ -4092,32 +4212,8 @@ const platform = {
       });
     }
     if (!isBrowser) return false;
-    return new Promise((resolve) => {
-      canvas.toBlob(async (blob) => {
-        if (!blob) return resolve(false);
-        try {
-          if (navigator.share && navigator.canShare) {
-            const file = new File([blob], filename, { type: 'image/png' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ title, text, files: [file] });
-              onShared?.();
-              return resolve(true);
-            }
-          }
-        } catch (_) {
-          // fall back to download
-        }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 3000);
-        resolve(true);
-      }, 'image/png');
-    });
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    return this.downloadBlob(blob, filename);
   },
 };
 
@@ -4209,7 +4305,7 @@ const closingQuotes = {
     zh: '毁灭人类全部太空力量的，只是三体世界的一粒探测器',
     en: 'A single Trisolaran probe had destroyed humanity’s entire space force.',
   },
-  credits: { // E04
+  about: { // E04
     zh: '就像那百万个不能安息的灵魂一样，永远飘浮在太阳系冷寂的外围空间。',
     en: 'Like those million restless souls, it would drift forever in the cold silence at the edge of the Solar System.',
   },
@@ -4246,7 +4342,7 @@ const I18N = {
     feedbackError: '发送失败，请重试。',
     feedbackSlow: '发送太频繁，请稍后重试。',
     btnAbout: '关于',
-    aboutEpilogue: '最后一次呼叫，仍在飞向远方。',
+    aboutEpilogue: closingQuotes.about.zh,
     aboutTrack: '余烬',
     aboutMuted: '已静音',
     aboutCredits: '制作名单',
@@ -4323,7 +4419,7 @@ const I18N = {
     trainRelease: '松开突围',
     guideAgain: '重看操作引导',
     guideNext: '看演示',
-    challengeBanner: '好友战局挑战 #{seed} · 目标：{score} 分 — 你能打破纪录吗？',
+    challengeBanner: '好友挑战 #{seed} · 好友得分 {score} · 试试{side}',
 
     // Kill-Box ratings
     gradeS_strip: '效率 S · 队列串烧 (极速)',
@@ -4461,51 +4557,63 @@ const I18N = {
 
     // Settlement
     settlementTitle: '末日之战 · 终局战报',
-    pivotalFirstEscape: '关键帧：首次前进四突围',
-    pivotalMaxKill: '关键帧：最高连穿时刻',
-    pivotalFull: '毁灭书法全景',
-    historyCompareFleet: '原著历史仅逃出 2 艘 ｜ 你的指挥救出 {e} 艘（{ratio}）',
-    historyCompareDroplet: '原著中，两千艘战舰仅 2 艘逃出 ｜ 你用 {time} 歼灭 {k} / {total} 艘',
+    pivotalFirstEscape: '首次突围',
+    pivotalMaxKill: '最高连穿',
+    pivotalFull: '全局航迹',
+    historyCompareMore: '原著中有 2 艘战舰逃脱，本局多救出 {n} 艘。',
+    historyCompareEqual: '与原著相同，2 艘战舰成功突围。',
+    historyCompareFewer: '原著中有 2 艘战舰逃脱，本局少救出 {n} 艘。',
+    historyCompareDroplet: '用时 {time}，歼灭 {k} / {total} 艘。原著中有 2 艘逃脱。',
     casualtyNoteDroplet: '本局约 {n} 名太空军官兵随舰队化作环绕太阳的暗红金属带。',
     casualtyNoteFleet: '你从死神手中抢回了约 {n} 条人类生命（含穿梭艇幸存者）。',
-    overGSettlementNote: '† 过载死舰脱逃：{n} 艘（未完成深海强推前进四，舰体冲出边界但舰内 {crew} 名官兵已全部阵亡，不计入有生逃逸）',
+    overGSettlementNote: '另有 {n} 艘过载死舰越界，舰上 {crew} 人全部阵亡，不计入突围。',
     distLineDroplet: '水滴总航程：{d} km ｜ 均舰航程：{avg} km/舰 ｜ 邮差效率加分：+{bonus}',
     distLineFleet: '水滴总追击航程：{d} km（均舰 {avg} km）',
     statScore: '战术总分',
-    statKills: '歼灭 / 总舰',
+    statKills: '歼灭战舰',
+    statBreakouts: '成功突围',
+    statRescued: '获救人数（估算）',
+    statBreakoutRate: '战舰突围率',
+    statHeroEscaped: '突围名舰',
+    statLosses: '战舰损毁',
+    statTime: '战局用时',
+    statDistance: '平均每舰航程',
+    statEnemy: '水滴最高连穿 ×{chain}，斩矛截杀 {cuts} 次。',
     statEscapes: '成功逃逸',
     statMaxChain: '最高连穿',
     statSBoxes: 'S 级猎杀框',
     statSpearCuts: '斩矛截杀',
     btnReplaySame: '再来一局 (R)',
-    btnSwapSide: '同种子换边打对面',
-    btnExportPng: '保存星图战报图',
-    btnCopyText: '复制挑衅电文+链接',
+    btnSwapSide: '换边挑战',
+    btnExportPng: '下载星图战报 PNG',
+    btnCopyText: '复制挑战电文与链接',
+    scoreUnit: '分',
+    challengeFleetResult: '我指挥人类舰队，{n} 艘战舰成功突围。',
+    challengeDropletResult: '我操控水滴，用时 {time}，歼灭 {n} 艘战舰。',
+    challengeAsDroplet: '换你操控水滴，能封住所有退路吗？',
+    challengeAsFleet: '换你指挥舰队，能带多少艘战舰逃出生天？',
     btnMyBattles: '我的战局',
     btnEventLog: '事件日志',
-    eventLogTitle: '全场战局事件编年史',
-    eventLogSub: '按时间轴完整记录本局所有碰撞、深海逃逸、斩矛技能、弃舰与原著进程',
+    eventLogTitle: '战局回顾',
     eventLogFilterAll: '全部',
-    eventLogFilterCollide: '恐慌碰撞',
-    eventLogFilterBreakout: '深海/逃逸/弃舰',
-    eventLogFilterCombat: '斩矛/技能',
-    eventLogFilterCanon: '原著进程',
+    eventLogFilterCollide: '事故',
+    eventLogFilterBreakout: '突围',
+    eventLogFilterCombat: '交战',
     eventLogEmpty: '该分类下本局暂无事件记录。',
-    btnCopyEventLog: '复制日志文本',
+    btnCopyEventLog: '复制全部',
     btnClose: '关闭',
-    eventLogCopiedToast: '全场战局事件日志已复制到剪贴板！',
+    eventLogCopiedToast: '已复制全部战局记录',
     btnWatchAiDemo: 'AI 示范',
-    btnCoachSameSeed: '观看同种子示范',
-    btnCoachFeatured: '观看大师示范',
+    btnCoachSameSeed: '看 AI 怎么打这一局',
     btnRepChallenge: '我来挑战此局',
     coachTitleHelp: '下一局建议',
     coachTitlePro: '战术复盘',
-    coachDiagDropletLowS: '诊断：本局 S 级窄条框偏少（{s} 个）。多拉扁长横条 S 框可提速至 1.34× 并每次回能 +14ϟ。',
-    coachDiagDropletLowSpear: '诊断：斩矛截杀偏少（{sp} 次）。常留 ≥30ϟ 能量，见外围前进四红圈立刻拉框 + 按 Q 锐角穿刺（回能 +20ϟ）！',
-    coachDiagDropletLowDS: '诊断：外围深海放跑太多（逃逸 {e} 艘）。二三阶段每隔 ~18 秒主动按 E 强光扫深海，提前打退并优先框杀（+3ϟ/舰）！',
-    coachDiagDropletPro: '打得很稳！点击下方可对照 AI 在同种子下的极致路线与控能节奏。',
-    coachDiagFleetLow: '诊断：本局仅突围 {e} 艘。15 秒解锁后等舰队铺向大外环，在异侧拉大框引敌、对角拉 S 小框偷跑；按 E 加快注液，水滴逼近时按 Q 齐射电磁弹让它减速，铺满 3 框按 Space 舍身铸云致盲水滴！',
-    coachDiagFleetPro: '出色的星环突围指挥！可观看 AI 统帅在同种子下如何配合选框声东击西与 Q/E/Space 三技能。',
+    coachDiagDropletLowS: '本局拉出了 {s} 个 S 级框。试着顺着一排战舰拉细长框，减少水滴折返。',
+    coachDiagDropletLowSpear: '本局截杀了 {sp} 艘前进四战舰。留出 30 点能量，框住正在突围的目标，再按 Q 追击。',
+    coachDiagDropletLowDS: '本局有 {e} 艘战舰逃脱。看到蓝圈时先按 E 延缓注液，再框选这些战舰。',
+    coachDiagDropletPro: '看看 AI 如何用水滴切入同一支舰队，对比选框顺序和追击路线。',
+    coachDiagFleetLow: '把突围框分散在舰队两侧。按 E 加快注液，水滴靠近时按 Q 齐射电磁弹，让它减速。',
+    coachDiagFleetPro: '看看 AI 在相同开局下如何指挥舰队，比较突围框的位置和点火时机。',
     coachLiveBanner: 'AI 现场同种子示范',
     coachLiveDone: 'AI 同种子示范结束：歼灭 {k}/2000 · 逃逸 {e} 艘（评级 {r}），已存入「我的战局」！',
     coachTipSStrip: '[S级窄条框] 扁长框触发 1.34× 极速弓字扫列，清框立刻返还 +14ϟ 推进能量',
@@ -4522,8 +4630,10 @@ const I18N = {
     coachTipFleetFeint: '[超压注液 E] 消耗 35ϟ，所有蓝圈注液进度提高 28 个百分点，暴击时提高 44 个百分点。',
     coachTipFleetDecoy: '[弃舰求生 X] 必死编队果断弹射救生艇保底救人（水滴无视救生艇，空舰原地熄火）',
     btnWatchReplay: '回放本局录像',
-    btnShareReplay: '分享录像',
-    btnExportReplay: '导出录像',
+    noMatchReplay: '本局未录制，无法回放',
+    btnShareReplay: '复制录像链接',
+    btnCopyReplayCode: '复制录像码',
+    btnExportReplay: '导出录像 JSON',
     battlesTitle: '我的战局',
     battlesSub: '录像自动保存在此设备。',
     battlesEmpty: '暂无战局录像',
@@ -4552,13 +4662,17 @@ const I18N = {
     repActFleetBarrage: '技能：火力阻击 (E)',
     repActFleetForceA4: '技能：强行前进四 (Space)',
     repActFleet: '舰队指令',
-    replaySharedToast: '已复制录像分享码/链接，发给好友点击「我的战局→导入」即可观看！',
+    replaySharedToast: '已复制录像链接，打开即可回放。',
+    replayCodeCopied: '已复制录像码，可在「我的战局」中导入。',
+    shortReplayOffline: '离线版无法读取短链接。请在浏览器中打开链接，或导入录像码或 JSON 文件。',
     replayExportedToast: '已导出战局录像文件 (.json)！',
     replaySavedToast: '已自动保存至「我的战局」',
     replayImportErr: '录像格式无效，请检查分享码或 .json 文件',
     replayImportOk: '录像导入成功，正在回放！',
     copiedToast: '战报电文与同局挑战链接已复制！',
-    savedToast: '1080×1440 星图战报海报已导出！',
+    savedToast: '已开始下载星图战报（1080 × 1440 PNG）',
+    exportFailed: '导出失败，请重试。',
+    copyFailed: '复制失败，请检查剪贴板权限。',
     btnDailyBattle: '每日战局',
     dailyModalTitle: '每日战局',
     dailyModalSub: '全球统一 UTC 种子 · 距下次刷新 {t}',
@@ -4662,7 +4776,7 @@ const I18N = {
     feedbackError: 'Couldn’t send. Please try again.',
     feedbackSlow: 'Too many submissions. Please try again later.',
     btnAbout: 'About',
-    aboutEpilogue: 'The last transmission is still travelling.',
+    aboutEpilogue: closingQuotes.about.en,
     aboutTrack: 'Afterglow',
     aboutMuted: 'Muted',
     aboutCredits: 'Credits',
@@ -4739,7 +4853,7 @@ const I18N = {
     trainRelease: 'Release',
     guideAgain: 'Replay hints',
     guideNext: 'Show me',
-    challengeBanner: 'Friend Challenge #{seed} · Target: {score} pts — Beat the record!',
+    challengeBanner: 'Challenge #{seed} · Friend’s score {score} · Play as {side}',
 
     gradeS_strip: 'GRADE S · QUEUE SKEWER (MAX)',
     gradeS_tight: 'GRADE S · SURGICAL PURGE (MAX)',
@@ -4872,51 +4986,63 @@ const I18N = {
     evShipCollideCloud: '[BLIND COLLISION] {a} and {b} collided inside the blinding metallic cloud!',
 
     settlementTitle: 'DOOMSDAY BATTLE · DEBRIEF',
-    pivotalFirstEscape: 'Key Frame: First Breakout',
-    pivotalMaxKill: 'Key Frame: Peak Chain',
-    pivotalFull: 'Full Calligraphy',
-    historyCompareFleet: 'Canon Survivors: 2 ships | Your Command: {e} ships ({ratio})',
-    historyCompareDroplet: 'Canon: only 2 of 2,000 escaped | You purged {k} / {total} in {time}',
+    pivotalFirstEscape: 'First breakout',
+    pivotalMaxKill: 'Peak chain',
+    pivotalFull: 'Full path',
+    historyCompareMore: 'You saved {n} more ships than the two that escaped in the novel.',
+    historyCompareEqual: 'Two ships escaped, just as in the novel.',
+    historyCompareFewer: 'You saved {n} fewer than the two ships that escaped in the novel.',
+    historyCompareDroplet: '{k} of {total} destroyed in {time}. Two escaped in the novel.',
     casualtyNoteDroplet: 'Approx. {n} personnel were vaporized into a silent metallic band.',
     casualtyNoteFleet: 'You rescued approx. {n} human lives (including shuttle survivors).',
-    overGSettlementNote: '† Over-G Dead Escapes: {n} hulls (Ahead Four without Deep-Sea — all {crew} crew killed by 120G; excluded from live survivors)',
+    overGSettlementNote: 'Over-G hulls excluded from escapes · {n} ({crew} lives lost)',
     distLineDroplet: 'Droplet Path: {d} km | Avg: {avg} km/kill | Postman Efficiency: +{bonus}',
     distLineFleet: 'Droplet Pursuit Distance: {d} km ({avg} km/kill)',
     statScore: 'SCORE',
-    statKills: 'PURGED',
-    statEscapes: 'ESCAPED',
-    statMaxChain: 'MAX CHAIN',
-    statSBoxes: 'S-GRADE ZONES',
-    statSpearCuts: 'SPEAR CUTS',
+    statKills: 'Destroyed',
+    statBreakouts: 'Ships saved',
+    statRescued: 'People saved (est.)',
+    statBreakoutRate: 'Escape rate',
+    statHeroEscaped: 'Hero ships saved',
+    statLosses: 'Ships destroyed',
+    statTime: 'Duration',
+    statDistance: 'Distance per kill',
+    statEnemy: 'Droplet peak chain ×{chain} · {cuts} spear cuts',
+    statEscapes: 'Escaped',
+    statMaxChain: 'Peak chain',
+    statSBoxes: 'S-grade zones',
+    statSpearCuts: 'Spear cuts',
     btnReplaySame: 'Play again (R)',
-    btnSwapSide: 'Swap side (same seed)',
-    btnExportPng: 'Save star-map PNG',
-    btnCopyText: 'Copy challenge text',
+    btnSwapSide: 'Switch sides',
+    btnExportPng: 'Download star map (PNG)',
+    btnCopyText: 'Copy challenge & link',
+    scoreUnit: 'pts',
+    challengeFleetResult: 'Under my command, {n} ships escaped the Droplet.',
+    challengeDropletResult: 'I piloted the Droplet and destroyed {n} ships in {time}.',
+    challengeAsDroplet: 'Your turn to pilot the Droplet. Can you stop them all?',
+    challengeAsFleet: 'Your turn to lead the fleet. How many ships can you save?',
     btnMyBattles: 'My battles',
     btnEventLog: 'Event log',
-    eventLogTitle: 'Battle event chronicle',
-    eventLogSub: 'Full chronological log of collisions, Deep-Sea breakouts, skills, evacuations & canon beats',
+    eventLogTitle: 'Battle log',
     eventLogFilterAll: 'All',
-    eventLogFilterCollide: 'Collisions',
-    eventLogFilterBreakout: 'Breakouts / Abandon',
-    eventLogFilterCombat: 'Skills / Combat',
-    eventLogFilterCanon: 'Canon Beats',
+    eventLogFilterCollide: 'Accidents',
+    eventLogFilterBreakout: 'Breakouts',
+    eventLogFilterCombat: 'Combat',
     eventLogEmpty: 'No events recorded in this category.',
-    btnCopyEventLog: 'Copy log text',
+    btnCopyEventLog: 'Copy all',
     btnClose: 'Close',
-    eventLogCopiedToast: 'Full battle event log copied to clipboard!',
+    eventLogCopiedToast: 'Battle log copied',
     btnWatchAiDemo: 'AI demo',
-    btnCoachSameSeed: 'Watch this seed',
-    btnCoachFeatured: 'Watch masterclass',
+    btnCoachSameSeed: 'Watch AI play this battle',
     btnRepChallenge: 'Challenge Seed',
     coachTitleHelp: 'For your next match',
     coachTitlePro: 'Tactical review',
-    coachDiagDropletLowS: 'Tip: Only {s} S-grade strips this match. Draw narrow strips for 1.34× speed and +14ϟ energy refund per clear.',
-    coachDiagDropletLowSpear: 'Tip: Only {sp} Spear-Cuts. Keep ≥30ϟ energy in reserve—box Ahead-Four escapes and hit Q Apex Snap (+20ϟ refund)!',
-    coachDiagDropletLowDS: 'Tip: {e} ships escaped. Fire E Deep-Sea Flare every ~18s in Phase 2-3 to reveal & rewind Deep-Sea wings (-20%), then snipe (+3ϟ each)!',
-    coachDiagDropletPro: 'Strong run! Compare your route with how the AI Master plays this exact seed.',
-    coachDiagFleetLow: 'Tip: Only {e} escaped. Spread Breakout Boxes around the outer rim (big box lures, compact S-box stealth), speed up the fill with E, slow the Droplet with an EM salvo using Q, and blind with Space!',
-    coachDiagFleetPro: 'Masterful rim command! Watch how the AI Commander chains Breakout Boxes with Q EM Brake, E Overpressure & Space Blackout.',
+    coachDiagDropletLowS: 'You drew {s} S-grade zones. Box a single row to cut down on turns.',
+    coachDiagDropletLowSpear: 'You intercepted {sp} ships at Ahead Four. Keep 30 energy, box fleeing ships and press Q to close in.',
+    coachDiagDropletLowDS: '{e} ships escaped. Use E to delay Deep Sea preparation, then box the ships with blue rings.',
+    coachDiagDropletPro: 'Compare your route with the AI on the same map.',
+    coachDiagFleetLow: 'Split your breakout zones across opposite flanks. Use E to speed up filling and Q to slow the approaching Droplet.',
+    coachDiagFleetPro: 'See where and when the AI sends the same fleet into Ahead Four.',
     coachLiveBanner: 'LIVE AI COACH DEMO',
     coachLiveDone: 'AI Same-Seed Demo finished: Purged {k}/2000 · Escaped {e} (Rank {r}) — saved to My Battles!',
     coachTipSStrip: '[S-Grade Strip] Narrow box grants 1.34× top sweep speed + instant +14ϟ energy refund on clear',
@@ -4932,9 +5058,11 @@ const I18N = {
     coachTipFleetRailgun: '[EM Brake Q] Spend 30ϟ to have up to 16 nearby ships fire an EM salvo and slow the Droplet.',
     coachTipFleetFeint: '[Overpressure E] Spend 35ϟ to advance all blue rings by 28 percentage points, or 44 on a critical hit.',
     coachTipFleetDecoy: '[Lifeboats X] Evacuate doomed squads in escape shuttles (Droplet ignores shuttles; hulls drift dark)',
-    btnWatchReplay: 'Watch replay',
-    btnShareReplay: 'Share replay',
-    btnExportReplay: 'Export file',
+    btnWatchReplay: 'Watch your replay',
+    noMatchReplay: 'No recording for this battle',
+    btnShareReplay: 'Copy replay link',
+    btnCopyReplayCode: 'Copy replay code',
+    btnExportReplay: 'Export replay (JSON)',
     battlesTitle: 'My battles',
     battlesSub: 'Replays are saved on this device.',
     battlesEmpty: 'No replays yet',
@@ -4963,13 +5091,17 @@ const I18N = {
     repActFleetBarrage: 'SKILL: Fire Barrage (E)',
     repActFleetForceA4: 'SKILL: Force Ahead Four',
     repActFleet: 'CMD: Fleet Order',
-    replaySharedToast: 'Replay share link/code copied! Friends can paste it in My Battles -> Import.',
+    replaySharedToast: 'Replay link copied. Open it to watch.',
+    replayCodeCopied: 'Replay code copied. Import it in My Battles.',
+    shortReplayOffline: 'Open this short link in a browser, or import a replay code or JSON file offline.',
     replayExportedToast: 'Battle replay file (.json) exported!',
     replaySavedToast: 'Auto-saved to My Battles',
     replayImportErr: 'Invalid replay code or JSON file',
     replayImportOk: 'Replay imported — starting playback!',
     copiedToast: 'Debrief & Challenge URL copied!',
-    savedToast: '1080×1440 Star-Map Poster exported!',
+    savedToast: 'Star map download started (1080 × 1440 PNG)',
+    exportFailed: 'Export failed. Please try again.',
+    copyFailed: 'Could not copy. Check clipboard permissions.',
     btnDailyBattle: 'Daily Battle',
     dailyModalTitle: 'Daily Battle',
     dailyModalSub: 'Shared global UTC seed · Resets in {t}',
@@ -8828,6 +8960,7 @@ function computeMatchSummary(world) {
     distanceBonus,
     vaporizedCrew: (K + (stats.overGEscaped || 0)) * crewPerShip,
     rescuedCrew,
+    heroEscaped: stats.heroEscaped,
     elapsedSec: Math.round(world.tick / 60),
     fleetBreakdown: stats.fleets ? stats.fleets.map((f) => ({ ...f })) : null,
     eventLog: world.telemetryHistory ? world.telemetryHistory.slice() : [],
@@ -13348,18 +13481,54 @@ class ProceduralAudio {
   }
 }
 
+// === ui/settlement.js ===
+// The poster uses the first four figures from the same report as the game.
+function reportStats(s, t) {
+  const stat = (key, value) => ({ label: t.t(key), value: String(value) });
+  if (s.playerSide === 'fleet') {
+    return [
+      stat('statBreakouts', s.escaped),
+      stat('statRescued', s.rescuedCrew.toLocaleString()),
+      stat('statBreakoutRate', Number((100 * s.escaped / s.totalShips).toFixed(2)) + '%'),
+      stat('statHeroEscaped', s.heroEscaped),
+      stat('statLosses', s.destroyed),
+      stat('statTime', formatClock(s.elapsedSec)),
+    ];
+  }
+  return [
+    stat('statKills', s.destroyed),
+    stat('statEscapes', s.escaped),
+    stat('statMaxChain', '×' + s.maxChain),
+    stat('statSpearCuts', s.spearCuts),
+    stat('statSBoxes', s.sBoxes),
+    stat('statDistance', s.destroyed ? s.avgDistPerKill + ' km' : '—'),
+  ];
+}
+function formatClock(sec) {
+  const v = Math.max(0, Math.floor(sec || 0));
+  return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
+}
+function reportComparison(s, t) {
+  if (s.playerSide === 'droplet') {
+    return t.t('historyCompareDroplet', { time: formatClock(s.elapsedSec), k: s.destroyed, total: s.totalShips });
+  }
+  const delta = s.escaped - 2;
+  if (!delta) return t.t('historyCompareEqual');
+  return t.t(delta > 0 ? 'historyCompareMore' : 'historyCompareFewer', { n: Math.abs(delta) });
+}
+function reportEvents(summary) {
+  // Historical banners are pacing cues in the HUD, not events in this battle.
+  return summary.eventLog.filter(item => item.tone !== 'history');
+}
+
 // === ui/shareCard.js ===
 // 3-Second "Calligraphy of Destruction" Replay, Pivotal Snapshots & 1080x1440 Star-Map Share Poster (V2.0)
+
 
 
 const CARD_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
 const CARD_SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
 const CARD_SANS = '"PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-
-function formatCardClock(sec) {
-  const v = Math.max(0, Math.floor(sec || 0));
-  return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
-}
 function drawCalligraphyArt(ctx, replay, rect, progress = 1.0, snapshot = null, lang = 'zh') {
   const { x, y, w, h } = rect;
   ctx.save();
@@ -13535,51 +13704,52 @@ function buildSharePosterCanvas(summary, t) {
   ctx.fillText(summary.rank, M - 6, 312);
   const rankW = ctx.measureText(summary.rank).width;
 
+  const textX = M + rankW + 40;
+  const textWidth = W - M - textX;
   ctx.fillStyle = '#e8e5de';
-  ctx.font = `400 40px ${CARD_SERIF}`;
-  spacing(4);
-  wrapText(ctx, rankInfo.title, M + rankW + 40, 236, W - M * 2 - rankW - 40, 52);
-  ctx.fillStyle = 'rgba(232, 229, 222, 0.42)';
-  ctx.font = `400 24px ${CARD_MONO}`;
-  spacing(4);
-  ctx.fillText(`${t.t('statScore')}  ${summary.score.toLocaleString()}`, M + rankW + 40, 312);
+  ctx.font = `400 ${t.lang === 'en' ? 32 : 40}px ${CARD_SERIF}`;
+  spacing(t.lang === 'en' ? 0 : 4);
+  wrapText(ctx, rankInfo.title, textX, 212, textWidth, 39);
+  ctx.fillStyle = 'rgba(232, 229, 222, 0.72)';
+  ctx.font = `400 23px ${CARD_SANS}`;
+  spacing(3);
+  const scoreLabel = t.t('statScore');
+  ctx.fillText(scoreLabel, textX, 312);
+  const scoreX = textX + ctx.measureText(scoreLabel).width + 24;
+  ctx.fillStyle = '#d6b874';
+  ctx.font = `500 54px ${CARD_MONO}`;
+  spacing(1);
+  ctx.fillText(summary.score.toLocaleString(), scoreX, 312, W - M - scoreX);
 
+  spacing(0);
   const artRect = { x: M, y: 372, w: W - M * 2, h: 640 };
   drawCalligraphyArt(ctx, summary.replay, artRect, 1.0, null, t.lang);
   ctx.strokeStyle = 'rgba(232, 229, 222, 0.12)';
   ctx.strokeRect(artRect.x + 0.5, artRect.y + 0.5, artRect.w - 1, artRect.h - 1);
 
   const yStats = 1080;
-  const cols = [
-    { label: t.t('statKills'), value: `${summary.destroyed}/${summary.totalShips}` },
-    { label: t.t('statEscapes'), value: `${summary.escaped}` },
-    { label: t.t('statMaxChain'), value: `×${summary.maxChain}` },
-    { label: t.t('statSpearCuts'), value: `${summary.spearCuts}` },
-  ];
+  const cols = reportStats(summary, t).slice(0, 4);
   const colW = (W - M * 2) / cols.length;
   cols.forEach((c, idx) => {
     const cx = M + idx * colW;
     ctx.fillStyle = 'rgba(232, 229, 222, 0.4)';
     ctx.font = `400 19px ${CARD_SANS}`;
-    spacing(4);
-    ctx.fillText(c.label, cx, yStats);
+    spacing(t.lang === 'en' ? 1 : 4);
+    ctx.fillText(c.label, cx, yStats, colW - 12);
     ctx.fillStyle = '#e8e5de';
     ctx.font = `300 46px ${CARD_MONO}`;
     spacing(0);
-    ctx.fillText(c.value, cx, yStats + 58);
+    ctx.fillText(c.value, cx, yStats + 58, colW - 12);
   });
 
-  const ratio = summary.escaped >= 2 ? `${Math.round((summary.escaped / 2) * 100)}%` : `${summary.escaped}/2`;
-  const histLine = summary.playerSide === 'fleet'
-    ? t.t('historyCompareFleet', { e: summary.escaped, ratio })
-    : t.t('historyCompareDroplet', { k: summary.destroyed, total: summary.totalShips, time: formatCardClock(summary.elapsedSec) });
+  const histLine = reportComparison(summary, t);
 
   ctx.fillStyle = 'rgba(212, 87, 60, 0.7)';
   ctx.fillRect(M, 1182, 2, 30);
   ctx.fillStyle = 'rgba(232, 229, 222, 0.7)';
   ctx.font = `400 23px ${CARD_SANS}`;
   spacing(1);
-  ctx.fillText(histLine, M + 22, 1206);
+  ctx.fillText(histLine, M + 22, 1206, W - 2 * M - 22);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.82)';
   ctx.font = `400 27px ${CARD_SERIF}`;
@@ -13592,7 +13762,7 @@ function buildSharePosterCanvas(summary, t) {
   ctx.fillStyle = 'rgba(217, 179, 168, 0.75)';
   ctx.font = `400 20px ${CARD_SERIF}`;
   spacing(1);
-  ctx.fillText(footnote, M, 1366);
+  ctx.fillText(footnote, M, 1366, W - M * 2);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.3)';
   ctx.font = `400 17px ${CARD_MONO}`;
@@ -13608,11 +13778,12 @@ function buildSharePosterCanvas(summary, t) {
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   let line = '';
   let cy = y;
-  for (let i = 0; i < text.length; i++) {
-    const test = line + text[i];
+  const parts = /[a-z]/i.test(text) ? text.split(/( +)/) : Array.from(text);
+  for (const part of parts) {
+    const test = line + part;
     if (ctx.measureText(test).width > maxWidth && line.length > 0) {
       ctx.fillText(line, x, cy);
-      line = text[i];
+      line = part.trimStart();
       cy += lineHeight;
     } else {
       line = test;
@@ -13628,31 +13799,13 @@ function buildShareCopy(summary, t) {
     target: summary.score,
   });
 
-  const totalCells = 30;
-  const killedCells = Math.round((summary.destroyed / summary.totalShips) * totalCells);
-  const escapedCells = Math.min(totalCells - killedCells, Math.max(summary.escaped > 0 ? 1 : 0, Math.round((summary.escaped / summary.totalShips) * totalCells)));
-  const cells = [];
-  for (let i = 0; i < totalCells; i++) {
-    if (i < killedCells) cells.push('🟥');
-    else if (i < killedCells + escapedCells) cells.push('🟦');
-    else cells.push('⬛');
-  }
-  const gridText = `${cells.slice(0, 10).join('')}\n${cells.slice(10, 20).join('')}\n${cells.slice(20, 30).join('')}`;
-
-  const rankMap = summary.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
-  const rankTitle = (rankMap[summary.rank] || rankMap.D).title;
-
-  if (t.lang === 'en') {
-    if (summary.playerSide === 'droplet') {
-      return `【DOOMSDAY: THE DROPLET】#${summary.seedCode}\nI purged ${summary.destroyed}/${summary.totalShips} warships in ${formatCardClock(summary.elapsedSec)} (Max Chain ×${summary.maxChain}) · Rank [${summary.rank} · ${rankTitle}]\n${gridText}\nHow many ships can YOU save on this exact seed?\n${url}`;
-    }
-    return `【DOOMSDAY: THE DROPLET】#${summary.seedCode}\nCanon saved 2 ships — I led ${summary.escaped} warships out at Ahead Four! Rank [${summary.rank} · ${rankTitle}]\n${gridText}\nThink you can purge them all as The Droplet?\n${url}`;
-  }
-
-  if (summary.playerSide === 'droplet') {
-    return `【末日之战：水滴】#${summary.seedCode}\n我指挥水滴用时 ${formatCardClock(summary.elapsedSec)} 歼灭 ${summary.destroyed}/${summary.totalShips} 艘战舰（最高连穿×${summary.maxChain}），评级【${summary.rank} · ${rankTitle}】！\n${gridText}\n同一颗种子，换你指挥人类舰队能救出几艘？\n${url}`;
-  }
-  return `【末日之战：水滴】#${summary.seedCode}\n原著仅逃出 2 艘——我掩护 ${summary.escaped} 艘战舰进入前进四逃入深空！评级【${summary.rank} · ${rankTitle}】！\n${gridText}\n同一颗种子，换你扮演水滴来围猎试试？\n${url}`;
+  const score = summary.score.toLocaleString();
+  const fleet = summary.playerSide === 'fleet';
+  const result = fleet
+    ? t.t('challengeFleetResult', { n: summary.escaped })
+    : t.t('challengeDropletResult', { n: summary.destroyed, time: formatClock(summary.elapsedSec) });
+  const invitation = t.t(fleet ? 'challengeAsDroplet' : 'challengeAsFleet');
+  return [`${t.t('title')} · ${summary.rank} · ${score} ${t.t('scoreUnit')}`, result, invitation, url].join('\n');
 }
 
 // === ui/pauseNotes.js ===
@@ -16375,6 +16528,7 @@ function createAboutPage(t, renderer, audio, motion, online) {
     el('t-about-title').textContent = t.t('title');
     el('about-back').textContent = t.t('backTitle');
     el('about-epilogue').textContent = t.t('aboutEpilogue');
+    el('about-epilogue').title = quoteSource[t.lang];
     tabs.forEach((tab, i) => tab.textContent = t.t(['aboutCredits', 'aboutInfo', 'feedbackLabel'][i]));
     const element = (tag, text) => {
       const node = document.createElement(tag);
@@ -16392,10 +16546,7 @@ function createAboutPage(t, renderer, audio, motion, online) {
     }
     const dedication = element('p', CREDITS.dedication);
     dedication.className = 'credit-dedication';
-    const epilogue = element('blockquote', '“' + closingQuotes.credits[t.lang] + '”');
-    epilogue.className = 'credit-epilogue';
-    epilogue.append(element('cite', quoteSource));
-    roll.append(dedication, epilogue);
+    roll.append(dedication);
     dirty = true; // Recalculate the scroll distance even when motion is paused.
     syncMotion();
   }
@@ -16971,6 +17122,7 @@ function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMs
 
 
 
+
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('game-canvas');
@@ -17515,7 +17667,7 @@ function hydrateFromUrl() {
     app.urlSeedLocked = true;
   }
   if (params.side === 'droplet' || params.side === 'fleet') app.playerSide = params.side;
-  if (params.target) app.challengeInfo = { seed: app.seed, score: params.target };
+  if (params.target) app.challengeInfo = { seed: app.seed, score: params.target, side: app.playerSide };
 }
 
 function showToast(msg) {
@@ -17681,17 +17833,15 @@ function applyI18n() {
   $('t-reduce-shake').textContent = t.t('reduceShake');
 
   $('t-settle-title').textContent = t.t('settlementTitle');
+  $('btn-settle-title').textContent = '← ' + t.t('backTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
   $('btn-settle-swap').textContent = t.t('btnSwapSide');
   $('btn-export-png').textContent = t.t('btnExportPng');
   $('btn-copy-text').textContent = t.t('btnCopyText');
-  $('btn-watch-this-replay').textContent = t.t('btnWatchReplay');
-  $('btn-share-replay').textContent = t.t('btnShareReplay');
+  $('btn-share-replay').textContent = t.t(location.protocol === 'file:' ? 'btnCopyReplayCode' : 'btnShareReplay');
   $('btn-export-replay').textContent = t.t('btnExportReplay');
   $('btn-settle-battles').textContent = t.t('btnMyBattles');
   $('btn-copy-event-log').textContent = t.t('btnCopyEventLog');
-  if (app.summary) renderEventLogPanel();
-  else $('t-event-log-title').textContent = t.t('eventLogTitle');
   $('t-battles-title').textContent = t.t('battlesTitle');
   $('t-battles-sub').textContent = t.t('battlesSub');
   $('btn-import-file').textContent = t.t('btnImportFile');
@@ -17711,7 +17861,6 @@ function applyI18n() {
   if (app.obOpen) renderLiveOnboardingBeat(app.obStep, app.obBattle, t.lang, app.obSkipped);
   updateLiveGuideDom();
   $('btn-coach-same-seed').textContent = t.t('btnCoachSameSeed');
-  $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
   $('btn-rep-challenge').textContent = t.t('btnRepChallenge');
   $('btn-rep-share').textContent = t.t('btnRepShare');
   $('btn-rep-follow').textContent = t.t('repFollow');
@@ -17723,7 +17872,8 @@ function applyI18n() {
 
   if (app.challengeInfo) {
     const b = $('challenge-banner');
-    b.textContent = t.t('challengeBanner', app.challengeInfo);
+    const { seed, score, side } = app.challengeInfo;
+    b.textContent = t.t('challengeBanner', { seed, score, side: t.t(side === 'fleet' ? 'playFleet' : 'playDroplet') });
     b.classList.remove('hidden');
   }
   if (app.screen === 'playing') buildActionDock();
@@ -18147,13 +18297,16 @@ function enterSettlement() {
   layer.width = layer.height = 0;
   app.departure = null;
   $('departure-overlay').classList.add('hidden');
-  if (app.lastSavedRecord) showToast(t.t('replaySavedToast'));
+  if (app.lastSavedRecord && !app.lastSavedRecord.featured) showToast(t.t('replaySavedToast'));
   document.querySelectorAll('#settlement-overlay details').forEach((d) => {
     d.open = false;
   });
   setActiveSnapBtn('btn-snap-full');
   $('settlement-overlay').classList.remove('hidden');
+  activeEventLogFilter = 'all';
   populateSettlementUI();
+  $('settlement-overlay').querySelector('.settlement-card').scrollTop = 0;
+  $('event-log-list').scrollTop = 0;
 }
 
 function populateSettlementUI() {
@@ -18170,26 +18323,20 @@ function populateSettlementUI() {
   rankEl.classList.toggle('r-top', s.rank === 'SSS' || s.rank === 'S');
   rankEl.classList.toggle('r-low', s.rank === 'C' || s.rank === 'D');
   $('settle-rank-title').textContent = rankInfo.title;
-  $('settle-score').textContent = `${t.t('statScore')}  ${s.score.toLocaleString()}`;
+  $('settle-score-label').textContent = t.t('statScore');
+  $('settle-score').textContent = s.score.toLocaleString();
   $('settle-quote').textContent = rankInfo.quote;
   // Empty hulls that crossed the ring cannot carry on the fleet.
   const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
   $('settle-fleet-lost').textContent = fleetLost ? closingQuotes.fleetLost[t.lang] : '';
   $('settle-silence').textContent = closingQuotes.silence[t.lang];
 
-  const ratio = s.escaped >= 2 ? `${Math.round((s.escaped / 2) * 100)}%` : `${s.escaped}/2`;
-  $('settle-history').textContent = s.playerSide === 'fleet'
-    ? t.t('historyCompareFleet', { e: s.escaped, ratio })
-    : t.t('historyCompareDroplet', { k: s.destroyed, total: s.totalShips, time: formatClock(s.elapsedSec) });
-
-  $('st-k-lbl').textContent = t.t('statKills');
-  $('st-k-val').textContent = `${s.destroyed}/${s.totalShips}`;
-  $('st-e-lbl').textContent = t.t('statEscapes');
-  $('st-e-val').textContent = s.overGEscaped > 0 ? `${s.escaped} (+${s.overGEscaped}†)` : `${s.escaped}`;
-  $('st-c-lbl').textContent = t.t('statMaxChain');
-  $('st-c-val').textContent = `×${s.maxChain}`;
-  $('st-s-lbl').textContent = s.playerSide === 'droplet' ? t.t('statSBoxes') : t.t('statSpearCuts');
-  $('st-s-val').textContent = s.playerSide === 'droplet' ? `${s.sBoxes}` : `${s.spearCuts}`;
+  $('settle-history').textContent = reportComparison(s, t);
+  $('settle-stats').innerHTML = reportStats(s, t).map(({ label, value }) =>
+    `<div class="stat-box"><div class="k">${escapeHtml(label)}</div><div class="v mono">${escapeHtml(value)}</div></div>`
+  ).join('');
+  $('settle-enemy-line').textContent = s.playerSide === 'fleet'
+    ? t.t('statEnemy', { chain: s.maxChain, cuts: s.spearCuts }) : '';
 
   $('settle-casualty').textContent = s.playerSide === 'droplet'
     ? t.t('casualtyNoteDroplet', { n: s.vaporizedCrew.toLocaleString() })
@@ -18209,7 +18356,8 @@ function populateSettlementUI() {
   }
 
   const distEl = $('settle-dist-line');
-  if (distEl && s.totalDistance) {
+  distEl.textContent = '';
+  if (s.totalDistance) {
     distEl.textContent = s.playerSide === 'droplet'
       ? t.t('distLineDroplet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill, bonus: s.distanceBonus || 0 })
       : t.t('distLineFleet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill });
@@ -18223,10 +18371,11 @@ function populateSettlementUI() {
     flEl.textContent = `${t.t('fleetAsian')} ${a.destroyed}/${a.total}(${t.t('fleetEscTag', { n: a.escaped })}) · ${t.t('fleetAmerican')} ${na.destroyed}/${na.total}(${t.t('fleetEscTag', { n: na.escaped })}) · ${t.t('fleetEuropean')} ${e.destroyed}/${e.total}(${t.t('fleetEscTag', { n: e.escaped })})`;
   }
   const hasRec = Boolean(app.lastSavedRecord);
-  $('btn-watch-this-replay').classList.toggle('hidden', !hasRec);
+  const replayButton = $('btn-watch-this-replay');
+  replayButton.disabled = !hasRec;
+  replayButton.textContent = t.t(hasRec ? 'btnWatchReplay' : 'noMatchReplay');
   $('btn-share-replay').classList.toggle('hidden', !hasRec);
   $('btn-export-replay').classList.toggle('hidden', !hasRec);
-  activeEventLogFilter = 'all';
   renderEventLogPanel();
 
   // Personalized Post-Match AI Coach Diagnosis & Learning Prompts!
@@ -18571,17 +18720,28 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
+  if (app.dailyModal.open || !$('battles-overlay').classList.contains('hidden')) {
+    if (e.code === 'Escape' && !e.repeat && !e.isComposing) {
+      if (app.dailyModal.open) closeDailyModal();
+      else closeBattlesModal();
+    }
+    return;
+  }
+  if (app.screen === 'settlement') {
+    if (e.isComposing || e.repeat) return;
+    if (e.code === 'Escape') leaveSettlement();
+    else if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
+    return;
+  }
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     app.keysDown.add(e.code);
     e.preventDefault();
   }
-  if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
+  if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused')) {
     startNewMatch(app.playerSide, true, true);
     return;
   }
   if (e.code === 'Escape') {
-    if (app.dailyModal.open) { closeDailyModal(); return; }
-    if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.obActive && $('pause-overlay').classList.contains('hidden')) { exitTraining(); return; }
     if (app.screen === 'playing') openPauseMenu();
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
@@ -18776,24 +18936,33 @@ $('chk-shake').checked = settings.reduceShake;
 $('chk-flash').addEventListener('change', (e) => { settings.reduceFlash = e.target.checked; platform.setStorage('dd_flash', settings.reduceFlash); });
 $('chk-shake').addEventListener('change', (e) => { settings.reduceShake = e.target.checked; platform.setStorage('dd_shake', settings.reduceShake); });
 
+function leaveSettlement() {
+  app.screen = 'title';
+  app.dailyMatchKey = null;
+  app.battlesReturnScreen = 'title';
+  app.world = null;
+  app.summary = null;
+  app.activeSnapshot = null;
+  app.recorder = null;
+  app.lastSavedRecord = null;
+  $('settlement-overlay').classList.add('hidden');
+  $('title-overlay').classList.remove('hidden');
+  $('btn-start-' + app.playerSide).focus({ preventScroll: true });
+}
+
+$('btn-settle-title').addEventListener('click', leaveSettlement);
 $('btn-settle-replay').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
 $('btn-settle-swap').addEventListener('click', () => startNewMatch(app.playerSide === 'droplet' ? 'fleet' : 'droplet', true, false));
 $('btn-copy-event-log').addEventListener('click', async () => {
-  const logs = getCurrentMatchEventLog();
+  const logs = reportEvents(app.summary);
   if (logs.length === 0) return;
-  const header = `${t.t('eventLogTitle')} #${app.summary ? app.summary.seedCode : app.seed}`;
+  const header = `${t.t('eventLogTitle')} #${app.summary.seedCode}`;
   const lines = logs.map((item) => `[${formatClock(item.tick / 60)}] ${formatTelemetryText(item)}`);
   const ok = await platform.copyText(`${header}\n${lines.join('\n')}`);
-  showToast(ok ? t.t('eventLogCopiedToast') : 'Copy failed');
+  showToast(ok ? t.t('eventLogCopiedToast') : t.t('copyFailed'));
 });
 
 let activeEventLogFilter = 'all';
-
-function getCurrentMatchEventLog() {
-  if (app.summary && Array.isArray(app.summary.eventLog)) return app.summary.eventLog;
-  if (app.world && Array.isArray(app.world.telemetryHistory)) return app.world.telemetryHistory;
-  return [];
-}
 
 function getEventLogCategory(key) {
   if (key === 'evCollision' || key === 'evShipCollide' || key === 'evShipCollideCloud') return 'collision';
@@ -18804,16 +18973,19 @@ function getEventLogCategory(key) {
     key === 'evDecoyLaunched' ||
     key === 'evOverGAheadFour' ||
     key === 'evOverGEscaped' ||
+    key === 'evFleetCritEscape' ||
+    key === 'evFleetCritDeepSea' ||
+    key === 'evFleetOverpress' ||
+    key === 'evFleetCritOverpress' ||
     key === 'evFleetForceLaunch'
   ) return 'breakout';
-  if (key === 'evHistory1' || key === 'evHistory2' || key === 'evHistory3' || key === 'evHistory4' || key === 'evHistory5' || key === 'evZhaoLi' || key === 'evFleetAwake') return 'canon';
   return 'combat';
 }
 
 function renderEventLogPanel() {
-  const logs = getCurrentMatchEventLog();
+  const logs = reportEvents(app.summary);
   $('t-event-log-title').textContent = `${t.t('eventLogTitle')} (${logs.length})`;
-  const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0, canon: 0 };
+  const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0 };
   for (let i = 0; i < logs.length; i++) {
     const cat = getEventLogCategory(logs[i].key);
     if (counts[cat] !== undefined) counts[cat]++;
@@ -18821,10 +18993,9 @@ function renderEventLogPanel() {
 
   const tabs = [
     ['all', 'eventLogFilterAll'],
-    ['collision', 'eventLogFilterCollide'],
     ['breakout', 'eventLogFilterBreakout'],
     ['combat', 'eventLogFilterCombat'],
-    ['canon', 'eventLogFilterCanon'],
+    ['collision', 'eventLogFilterCollide'],
   ];
 
   const filtersEl = $('event-log-filters');
@@ -18839,6 +19010,7 @@ function renderEventLogPanel() {
     btn.addEventListener('click', () => {
       activeEventLogFilter = btn.getAttribute('data-ev-filter') || 'all';
       renderEventLogPanel();
+      $('event-log-list').scrollTop = 0;
     });
   });
 
@@ -18876,17 +19048,20 @@ $('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.s
 $('btn-export-png').addEventListener('click', async () => {
   if (!app.summary) return;
   trackUiAction('export_png');
-  const poster = buildSharePosterCanvas(app.summary, t);
-  const copy = buildShareCopy(app.summary, t);
-  await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'), copy, acquisition.share);
-  showToast(t.t('savedToast'));
+  try {
+    const poster = buildSharePosterCanvas(app.summary, t);
+    const ok = await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'));
+    showToast(t.t(ok ? 'savedToast' : 'exportFailed'));
+  } catch {
+    showToast(t.t('exportFailed'));
+  }
 });
 $('btn-copy-text').addEventListener('click', async () => {
   if (!app.summary) return;
   trackUiAction('copy_summary');
   const ok = await platform.copyText(buildShareCopy(app.summary, t));
   if (ok) acquisition.share();
-  showToast(ok ? t.t('copiedToast') : 'Copy failed');
+  showToast(ok ? t.t('copiedToast') : t.t('copyFailed'));
 });
 
 // =========================================================================
@@ -18901,11 +19076,6 @@ function updateMyBattlesBadge() {
   if (!btn) return;
   const total = getAllBattles().length;
   btn.textContent = `${t.t('btnMyBattles')} (${total})`;
-}
-
-function formatClock(sec) {
-  const s = Math.max(0, Math.floor(sec || 0));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
 function formatDateShort(ts) {
@@ -18936,18 +19106,20 @@ async function copyShareShortUrl(shareCode) {
   const url = buildShareShortUrl(shareCode);
   const ok = await platform.copyText(url);
   if (ok) acquisition.share();
-  showToast(ok ? t.t('dailyShareLinkCopied', { url }) : 'Copy failed');
+  showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('copyFailed'));
   return ok;
 }
 
 async function shareReplayRecord(rec, triggerBtn = null) {
   if (!rec) return;
-  if (!isDailyOnlineEnabled()) {
+  // The short-link API requires at least one command. An idle match can still replay by seed.
+  if (!isDailyOnlineEnabled() || !rec.actions?.length) {
     const code = encodeReplayToShareCode(rec);
     const isHttp = typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol);
-    const text = isHttp ? `${window.location.origin}${window.location.pathname}#replay=${code}` : code;
+    const text = isHttp ? `${platform.gameShareBase()}#replay=${code}` : code;
     const ok = await platform.copyText(text);
-    showToast(ok ? t.t('replaySharedToast') : 'Copy failed');
+    if (ok) acquisition.share();
+    showToast(ok ? t.t(isHttp ? 'replaySharedToast' : 'replayCodeCopied') : t.t('copyFailed'));
     return;
   }
 
@@ -18986,17 +19158,13 @@ async function shareReplayRecord(rec, triggerBtn = null) {
 }
 
 function exportReplayFile(rec) {
-  const json = JSON.stringify(rec);
-  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `doomsday-replay-${rec.seed}-${rec.summary?.rank || 'S'}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-  showToast(t.t('replayExportedToast'));
+  try {
+    const blob = new Blob([JSON.stringify(rec)], { type: 'application/json;charset=utf-8' });
+    const ok = platform.downloadBlob(blob, `doomsday-replay-${rec.seed}-${rec.summary?.rank || 'S'}.json`);
+    showToast(t.t(ok ? 'replayExportedToast' : 'exportFailed'));
+  } catch {
+    showToast(t.t('exportFailed'));
+  }
 }
 
 function openBattlesModal(returnScreen = app.screen) {
@@ -19272,18 +19440,20 @@ function exitReplayPlayback() {
   $('touch-tip').classList.remove('hidden');
   $('hud').classList.add('hidden');
 
-  if (app.battlesReturnScreen === 'daily-settlement' && app.summary) {
+  // A demo or a saved replay may belong to a different map or side.
+  if (app.summary && ['settlement', 'daily-settlement'].includes(app.battlesReturnScreen)) {
+    app.seed = app.summary.seedCode;
+    app.playerSide = app.summary.playerSide;
+    app.difficulty = app.summary.difficulty;
+    app.world = null;
     app.screen = 'settlement';
     $('settlement-overlay').classList.remove('hidden');
-    openDailyModal('settlement');
+    if (app.battlesReturnScreen === 'daily-settlement') openDailyModal('settlement', app.playerSide);
   } else if (app.battlesReturnScreen === 'daily-title') {
     app.screen = 'title';
     $('title-overlay').classList.remove('hidden');
     app.world = null;
     openDailyModal('title');
-  } else if (app.battlesReturnScreen === 'settlement' && app.summary) {
-    app.screen = 'settlement';
-    $('settlement-overlay').classList.remove('hidden');
   } else {
     app.dailyMatchKey = null;
     app.screen = 'title';
@@ -19323,6 +19493,12 @@ function updateReplayDockDom() {
 }
 
 function importReplayFromText(raw) {
+  // Resolve short links through our own API only. DDR1 links are self-contained.
+  const shortLink = raw.trim().match(/^https?:\/\/[^/]+\/r\/([A-Za-z0-9_-]{6,32})\/?(?:[?#].*)?$/);
+  if (shortLink) {
+    if (!isDailyOnlineEnabled()) return showToast(t.t('shortReplayOffline'));
+    return openSharedReplayByCode(shortLink[1], true);
+  }
   const rec = decodeReplayInput(raw);
   if (!rec) {
     showToast(t.t('replayImportErr'));
@@ -19343,13 +19519,6 @@ $('btn-coach-same-seed').addEventListener('click', () => {
     difficulty: app.summary.difficulty,
     returnScreen: 'settlement',
   });
-});
-$('btn-coach-featured').addEventListener('click', () => {
-  trackUiAction('ai_demo_watch');
-  app.battlesReturnScreen = 'settlement';
-  const side = app.summary ? app.summary.playerSide : 'droplet';
-  const demo = FEATURED_REPLAYS.find((r) => r.playerSide === side) || FEATURED_REPLAYS[0];
-  if (demo) startReplayPlayback(demo);
 });
 $('btn-rep-challenge').addEventListener('click', () => {
   trackUiAction('replay_challenge');
@@ -19708,7 +19877,7 @@ function ensureDailyTurnstileRendered() {
   dailyTurnstile.ensureRendered();
 }
 
-async function openSharedReplayByCode(code) {
+async function openSharedReplayByCode(code, importing = false) {
   if (!code || !isDailyOnlineEnabled()) return;
   showToast(t.t('sharedReplayLoading'));
   try {
@@ -19722,7 +19891,14 @@ async function openSharedReplayByCode(code) {
     rec.titleEn = `${res.nickname} · ${labelDate}${suffix}`;
     rec.shareCode = res.shareCode || code;
     rec._source = 'shared';
-    app.battlesReturnScreen = 'title';
+    if (importing) {
+      if ($('battles-overlay').classList.contains('hidden')) return;
+      saveBattleRecord(platform, rec);
+      updateMyBattlesBadge();
+      showToast(t.t('replayImportOk'));
+    } else {
+      app.battlesReturnScreen = 'title';
+    }
     startReplayPlayback(rec);
   } catch {
     showToast(t.t('sharedReplayNotFound'));
@@ -19734,6 +19910,7 @@ async function openSharedReplayByCode(code) {
 
 async function handleDailyScoreSubmit() {
   if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
+  const record = app.lastSavedRecord;
   const nickInput = $('inp-daily-nick');
   const statusEl = $('daily-submit-status');
   const subBtn = $('btn-daily-submit');
@@ -19758,6 +19935,7 @@ async function handleDailyScoreSubmit() {
   let tokenConsumed = false;
   try {
     const { token: turnstileToken, cancelled } = await dailyTurnstile.acquireToken();
+    if (app.lastSavedRecord !== record) return;
     if (cancelled) {
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
@@ -19779,11 +19957,12 @@ async function handleDailyScoreSubmit() {
       replayDdr1,
       turnstileToken,
     });
-    app.dailySubmitted = true;
     if (res.entry?.shareCode) {
-      app.lastSavedRecord.shareCode = res.entry.shareCode;
-      saveBattleRecord(platform, app.lastSavedRecord);
+      record.shareCode = res.entry.shareCode;
+      saveBattleRecord(platform, record);
     }
+    if (app.lastSavedRecord !== record) return;
+    app.dailySubmitted = true;
     const finalName = res.claimedNickname || res.entry?.nickname || nickname;
     syncDailyCallsignUI(true);
     $('daily-submit-form').classList.add('hidden');
@@ -19795,6 +19974,7 @@ async function handleDailyScoreSubmit() {
     statusEl.classList.add('ok');
     $('btn-daily-open-board').classList.remove('hidden');
   } catch (err) {
+    if (app.lastSavedRecord !== record) return;
     subBtn.disabled = false;
     subBtn.textContent = t.t('dailySubmitBtn');
     const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;

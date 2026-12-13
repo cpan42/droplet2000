@@ -1,4 +1,4 @@
-import { closingQuotes, quoteSource } from '../config/quotes.js';
+import { quoteSource } from '../config/quotes.js';
 import { CREDITS } from '../config/credits.js';
 import { Afterglow } from '../audio/afterglow.js';
 import { WreckageScene } from '../render/wreckage.js';
@@ -55,6 +55,7 @@ export function createAboutPage(t, renderer, audio, motion, online) {
     el('t-about-title').textContent = t.t('title');
     el('about-back').textContent = t.t('backTitle');
     el('about-epilogue').textContent = t.t('aboutEpilogue');
+    el('about-epilogue').title = quoteSource[t.lang];
     tabs.forEach((tab, i) => tab.textContent = t.t(['aboutCredits', 'aboutInfo', 'feedbackLabel'][i]));
     const element = (tag, text) => {
       const node = document.createElement(tag);
@@ -72,10 +73,7 @@ export function createAboutPage(t, renderer, audio, motion, online) {
     }
     const dedication = element('p', CREDITS.dedication);
     dedication.className = 'credit-dedication';
-    const epilogue = element('blockquote', '“' + closingQuotes.credits[t.lang] + '”');
-    epilogue.className = 'credit-epilogue';
-    epilogue.append(element('cite', quoteSource));
-    roll.append(dedication, epilogue);
+    roll.append(dedication);
     dirty = true; // Recalculate the scroll distance even when motion is paused.
     syncMotion();
   }

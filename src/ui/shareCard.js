@@ -1,16 +1,12 @@
 // 3-Second "Calligraphy of Destruction" Replay, Pivotal Snapshots & 1080x1440 Star-Map Share Poster (V2.0)
 
+import { reportStats, reportComparison, formatClock } from './settlement.js';
 import { ShipState } from '../core/world.js';
 import { platform } from '../core/platform.js';
 
 const CARD_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
 const CARD_SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
 const CARD_SANS = '"PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-
-function formatCardClock(sec) {
-  const v = Math.max(0, Math.floor(sec || 0));
-  return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
-}
 
 export function drawCalligraphyArt(ctx, replay, rect, progress = 1.0, snapshot = null, lang = 'zh') {
   const { x, y, w, h } = rect;
@@ -188,51 +184,52 @@ export function buildSharePosterCanvas(summary, t) {
   ctx.fillText(summary.rank, M - 6, 312);
   const rankW = ctx.measureText(summary.rank).width;
 
+  const textX = M + rankW + 40;
+  const textWidth = W - M - textX;
   ctx.fillStyle = '#e8e5de';
-  ctx.font = `400 40px ${CARD_SERIF}`;
-  spacing(4);
-  wrapText(ctx, rankInfo.title, M + rankW + 40, 236, W - M * 2 - rankW - 40, 52);
-  ctx.fillStyle = 'rgba(232, 229, 222, 0.42)';
-  ctx.font = `400 24px ${CARD_MONO}`;
-  spacing(4);
-  ctx.fillText(`${t.t('statScore')}  ${summary.score.toLocaleString()}`, M + rankW + 40, 312);
+  ctx.font = `400 ${t.lang === 'en' ? 32 : 40}px ${CARD_SERIF}`;
+  spacing(t.lang === 'en' ? 0 : 4);
+  wrapText(ctx, rankInfo.title, textX, 212, textWidth, 39);
+  ctx.fillStyle = 'rgba(232, 229, 222, 0.72)';
+  ctx.font = `400 23px ${CARD_SANS}`;
+  spacing(3);
+  const scoreLabel = t.t('statScore');
+  ctx.fillText(scoreLabel, textX, 312);
+  const scoreX = textX + ctx.measureText(scoreLabel).width + 24;
+  ctx.fillStyle = '#d6b874';
+  ctx.font = `500 54px ${CARD_MONO}`;
+  spacing(1);
+  ctx.fillText(summary.score.toLocaleString(), scoreX, 312, W - M - scoreX);
 
+  spacing(0);
   const artRect = { x: M, y: 372, w: W - M * 2, h: 640 };
   drawCalligraphyArt(ctx, summary.replay, artRect, 1.0, null, t.lang);
   ctx.strokeStyle = 'rgba(232, 229, 222, 0.12)';
   ctx.strokeRect(artRect.x + 0.5, artRect.y + 0.5, artRect.w - 1, artRect.h - 1);
 
   const yStats = 1080;
-  const cols = [
-    { label: t.t('statKills'), value: `${summary.destroyed}/${summary.totalShips}` },
-    { label: t.t('statEscapes'), value: `${summary.escaped}` },
-    { label: t.t('statMaxChain'), value: `×${summary.maxChain}` },
-    { label: t.t('statSpearCuts'), value: `${summary.spearCuts}` },
-  ];
+  const cols = reportStats(summary, t).slice(0, 4);
   const colW = (W - M * 2) / cols.length;
   cols.forEach((c, idx) => {
     const cx = M + idx * colW;
     ctx.fillStyle = 'rgba(232, 229, 222, 0.4)';
     ctx.font = `400 19px ${CARD_SANS}`;
-    spacing(4);
-    ctx.fillText(c.label, cx, yStats);
+    spacing(t.lang === 'en' ? 1 : 4);
+    ctx.fillText(c.label, cx, yStats, colW - 12);
     ctx.fillStyle = '#e8e5de';
     ctx.font = `300 46px ${CARD_MONO}`;
     spacing(0);
-    ctx.fillText(c.value, cx, yStats + 58);
+    ctx.fillText(c.value, cx, yStats + 58, colW - 12);
   });
 
-  const ratio = summary.escaped >= 2 ? `${Math.round((summary.escaped / 2) * 100)}%` : `${summary.escaped}/2`;
-  const histLine = summary.playerSide === 'fleet'
-    ? t.t('historyCompareFleet', { e: summary.escaped, ratio })
-    : t.t('historyCompareDroplet', { k: summary.destroyed, total: summary.totalShips, time: formatCardClock(summary.elapsedSec) });
+  const histLine = reportComparison(summary, t);
 
   ctx.fillStyle = 'rgba(212, 87, 60, 0.7)';
   ctx.fillRect(M, 1182, 2, 30);
   ctx.fillStyle = 'rgba(232, 229, 222, 0.7)';
   ctx.font = `400 23px ${CARD_SANS}`;
   spacing(1);
-  ctx.fillText(histLine, M + 22, 1206);
+  ctx.fillText(histLine, M + 22, 1206, W - 2 * M - 22);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.82)';
   ctx.font = `400 27px ${CARD_SERIF}`;
@@ -245,7 +242,7 @@ export function buildSharePosterCanvas(summary, t) {
   ctx.fillStyle = 'rgba(217, 179, 168, 0.75)';
   ctx.font = `400 20px ${CARD_SERIF}`;
   spacing(1);
-  ctx.fillText(footnote, M, 1366);
+  ctx.fillText(footnote, M, 1366, W - M * 2);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.3)';
   ctx.font = `400 17px ${CARD_MONO}`;
@@ -261,11 +258,12 @@ export function buildSharePosterCanvas(summary, t) {
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   let line = '';
   let cy = y;
-  for (let i = 0; i < text.length; i++) {
-    const test = line + text[i];
+  const parts = /[a-z]/i.test(text) ? text.split(/( +)/) : Array.from(text);
+  for (const part of parts) {
+    const test = line + part;
     if (ctx.measureText(test).width > maxWidth && line.length > 0) {
       ctx.fillText(line, x, cy);
-      line = text[i];
+      line = part.trimStart();
       cy += lineHeight;
     } else {
       line = test;
@@ -282,29 +280,11 @@ export function buildShareCopy(summary, t) {
     target: summary.score,
   });
 
-  const totalCells = 30;
-  const killedCells = Math.round((summary.destroyed / summary.totalShips) * totalCells);
-  const escapedCells = Math.min(totalCells - killedCells, Math.max(summary.escaped > 0 ? 1 : 0, Math.round((summary.escaped / summary.totalShips) * totalCells)));
-  const cells = [];
-  for (let i = 0; i < totalCells; i++) {
-    if (i < killedCells) cells.push('🟥');
-    else if (i < killedCells + escapedCells) cells.push('🟦');
-    else cells.push('⬛');
-  }
-  const gridText = `${cells.slice(0, 10).join('')}\n${cells.slice(10, 20).join('')}\n${cells.slice(20, 30).join('')}`;
-
-  const rankMap = summary.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
-  const rankTitle = (rankMap[summary.rank] || rankMap.D).title;
-
-  if (t.lang === 'en') {
-    if (summary.playerSide === 'droplet') {
-      return `【DOOMSDAY: THE DROPLET】#${summary.seedCode}\nI purged ${summary.destroyed}/${summary.totalShips} warships in ${formatCardClock(summary.elapsedSec)} (Max Chain ×${summary.maxChain}) · Rank [${summary.rank} · ${rankTitle}]\n${gridText}\nHow many ships can YOU save on this exact seed?\n${url}`;
-    }
-    return `【DOOMSDAY: THE DROPLET】#${summary.seedCode}\nCanon saved 2 ships — I led ${summary.escaped} warships out at Ahead Four! Rank [${summary.rank} · ${rankTitle}]\n${gridText}\nThink you can purge them all as The Droplet?\n${url}`;
-  }
-
-  if (summary.playerSide === 'droplet') {
-    return `【末日之战：水滴】#${summary.seedCode}\n我指挥水滴用时 ${formatCardClock(summary.elapsedSec)} 歼灭 ${summary.destroyed}/${summary.totalShips} 艘战舰（最高连穿×${summary.maxChain}），评级【${summary.rank} · ${rankTitle}】！\n${gridText}\n同一颗种子，换你指挥人类舰队能救出几艘？\n${url}`;
-  }
-  return `【末日之战：水滴】#${summary.seedCode}\n原著仅逃出 2 艘——我掩护 ${summary.escaped} 艘战舰进入前进四逃入深空！评级【${summary.rank} · ${rankTitle}】！\n${gridText}\n同一颗种子，换你扮演水滴来围猎试试？\n${url}`;
+  const score = summary.score.toLocaleString();
+  const fleet = summary.playerSide === 'fleet';
+  const result = fleet
+    ? t.t('challengeFleetResult', { n: summary.escaped })
+    : t.t('challengeDropletResult', { n: summary.destroyed, time: formatClock(summary.elapsedSec) });
+  const invitation = t.t(fleet ? 'challengeAsDroplet' : 'challengeAsFleet');
+  return [`${t.t('title')} · ${summary.rank} · ${score} ${t.t('scoreUnit')}`, result, invitation, url].join('\n');
 }

@@ -263,6 +263,7 @@
   <div id="settlement-overlay" class="overlay hidden">
     <div class="settlement-card" role="dialog" aria-labelledby="t-settle-title">
       <div class="top-bar-row settle-head">
+        <button id="btn-settle-title" class="pill-btn" aria-keyshortcuts="Escape"></button>
         <h2 id="t-settle-title">末日之战 · 终局战报</h2>
         <span id="settle-seed-badge" class="mono"></span>
       </div>
@@ -273,24 +274,20 @@
             <div id="settle-rank" class="rank-badge">S</div>
             <div>
               <div id="settle-rank-title" class="rank-title"></div>
-              <div id="settle-score" class="rank-score mono"></div>
+              <div class="rank-score"><span id="settle-score-label"></span> <strong id="settle-score" class="mono"></strong></div>
             </div>
           </div>
           <div id="settle-quote" class="settle-quote"></div>
           <div id="settle-history" class="settle-history"></div>
 
-          <div class="stats-mini-grid">
-            <div class="stat-box"><div id="st-k-lbl" class="k"></div><div id="st-k-val" class="v mono"></div></div>
-            <div class="stat-box"><div id="st-e-lbl" class="k"></div><div id="st-e-val" class="v mono"></div></div>
-            <div class="stat-box"><div id="st-c-lbl" class="k"></div><div id="st-c-val" class="v mono"></div></div>
-            <div class="stat-box"><div id="st-s-lbl" class="k"></div><div id="st-s-val" class="v mono"></div></div>
-          </div>
+          <div id="settle-stats" class="stats-mini-grid"></div>
 
           <div id="settle-overg-line" class="settle-overg mono hidden"></div>
 
           <details class="dialog-disclosure">
             <summary id="t-settle-breakdown">战损明细</summary>
             <div id="settle-casualty" class="settle-detail-line casualty"></div>
+            <div id="settle-enemy-line" class="settle-detail-line"></div>
             <div id="settle-dist-line" class="settle-detail-line mono"></div>
             <div id="settle-fleets-line" class="settle-detail-line mono"></div>
           </details>
@@ -299,8 +296,7 @@
             <div id="coach-card-title" class="coach-card-title">战术复盘</div>
             <div id="coach-card-diag" class="coach-card-diag"></div>
             <div class="coach-card-btns">
-              <button id="btn-coach-same-seed" class="pill-btn">观看同种子示范</button>
-              <button id="btn-coach-featured" class="pill-btn">观看大师示范</button>
+              <button id="btn-coach-same-seed" class="pill-btn"></button>
             </div>
           </div>
         </section>
@@ -312,6 +308,7 @@
             <button id="btn-snap-esc" class="pill-btn snap-btn hidden"></button>
             <button id="btn-snap-chain" class="pill-btn snap-btn hidden"></button>
           </div>
+          <button id="btn-watch-this-replay" class="pill-btn gold"></button>
           <div class="settle-epilogue">
             <div id="settle-fleet-lost"></div>
             <div id="settle-silence"></div>
@@ -320,7 +317,7 @@
 
         <section id="settle-event-panel" class="settle-event-panel">
           <div class="settle-event-head">
-            <div id="t-event-log-title" class="settle-event-title">全场战局事件编年史</div>
+            <div id="t-event-log-title" class="settle-event-title">战局回顾</div>
             <button id="btn-copy-event-log" class="pill-btn">复制日志</button>
           </div>
           <div id="event-log-filters" class="event-log-filters"></div>
@@ -347,7 +344,6 @@
         <div class="settle-actions-main">
           <button id="btn-settle-replay" class="pill-btn primary"></button>
           <button id="btn-settle-swap" class="pill-btn"></button>
-          <button id="btn-watch-this-replay" class="pill-btn"></button>
           <button id="btn-settle-battles" class="pill-btn"></button>
         </div>
         <details class="dialog-disclosure">
@@ -569,7 +565,7 @@
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" role="status" class="toast hidden"></div>
 
   <script type="module" src="./main.js"></script>
 </body>

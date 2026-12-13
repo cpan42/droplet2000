@@ -36,6 +36,7 @@ import { Camera2D } from './render/camera.js';
 import { FXSystem } from './render/fx.js';
 import { BattleRenderer } from './render/renderer.js';
 import { ProceduralAudio } from './audio/audio.js';
+import { formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
 import { drawCalligraphyArt, buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
 import { renderTutorialModalContent, clearManualLibrary } from './ui/fieldManual.js';
 import { renderLiveOnboardingBeat, lessonCopy, renderLessonKeys } from './ui/tutorial.js';
@@ -625,7 +626,7 @@ function hydrateFromUrl() {
     app.urlSeedLocked = true;
   }
   if (params.side === 'droplet' || params.side === 'fleet') app.playerSide = params.side;
-  if (params.target) app.challengeInfo = { seed: app.seed, score: params.target };
+  if (params.target) app.challengeInfo = { seed: app.seed, score: params.target, side: app.playerSide };
 }
 
 function showToast(msg) {
@@ -791,17 +792,15 @@ function applyI18n() {
   $('t-reduce-shake').textContent = t.t('reduceShake');
 
   $('t-settle-title').textContent = t.t('settlementTitle');
+  $('btn-settle-title').textContent = '← ' + t.t('backTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
   $('btn-settle-swap').textContent = t.t('btnSwapSide');
   $('btn-export-png').textContent = t.t('btnExportPng');
   $('btn-copy-text').textContent = t.t('btnCopyText');
-  $('btn-watch-this-replay').textContent = t.t('btnWatchReplay');
-  $('btn-share-replay').textContent = t.t('btnShareReplay');
+  $('btn-share-replay').textContent = t.t(location.protocol === 'file:' ? 'btnCopyReplayCode' : 'btnShareReplay');
   $('btn-export-replay').textContent = t.t('btnExportReplay');
   $('btn-settle-battles').textContent = t.t('btnMyBattles');
   $('btn-copy-event-log').textContent = t.t('btnCopyEventLog');
-  if (app.summary) renderEventLogPanel();
-  else $('t-event-log-title').textContent = t.t('eventLogTitle');
   $('t-battles-title').textContent = t.t('battlesTitle');
   $('t-battles-sub').textContent = t.t('battlesSub');
   $('btn-import-file').textContent = t.t('btnImportFile');
@@ -821,7 +820,6 @@ function applyI18n() {
   if (app.obOpen) renderLiveOnboardingBeat(app.obStep, app.obBattle, t.lang, app.obSkipped);
   updateLiveGuideDom();
   $('btn-coach-same-seed').textContent = t.t('btnCoachSameSeed');
-  $('btn-coach-featured').textContent = t.t('btnCoachFeatured');
   $('btn-rep-challenge').textContent = t.t('btnRepChallenge');
   $('btn-rep-share').textContent = t.t('btnRepShare');
   $('btn-rep-follow').textContent = t.t('repFollow');
@@ -833,7 +831,8 @@ function applyI18n() {
 
   if (app.challengeInfo) {
     const b = $('challenge-banner');
-    b.textContent = t.t('challengeBanner', app.challengeInfo);
+    const { seed, score, side } = app.challengeInfo;
+    b.textContent = t.t('challengeBanner', { seed, score, side: t.t(side === 'fleet' ? 'playFleet' : 'playDroplet') });
     b.classList.remove('hidden');
   }
   if (app.screen === 'playing') buildActionDock();
@@ -1257,13 +1256,16 @@ function enterSettlement() {
   layer.width = layer.height = 0;
   app.departure = null;
   $('departure-overlay').classList.add('hidden');
-  if (app.lastSavedRecord) showToast(t.t('replaySavedToast'));
+  if (app.lastSavedRecord && !app.lastSavedRecord.featured) showToast(t.t('replaySavedToast'));
   document.querySelectorAll('#settlement-overlay details').forEach((d) => {
     d.open = false;
   });
   setActiveSnapBtn('btn-snap-full');
   $('settlement-overlay').classList.remove('hidden');
+  activeEventLogFilter = 'all';
   populateSettlementUI();
+  $('settlement-overlay').querySelector('.settlement-card').scrollTop = 0;
+  $('event-log-list').scrollTop = 0;
 }
 
 function populateSettlementUI() {
@@ -1280,26 +1282,20 @@ function populateSettlementUI() {
   rankEl.classList.toggle('r-top', s.rank === 'SSS' || s.rank === 'S');
   rankEl.classList.toggle('r-low', s.rank === 'C' || s.rank === 'D');
   $('settle-rank-title').textContent = rankInfo.title;
-  $('settle-score').textContent = `${t.t('statScore')}  ${s.score.toLocaleString()}`;
+  $('settle-score-label').textContent = t.t('statScore');
+  $('settle-score').textContent = s.score.toLocaleString();
   $('settle-quote').textContent = rankInfo.quote;
   // Empty hulls that crossed the ring cannot carry on the fleet.
   const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
   $('settle-fleet-lost').textContent = fleetLost ? closingQuotes.fleetLost[t.lang] : '';
   $('settle-silence').textContent = closingQuotes.silence[t.lang];
 
-  const ratio = s.escaped >= 2 ? `${Math.round((s.escaped / 2) * 100)}%` : `${s.escaped}/2`;
-  $('settle-history').textContent = s.playerSide === 'fleet'
-    ? t.t('historyCompareFleet', { e: s.escaped, ratio })
-    : t.t('historyCompareDroplet', { k: s.destroyed, total: s.totalShips, time: formatClock(s.elapsedSec) });
-
-  $('st-k-lbl').textContent = t.t('statKills');
-  $('st-k-val').textContent = `${s.destroyed}/${s.totalShips}`;
-  $('st-e-lbl').textContent = t.t('statEscapes');
-  $('st-e-val').textContent = s.overGEscaped > 0 ? `${s.escaped} (+${s.overGEscaped}†)` : `${s.escaped}`;
-  $('st-c-lbl').textContent = t.t('statMaxChain');
-  $('st-c-val').textContent = `×${s.maxChain}`;
-  $('st-s-lbl').textContent = s.playerSide === 'droplet' ? t.t('statSBoxes') : t.t('statSpearCuts');
-  $('st-s-val').textContent = s.playerSide === 'droplet' ? `${s.sBoxes}` : `${s.spearCuts}`;
+  $('settle-history').textContent = reportComparison(s, t);
+  $('settle-stats').innerHTML = reportStats(s, t).map(({ label, value }) =>
+    `<div class="stat-box"><div class="k">${escapeHtml(label)}</div><div class="v mono">${escapeHtml(value)}</div></div>`
+  ).join('');
+  $('settle-enemy-line').textContent = s.playerSide === 'fleet'
+    ? t.t('statEnemy', { chain: s.maxChain, cuts: s.spearCuts }) : '';
 
   $('settle-casualty').textContent = s.playerSide === 'droplet'
     ? t.t('casualtyNoteDroplet', { n: s.vaporizedCrew.toLocaleString() })
@@ -1319,7 +1315,8 @@ function populateSettlementUI() {
   }
 
   const distEl = $('settle-dist-line');
-  if (distEl && s.totalDistance) {
+  distEl.textContent = '';
+  if (s.totalDistance) {
     distEl.textContent = s.playerSide === 'droplet'
       ? t.t('distLineDroplet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill, bonus: s.distanceBonus || 0 })
       : t.t('distLineFleet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill });
@@ -1333,10 +1330,11 @@ function populateSettlementUI() {
     flEl.textContent = `${t.t('fleetAsian')} ${a.destroyed}/${a.total}(${t.t('fleetEscTag', { n: a.escaped })}) · ${t.t('fleetAmerican')} ${na.destroyed}/${na.total}(${t.t('fleetEscTag', { n: na.escaped })}) · ${t.t('fleetEuropean')} ${e.destroyed}/${e.total}(${t.t('fleetEscTag', { n: e.escaped })})`;
   }
   const hasRec = Boolean(app.lastSavedRecord);
-  $('btn-watch-this-replay').classList.toggle('hidden', !hasRec);
+  const replayButton = $('btn-watch-this-replay');
+  replayButton.disabled = !hasRec;
+  replayButton.textContent = t.t(hasRec ? 'btnWatchReplay' : 'noMatchReplay');
   $('btn-share-replay').classList.toggle('hidden', !hasRec);
   $('btn-export-replay').classList.toggle('hidden', !hasRec);
-  activeEventLogFilter = 'all';
   renderEventLogPanel();
 
   // Personalized Post-Match AI Coach Diagnosis & Learning Prompts!
@@ -1681,17 +1679,28 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
+  if (app.dailyModal.open || !$('battles-overlay').classList.contains('hidden')) {
+    if (e.code === 'Escape' && !e.repeat && !e.isComposing) {
+      if (app.dailyModal.open) closeDailyModal();
+      else closeBattlesModal();
+    }
+    return;
+  }
+  if (app.screen === 'settlement') {
+    if (e.isComposing || e.repeat) return;
+    if (e.code === 'Escape') leaveSettlement();
+    else if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
+    return;
+  }
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     app.keysDown.add(e.code);
     e.preventDefault();
   }
-  if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
+  if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused')) {
     startNewMatch(app.playerSide, true, true);
     return;
   }
   if (e.code === 'Escape') {
-    if (app.dailyModal.open) { closeDailyModal(); return; }
-    if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
     if (app.obActive && $('pause-overlay').classList.contains('hidden')) { exitTraining(); return; }
     if (app.screen === 'playing') openPauseMenu();
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
@@ -1886,24 +1895,33 @@ $('chk-shake').checked = settings.reduceShake;
 $('chk-flash').addEventListener('change', (e) => { settings.reduceFlash = e.target.checked; platform.setStorage('dd_flash', settings.reduceFlash); });
 $('chk-shake').addEventListener('change', (e) => { settings.reduceShake = e.target.checked; platform.setStorage('dd_shake', settings.reduceShake); });
 
+function leaveSettlement() {
+  app.screen = 'title';
+  app.dailyMatchKey = null;
+  app.battlesReturnScreen = 'title';
+  app.world = null;
+  app.summary = null;
+  app.activeSnapshot = null;
+  app.recorder = null;
+  app.lastSavedRecord = null;
+  $('settlement-overlay').classList.add('hidden');
+  $('title-overlay').classList.remove('hidden');
+  $('btn-start-' + app.playerSide).focus({ preventScroll: true });
+}
+
+$('btn-settle-title').addEventListener('click', leaveSettlement);
 $('btn-settle-replay').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
 $('btn-settle-swap').addEventListener('click', () => startNewMatch(app.playerSide === 'droplet' ? 'fleet' : 'droplet', true, false));
 $('btn-copy-event-log').addEventListener('click', async () => {
-  const logs = getCurrentMatchEventLog();
+  const logs = reportEvents(app.summary);
   if (logs.length === 0) return;
-  const header = `${t.t('eventLogTitle')} #${app.summary ? app.summary.seedCode : app.seed}`;
+  const header = `${t.t('eventLogTitle')} #${app.summary.seedCode}`;
   const lines = logs.map((item) => `[${formatClock(item.tick / 60)}] ${formatTelemetryText(item)}`);
   const ok = await platform.copyText(`${header}\n${lines.join('\n')}`);
-  showToast(ok ? t.t('eventLogCopiedToast') : 'Copy failed');
+  showToast(ok ? t.t('eventLogCopiedToast') : t.t('copyFailed'));
 });
 
 let activeEventLogFilter = 'all';
-
-function getCurrentMatchEventLog() {
-  if (app.summary && Array.isArray(app.summary.eventLog)) return app.summary.eventLog;
-  if (app.world && Array.isArray(app.world.telemetryHistory)) return app.world.telemetryHistory;
-  return [];
-}
 
 function getEventLogCategory(key) {
   if (key === 'evCollision' || key === 'evShipCollide' || key === 'evShipCollideCloud') return 'collision';
@@ -1914,16 +1932,19 @@ function getEventLogCategory(key) {
     key === 'evDecoyLaunched' ||
     key === 'evOverGAheadFour' ||
     key === 'evOverGEscaped' ||
+    key === 'evFleetCritEscape' ||
+    key === 'evFleetCritDeepSea' ||
+    key === 'evFleetOverpress' ||
+    key === 'evFleetCritOverpress' ||
     key === 'evFleetForceLaunch'
   ) return 'breakout';
-  if (key === 'evHistory1' || key === 'evHistory2' || key === 'evHistory3' || key === 'evHistory4' || key === 'evHistory5' || key === 'evZhaoLi' || key === 'evFleetAwake') return 'canon';
   return 'combat';
 }
 
 function renderEventLogPanel() {
-  const logs = getCurrentMatchEventLog();
+  const logs = reportEvents(app.summary);
   $('t-event-log-title').textContent = `${t.t('eventLogTitle')} (${logs.length})`;
-  const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0, canon: 0 };
+  const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0 };
   for (let i = 0; i < logs.length; i++) {
     const cat = getEventLogCategory(logs[i].key);
     if (counts[cat] !== undefined) counts[cat]++;
@@ -1931,10 +1952,9 @@ function renderEventLogPanel() {
 
   const tabs = [
     ['all', 'eventLogFilterAll'],
-    ['collision', 'eventLogFilterCollide'],
     ['breakout', 'eventLogFilterBreakout'],
     ['combat', 'eventLogFilterCombat'],
-    ['canon', 'eventLogFilterCanon'],
+    ['collision', 'eventLogFilterCollide'],
   ];
 
   const filtersEl = $('event-log-filters');
@@ -1949,6 +1969,7 @@ function renderEventLogPanel() {
     btn.addEventListener('click', () => {
       activeEventLogFilter = btn.getAttribute('data-ev-filter') || 'all';
       renderEventLogPanel();
+      $('event-log-list').scrollTop = 0;
     });
   });
 
@@ -1986,17 +2007,20 @@ $('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.s
 $('btn-export-png').addEventListener('click', async () => {
   if (!app.summary) return;
   trackUiAction('export_png');
-  const poster = buildSharePosterCanvas(app.summary, t);
-  const copy = buildShareCopy(app.summary, t);
-  await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'), copy, acquisition.share);
-  showToast(t.t('savedToast'));
+  try {
+    const poster = buildSharePosterCanvas(app.summary, t);
+    const ok = await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'));
+    showToast(t.t(ok ? 'savedToast' : 'exportFailed'));
+  } catch {
+    showToast(t.t('exportFailed'));
+  }
 });
 $('btn-copy-text').addEventListener('click', async () => {
   if (!app.summary) return;
   trackUiAction('copy_summary');
   const ok = await platform.copyText(buildShareCopy(app.summary, t));
   if (ok) acquisition.share();
-  showToast(ok ? t.t('copiedToast') : 'Copy failed');
+  showToast(ok ? t.t('copiedToast') : t.t('copyFailed'));
 });
 
 // =========================================================================
@@ -2011,11 +2035,6 @@ function updateMyBattlesBadge() {
   if (!btn) return;
   const total = getAllBattles().length;
   btn.textContent = `${t.t('btnMyBattles')} (${total})`;
-}
-
-function formatClock(sec) {
-  const s = Math.max(0, Math.floor(sec || 0));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
 function formatDateShort(ts) {
@@ -2046,18 +2065,20 @@ async function copyShareShortUrl(shareCode) {
   const url = buildShareShortUrl(shareCode);
   const ok = await platform.copyText(url);
   if (ok) acquisition.share();
-  showToast(ok ? t.t('dailyShareLinkCopied', { url }) : 'Copy failed');
+  showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('copyFailed'));
   return ok;
 }
 
 async function shareReplayRecord(rec, triggerBtn = null) {
   if (!rec) return;
-  if (!isDailyOnlineEnabled()) {
+  // The short-link API requires at least one command. An idle match can still replay by seed.
+  if (!isDailyOnlineEnabled() || !rec.actions?.length) {
     const code = encodeReplayToShareCode(rec);
     const isHttp = typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol);
-    const text = isHttp ? `${window.location.origin}${window.location.pathname}#replay=${code}` : code;
+    const text = isHttp ? `${platform.gameShareBase()}#replay=${code}` : code;
     const ok = await platform.copyText(text);
-    showToast(ok ? t.t('replaySharedToast') : 'Copy failed');
+    if (ok) acquisition.share();
+    showToast(ok ? t.t(isHttp ? 'replaySharedToast' : 'replayCodeCopied') : t.t('copyFailed'));
     return;
   }
 
@@ -2096,17 +2117,13 @@ async function shareReplayRecord(rec, triggerBtn = null) {
 }
 
 function exportReplayFile(rec) {
-  const json = JSON.stringify(rec);
-  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `doomsday-replay-${rec.seed}-${rec.summary?.rank || 'S'}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-  showToast(t.t('replayExportedToast'));
+  try {
+    const blob = new Blob([JSON.stringify(rec)], { type: 'application/json;charset=utf-8' });
+    const ok = platform.downloadBlob(blob, `doomsday-replay-${rec.seed}-${rec.summary?.rank || 'S'}.json`);
+    showToast(t.t(ok ? 'replayExportedToast' : 'exportFailed'));
+  } catch {
+    showToast(t.t('exportFailed'));
+  }
 }
 
 function openBattlesModal(returnScreen = app.screen) {
@@ -2382,18 +2399,20 @@ function exitReplayPlayback() {
   $('touch-tip').classList.remove('hidden');
   $('hud').classList.add('hidden');
 
-  if (app.battlesReturnScreen === 'daily-settlement' && app.summary) {
+  // A demo or a saved replay may belong to a different map or side.
+  if (app.summary && ['settlement', 'daily-settlement'].includes(app.battlesReturnScreen)) {
+    app.seed = app.summary.seedCode;
+    app.playerSide = app.summary.playerSide;
+    app.difficulty = app.summary.difficulty;
+    app.world = null;
     app.screen = 'settlement';
     $('settlement-overlay').classList.remove('hidden');
-    openDailyModal('settlement');
+    if (app.battlesReturnScreen === 'daily-settlement') openDailyModal('settlement', app.playerSide);
   } else if (app.battlesReturnScreen === 'daily-title') {
     app.screen = 'title';
     $('title-overlay').classList.remove('hidden');
     app.world = null;
     openDailyModal('title');
-  } else if (app.battlesReturnScreen === 'settlement' && app.summary) {
-    app.screen = 'settlement';
-    $('settlement-overlay').classList.remove('hidden');
   } else {
     app.dailyMatchKey = null;
     app.screen = 'title';
@@ -2433,6 +2452,12 @@ function updateReplayDockDom() {
 }
 
 function importReplayFromText(raw) {
+  // Resolve short links through our own API only. DDR1 links are self-contained.
+  const shortLink = raw.trim().match(/^https?:\/\/[^/]+\/r\/([A-Za-z0-9_-]{6,32})\/?(?:[?#].*)?$/);
+  if (shortLink) {
+    if (!isDailyOnlineEnabled()) return showToast(t.t('shortReplayOffline'));
+    return openSharedReplayByCode(shortLink[1], true);
+  }
   const rec = decodeReplayInput(raw);
   if (!rec) {
     showToast(t.t('replayImportErr'));
@@ -2453,13 +2478,6 @@ $('btn-coach-same-seed').addEventListener('click', () => {
     difficulty: app.summary.difficulty,
     returnScreen: 'settlement',
   });
-});
-$('btn-coach-featured').addEventListener('click', () => {
-  trackUiAction('ai_demo_watch');
-  app.battlesReturnScreen = 'settlement';
-  const side = app.summary ? app.summary.playerSide : 'droplet';
-  const demo = FEATURED_REPLAYS.find((r) => r.playerSide === side) || FEATURED_REPLAYS[0];
-  if (demo) startReplayPlayback(demo);
 });
 $('btn-rep-challenge').addEventListener('click', () => {
   trackUiAction('replay_challenge');
@@ -2818,7 +2836,7 @@ function ensureDailyTurnstileRendered() {
   dailyTurnstile.ensureRendered();
 }
 
-async function openSharedReplayByCode(code) {
+async function openSharedReplayByCode(code, importing = false) {
   if (!code || !isDailyOnlineEnabled()) return;
   showToast(t.t('sharedReplayLoading'));
   try {
@@ -2832,7 +2850,14 @@ async function openSharedReplayByCode(code) {
     rec.titleEn = `${res.nickname} · ${labelDate}${suffix}`;
     rec.shareCode = res.shareCode || code;
     rec._source = 'shared';
-    app.battlesReturnScreen = 'title';
+    if (importing) {
+      if ($('battles-overlay').classList.contains('hidden')) return;
+      saveBattleRecord(platform, rec);
+      updateMyBattlesBadge();
+      showToast(t.t('replayImportOk'));
+    } else {
+      app.battlesReturnScreen = 'title';
+    }
     startReplayPlayback(rec);
   } catch {
     showToast(t.t('sharedReplayNotFound'));
@@ -2844,6 +2869,7 @@ async function openSharedReplayByCode(code) {
 
 async function handleDailyScoreSubmit() {
   if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
+  const record = app.lastSavedRecord;
   const nickInput = $('inp-daily-nick');
   const statusEl = $('daily-submit-status');
   const subBtn = $('btn-daily-submit');
@@ -2868,6 +2894,7 @@ async function handleDailyScoreSubmit() {
   let tokenConsumed = false;
   try {
     const { token: turnstileToken, cancelled } = await dailyTurnstile.acquireToken();
+    if (app.lastSavedRecord !== record) return;
     if (cancelled) {
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
@@ -2889,11 +2916,12 @@ async function handleDailyScoreSubmit() {
       replayDdr1,
       turnstileToken,
     });
-    app.dailySubmitted = true;
     if (res.entry?.shareCode) {
-      app.lastSavedRecord.shareCode = res.entry.shareCode;
-      saveBattleRecord(platform, app.lastSavedRecord);
+      record.shareCode = res.entry.shareCode;
+      saveBattleRecord(platform, record);
     }
+    if (app.lastSavedRecord !== record) return;
+    app.dailySubmitted = true;
     const finalName = res.claimedNickname || res.entry?.nickname || nickname;
     syncDailyCallsignUI(true);
     $('daily-submit-form').classList.add('hidden');
@@ -2905,6 +2933,7 @@ async function handleDailyScoreSubmit() {
     statusEl.classList.add('ok');
     $('btn-daily-open-board').classList.remove('hidden');
   } catch (err) {
+    if (app.lastSavedRecord !== record) return;
     subBtn.disabled = false;
     subBtn.textContent = t.t('dailySubmitBtn');
     const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;

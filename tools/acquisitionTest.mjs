@@ -47,17 +47,21 @@ assert.equal(tagged.start().source, 'bilibili');
 assert.equal(tagged.start().content, 'video01');
 assert.equal(tagged.finish(), undefined); // restarting before the first finish
 assert.ok(!(await sent[2].text()).includes('private'));
-// A cancelled native share may fall back to a file download. Neither is a share.
+// Saving a PNG always downloads the file, even when native sharing is available.
 const { platform } = await import('../src/core/platform.js');
 const canvas = { toBlob(cb) { cb(new Blob(['png'])); } };
-document.createElement = () => ({ click() {} });
-document.body = { appendChild() {}, removeChild() {} };
+const downloads = [];
+document.createElement = () => ({ click() { downloads.push(this.download); }, remove() {} });
+document.body = { appendChild() {} };
+let shareCalls = 0;
 navigator.canShare = () => true;
-navigator.share = async () => { throw new DOMException('Cancelled', 'AbortError'); };
-await platform.shareOrDownloadImage(canvas, 'test.png', '', '', tagged.share);
+navigator.share = async () => { shareCalls++; };
+assert.equal(await platform.shareOrDownloadImage(canvas, 'test.png', ''), true);
+assert.equal(await platform.shareOrDownloadImage({ toBlob(cb) { cb(null); } }, 'failed.png', ''), false);
+assert.deepEqual(downloads, ['test.png']);
+assert.equal(shareCalls, 0);
 assert.equal(sent.length, 3);
-navigator.share = async () => {};
-await platform.shareOrDownloadImage(canvas, 'test.png', '', '', tagged.share);
+tagged.share();
 assert.equal(sent.length, 4);
 assert.equal(JSON.parse(await sent.at(-1).text()).event, 'share_success');
 
