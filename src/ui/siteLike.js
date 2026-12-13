@@ -1,7 +1,7 @@
 import { isDailyOnlineEnabled, isPrivacyOptOutEnabled } from '../core/dailyApi.js';
 import { platform } from '../core/platform.js';
 
-export function initSiteLike(t) {
+export function initSiteLike(t, acquisition) {
   if (!isDailyOnlineEnabled()) return () => {};
   const button = document.getElementById('btn-site-like');
   const count = document.getElementById('site-like-count');
@@ -93,7 +93,7 @@ export function initSiteLike(t) {
       await request({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, metrics: !isPrivacyOptOutEnabled(), lang: t.lang, mobile: window.innerWidth <= 680 }),
+        body: JSON.stringify({ token, visit: acquisition?.current(), metrics: !isPrivacyOptOutEnabled(), lang: t.lang, mobile: window.innerWidth <= 680 }),
       });
       // A retry can confirm an earlier successful write whose response was lost.
       if (!liked) notify('siteLikeThanks');

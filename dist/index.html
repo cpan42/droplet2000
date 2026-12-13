@@ -4077,7 +4077,7 @@ const platform = {
     }
   },
 
-  async shareOrDownloadImage(canvas, filename, title, text) {
+  async shareOrDownloadImage(canvas, filename, title, text, onShared) {
     if (isWeChatMiniGame) {
       return new Promise((resolve) => {
         canvas.toTempFilePath({
@@ -4100,6 +4100,7 @@ const platform = {
             const file = new File([blob], filename, { type: 'image/png' });
             if (navigator.canShare({ files: [file] })) {
               await navigator.share({ title, text, files: [file] });
+              onShared?.();
               return resolve(true);
             }
           }
@@ -4263,7 +4264,7 @@ const I18N = {
     aboutCopyrightTitle: '版权与侵权联系声明',
     aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利。游戏中部分短句摘自刘慈欣《三体Ⅱ：黑暗森林》〈覆灭〉，英文由本项目译写。如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
     aboutPrivacyTitle: '隐私说明',
-    aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点的匿名统计不使用 Cookie，尊重 DNT / GPC 隐私设置。点赞时浏览器会保存点赞状态，服务器只保存随机标识的哈希用于去重。',
+    aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点的匿名统计不使用 Cookie，尊重 DNT / GPC 隐私设置。我们按访问统计推广渠道、来源类别和游戏互动。直接访问与未知来源合并统计，统计数据不含完整来源网址。点赞时浏览器会保存点赞状态，服务器只保存随机标识的哈希用于去重。',
     playDroplet: '三体水滴',
     playDropletDesc: '框选目标，截断人类舰队逃逸航线。',
     playFleet: '人类联合舰队',
@@ -4679,7 +4680,7 @@ const I18N = {
     aboutCopyrightTitle: 'Copyright & Takedown Notice',
     aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This non-commercial project includes short quotations from Liu Cixin’s The Dark Forest, translated into English for the game. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
     aboutPrivacyTitle: 'Privacy',
-    aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. Anonymous online stats are cookie-free and honor DNT / GPC. When you like the site, your browser saves the like and the server stores only a hash of a random token to prevent duplicates.',
+    aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. Anonymous online stats are cookie-free and honor DNT / GPC. We count visits and game actions by campaign and referral category, grouping direct and unknown visits together. Analytics exclude full referring URLs. When you like the site, your browser saves the like and the server stores only a hash of a random token to prevent duplicates.',
     playDroplet: 'The Droplet',
     playDropletDesc: "Mark targets and cut off the fleet's escape routes.",
     playFleet: 'Joint Fleet',
@@ -16573,8 +16574,102 @@ function initFeedback(t) {
   return render;
 }
 
+// === core/attribution.js ===
+// Shared allowlist for the page and Worker. Never transmit a raw URL or arbitrary query value.
+const SOURCE_HOSTS = {
+  bilibili: ['bilibili.com', 'b23.tv'],
+  xhs: ['xiaohongshu.com', 'xhslink.com'],
+  reddit: ['reddit.com', 'redd.it'],
+  v2ex: ['v2ex.com'],
+  zhihu: ['zhihu.com'],
+  wechat: ['weixin.qq.com', 'wechat.com'],
+  github: ['github.com'],
+  search: ['google.com', 'google.com.hk', 'bing.com', 'baidu.com', 'duckduckgo.com', 'sogou.com', 'search.yahoo.com'],
+};
+const ACQ_CAMPAIGNS = ['launch', 'beta', 'playtest'];
+const ACQ_CONTENT = /^(post|video|note|link|thread|comment|qr|bio)[0-9]{2}$/;
+function normalizeChannel({ source, method, campaign, content }) {
+  const known = typeof source === 'string' && Object.hasOwn(SOURCE_HOSTS, source);
+  if (method === 'utm' && known) {
+    return {
+      source, method,
+      campaign: ACQ_CAMPAIGNS.includes(campaign) ? campaign : '',
+      content: typeof content === 'string' && ACQ_CONTENT.test(content) ? content : '',
+    };
+  }
+  if (method === 'ref' && (known || source === 'external')) return { source, method };
+  return { source: 'direct', method: 'none' };
+}
+function resolveChannel(url, referrer) {
+  const read = name => (url.searchParams.get('utm_' + name) || '').trim().toLowerCase();
+  const tagged = normalizeChannel({ method: 'utm', source: read('source'), campaign: read('campaign'), content: read('content') });
+  if (tagged.method === 'utm') return tagged;
+  try {
+    const ref = new URL(referrer);
+    const host = ref.hostname.replace(/\.$/, '');
+    const matches = name => host === name || host.endsWith('.' + name);
+    if (/^https?:$/.test(ref.protocol) && host !== url.hostname && !matches('droplet2000.com')) {
+      const source = Object.keys(SOURCE_HOSTS).find(key => SOURCE_HOSTS[key].some(matches));
+      return { source: source || 'external', method: 'ref' };
+    }
+  } catch { /* A missing or opaque referrer is still a visit. */ }
+  return { source: 'direct', method: 'none' };
+}
+
+// === core/acquisition.js ===
+// One in-memory funnel per interactive homepage load. No persisted visitor identifier.
+function createAcquisition() {
+  let visit;
+  let starts = 0;
+  let finished = false;
+  let shared = false;
+  let channel;
+  if (isDailyOnlineEnabled()) {
+    try {
+      const url = new URL(window.location.href);
+      if (!isPrivacyOptOutEnabled()) channel = resolveChannel(url, document.referrer);
+      const tags = [...url.searchParams.keys()].filter(key => /^utm_(source|medium|campaign|content|term|id)$/i.test(key));
+      if (tags.length) {
+        for (const key of tags) url.searchParams.delete(key);
+        window.history.replaceState(window.history.state, '', url.href);
+      }
+    } catch { /* URL cleanup must never block boot. */ }
+  }
+
+  function current() {
+    return isPrivacyOptOutEnabled() ? undefined : visit;
+  }
+
+  return {
+    open(lang, mobile) {
+      if (visit || !channel || isPrivacyOptOutEnabled()) return;
+      if (document.visibilityState === 'hidden') {
+        document.addEventListener('visibilitychange', () => this.open(lang, mobile), { once: true });
+        return;
+      }
+      visit = { ...channel, minute: Math.floor(Date.now() / 60000), lang, mobile };
+      sendGameplayMetric({ event: 'title_view', visit });
+    },
+    current,
+    start() {
+      starts++;
+      return current() && { ...visit, order: Math.min(starts, 3) };
+    },
+    finish() {
+      if (starts !== 1 || finished) return;
+      finished = true;
+      return current();
+    },
+    share() {
+      if (shared || !current()) return;
+      shared = true;
+      sendGameplayMetric({ event: 'share_success', visit });
+    },
+  };
+}
+
 // === ui/siteLike.js ===
-function initSiteLike(t) {
+function initSiteLike(t, acquisition) {
   if (!isDailyOnlineEnabled()) return () => {};
   const button = document.getElementById('btn-site-like');
   const count = document.getElementById('site-like-count');
@@ -16666,7 +16761,7 @@ function initSiteLike(t) {
       await request({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, metrics: !isPrivacyOptOutEnabled(), lang: t.lang, mobile: window.innerWidth <= 680 }),
+        body: JSON.stringify({ token, visit: acquisition?.current(), metrics: !isPrivacyOptOutEnabled(), lang: t.lang, mobile: window.innerWidth <= 680 }),
       });
       // A retry can confirm an earlier successful write whose response was lost.
       if (!liked) notify('siteLikeThanks');
@@ -16847,6 +16942,7 @@ function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMs
 
 // === main.js ===
 // V2.0 Main Application Controller — Single Focused Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape
+
 
 
 
@@ -17724,6 +17820,7 @@ function enterPlayingState() {
     const mode = app.dailyMatchKey ? 'daily' : app.challengeInfo ? 'challenge' : 'custom';
     sendGameplayMetric({
       event: 'match_start',
+      visit: acquisition.start(),
       side: app.playerSide,
       mode,
       lang: t.lang,
@@ -18010,6 +18107,7 @@ function beginDeparture() {
           : 'custom';
       sendGameplayMetric({
         event: 'match_end',
+        visit: acquisition.finish(),
         side: app.summary.playerSide,
         mode,
         rank: app.summary.rank,
@@ -18780,13 +18878,14 @@ $('btn-export-png').addEventListener('click', async () => {
   trackUiAction('export_png');
   const poster = buildSharePosterCanvas(app.summary, t);
   const copy = buildShareCopy(app.summary, t);
-  await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'), copy);
+  await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'), copy, acquisition.share);
   showToast(t.t('savedToast'));
 });
 $('btn-copy-text').addEventListener('click', async () => {
   if (!app.summary) return;
   trackUiAction('copy_summary');
   const ok = await platform.copyText(buildShareCopy(app.summary, t));
+  if (ok) acquisition.share();
   showToast(ok ? t.t('copiedToast') : 'Copy failed');
 });
 
@@ -18836,6 +18935,7 @@ function getReplayActionLabel(code) {
 async function copyShareShortUrl(shareCode) {
   const url = buildShareShortUrl(shareCode);
   const ok = await platform.copyText(url);
+  if (ok) acquisition.share();
   showToast(ok ? t.t('dailyShareLinkCopied', { url }) : 'Copy failed');
   return ok;
 }
@@ -18873,6 +18973,7 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     }
     const url = res.url || buildShareShortUrl(res.shareCode);
     const ok = await platform.copyText(url);
+    if (ok) acquisition.share();
     showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('dailyShareLinkReady', { url }));
   } catch (err) {
     showToast(t.t('dailyShareErr', { err: err?.message || 'error' }));
@@ -20098,7 +20199,8 @@ function frame(now) {
   }
 }
 
-const renderSiteLike = initSiteLike(t);
+const acquisition = createAcquisition();
+const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
 const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());
 window.addEventListener('resize', resizeCanvas);
@@ -20110,6 +20212,9 @@ const bootSharedCode =
   (typeof window !== 'undefined' && window.location && /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(window.location.pathname)?.[1]) ||
   '';
 
+if (!bootSharedCode && !app.pendingSharedReplay && !window.__DROPLET_SHARED_REPLAY_NOT_FOUND__) {
+  acquisition.open(t.lang, window.innerWidth <= 680);
+}
 if (typeof window !== 'undefined' && window.__DROPLET_SHARED_REPLAY_NOT_FOUND__) {
   showToast(t.t('sharedReplayNotFound'));
   if (window.location && /^\/r\//.test(window.location.pathname)) {

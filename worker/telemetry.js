@@ -17,10 +17,11 @@
 //   double5 : avgDistKm (or secondary numeric)
 
 import { readBoundedJson, isValidSide, utcDateKey } from './validate.js';
+import { normalizeChannel } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
-const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action']);
+const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success']);
 const ALLOWED_UI_ACTIONS = new Set([
   'manual_open',
   'onboarding_start',
@@ -172,6 +173,8 @@ function mapToHotMinuteMetrics(r) {
       return [dim.endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human'];
     case 'ui_action':
       return dim ? [`ui:${cleanStr(dim, 28)}`] : [];
+    case 'acquisition':
+      return ['aq:' + dim];
     case 'site_like_country':
       return ['like:' + dim];
     case 'geo':
@@ -356,8 +359,26 @@ function isAllowedMetricsOrigin(request, env) {
   return allowed.has(originHost);
 }
 
+// Activity stays in its event window. Group acquisition outcomes by landing minute
+// so a game ending after midnight counts toward the visit that started it.
+export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now()) {
+  if (!visit || typeof visit !== 'object' || !stage) return;
+  // Some real in-app browsers (notably WeChat) match the share-preview UA list.
+  if (/(bot|crawler|spider|preview|facebookexternalhit|slurp|embedly)/i.test(request.headers.get('User-Agent') || '')) return;
+  const { source, method, campaign, content } = normalizeChannel(visit);
+  const country = getRequestCountry(request) || 'XX';
+  const client = (visit.lang === 'zh' ? 'z' : 'e') + (visit.mobile === true ? 'm' : 'd');
+  const dim = [stage, source, method, campaign, content, country, client].join(':');
+  const landed = Number.isSafeInteger(visit.minute) ? visit.minute * 60_000 : nowMs;
+  const at = landed <= nowMs && landed > nowMs - 86_400_000 ? landed : nowMs;
+  enqueueMetricsRollup(env, ctx, [{ metric: 'acquisition', dim }], at);
+}
+
 // POST /api/metrics — anonymous gameplay lifecycle beacon (online droplet2000.com only)
 export async function handleClientMetrics(request, env, ctx, nowMs = Date.now()) {
+  if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') {
+    return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  }
   const country = getRequestCountry(request);
   if (!isAllowedMetricsOrigin(request, env)) {
     recordErrorEvent(env, {
@@ -412,7 +433,9 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
   const device = b.mobile ? 'mobile' : 'desktop';
   const detail = `${lang}:${device}`;
 
-  if (event === 'ui_action') {
+  if (event === 'title_view' || event === 'share_success') {
+    recordAcquisition(request, env, ctx, event === 'title_view' ? 'visit' : 'share', b.visit, nowMs);
+  } else if (event === 'ui_action') {
     const action = String(b.action || '');
     if (!ALLOWED_UI_ACTIONS.has(action)) {
       return new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
@@ -428,6 +451,7 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
       logFields: { action, lang, device },
     });
   } else if (event === 'match_end') {
+    if (side) recordAcquisition(request, env, ctx, 'finish', b.visit, nowMs);
     const rank = ALLOWED_RANKS.has(b.rank) ? b.rank : '';
     const score = boundedInt(b.score, 0, 200_000);
     const destroyed = boundedInt(b.destroyed, 0, 2000);
@@ -461,6 +485,10 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
       logFields: { score, destroyed, escaped, elapsedSec, avgDistKm, lang, device },
     });
   } else {
+    if (event === 'match_start' && side && b.visit) {
+      const stage = b.visit.order === 1 ? side : b.visit.order === 2 ? 'second' : 'more';
+      recordAcquisition(request, env, ctx, stage, b.visit, nowMs);
+    }
     const rollupRows =
       event === 'match_start'
         ? [

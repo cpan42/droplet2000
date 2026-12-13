@@ -77,6 +77,7 @@ import { createQuotePicker } from './ui/openingQuote.js';
 import { createPauseTips } from './ui/pauseTips.js';
 import { createAboutPage } from './ui/about.js';
 import { initFeedback } from './ui/feedback.js';
+import { createAcquisition } from './core/acquisition.js';
 import { initSiteLike } from './ui/siteLike.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
 
@@ -929,6 +930,7 @@ function enterPlayingState() {
     const mode = app.dailyMatchKey ? 'daily' : app.challengeInfo ? 'challenge' : 'custom';
     sendGameplayMetric({
       event: 'match_start',
+      visit: acquisition.start(),
       side: app.playerSide,
       mode,
       lang: t.lang,
@@ -1215,6 +1217,7 @@ function beginDeparture() {
           : 'custom';
       sendGameplayMetric({
         event: 'match_end',
+        visit: acquisition.finish(),
         side: app.summary.playerSide,
         mode,
         rank: app.summary.rank,
@@ -1985,13 +1988,14 @@ $('btn-export-png').addEventListener('click', async () => {
   trackUiAction('export_png');
   const poster = buildSharePosterCanvas(app.summary, t);
   const copy = buildShareCopy(app.summary, t);
-  await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'), copy);
+  await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'), copy, acquisition.share);
   showToast(t.t('savedToast'));
 });
 $('btn-copy-text').addEventListener('click', async () => {
   if (!app.summary) return;
   trackUiAction('copy_summary');
   const ok = await platform.copyText(buildShareCopy(app.summary, t));
+  if (ok) acquisition.share();
   showToast(ok ? t.t('copiedToast') : 'Copy failed');
 });
 
@@ -2041,6 +2045,7 @@ function getReplayActionLabel(code) {
 async function copyShareShortUrl(shareCode) {
   const url = buildShareShortUrl(shareCode);
   const ok = await platform.copyText(url);
+  if (ok) acquisition.share();
   showToast(ok ? t.t('dailyShareLinkCopied', { url }) : 'Copy failed');
   return ok;
 }
@@ -2078,6 +2083,7 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     }
     const url = res.url || buildShareShortUrl(res.shareCode);
     const ok = await platform.copyText(url);
+    if (ok) acquisition.share();
     showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('dailyShareLinkReady', { url }));
   } catch (err) {
     showToast(t.t('dailyShareErr', { err: err?.message || 'error' }));
@@ -3303,7 +3309,8 @@ function frame(now) {
   }
 }
 
-const renderSiteLike = initSiteLike(t);
+const acquisition = createAcquisition();
+const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
 const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());
 window.addEventListener('resize', resizeCanvas);
@@ -3315,6 +3322,9 @@ const bootSharedCode =
   (typeof window !== 'undefined' && window.location && /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(window.location.pathname)?.[1]) ||
   '';
 
+if (!bootSharedCode && !app.pendingSharedReplay && !window.__DROPLET_SHARED_REPLAY_NOT_FOUND__) {
+  acquisition.open(t.lang, window.innerWidth <= 680);
+}
 if (typeof window !== 'undefined' && window.__DROPLET_SHARED_REPLAY_NOT_FOUND__) {
   showToast(t.t('sharedReplayNotFound'));
   if (window.location && /^\/r\//.test(window.location.pathname)) {

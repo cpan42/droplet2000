@@ -21,6 +21,7 @@ research/
 # Internal development session logs, future RFCs & AI agent guides
 work_log/
 todo/
+internal_docs/
 agents.md
 AGENTS.md
 claude.md

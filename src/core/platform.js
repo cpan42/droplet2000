@@ -132,7 +132,7 @@ export const platform = {
     }
   },
 
-  async shareOrDownloadImage(canvas, filename, title, text) {
+  async shareOrDownloadImage(canvas, filename, title, text, onShared) {
     if (isWeChatMiniGame) {
       return new Promise((resolve) => {
         canvas.toTempFilePath({
@@ -155,6 +155,7 @@ export const platform = {
             const file = new File([blob], filename, { type: 'image/png' });
             if (navigator.canShare({ files: [file] })) {
               await navigator.share({ title, text, files: [file] });
+              onShared?.();
               return resolve(true);
             }
           }
