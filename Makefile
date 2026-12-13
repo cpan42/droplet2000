@@ -33,6 +33,8 @@ test:
 	node tools/siteLikesTest.mjs
 	node tools/siteLikeUiTest.mjs
 	node tools/acquisitionTest.mjs
+	node tools/careerTest.mjs
+	node tools/arenaTest.mjs
 
 ## Apply local D1 migrations and run real Wrangler local E2E test
 test-worker-local: build-site

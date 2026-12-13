@@ -226,6 +226,10 @@ try {
   if (!subReal.duplicate) {
     assert.equal(afterReal.myEntry.verifyStatus, 'verified');
     assert.equal(afterReal.myEntry.isMe, true);
+    assert.ok(afterReal.arenaHonorAt > 0);
+    const honor = await fetch(`${BASE}/api/daily?mode=honor&token=${realToken}`);
+    assert.equal(honor.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await honor.json(), { arenaHonorAt: afterReal.arenaHonorAt });
   }
 
   const repRealRes = await fetch(`${BASE}/api/daily/replay/${realId}`);
@@ -237,6 +241,7 @@ try {
   const afterFakeRes = await fetch(`${BASE}/api/daily?day=${today}&side=droplet&token=${fakeToken}`);
   assert.equal(afterFakeRes.status, 200);
   const afterFake = await afterFakeRes.json();
+  assert.equal(afterFake.arenaHonorAt, null);
   assert.equal(afterFake.myEntry, null);
   assert.ok(!afterFake.leaderboard.some((e) => e.id === fakeId));
 

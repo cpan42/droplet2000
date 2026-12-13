@@ -36,8 +36,12 @@ import { Camera2D } from './render/camera.js';
 import { FXSystem } from './render/fx.js';
 import { BattleRenderer } from './render/renderer.js';
 import { ProceduralAudio } from './audio/audio.js';
+import { medals, readCareer, recordCareer, recordMilestone } from './core/career.js';
+import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
+import { renderBestLines, renderCareerResult, renderArchive, renderMoments, momentTitle } from './ui/career.js';
 import { formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
 import { drawCalligraphyArt, buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
+import { drawManualBackdrop } from './render/manualBackdrop.js';
 import { renderTutorialModalContent, clearManualLibrary } from './ui/fieldManual.js';
 import { renderLiveOnboardingBeat, lessonCopy, renderLessonKeys } from './ui/tutorial.js';
 import {
@@ -61,6 +65,7 @@ import {
   rollNewDailyNickname,
   isAutoDailyNickname,
   fetchDailyBoard,
+  fetchArenaHonor,
   submitDailyScore,
   fetchDailyReplay,
   shareReplayOnline,
@@ -80,6 +85,8 @@ import { createAboutPage } from './ui/about.js';
 import { initFeedback } from './ui/feedback.js';
 import { createAcquisition } from './core/acquisition.js';
 import { initSiteLike } from './ui/siteLike.js';
+import { paintArenaScene } from './render/arena.js';
+import { drawVaultBackdrop } from './render/vaultBackdrop.js';
 import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
 
 const $ = (id) => document.getElementById(id);
@@ -115,6 +122,9 @@ const app = {
   summary: null,
   recorder: null,
   lastSavedRecord: null,
+  careerResult: null,
+  moments: {},
+  clips: [],
   pendingSharedReplay: null,
   pendingDailyHash: null,
   dailyMatchKey: null,
@@ -233,6 +243,7 @@ function openTutorialModal(tab = 'overview') {
   app.tutSide = app.playerSide === 'fleet' ? 'fleet' : 'droplet';
   renderManualPage();
   $('tutorial-overlay').classList.remove('hidden');
+  drawManualBackdrop($('manual-backdrop'), renderer.shipSprites, $('title-art'));
   $('tut-tabs').querySelector('.active').focus({ preventScroll: true });
 }
 
@@ -253,6 +264,7 @@ function closeTutorialModal(keepPaused = false) {
 }
 
 function startLiveOnboarding(side = 'droplet') {
+  acquisition.first.quit();
   if (app.obActive && app.obStep.id !== 'intro') exitTraining();
   if (!app.obActive) {
     const { pipOpen, pipBoost, minimapOpen } = app.uiState;
@@ -550,6 +562,7 @@ function trySkill(code) {
     return;
   }
   if (dispatchPlayerAction(app.world, app.recorder, code)) {
+    acquisition.first.skill();
     if (app.guide?.skillError) {
       app.guide.until = 0;
       app.guide.skillError = false;
@@ -558,6 +571,18 @@ function trySkill(code) {
     guideFeedback(skillFailure(app.world, code));
     if (app.guide) app.guide.skillError = true;
   }
+}
+
+// Empty move orders can be legal. Count only targets actually selected by the engine.
+function issueSelection(code, ...coords) {
+  if (!dispatchPlayerAction(app.world, app.recorder, code, ...coords)) return false;
+  if (code === 'O') return true;
+  const { activeBox, queuedBox } = app.world.droplet;
+  return (code === 'N' && queuedBox ? queuedBox.count : activeBox?.remainingCount) > 0;
+}
+
+function tapSelection(code, ...coords) {
+  if (issueSelection(code, ...coords)) acquisition.first.tap();
 }
 
 function dragBox(code, start, end) {
@@ -570,12 +595,11 @@ function dragBox(code, start, end) {
     playLessonOrder(selection.coords);
     return;
   }
-  const ok = dispatchPlayerAction(app.world, app.recorder, code, ...coords);
+  const hit = issueSelection(code, ...coords);
+  if (hit) acquisition.first.box(app.world.tick);
   if (!app.guide || app.guide.boxed) return;
-  // An empty kill box is still a legal move order. Only count the actual selection.
-  const hit = code === 'O' ? ok : ok && evaluateKillBox(app.world, ...coords, 0).count > 0;
   if (hit) {
-    app.guide?.onBox(app.world.tick);
+    app.guide.onBox(app.world.tick);
   } else {
     const busy = code === 'O' && evaluateBreakoutBox(app.world, ...coords).count > 0;
     guideFeedback({ key: busy ? 'guideBusy' : 'guideEmpty' });
@@ -688,6 +712,9 @@ function resizeCanvas() {
   canvas.height = Math.floor(vp.height * vp.dpr);
   ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
   camera.resize(vp.width, vp.height);
+  if (!$('battles-overlay').classList.contains('hidden')) drawVaultBackdrop($('vault-backdrop'), renderer.shipSprites);
+  if (app.dailyModal.open) paintArenaScene($('arena-scene'), renderer.shipSprites);
+  if (app.tutOpen) drawManualBackdrop($('manual-backdrop'), renderer.shipSprites, $('title-art'));
   app.obAnchor = null;
   if (app.obActive) frameLesson();
   else if (app.screen === 'title') fitTitleCamera();
@@ -717,18 +744,22 @@ function toggleAudioMute() {
 }
 
 function applyI18n() {
+  renderBestLines(platform, t);
   renderSiteLike();
   renderFeedback();
   document.documentElement.lang = t.lang === 'en' ? 'en' : 'zh-CN';
   document.querySelector('.side-grid').setAttribute('aria-label', t.t('chooseSide'));
   $('t-teardrop-quote').textContent = t.t('quoteTeardrop');
+  for (const label of document.querySelectorAll('.page-back span')) label.textContent = t.t('backTitle');
   $('btn-close-tut').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-battles').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-close-daily').setAttribute('aria-label', t.t('closeDialog'));
   $('btn-daily-battle').textContent = t.t('btnDailyBattle');
   $('t-daily-title').textContent = t.t('dailyModalTitle');
-  $('btn-daily-tab-droplet').textContent = t.t('playDroplet');
-  $('btn-daily-tab-fleet').textContent = t.t('playFleet');
+  $('arena-droplet').textContent = t.t('playDroplet');
+  $('arena-fleet').textContent = t.t('playFleet');
+  $('arena-goal-droplet').textContent = t.t('arenaGoalDroplet');
+  $('arena-goal-fleet').textContent = t.t('arenaGoalFleet');
   $('btn-daily-day-today').textContent = t.t('dailyTabToday');
   $('btn-daily-day-yesterday').textContent = t.t('dailyTabYesterday');
   $('btn-daily-day-alltime').textContent = t.t('dailyTabAllTime');
@@ -860,7 +891,7 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     }
   } else {
     app.seed = (app.seed || randomSeedCode()).trim().toUpperCase();
-    const todayKey = utcDateKey();
+    const todayKey = utcDateKey(getDailyNowMs());
     if (app.seed === dailySeedCode(todayKey)) {
       app.dailyMatchKey = todayKey;
     } else if (app.dailyMatchKey && app.seed !== dailySeedCode(app.dailyMatchKey)) {
@@ -876,6 +907,9 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   app.uiState.fleetDrag = null;
   app.uiState.fleetBreakoutPreview = null;
   app.summary = null;
+  app.careerResult = null;
+  app.moments = {};
+  app.clips = [];
   app.lastSavedRecord = null;
   app.activeSnapshot = null;
 
@@ -929,7 +963,7 @@ function enterPlayingState() {
     const mode = app.dailyMatchKey ? 'daily' : app.challengeInfo ? 'challenge' : 'custom';
     sendGameplayMetric({
       event: 'match_start',
-      visit: acquisition.start(),
+      visit: acquisition.start(app.playerSide),
       side: app.playerSide,
       mode,
       lang: t.lang,
@@ -1209,11 +1243,14 @@ function beginDeparture() {
     updateMyBattlesBadge();
 
     if (app.summary.seedCode !== 'TUT-01') {
+      app.clips = battleClips(app.moments, app.summary, rec.exactTicks);
       const mode = app.dailyMatchKey && app.summary.seedCode === dailySeedCode(app.dailyMatchKey)
         ? 'daily'
         : app.challengeInfo
           ? 'challenge'
           : 'custom';
+      app.careerResult = recordCareer(platform, app.summary, rec, mode, app.moments);
+      renderBestLines(platform, t);
       sendGameplayMetric({
         event: 'match_end',
         visit: acquisition.finish(),
@@ -1256,7 +1293,10 @@ function enterSettlement() {
   layer.width = layer.height = 0;
   app.departure = null;
   $('departure-overlay').classList.add('hidden');
-  if (app.lastSavedRecord && !app.lastSavedRecord.featured) showToast(t.t('replaySavedToast'));
+  if (app.lastSavedRecord && !app.lastSavedRecord.featured) {
+    const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
+    showToast(saved ? t.t('replaySavedToast') : t.lang === 'en' ? 'Replay not saved. Export it before leaving.' : '录像未能保存，离开前可手动导出。');
+  }
   document.querySelectorAll('#settlement-overlay details').forEach((d) => {
     d.open = false;
   });
@@ -1284,6 +1324,8 @@ function populateSettlementUI() {
   $('settle-rank-title').textContent = rankInfo.title;
   $('settle-score-label').textContent = t.t('statScore');
   $('settle-score').textContent = s.score.toLocaleString();
+  renderCareerResult(app.careerResult, s.playerSide, t, () => openBattlesModal('settlement', true));
+  renderMoments(app.clips, t, playMoment);
   $('settle-quote').textContent = rankInfo.quote;
   // Empty hulls that crossed the ring cannot carry on the fleet.
   const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
@@ -1423,10 +1465,10 @@ canvas.addEventListener('pointerdown', (e) => {
     if (app.obActive && e.button === 2) return;
     if (e.button === 2 && !app.replayPlayer.active) {
       if (app.playerSide === 'droplet') {
-        dispatchPlayerAction(app.world, app.recorder, 'Q', mWorld.x, mWorld.y);
+        tapSelection('Q', mWorld.x, mWorld.y);
         renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
       } else if (app.world.fleetState.phase > 0) {
-        dispatchPlayerAction(app.world, app.recorder, 'O', mWorld.x - 135, mWorld.y - 115, mWorld.x + 135, mWorld.y + 115);
+        tapSelection('O', mWorld.x - 135, mWorld.y - 115, mWorld.x + 135, mWorld.y + 115);
         renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
       }
       return;
@@ -1601,8 +1643,8 @@ function handlePointerEnd(e) {
     if (isTouch || btn === 2) {
       if (screenDrag < 18) {
         // Right-click / tap -> surgical intercept attack command (or Shift+Click queue!)
-        if (isQueue) dispatchPlayerAction(app.world, app.recorder, 'N', we.x - 145, we.y - 145, we.x + 145, we.y + 145);
-        else dispatchPlayerAction(app.world, app.recorder, 'Q', we.x, we.y);
+        if (isQueue) tapSelection('N', we.x - 145, we.y - 145, we.x + 145, we.y + 145);
+        else tapSelection('Q', we.x, we.y);
       } else {
         dragBox(isQueue ? 'N' : 'B', ws, we);
       }
@@ -1612,7 +1654,7 @@ function handlePointerEnd(e) {
     if (isTouch || btn === 2) {
       if (screenDrag < 18) {
         // Quick Right-Click / Tap = instant compact S-grade Breakout Box around cursor!
-        dispatchPlayerAction(app.world, app.recorder, 'O', we.x - 135, we.y - 115, we.x + 135, we.y + 115);
+        tapSelection('O', we.x - 135, we.y - 115, we.x + 135, we.y + 115);
       } else {
         dragBox('O', ws, we);
       }
@@ -1701,6 +1743,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (app.replayPlayer.active && app.replayPlayer.clip && app.screen === 'playing') return exitReplayPlayback();
     if (app.obActive && $('pause-overlay').classList.contains('hidden')) { exitTraining(); return; }
     if (app.screen === 'playing') openPauseMenu();
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
@@ -1727,8 +1770,7 @@ window.addEventListener('keydown', (e) => {
   if (app.replayPlayer.active) {
     if (e.code === 'Space') {
       e.preventDefault();
-      app.replayPlayer.paused = !app.replayPlayer.paused;
-      updateReplayDockDom();
+      if (!e.repeat) $('btn-rep-play').click();
     }
     return;
   }
@@ -1878,17 +1920,19 @@ $('btn-minimap-toggle').addEventListener('pointerdown', (e) => {
 });
 $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); });
 $('btn-pause-restart').addEventListener('click', () => { trackUiAction('match_restart'); startNewMatch(app.playerSide, true, true); });
-$('btn-pause-title').addEventListener('click', () => {
+function quitToTitle() {
   setFirstGuide(null);
   if (app.obActive) { exitTraining(); return; }
   trackUiAction('match_quit');
+  acquisition.first.quit();
   app.dailyMatchKey = null;
   app.screen = 'title';
   $('pause-overlay').classList.add('hidden');
   $('hud').classList.add('hidden');
   $('title-overlay').classList.remove('hidden');
   app.world = null;
-});
+}
+$('btn-pause-title').addEventListener('click', quitToTitle);
 
 $('chk-flash').checked = settings.reduceFlash;
 $('chk-shake').checked = settings.reduceShake;
@@ -1908,6 +1952,32 @@ function leaveSettlement() {
   $('title-overlay').classList.remove('hidden');
   $('btn-start-' + app.playerSide).focus({ preventScroll: true });
 }
+
+// Closing a page restores its caller. The top-left action always leaves for the title.
+function returnPageToTitle(opener) {
+  if (app.screen === 'settlement') leaveSettlement();
+  else if (app.replayPlayer.active) {
+    app.battlesReturnScreen = 'title';
+    $('pause-overlay').classList.add('hidden');
+    exitReplayPlayback();
+  } else if (app.screen !== 'title') quitToTitle();
+  $(opener).focus({ preventScroll: true });
+}
+
+$('btn-tut-title').addEventListener('click', () => {
+  closeTutorialModal(true);
+  app.modalPrevScreen = null;
+  returnPageToTitle('btn-tutorial');
+});
+$('btn-battles-title').addEventListener('click', () => {
+  closeBattlesModal();
+  returnPageToTitle('btn-my-battles');
+});
+$('btn-daily-title').addEventListener('click', () => {
+  closeDailyModal();
+  if (/^#daily(?:=|$)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  returnPageToTitle('btn-daily-battle');
+});
 
 $('btn-settle-title').addEventListener('click', leaveSettlement);
 $('btn-settle-replay').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
@@ -2018,8 +2088,9 @@ $('btn-export-png').addEventListener('click', async () => {
 $('btn-copy-text').addEventListener('click', async () => {
   if (!app.summary) return;
   trackUiAction('copy_summary');
+  const copied = acquisition.first.shareAttempt();
   const ok = await platform.copyText(buildShareCopy(app.summary, t));
-  if (ok) acquisition.share();
+  if (ok) { acquisition.share(); copied?.(); }
   showToast(ok ? t.t('copiedToast') : t.t('copyFailed'));
 });
 
@@ -2061,11 +2132,31 @@ function getReplayActionLabel(code) {
   return t.t('repActFleet');
 }
 
+function announceMilestone(id, date) {
+  if (!recordMilestone(platform, id, date)) return '';
+  if (!$('battles-overlay').classList.contains('hidden')) {
+    renderArchive(platform, t, app.battlesReturnScreen === 'settlement' ? app.careerResult?.earned : []);
+  }
+  const medal = medals.find(item => item[0] === id);
+  return t.lang === 'en' ? 'Achievement unlocked · ' + medal[3] : '解锁成就 · ' + medal[2];
+}
+
+function syncArenaHonor(date) {
+  const message = announceMilestone('hall', date);
+  if (message) showToast(message);
+}
+
+function replayCopyResult(ok, success, failure = t.t('copyFailed')) {
+  if (!ok) return showToast(failure);
+  acquisition.share();
+  const award = announceMilestone('signal', Date.now());
+  showToast(award ? (t.lang === 'en' ? 'Copied · ' : '已复制 · ') + award : success);
+}
+
 async function copyShareShortUrl(shareCode) {
   const url = buildShareShortUrl(shareCode);
   const ok = await platform.copyText(url);
-  if (ok) acquisition.share();
-  showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('copyFailed'));
+  replayCopyResult(ok, t.t('dailyShareLinkCopied', { url }));
   return ok;
 }
 
@@ -2077,14 +2168,12 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     const isHttp = typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol);
     const text = isHttp ? `${platform.gameShareBase()}#replay=${code}` : code;
     const ok = await platform.copyText(text);
-    if (ok) acquisition.share();
-    showToast(ok ? t.t(isHttp ? 'replaySharedToast' : 'replayCodeCopied') : t.t('copyFailed'));
-    return;
+    replayCopyResult(ok, t.t(isHttp ? 'replaySharedToast' : 'replayCodeCopied'));
+    return ok;
   }
 
   if (rec.shareCode) {
-    await copyShareShortUrl(rec.shareCode);
-    return;
+    return copyShareShortUrl(rec.shareCode);
   }
 
   const prevLabel = triggerBtn ? triggerBtn.textContent : '';
@@ -2104,8 +2193,8 @@ async function shareReplayRecord(rec, triggerBtn = null) {
     }
     const url = res.url || buildShareShortUrl(res.shareCode);
     const ok = await platform.copyText(url);
-    if (ok) acquisition.share();
-    showToast(ok ? t.t('dailyShareLinkCopied', { url }) : t.t('dailyShareLinkReady', { url }));
+    replayCopyResult(ok, t.t('dailyShareLinkCopied', { url }), t.t('dailyShareLinkReady', { url }));
+    return ok;
   } catch (err) {
     showToast(t.t('dailyShareErr', { err: err?.message || 'error' }));
   } finally {
@@ -2126,11 +2215,29 @@ function exportReplayFile(rec) {
   }
 }
 
-function openBattlesModal(returnScreen = app.screen) {
+function selectVaultPage(archive) {
+  if (archive && !readCareer(platform).awards.hall) {
+    fetchArenaHonor(platform).then(syncArenaHonor).catch(() => {}); // Retry on the next archive or arena visit.
+  }
+  $('tab-career').setAttribute('aria-pressed', String(archive));
+  $('tab-replays').setAttribute('aria-pressed', String(!archive));
+  $('career-archive').classList.toggle('hidden', !archive);
+  $('t-battles-sub').classList.toggle('hidden', archive);
+  $('battles-list').classList.toggle('hidden', archive);
+  document.querySelector('#battles-overlay .import-bar').classList.toggle('hidden', archive);
+}
+$('tab-career').onclick = () => selectVaultPage(true);
+$('tab-replays').onclick = () => selectVaultPage(false);
+
+function openBattlesModal(returnScreen = app.screen, archive = false) {
+  renderArchive(platform, t, returnScreen === 'settlement' ? app.careerResult?.earned : []);
+  selectVaultPage(archive);
+  $('career-archive').scrollTop = 0;
   trackUiAction('my_battles_open');
   app.battlesReturnScreen = returnScreen;
   renderBattlesList();
   $('battles-overlay').classList.remove('hidden');
+  drawVaultBackdrop($('vault-backdrop'), renderer.shipSprites);
 }
 
 function closeBattlesModal() {
@@ -2255,6 +2362,8 @@ function enterReplayVisualChrome(titleText, isLiveCoach) {
   $('touch-tip').classList.add('hidden');
   $('energy-bar-wrap').classList.remove('hidden');
   $('replay-dock').classList.remove('hidden');
+  $('replay-dock').classList.remove('clip-mode');
+  $('btn-rep-full').classList.add('hidden');
   $('rep-scrubber').classList.toggle('hidden', isLiveCoach);
   $('btn-rep-share').classList.toggle('hidden', isLiveCoach);
   $('rep-title').textContent = titleText;
@@ -2267,6 +2376,7 @@ function enterReplayVisualChrome(titleText, isLiveCoach) {
 
 function startReplayPlayback(rec) {
   if (!rec || !rec.seed) return;
+  if (rec === app.lastSavedRecord) acquisition.first.watch();
   audio.unlock();
   app.playerSide = rec.playerSide || 'droplet';
   app.difficulty = rec.difficulty || 'normal';
@@ -2364,7 +2474,47 @@ function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'se
   });
 }
 
-function seekReplayToTick(targetTick) {
+function playMoment(clip) {
+  const record = app.lastSavedRecord;
+  if (!record) return;
+  app.battlesReturnScreen = 'settlement';
+  startReplayPlayback(record);
+  const rp = app.replayPlayer;
+  rp.clip = clip;
+  $('clip-progress').style.setProperty('--cue', 100 * (clip.tick - clip.start) / Math.max(1, clip.end - clip.start) + '%');
+  rp.seeking = true;
+  rp.paused = true;
+  updateReplayDockDom();
+  $('rep-title').textContent = momentTitle(clip, t);
+  $('btn-rep-full').textContent = t.lang === 'en' ? 'Full replay' : '完整回放';
+  $('btn-rep-full').classList.remove('hidden');
+  $('replay-dock').classList.add('clip-mode');
+  $('btn-rep-exit').focus({ preventScroll: true });
+  accumulator = 0;
+}
+
+$('btn-rep-full').onclick = () => {
+  const rp = app.replayPlayer;
+  if (rp.active && rp.clip) startReplayPlayback(rp.record);
+};
+
+// Seek in short batches so even the last escape can be cancelled on slow devices.
+function prepareMoment(rp) {
+  const goal = rp.clip.start;
+  seekReplayToTick(goal, performance.now() + 18);
+  if (app.world.tick < goal && !app.world.finished) return;
+  rp.seeking = false;
+  rp.paused = false;
+  camera.zoom = camera.targetZoom = Math.max(camera.minZoom, Math.min(0.72, Math.min(camera.width, camera.height) / 1000));
+  focusMoment(rp.clip, true);
+}
+
+function focusMoment(clip, snap = false) {
+  const target = clip.kind === 'escape' ? app.world.ships[clip.shipId] || clip : app.world.droplet;
+  camera.panToWorld(target.x, target.y, snap);
+}
+
+function seekReplayToTick(targetTick, deadline = Infinity) {
   const rp = app.replayPlayer;
   if (!rp.active || rp.liveCoach || !rp.record) return;
   const rec = rp.record;
@@ -2376,7 +2526,7 @@ function seekReplayToTick(targetTick) {
   }
   fx.clear();
   const actions = rec.actions || [];
-  while (!app.world.finished && app.world.tick < clamped) {
+  while (!app.world.finished && app.world.tick < clamped && performance.now() < deadline) {
     while (rp.actionIdx < actions.length && actions[rp.actionIdx][0] <= app.world.tick) {
       applyReplayAction(app.world, actions[rp.actionIdx]);
       rp.actionIdx++;
@@ -2428,6 +2578,21 @@ function updateReplayDockDom() {
   const rp = app.replayPlayer;
   if (!rp.active || !app.world) return;
   $('btn-rep-play').textContent = rp.paused || app.world.finished ? '▶' : 'II';
+  if (rp.clip) {
+    const { start, end } = rp.clip;
+    const done = app.world.tick >= end || app.world.finished;
+    const progress = rp.seeking ? app.world.tick / Math.max(1, start) : (app.world.tick - start) / Math.max(1, end - start);
+    $('clip-progress').style.setProperty('--progress', (100 * progress).toFixed(2) + '%');
+    $('clip-progress').classList.toggle('seeking', rp.seeking);
+    $('btn-rep-play').disabled = rp.seeking;
+    $('btn-rep-play').textContent = done ? (t.lang === 'en' ? 'Replay' : '重看') : rp.paused ? '▶' : 'II';
+    $('rep-time-txt').textContent = rp.seeking ? (t.lang === 'en' ? 'Seeking ' : '定位中 ') + Math.floor(100 * app.world.tick / Math.max(1, start)) + '%'
+      : formatClock(app.world.tick / 60) + ' / ' + formatClock(end / 60);
+    $('rep-action-badge').textContent = done ? (t.lang === 'en' ? 'End of clip' : '片段结束')
+      : rp.seeking ? '' : clipSpeed(rp.clip, app.world.tick) + '×';
+    return;
+  }
+  $('btn-rep-play').disabled = false;
   if (rp.liveCoach) {
     $('rep-time-txt').textContent = `${formatClock(app.world.tick / 60)} · LIVE`;
   } else if (rp.record) {
@@ -2521,41 +2686,31 @@ function getDailyModalDayKey() {
 function syncDailyModalChrome() {
   const nowMs = getDailyNowMs();
   const dayKey = getDailyModalDayKey();
-  const isToday = app.dailyModal.dayMode === 'today';
   const isYesterday = app.dailyModal.dayMode === 'yesterday';
   const isAllTime = app.dailyModal.dayMode === 'alltime';
 
-  if (isAllTime) {
-    $('t-daily-sub').textContent = t.t('dailyAllTimeSub');
-  } else {
-    const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
-    $('t-daily-sub').textContent = t.t('dailyModalSub', { t: countdown });
+  const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
+  $('t-daily-sub').textContent = isAllTime ? t.t('dailyAllTimeSub')
+    : isYesterday ? t.t('arenaPractice') : t.t('dailyModalSub', { t: countdown });
+  const side = app.dailyModal.side;
+  for (const name of ['droplet', 'fleet']) {
+    $('btn-daily-tab-' + name).setAttribute('aria-pressed', String(side === name));
   }
-
-  $('btn-daily-tab-droplet').classList.toggle('active', app.dailyModal.side === 'droplet');
-  $('btn-daily-tab-fleet').classList.toggle('active', app.dailyModal.side === 'fleet');
-  $('btn-daily-day-today').classList.toggle('active', isToday);
-  $('btn-daily-day-yesterday').classList.toggle('active', isYesterday);
-  $('btn-daily-day-alltime').classList.toggle('active', isAllTime);
-
-  const playDroplet = $('btn-daily-play-droplet');
-  const playFleet = $('btn-daily-play-fleet');
-  playDroplet.textContent = isYesterday ? t.t('dailyPlayArchiveDroplet') : t.t('dailyPlayDroplet');
-  playFleet.textContent = isYesterday ? t.t('dailyPlayArchiveFleet') : t.t('dailyPlayFleet');
-  playDroplet.classList.toggle('primary', app.dailyModal.side === 'droplet');
-  playFleet.classList.toggle('primary', app.dailyModal.side === 'fleet');
-
-  $('daily-seed-pill').textContent = isAllTime
-    ? `${DAILY_ENGINE_VER} · TOP 20`
-    : `#${dailySeedCode(dayKey)} · ${dayKey} UTC`;
-  syncDailyCallsignUI(false);
+  for (const mode of ['today', 'yesterday', 'alltime']) {
+    $('btn-daily-day-' + mode).setAttribute('aria-pressed', String(app.dailyModal.dayMode === mode));
+  }
+  const faction = side === 'droplet' ? 'Droplet' : 'Fleet';
+  $('btn-daily-play').textContent = t.t((isYesterday ? 'dailyPlayArchive' : 'dailyPlay') + faction);
+  $('arena-day').textContent = isAllTime ? '' : dayKey + ' UTC';
+  $('daily-seed-pill').textContent = isAllTime ? DAILY_ENGINE_VER : '#' + dailySeedCode(dayKey);
 }
 
 function renderCurrentDailyBoard() {
   renderDailyBoardModal({
     data: app.dailyModal.data,
     side: app.dailyModal.side,
-    isAllTime: app.dailyModal.dayMode === 'alltime',
+    dayMode: app.dailyModal.dayMode,
+    onRetry: refreshDailyModal,
     loading: app.dailyModal.loading,
     errorMsg: app.dailyModal.errorMsg,
     offline: !isDailyOnlineEnabled(),
@@ -2566,6 +2721,9 @@ function renderCurrentDailyBoard() {
 }
 
 async function refreshDailyModal() {
+  app.dailyModal.day = getDailyModalDayKey();
+  $('daily-board-wrap').scrollTop = 0;
+  syncDailyCallsignUI();
   syncDailyModalChrome();
   if (!isDailyOnlineEnabled()) {
     app.dailyModal.loading = false;
@@ -2587,7 +2745,9 @@ async function refreshDailyModal() {
     if (reqSeq !== app.dailyModal.reqSeq) return;
     if (data && Number.isFinite(Number(data.serverUtcNow))) {
       app.dailyModal.serverOffsetMs = Number(data.serverUtcNow) - Date.now();
+      if (data.mode === 'day' && app.dailyModal.day !== getDailyModalDayKey()) return refreshDailyModal();
     }
+    syncArenaHonor(data.arenaHonorAt);
     app.dailyModal.data = data;
     app.dailyModal.loading = false;
     syncDailyModalChrome();
@@ -2608,14 +2768,18 @@ function openDailyModal(returnScreen = app.screen, initialSide = null) {
     app.dailyModal.side = initialSide;
   }
   $('daily-overlay').classList.remove('hidden');
+  paintArenaScene($('arena-scene'), renderer.shipSprites);
   clearInterval(app.dailyModal.timer);
   app.dailyModal.timer = setInterval(() => {
-    if (app.dailyModal.open) syncDailyModalChrome();
+    if (!app.dailyModal.open) return;
+    if (app.dailyModal.day !== getDailyModalDayKey()) refreshDailyModal();
+    else syncDailyModalChrome();
   }, 1000);
   refreshDailyModal();
 }
 
 function closeDailyModal() {
+  app.dailyModal.reqSeq++;
   app.dailyModal.open = false;
   clearInterval(app.dailyModal.timer);
   app.dailyModal.timer = null;
@@ -2633,9 +2797,11 @@ function startDailyMatch(side) {
 }
 
 async function watchDailyLeaderboardReplay(entryId, btn) {
+  const request = app.dailyModal.reqSeq;
   if (btn) btn.disabled = true;
   try {
     const res = await fetchDailyReplay(entryId);
+    if (request !== app.dailyModal.reqSeq) return;
     const rec = decodeReplayInput(res.replayDdr1);
     if (!rec) throw new Error('decode_failed');
     const rankTag = rec.summary?.rank || res.rank || '';
@@ -2649,7 +2815,7 @@ async function watchDailyLeaderboardReplay(entryId, btn) {
     app.battlesReturnScreen = ret;
     startReplayPlayback(rec);
   } catch {
-    showToast(t.t('dailyReplayErr'));
+    if (request === app.dailyModal.reqSeq) showToast(t.t('dailyReplayErr'));
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -2957,32 +3123,17 @@ $('btn-close-daily').addEventListener('click', closeDailyModal);
 $('daily-overlay').addEventListener('click', (e) => {
   if (e.target === $('daily-overlay')) closeDailyModal();
 });
-$('btn-daily-tab-droplet').addEventListener('click', () => {
-  if (app.dailyModal.side === 'droplet') return;
-  app.dailyModal.side = 'droplet';
-  refreshDailyModal();
-});
-$('btn-daily-tab-fleet').addEventListener('click', () => {
-  if (app.dailyModal.side === 'fleet') return;
-  app.dailyModal.side = 'fleet';
-  refreshDailyModal();
-});
-$('btn-daily-day-today').addEventListener('click', () => {
-  if (app.dailyModal.dayMode === 'today') return;
-  app.dailyModal.dayMode = 'today';
-  refreshDailyModal();
-});
-$('btn-daily-day-yesterday').addEventListener('click', () => {
-  if (app.dailyModal.dayMode === 'yesterday') return;
-  app.dailyModal.dayMode = 'yesterday';
-  refreshDailyModal();
-});
-$('btn-daily-day-alltime').addEventListener('click', () => {
-  if (app.dailyModal.dayMode === 'alltime') return;
-  trackUiAction('daily_alltime_tab');
-  app.dailyModal.dayMode = 'alltime';
-  refreshDailyModal();
-});
+for (const button of document.querySelectorAll('.daily-factions button, .daily-tab')) {
+  button.addEventListener('click', () => {
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    if (button.dataset.side) app.dailyModal.side = button.dataset.side;
+    else {
+      app.dailyModal.dayMode = button.dataset.dayMode;
+      if (button.dataset.dayMode === 'alltime') trackUiAction('daily_alltime_tab');
+    }
+    refreshDailyModal();
+  });
+}
 $('btn-daily-roll-modal').addEventListener('click', () => {
   rollNewDailyNickname(platform);
   syncDailyCallsignUI(true);
@@ -2991,8 +3142,7 @@ $('btn-daily-roll-nick').addEventListener('click', () => {
   rollNewDailyNickname(platform);
   syncDailyCallsignUI(true);
 });
-$('btn-daily-play-droplet').addEventListener('click', () => startDailyMatch('droplet'));
-$('btn-daily-play-fleet').addEventListener('click', () => startDailyMatch('fleet'));
+$('btn-daily-play').addEventListener('click', () => startDailyMatch(app.dailyModal.side));
 $('btn-daily-submit').addEventListener('click', handleDailyScoreSubmit);
 $('inp-daily-nick').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') handleDailyScoreSubmit();
@@ -3008,7 +3158,9 @@ $('btn-watch-this-replay').addEventListener('click', () => {
   }
 });
 $('btn-share-replay').addEventListener('click', () => {
-  if (app.lastSavedRecord) shareReplayRecord(app.lastSavedRecord, $('btn-share-replay'));
+  if (!app.lastSavedRecord) return;
+  const copied = acquisition.first.shareAttempt();
+  shareReplayRecord(app.lastSavedRecord, $('btn-share-replay')).then(ok => { if (ok) copied?.(); });
 });
 $('btn-rep-share').addEventListener('click', () => {
   const rp = app.replayPlayer;
@@ -3039,6 +3191,7 @@ $('btn-import-code').addEventListener('click', () => {
 $('btn-rep-play').addEventListener('click', () => {
   const rp = app.replayPlayer;
   if (!rp.active) return;
+  if (rp.clip && (app.world.finished || app.world.tick >= rp.clip.end)) return playMoment(rp.clip);
   if (app.world && app.world.finished) {
     if (rp.liveCoach) {
       startLiveAiCoachDemo({
@@ -3156,8 +3309,13 @@ function frame(now) {
       app.simTimeScale = 1.0;
       if (rp.lastActionAge > 0) rp.lastActionAge = Math.max(0, rp.lastActionAge - rawDt);
       if (rp.coachTipAge > 0) rp.coachTipAge = Math.max(0, rp.coachTipAge - rawDt);
+      if (rp.seeking) {
+        prepareMoment(rp);
+        // Do not render the intermediate world states while seeking.
+        return;
+      }
       if (!rp.paused && !app.world.finished) {
-        accumulator += rawDt * rp.speed;
+        accumulator += rawDt * (rp.clip ? clipSpeed(rp.clip, app.world.tick) : rp.speed);
         const maxSteps = Math.min(16, Math.max(4, rp.speed * 2));
         let steps = 0;
         const actions = rp.record && rp.record.actions ? rp.record.actions : [];
@@ -3170,6 +3328,7 @@ function frame(now) {
           return ok;
         };
         while (accumulator >= DT && steps < maxSteps && !app.world.finished) {
+          if (rp.clip && app.world.tick >= rp.clip.end) break;
           if (rp.liveCoach) {
             const tipKey =
               app.playerSide === 'droplet'
@@ -3200,7 +3359,7 @@ function frame(now) {
           accumulator -= DT;
           steps++;
         }
-        if (app.world.finished) {
+        if (app.world.finished || (rp.clip && app.world.tick >= rp.clip.end)) {
           rp.paused = true;
           if (rp.liveCoach && !rp.coachSaved && rp.coachRecorder) {
             rp.coachSaved = true;
@@ -3220,6 +3379,7 @@ function frame(now) {
       } else {
         accumulator = 0;
       }
+      if (rp.clip) focusMoment(rp.clip);
       if (rp.followDroplet && app.world.droplet) {
         camera.panToWorld(app.world.droplet.x, app.world.droplet.y, false);
       }
@@ -3274,6 +3434,8 @@ function frame(now) {
       let steps = 0;
       while (accumulator >= DT && steps < 4) {
         stepWorld(app.world, updateDropletAI, updateFleetAI);
+        collectMoments(app.moments, app.world);
+        acquisition.first.advance(app.world.tick);
         fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
         audio.consumeWorldEvents(app.world);
         app.world.events.length = 0;
@@ -3313,7 +3475,7 @@ function frame(now) {
     camera.update(app.world, rawDt, app.world.rng.fx);
     fx.update(rawDt);
     updateGuides();
-    renderer.render(ctx, app.world, camera, fx, app.uiState, t);
+    renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip);
 
     hudCounter++;
     if (app.screen === 'playing' && hudCounter % 4 === 0) {
@@ -3322,7 +3484,7 @@ function frame(now) {
     }
   } else if (app.world && app.screen !== 'settlement') {
     updateGuides();
-    renderer.render(ctx, app.world, camera, fx, app.uiState, t);
+    renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip);
   }
 
   if (app.screen === 'settlement' && app.summary) {
@@ -3338,7 +3500,7 @@ function frame(now) {
   }
 }
 
-const acquisition = createAcquisition();
+const acquisition = createAcquisition(platform);
 const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
 const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());

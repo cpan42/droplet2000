@@ -89,3 +89,66 @@ window.__DROPLET_ONLINE__ = false;
 createAcquisition().open('zh', false);
 assert.equal(sent.length, before);
 console.log('PASS acquisition: direct, referrals, tags, cleanup, conversions, privacy and offline');
+
+const events = [];
+let flag;
+const store = {
+  getStorage() { return flag; },
+  setStorage(key, value) { flag = value; return true; },
+};
+navigator.sendBeacon = (_, blob) => { events.push(blob); return true; };
+const stages = async () => {
+  const batch = await Promise.all(events.splice(0).map(async blob => JSON.parse(await blob.text())));
+  return batch.filter(e => e.event === 'first_match');
+};
+function firstVisit(storage = store) {
+  const acq = createAcquisition(storage);
+  acq.open('zh', true);
+  return acq;
+}
+firstVisit().start('fleet');
+assert.equal(events.length, 0);
+window.__DROPLET_ONLINE__ = true;
+navigator.globalPrivacyControl = true;
+firstVisit().start('fleet');
+assert.equal(events.length, 0);
+assert.equal(flag, undefined);
+delete navigator.globalPrivacyControl;
+const normal = firstVisit();
+normal.start('fleet');
+for (let i = 0; i < 2; i++) {
+  normal.first.box(1220);
+  normal.first.tap();
+  normal.first.skill();
+  normal.first.advance(1800);
+  normal.first.advance(3600);
+}
+normal.finish();
+normal.first.watch();
+normal.first.watch();
+normal.first.shareAttempt();
+normal.first.shareAttempt()();
+normal.start('droplet');
+normal.first.advance(3600);
+normal.finish();
+const first = await stages();
+assert.deepEqual(first.map(e => e.stage), ['home','start','box','under30','tap','skill','thirty','minute','finish','watch','share','copied','again']);
+assert(first.every(e => e.cohort === 'new' && e.visit.minute === first[0].visit.minute));
+assert(first.slice(1).every(e => e.side === 'fleet'));
+const retry = firstVisit();
+retry.start('droplet');
+retry.start('droplet');
+retry.first.box(100);
+retry.finish();
+const repeats = await stages();
+assert.deepEqual(repeats.map(e => e.stage), ['home','start','restart']);
+assert(repeats.every(e => e.cohort === 'returning'));
+const unavailable = firstVisit({ getStorage() {}, setStorage: () => false });
+unavailable.start('droplet');
+unavailable.first.quit();
+unavailable.start('fleet');
+unavailable.finish();
+const quit = await stages();
+assert.deepEqual(quit.map(e => e.stage), ['home','start','quit']);
+assert(quit.every(e => e.cohort === 'unknown'));
+console.log('PASS first-match lifecycle: progress, retry, quit, return, one-off copies, privacy and blocked storage');

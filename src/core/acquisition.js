@@ -1,8 +1,9 @@
+import { createFirstMatch } from './firstMatch.js';
 import { resolveChannel } from './attribution.js';
 import { isDailyOnlineEnabled, isPrivacyOptOutEnabled, sendGameplayMetric } from './dailyApi.js';
 
 // One in-memory funnel per interactive homepage load. No persisted visitor identifier.
-export function createAcquisition() {
+export function createAcquisition(store) {
   let visit;
   let starts = 0;
   let finished = false;
@@ -24,7 +25,9 @@ export function createAcquisition() {
     return isPrivacyOptOutEnabled() ? undefined : visit;
   }
 
+  const first = store && createFirstMatch(store, current);
   return {
+    first,
     open(lang, mobile) {
       if (visit || !channel || isPrivacyOptOutEnabled()) return;
       if (document.visibilityState === 'hidden') {
@@ -33,15 +36,18 @@ export function createAcquisition() {
       }
       visit = { ...channel, minute: Math.floor(Date.now() / 60000), lang, mobile };
       sendGameplayMetric({ event: 'title_view', visit });
+      first?.open();
     },
     current,
-    start() {
+    start(side) {
+      first?.start(side);
       starts++;
       return current() && { ...visit, order: Math.min(starts, 3) };
     },
     finish() {
       if (starts !== 1 || finished) return;
       finished = true;
+      first?.finish();
       return current();
     },
     share() {

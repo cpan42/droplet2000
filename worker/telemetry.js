@@ -21,7 +21,7 @@ import { normalizeChannel } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
-const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success']);
+const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match']);
 const ALLOWED_UI_ACTIONS = new Set([
   'manual_open',
   'onboarding_start',
@@ -359,6 +359,15 @@ function isAllowedMetricsOrigin(request, env) {
   return allowed.has(originHost);
 }
 
+// The hot key is limited to 48 characters, including source, post and country.
+// f + browser cohort + side (x before choice) + stage. Keep in sync with stats.
+const FIRST_COHORT = new Map([['new', 'n'], ['returning', 'r'], ['unknown', 'u']]);
+const FIRST_STAGES = new Map(Object.entries({
+  home: 'h', start: 's', box: 'b', tap: 'i', skill: 'k', watch: 'w', thirty: 't', minute: 'm',
+  finish: 'f', again: 'a', restart: 'r', quit: 'q', share: 'p', copied: 'c',
+  under10: '1', under30: '2', under60: '3', later: '4',
+}));
+
 // Activity stays in its event window. Group acquisition outcomes by landing minute
 // so a game ending after midnight counts toward the visit that started it.
 export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now()) {
@@ -433,7 +442,15 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
   const device = b.mobile ? 'mobile' : 'desktop';
   const detail = `${lang}:${device}`;
 
-  if (event === 'title_view' || event === 'share_success') {
+  if (event === 'first_match') {
+    const stage = FIRST_STAGES.get(b.stage);
+    const cohort = FIRST_COHORT.get(b.cohort);
+    if (!stage || !cohort || (!side && b.stage !== 'home') || !b.visit || typeof b.visit !== 'object') {
+      return new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    }
+    const faction = b.stage === 'home' ? 'x' : side[0];
+    recordAcquisition(request, env, ctx, 'f' + cohort + faction + stage, b.visit, nowMs);
+  } else if (event === 'title_view' || event === 'share_success') {
     recordAcquisition(request, env, ctx, event === 'title_view' ? 'visit' : 'share', b.visit, nowMs);
   } else if (event === 'ui_action') {
     const action = String(b.action || '');
