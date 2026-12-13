@@ -1,6 +1,10 @@
 // Keep each page in one layout for both languages.
-import { BATTLE_CFG, MATCH_SECONDS } from '../core/world.js';
+import { BATTLE_CFG } from '../core/world.js';
 import { I18N } from '../core/i18n.js';
+import { platform } from '../core/platform.js';
+import { pauseNotes } from './pauseNotes.js';
+import { drawTipDiagram } from './tipDiagram.js';
+import { glossaryNotes } from './glossary.js';
 
 // Show the same formation before the first strike and after the fleet disperses.
 function manualDiagram(fleet) {
@@ -38,185 +42,284 @@ function manualDiagram(fleet) {
 }
 
 function manualOverview(t) {
-  const cfg = BATTLE_CFG;
-  return `<p class="tut-lead">${t('末日之战 · 一枚水滴迎战 2,000 艘战舰',
-    'Doomsday Battle · One Droplet against 2,000 ships')}</p>
-    <p>${t('<b>按住鼠标右键拖动</b>，松开下令。触屏用<b>单指拖动</b>。',
-      '<b>Hold the right mouse button and drag</b>, or <b>drag one finger</b> on touchscreens. Release to give an order.')}</p>
+  const drag = platform.getViewport().isTouch
+    ? t('单指拖动框选，松手下令。', 'Drag with one finger to select ships. Release to give the order.')
+    : t('按住鼠标右键拖动框选，松开下令。', 'Hold the right mouse button and drag to select ships. Release to give the order.');
+  return `<p class="tut-lead">${t('一枚水滴，2,000 艘战舰', 'One Droplet against 2,000 ships')}</p>
+    <p>${drag}</p>
     <div class="tut-sides">
       <section class="tut-droplet">
         <h3>${t('水滴', 'Droplet')}</h3>
-        <p>${t('拦截突围的战舰，尽量减少逃逸。', 'Intercept ships before they escape.')}</p>
+        <b>${t('拦截突围的战舰，尽量减少逃逸。', 'Intercept as many escaping ships as you can.')}</b>
         ${manualDiagram(false)}
-        <p>${t('由你框选目标，水滴自动规划穿刺路线。先试着框住<b>一列战舰</b>。', 'Start with <b>one column</b>. You select the targets and the Droplet plots its route.')}</p>
-        <p>${t('优先拦截带蓝圈或黄圈的战舰，阻止它们进入前进四。', 'Switch to ships with blue or gold rings to stop them from launching into Ahead Four.')}</p>
-        <p class="tut-rank"><b>SSS</b>${t('击毁至少 1,880 艘，且逃逸不超过 2 艘', 'Destroy at least 1,880 ships and let at most 2 escape.')}</p>
+        <p>${t('先框住<b>一列战舰</b>。水滴会自动规划路线，连续穿过舰体。',
+          'Box <b>one column of ships</b>. The Droplet plots its own path through them.')}</p>
+        <p>${t('看到黄圈时，优先框住它们，抢在点火前拦截。',
+          'Look for gold rings next. Box those ships before they launch.')}</p>
       </section>
       <section class="tut-fleet">
         <h3>${t('人类舰队', 'Human fleet')}</h3>
-        <p>${t('让尽可能多的船员随舰逃生。', 'Get as many crews to safety as possible.')}</p>
+        <b>${t('掩护尽可能多的战舰带着船员逃生。', 'Help as many ships escape with their crews as you can.')}</b>
         ${manualDiagram(true)}
-        <p>${t('开局暂时看不到水滴，<b>15 秒内</b>解锁指挥权。在远离水滴的一侧框住相邻的 <b>4–12 艘战舰</b>。', 'The Droplet starts hidden. Orders unlock within <b>15s</b>. Box <b>4–12 nearby ships</b> far from the Droplet.')}</p>
-        <p>${t('战舰自动注液、点火后进入前进四。换一侧再框一组。', 'Ships fill with fluid, ignite and launch automatically. Start a second group elsewhere to split the pursuit.')}</p>
-        <p class="tut-rank"><b>SSS</b>${t('至少 120 艘载人战舰成功逃逸', 'At least 120 crewed ships escape.')}</p>
+        <p>${t('开局最多 15 秒无法下令。等水滴显形，在远离它的一侧框住相邻的 <b>4–12 艘</b>。',
+          'Wait up to 15 seconds for orders to unlock. Box <b>4–12 nearby ships</b> far from the Droplet.')}</p>
+        <p>${t('战舰会自动准备起飞。趁这时在另一侧再框一组。',
+          'They prepare to launch automatically. Start another group on the opposite flank.')}</p>
       </section>
     </div>
-    <div class="tut-note">
-      <p><b>${t('何时算逃逸？', 'When is a ship safe?')}</b> ${t(
-        `进入前进四后，战舰仍可被拦截。存活满 ${cfg.aheadFourEscapeDuration} 秒，或抵达距战场中心 ${cfg.escapeRadius.toLocaleString('en-US')} km 的逃逸线，即算逃逸。`,
-        `Ships remain vulnerable until they survive ${cfg.aheadFourEscapeDuration} seconds in Ahead Four or reach the escape ring ${cfg.escapeRadius.toLocaleString('en-US')} km from the center.`)}</p>
-      <p>${t(`所有战舰退出战场后结算，单局上限为 ${MATCH_SECONDS / 60} 分钟（游戏时间）。`,
-        `The battle ends when no active ships remain or after ${MATCH_SECONDS / 60} minutes of game time.`)}</p>
+    <div class="tut-escape">
+      <div class="tut-sequence">
+        <span>${t('蓝圈注液', 'Blue · Fill')}</span>
+        <span>${t('黄圈倒计时', 'Gold · Countdown')}</span>
+        <span>${t('前进四', 'Ahead Four')}</span>
+      </div>
+      <p>${t(`进入前进四后仍可拦截。载人战舰飞满 ${BATTLE_CFG.aheadFourEscapeDuration} 秒或抵达逃逸线，即算逃逸。`,
+        `A ship in Ahead Four can still be intercepted. It escapes with its crew after ${BATTLE_CFG.aheadFourEscapeDuration} seconds or upon reaching the escape ring.`)}</p>
     </div>`;
-}
-
-function manualFleets(t) {
-  return `<figure class="tut-fleets">
-    <svg viewBox="0 0 360 66" aria-hidden="true">
-      <!-- Asian Fleet -->
-      <g transform="translate(60,36)">
-        <polygon points="34,-4 34,-7 10,-12 -28,-14 -32,-4 10,-3" fill="#d8ccb8"/>
-        <polygon points="34,4 34,7 10,12 -28,14 -32,4 10,3" fill="#6e6558"/>
-        <line x1="30" y1="-5" x2="8" y2="-5" stroke="#c9b48c" stroke-width="2"/>
-        <line x1="30" y1="5" x2="8" y2="5" stroke="#c9b48c" stroke-width="2"/>
-        <circle cx="-33" cy="0" r="5" fill="#e6dcc8" opacity="0.7"/>
-      </g>
-      <!-- American Fleet -->
-      <g transform="translate(180,36)">
-        <polygon points="36,0 8,-8 -28,-15 -32,0 -28,15 8,8" fill="#cfe0f4"/>
-        <polygon points="36,0 8,8 -28,15 -32,0" fill="#4f6785"/>
-        <line x1="30" y1="0" x2="-16" y2="0" stroke="#8fa8c0" stroke-width="2"/>
-        <circle cx="-34" cy="0" r="5" fill="#dde7f1" opacity="0.75"/>
-      </g>
-      <!-- European Fleet -->
-      <g transform="translate(300,36)">
-        <polygon points="36,0 10,-6 -30,-5 -30,5 10,6" fill="#c2e2de"/>
-        <polygon points="8,-4 -12,-17 -28,-17 -14,-5" fill="#8fb5a6" opacity="0.85"/>
-        <polygon points="8,4 -12,17 -28,17 -14,5" fill="#5d7d71" opacity="0.85"/>
-        <circle cx="-33" cy="0" r="5" fill="#dcebe4" opacity="0.75"/>
-      </g>
-    </svg>
-    <figcaption>
-      <span>${t('亚洲', 'Asia')} · 800</span>
-      <span>${t('北美', 'N. America')} · 650</span>
-      <span>${t('欧洲', 'Europe')} · 550</span>
-    </figcaption>
-  </figure>`;
-}
-
-function manualSignals(t) {
-  const cfg = BATTLE_CFG;
-  const signals = [
-    ['prep', t('蓝圈 · 深海注液', 'Blue ring · Deep Sea'),
-      t(`向舱内注液，帮助船员承受加速时的过载。蓝圈填满的基础用时为 ${cfg.deepSeaTime} 秒，突围框评级会影响用时。`,
-        `Fluid protects the crew during acceleration. The ring fills in ${cfg.deepSeaTime} seconds at base speed. Box grade affects the time.`)],
-    ['stall', t('黄虚线 · 注液受阻', 'Dashed gold · Stalled'),
-      t('强光让注液暂停。虚线消失后，蓝圈会继续填充。', 'A flare has paused the fill. The blue ring resumes when the dashes disappear.')],
-    ['ready', t('黄圈 · 点火倒计时', 'Gold ring · Ignition'),
-      t(`黄圈逐渐缩短，通常 ${cfg.deepSeaIgniteTime} 秒后自动起飞。水滴应优先拦截。`,
-        `The ring shrinks to launch, normally in ${cfg.deepSeaIgniteTime} seconds. Prioritize these ships as the Droplet.`)],
-    ['flight', t('红转白 · 前进四', 'Red to white · Ahead Four'),
-      t('战舰已起飞。尾焰变白后，水滴仍有机会追上。', 'A ship is accelerating. It can still be caught after its trail turns white.')],
-    ['lost', t('暗紫尾焰 · 过载死舰 †', 'Violet trail · Crew lost †'),
-      t('船员已因过载遇难。空舰逃逸单独标记，不计入评级。', 'The crew died from excess acceleration. Escaped hulls marked † do not count toward the fleet’s rank.')],
-  ];
-  return `<div class="tut-sides">
-    <section>
-      <h3>${t('识别突围进度', 'Reading a breakout')}</h3>
-      ${signals.map(([kind, name, desc]) => `<div class="tut-signal">
-        <span class="tut-marker ${kind}" aria-hidden="true"></span>
-        <div><b>${name}</b><p>${desc}</p></div></div>`).join('')}
-    </section>
-    <section class="tut-guide">
-      <h3>${t('框选评级', 'Box grades')}</h3>
-      <p><b>${t('水滴 · 猎杀框', 'Droplet · Kill box')}</b></p>
-      <p>${t('沿舰列拉出窄框，尽量避开空地。评级越高，水滴在框内穿刺越快。',
-        'Draw a narrow box along a line of ships. Leave little empty space. Higher grades increase speed inside the box.')}</p>
-      <p><b>${t('舰队 · 突围框', 'Fleet · Breakout box')}</b></p>
-      <p>${t('框紧相邻的 4–12 艘战舰，容易拿到 S 级，注液快又隐蔽。只框 1–3 艘通常较慢。大框更容易引来水滴，每框最多 24 艘。',
-        'A tight group of 4–12 can earn S for speed and stealth. Groups of 1–3 usually fill slowly. Larger boxes draw attention and take up to 24 ships.')}</p>
-      <p>${t(`可同时维持 ${cfg.deepSeaSlots} 个突围框。进入绝境期后（剩余战舰不超过 18%）增加到 ${cfg.deepSeaSlots + 1} 个，小队也能快速注液。`,
-        `Use up to ${cfg.deepSeaSlots} boxes at once. With 18% or fewer ships left, you get ${cfg.deepSeaSlots + 1} slots and even small groups can fill quickly.`)}</p>
-      <h3>${t('舰型与编制', 'Fleet identification')}</h3>
-      ${manualFleets(t)}
-    </section>
-  </div>`;
 }
 
 function manualSkills(t, labels) {
   const cfg = BATTLE_CFG;
-  const skill = (key, label, cost, cd, description) => `<div class="tut-skill">
-    <div class="tut-skill-head">
-      <kbd>${key}</kbd>
-      <b>${label.replace(/ \([^)]+\)$/, '')}</b>
-      <span>${cost}&nbsp;ϟ${cd ? ` · ${cd}s` : ''}</span>
-    </div>
-    <p>${description}</p>
-  </div>`;
-  return `<p class="tut-note">${t('按快捷键或点底部技能按钮。每方的三个技能共用一条能量槽（上限 100&nbsp;ϟ），随时间恢复。下列数值为消耗和基础冷却时间。',
-    'Each side shares a regenerating pool of 100&nbsp;ϟ. Values show cost and base cooldown.')}</p>
+  const skill = (key, label, cost, cd, description) => {
+    const name = label.replace(/ \([^)]+\)$/, '');
+    return `<button type="button" class="tut-skill" data-tab="glossary" data-term="${name}">
+      <span class="tut-skill-head">
+        <kbd>${key}</kbd>
+        <b>${name}</b>
+        <span>${cost}&nbsp;ϟ · ${cd ? cd + ' s' : t('仅公共冷却', 'Shared only')}</span>
+      </span>
+      <span>${description}</span>
+    </button>`;
+  };
+  return `<p class="tut-note">${t('右侧为消耗和基础冷却时间。点击技能查看图解。',
+    'Each skill lists its cost and base cooldown. Select a skill for its diagram.')}</p>
     <div class="tut-sides tut-skills">
       <section class="tut-droplet">
         <h3>${t('水滴', 'Droplet')}</h3>
-        ${skill('Q', labels.btnSnap, cfg.skillCostSnap, 0, t(`框选远处目标后冲刺。直接击毁前进四战舰可回收 ${cfg.energyRewardSpearCut}&nbsp;ϟ。`,
-          `Box a distant target and dash in. A direct hit on a ship in Ahead Four restores ${cfg.energyRewardSpearCut}&nbsp;ϟ.`))}
+        ${skill('Q', labels.btnSnap, cfg.skillCostSnap, 0, t(
+          '追击远处的战舰时，先框住目标，再向它冲刺。',
+          'To catch a distant ship, box it first, then dash toward it.'))}
         ${skill('E', labels.btnFlare, cfg.skillCostFlare, cfg.flareCd, t(
-          `发现多组突围舰时，用强光标记它们。对未免疫的战舰，蓝圈回退 ${cfg.flareDeepSeaSetback * 100} 个百分点并暂停 ${cfg.flareDeepSeaStall} 秒，黄圈退回注液阶段。`,
-          `Reveal all launch groups. Unless immune, blue rings lose ${cfg.flareDeepSeaSetback * 100} percentage points and pause for ${cfg.flareDeepSeaStall}s. Gold rings revert to filling.`))}
+          '照出突围舰。未免疫的蓝圈会回退并短暂停止注液，黄圈会退回蓝圈。',
+          'Reveal launch groups and delay ignition by rolling back fill progress on ships without immunity.'))}
         ${skill('Space', labels.btnDragon, cfg.skillCostDragon, cfg.dragonCd, t(
-          `等水滴冲进密集舰群再开。接下来 ${cfg.dragonDuration} 秒内加速穿刺，触发连环爆炸。`,
-          `Wait until the Droplet is inside a dense cluster. Gain speed and trigger chain explosions for ${cfg.dragonDuration}s.`))}
-        <p class="tut-note">${t(`手动框选至少 8 艘并清空猎杀框，S 级回收 ${cfg.energyRewardSBox}&nbsp;ϟ，A 级回收 ${cfg.energyRewardABox}&nbsp;ϟ。`,
-          `Clear a manual box of 8 or more ships to recover ${cfg.energyRewardSBox}&nbsp;ϟ for S or ${cfg.energyRewardABox}&nbsp;ϟ for A.`)}</p>
+          `冲入密集舰群后开启，加速穿刺并引发连爆，持续 ${cfg.dragonDuration} 秒。`,
+          `Trigger inside a dense group for ${cfg.dragonDuration} seconds of faster piercing and chain explosions.`))}
+        <p class="tut-note">${t(`三项技能共用推进能量。每次施放后都要等 ${cfg.skillGlobalCd} 秒才能再用技能。`,
+          `All three use propulsion energy and share a ${cfg.skillGlobalCd}-second cooldown.`)}</p>
       </section>
       <section class="tut-fleet">
         <h3>${t('人类舰队', 'Human fleet')}</h3>
-        ${skill('Q', labels.btnFleetFocusPin, 30, 8, t('附近最多 16 艘战舰齐射电磁弹，通常让水滴减速至原速的 32%，持续 2.6 秒。',
-          'Up to 16 nearby ships fire an EM salvo, normally slowing the Droplet to 32% speed for 2.6s.'))}
-        ${skill('E', labels.btnFleetOverpress, 35, 10, t('所有蓝圈的注液进度立即提高 28 个百分点，暴击时提高 44 个百分点。黄圈的点火倒计时也会缩短。',
-          'Advance all blue rings by 28 percentage points (44 on a critical hit) and shorten active ignition countdowns.'))}
-        ${skill('Space', labels.btnFleetCloudCage, 50, 14, t('起飞前需要掩护时，牺牲 2–8 艘可用战舰。命中后打断水滴当前的猎杀路线，通常可困住它 4.5 秒。',
-          'Sacrifice 2–8 ships for cover. A hit breaks the Droplet’s route and usually traps it for 4.5s.'))}
-        <p class="tut-note">${t('每个手动突围框的首舰起飞时恢复 6&nbsp;ϟ。每艘活舰逃逸再恢复 2&nbsp;ϟ。',
-          'Recover 6&nbsp;ϟ for the first launch in each manual box and 2&nbsp;ϟ per crewed escape.')}</p>
+        ${skill('Q', labels.btnFleetFocusPin, 30, 8, t(
+          '水滴靠近时，附近战舰齐射电磁弹。水滴通常会降至原速的 32%，持续 2.6 秒。',
+          'As the Droplet approaches, nearby ships fire an EM salvo, normally slowing it to 32% speed for 2.6 seconds.'))}
+        ${skill('E', labels.btnFleetOverpress, 35, 10, t(
+          '多组舰船准备起飞时，加快蓝圈注液，缩短黄圈倒计时。',
+          'When several groups are preparing, boost all blue rings and shorten gold countdowns.'))}
+        ${skill('Space', labels.btnFleetCloudCage, 50, 14, t(
+          '水滴逼近突围队时，牺牲 2–8 艘战舰铸云。命中后通常困住水滴 4.5 秒。',
+          'Sacrifice 2–8 ships to cover a launch. A hit normally traps the Droplet in a cloud for 4.5 seconds.'))}
+        <p class="tut-note">${t('三项技能共用指挥算力。手动突围框首舰起飞和载人战舰逃逸都能恢复算力。',
+          'All three use command power. First launches in manual boxes and crewed escapes restore it.')}</p>
       </section>
     </div>`;
 }
 
-function manualControls(t) {
-  const rows = [
-    [t('框选下令', 'Select ships'), t('按住鼠标右键拖动，松开下令', 'Right-drag and release'), t('单指拖动后松开', 'Drag one finger and release')],
-    [t('快速点选', 'Quick order'), t('单击鼠标右键', 'Right-click'), t('单指轻点', 'Tap')],
-    [t('移动视野', 'Pan'), t('左键或中键拖动，也可用方向键', 'Left or middle drag, or arrow keys'), t('双指拖动', 'Drag two fingers')],
-    [t('缩放', 'Zoom'), t('滚动鼠标滚轮', 'Scroll wheel'), t('双指捏合或张开', 'Pinch or spread')],
-    [t('使用技能', 'Skills'), 'Q / E / Space', t('点底部技能按钮', 'Tap a skill at the bottom')],
-    [t('小地图定位', 'Minimap navigation'), t('小地图上左键点击或拖动', 'Left-click or drag on the minimap'), t('在小地图上轻点或拖动', 'Tap or drag on the minimap')],
-  ];
-  return `<p class="tut-note">${t('在战场上拉框时，游戏会逐渐放慢至 0.28 倍速。松开后恢复正常速度。',
-    'As you draw a box on the battlefield, time slows to 0.28×. Release to return to normal speed.')}</p>
-    <table class="tut-controls">
-      <thead><tr><th>${t('操作', 'Action')}</th><th>${t('键盘与鼠标', 'Mouse &amp; keyboard')}</th><th>${t('触屏', 'Touch')}</th></tr></thead>
-      <tbody>${rows.map(([action, mouse, touch]) => `<tr><th scope="row">${action}</th><td>${mouse}</td><td>${touch}</td></tr>`).join('')}</tbody>
-    </table>
-    <div class="tut-guide">
-      <h3>${t('键鼠快捷操作', 'Desktop shortcuts')}</h3>
-      <p>${t('<b>水滴预排目标</b>　执行手动猎杀框时，按住 Shift 用鼠标右键拉框，可预排下一个猎杀框。',
-        '<b>Queue a kill box</b>　While the Droplet is clearing a manual box, hold Shift and right-drag to queue the next one.')}</p>
-      <p>${t('<b>小地图下令</b>　在小地图上单击右键，无需移动主视野即可远程点选。',
-        '<b>Remote order</b>　Right-click the minimap to give a quick order without moving the camera.')}</p>
-      <p class="tut-keys">${[['V', t('小窗倍率', 'Scope zoom')], ['M', t('小地图', 'Minimap')], ['Esc', t('暂停或继续', 'Pause or resume')], ['R', t('重新开局', 'Restart')]]
-        .map(([key, text]) => `<span><kbd>${key}</kbd> ${text}</span>`).join('')}</p>
-    </div>`;
+function manualControls(body, t) {
+  body.innerHTML = `<div class="tut-tip-sides" role="group" aria-label="${t('操作方式','Input method')}">
+      <button class="pill-btn" data-input="mouse">${t('键盘与鼠标', 'Mouse &amp; keyboard')}</button>
+      <button class="pill-btn" data-input="touch">${t('触屏', 'Touch')}</button>
+    </div>
+    <div class="tut-sides tut-controls"></div>`;
+  const buttons = body.querySelectorAll('[data-input]');
+  function show(touch) {
+    for (const btn of buttons) btn.setAttribute('aria-pressed', String((btn.dataset.input === 'touch') === touch));
+    const row = (action, value) => `<div><dt>${action}</dt><dd>${value}</dd></div>`;
+    const block = (heading, rows) => `<section><h3>${heading}</h3><dl>${rows.join('')}</dl></section>`;
+    body.querySelector('.tut-controls').innerHTML = block(t('下令与对局', 'Orders &amp; match'), [
+      row(t('框选下令', 'Box order'), touch ? t('单指拖动后松开', 'Drag one finger and release') : t('按住鼠标右键拖动后松开', 'Right-drag and release')),
+      row(t('快速点选', 'Quick order'), touch ? t('单指轻点', 'Tap once') : t('单击鼠标右键', 'Right-click')),
+      ...(touch ? [] : [row(t('水滴预排下一框', 'Queue next hunt'), t('<kbd>Shift</kbd> + 右键拖动', '<kbd>Shift</kbd> + right-drag'))]),
+      row(t('使用技能', 'Use skill'), touch ? t('点底部技能按钮','Tap a skill at the bottom') : '<kbd>Q</kbd> <kbd>E</kbd> <kbd>Space</kbd>'),
+      row(t('暂停或继续', 'Pause / resume'), touch ? t('点右上角 Ⅱ 或「继续战斗」', 'Tap Ⅱ or Resume') : '<kbd>Esc</kbd>'),
+      row(t('重新开局', 'Restart'), touch ? t('点右上角 R', 'Tap R at top right') : '<kbd>R</kbd>'),
+    ]) + block(t('视野与小地图', 'Camera &amp; minimap'), [
+      row(t('移动视野', 'Pan'), touch ? t('双指拖动', 'Drag two fingers') : t('左键或中键拖动，也可用方向键', 'Left or middle drag, or arrow keys')),
+      row(t('缩放视野', 'Zoom'), touch ? t('双指捏合或张开', 'Pinch or spread') : t('滚动鼠标滚轮', 'Scroll the mouse wheel')),
+      row(t('小地图定位', 'Move to location'), touch ? t('在小地图上轻点或拖动', 'Tap or drag on the minimap') : t('在小地图上左键点击或拖动', 'Left-click or drag on the minimap')),
+      ...(touch ? [] : [row(t('远程下令', 'Remote order'), t('在小地图上单击右键', 'Right-click the minimap'))]),
+      row(t('切换小窗倍率', 'Scope zoom'), touch ? t('点小窗下方的倍率按钮', 'Tap the zoom button below the scope') : '<kbd>V</kbd>'),
+      row(t('展开或收起地图', 'Toggle map'), touch ? t('点小地图旁的按钮', 'Tap the map toggle') : '<kbd>M</kbd>'),
+    ]);
+  }
+  for (const btn of buttons) btn.addEventListener('click', () => show(btn.dataset.input === 'touch'));
+  show(platform.getViewport().isTouch);
 }
 
-export function renderTutorialModalContent(tabId, lang) {
+// Only allocate pixels for the visible rows and their neighbors.
+let diagramObserver;
+
+export function clearManualLibrary() {
+  diagramObserver?.disconnect();
+  diagramObserver = null;
+  const body = document.getElementById('tut-body');
+  if (body.classList.contains('tut-library')) {
+    body.classList.remove('tut-library');
+    body.replaceChildren();
+  }
+}
+
+function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
+  const glossary = tab === 'glossary';
+  const topics = glossary ? [
+    ['battle', t('战场与阵营', 'Battlefield'), t('水滴、名舰、盲视期', 'Droplet, fleets, opening'), 'probe'],
+    ['escape', t('战舰状态', 'Ship states'), t('深海、前进四、死舰', 'Deep Sea, Ahead Four'), 'rings'],
+    ['orders', t('框选与指挥', 'Orders'), t('框选评级、热信号、槽位', 'Boxes, grades, slots'), 'path'],
+    ['droplet', t('水滴技能与机制', 'Droplet abilities'), t('银光巨龙、斩矛、连穿', 'Silver Dragon, chains'), 'dragon'],
+    ['fleet', t('舰队技能与机制', 'Fleet abilities'), t('电磁急停、铸云、算力', 'EM Brake, clouds, power'), 'salvo'],
+    ['report', t('战报与回放', 'Results & replays'), t('逃逸数、评级、录像码', 'Escapes, ranks, codes'), 'timeline'],
+  ] : [
+    ['basics', t('基础技巧', 'Basics')],
+    ['advanced', t('进阶战术', 'Advanced tactics')],
+    ['strategy', t('实战策略', 'Field strategy')],
+    ['endgame', t('终局决策', 'Endgame')],
+    ['scoring', t('高分攻略', 'Scoring')],
+  ];
+  const touch = platform.getViewport().isTouch;
+  body.classList.add('tut-library');
+  const toolbar = glossary ? `
+    <button class="pill-btn tut-back hidden">← ${t('分类目录', 'Categories')}</button>
+    <input type="search" aria-label="${t('搜索全部名词', 'Search all terms')}" aria-controls="tut-tip-list"
+      autocomplete="off">` : `
+    <div class="tut-tip-sides" role="group" aria-label="${t('阵营', 'Side')}">
+      <button class="pill-btn" data-side="droplet" aria-controls="tut-tip-list">${t('水滴', 'Droplet')}</button>
+      <button class="pill-btn" data-side="fleet" aria-controls="tut-tip-list">${t('人类舰队', 'Fleet')}</button>
+    </div>
+    <select aria-label="${t('选择分类', 'Topic')}" aria-controls="tut-tip-list">
+      <option value="all"></option>
+      ${topics.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}
+    </select>`;
+  body.innerHTML = `
+    <div class="tut-tip-toolbar">${toolbar}</div>
+    <div id="tut-tip-list" tabindex="0" role="region" aria-label="${glossary ? t('名词解释', 'Glossary') : t('战术技巧', 'Tactical tips')}"></div>`;
+  const list = body.querySelector('#tut-tip-list');
+  const select = body.querySelector('select');
+  const search = body.querySelector('input');
+  const back = body.querySelector('.tut-back');
+  let notes, category;
+  function draw(canvas) {
+    canvas.width = 756;
+    canvas.height = 324;
+    drawTipDiagram(canvas, renderer, notes[canvas.dataset.index], t);
+  }
+  if (typeof IntersectionObserver !== 'undefined') {
+    diagramObserver = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!list.contains(target)) continue;
+        if (isIntersecting) draw(target);
+        else target.width = target.height = 0;
+      }
+    }, { root: list, rootMargin: '300px 0px' });
+  }
+
+  function renderIndex() {
+    list.innerHTML = `<div class="tut-index">${topics.map(([id, name, example]) => `
+      <button data-category="${id}">
+        <canvas width="294" height="126" aria-hidden="true"></canvas>
+        <span><b>${name}</b><small>${example}</small></span>
+      </button>`).join('')}</div>`;
+    for (const [i, canvas] of list.querySelectorAll('canvas').entries()) {
+      drawTipDiagram(canvas, renderer, { art: topics[i][3] }, t, true);
+    }
+  }
+
+  function renderList() {
+    diagramObserver?.disconnect();
+    list.replaceChildren();
+    list.scrollTop = 0;
+    const query = search?.value.toLowerCase().trim();
+    if (glossary) {
+      const index = !category && !query;
+      back.classList.toggle('hidden', index);
+      search.placeholder = index ? t('搜索全部名词、信号或按键', 'Find a term, signal or key') : t('搜索全部名词', 'Search all');
+      if (index) return renderIndex();
+    }
+    // Search across every category even if the player is browsing a single one.
+    const shortcut = ['q', 'e', 'space'].includes(query);
+    const results = query ? notes.filter(note => shortcut
+      ? note.title.toLowerCase().endsWith(' · ' + query)
+      : note.search.includes(query)) : notes;
+    const active = glossary ? category : select.value;
+    for (const [id, name] of topics) {
+      if (!query && active !== 'all' && id !== active) continue;
+      const group = results.filter(note => note.category === id);
+      if (!group.length) continue;
+      const section = document.createElement('section');
+      section.innerHTML = `<h3>${name} <span class="mono">${String(group.length).padStart(2, '0')}</span></h3>
+        <div class="tut-tip-grid">${group.map(note => `
+          <article>
+            <canvas data-index="${notes.indexOf(note)}" width="0" height="0" aria-hidden="true"></canvas>
+            <h4>${note.title}</h4>
+            <p>${note.body}</p>
+          </article>`).join('')}</div>`;
+      list.appendChild(section);
+    }
+    if (!list.children.length) {
+      list.textContent = t('未找到匹配的名词。试试「蓝圈」「死舰」或 Q。', 'No matching terms. Try “blue ring”, “Ahead Four” or Q.');
+    }
+    for (const canvas of list.querySelectorAll('canvas')) {
+      if (diagramObserver) diagramObserver.observe(canvas);
+      else draw(canvas);
+    }
+  }
+
+  if (glossary) {
+    notes = glossaryNotes(t);
+    list.addEventListener('click', event => {
+      const button = event.target.closest('[data-category]');
+      if (!button) return;
+      category = button.dataset.category;
+      renderList();
+      list.focus({ preventScroll: true });
+    });
+    back.addEventListener('click', () => {
+      const previous = category;
+      category = null;
+      search.value = '';
+      renderList();
+      if (previous) list.querySelector(`[data-category="${previous}"]`).focus();
+      else list.focus({ preventScroll: true });
+    });
+    search.value = term;
+    search.addEventListener('input', renderList);
+    renderList();
+    return;
+  }
+
+  const buttons = body.querySelectorAll('[data-side]');
+  function chooseSide(value) {
+    notes = pauseNotes(value, t, touch);
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.side === value));
+    list.className = 'tut-' + value;
+    select.options[0].textContent = t('全部技巧', 'All tips') + ' · ' + notes.length;
+    onSideChange(value);
+    renderList();
+  }
+  for (const button of buttons) button.addEventListener('click', () => chooseSide(button.dataset.side));
+  select.addEventListener('change', renderList);
+  chooseSide(side);
+}
+
+export function renderTutorialModalContent(tabId, lang, renderer, side, onSideChange, term = '') {
+  clearManualLibrary();
   const labels = I18N[lang] || I18N.zh;
   const t = (zh, en) => lang === 'en' ? en : zh;
   const pages = [
     ['overview', t('快速上手', 'Quick start'), manualOverview],
-    ['glossary', t('战场信号', 'Signals'), manualSignals],
-    ['skills', t('技能速查', 'Skills'), manualSkills],
     ['controls', t('操作指南', 'Controls'), manualControls],
+    ['skills', t('技能速查', 'Skills'), manualSkills],
+    ['tips', t('战术技巧', 'Tactics'), manualLibrary],
+    ['glossary', t('名词解释', 'Glossary'), manualLibrary],
   ];
   const [current, , render] = pages.find(([id]) => id === tabId) || pages[0];
   document.getElementById('tut-title').textContent = labels.btnTutorial;
@@ -240,6 +343,12 @@ export function renderTutorialModalContent(tabId, lang) {
     button.setAttribute('aria-pressed', String(id === current));
   }
   const body = document.getElementById('tut-body');
-  body.innerHTML = render(t, labels);
+  if (render === manualLibrary) render(body, t, renderer, side, onSideChange, current, term);
+  else if (render === manualControls) render(body, t);
+  else {
+    body.innerHTML = render(t, labels);
+    const sides = body.querySelector('.tut-sides');
+    if (side === 'fleet' && platform.getViewport().width <= 720) sides.prepend(sides.querySelector('.tut-fleet'));
+  }
   body.scrollTop = 0;
 }

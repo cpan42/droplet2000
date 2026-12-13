@@ -74,10 +74,9 @@
 
   <!-- Intro -->
   <div id="intro-overlay" class="overlay hidden">
-    <div id="intro-quote" class="intro-quote">“傻孩子们，快跑——啊！”</div>
+    <div id="intro-quote" class="intro-quote"></div>
     <div id="intro-author" class="intro-sub"></div>
-    <div id="intro-hint" class="intro-hint"></div>
-    <button id="btn-skip-intro" class="pill-btn">点击 / 空格 立即入场</button>
+    <button id="btn-skip-intro" class="pill-btn">按空格或点击开始</button>
   </div>
 
   <!-- In-battle HUD -->
@@ -218,24 +217,49 @@
   <!-- Pause -->
   <div id="pause-overlay" class="overlay hidden">
     <div class="hero-card pause-card" role="dialog" aria-labelledby="t-paused">
-      <h2 id="t-paused">暂停</h2>
-      <div class="pause-actions">
-        <button id="btn-resume" class="pill-btn primary">继续战斗</button>
-        <button id="btn-pause-audio" class="pill-btn">音效：开</button>
-        <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
-        <button id="btn-guide-again" class="pill-btn hidden"></button>
-        <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
-        <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
-        <button id="btn-pause-title" class="pill-btn">返回主界面</button>
+      <div class="pause-menu">
+        <h2 id="t-paused">暂停</h2>
+        <div class="pause-actions">
+          <button id="btn-resume" class="pill-btn primary">继续战斗</button>
+          <button id="btn-pause-audio" class="pill-btn">音效：开</button>
+          <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
+          <button id="btn-guide-again" class="pill-btn hidden"></button>
+          <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
+          <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
+          <button id="btn-pause-title" class="pill-btn">返回主界面</button>
+        </div>
+        <div class="pause-prefs">
+          <label><input id="chk-flash" type="checkbox" /> <span id="t-reduce-flash">减弱闪烁</span></label>
+          <label><input id="chk-shake" type="checkbox" /> <span id="t-reduce-shake">减弱震动</span></label>
+        </div>
       </div>
-      <div class="pause-prefs">
-        <label><input id="chk-flash" type="checkbox" /> <span id="t-reduce-flash">减弱闪烁</span></label>
-        <label><input id="chk-shake" type="checkbox" /> <span id="t-reduce-shake">减弱震动</span></label>
-      </div>
+      <section class="pause-tip" aria-labelledby="pause-tip-label">
+        <div class="pause-tip-nav">
+          <div class="pause-tip-heading">
+            <span id="pause-tip-label"></span>
+            <button id="btn-pause-tips" type="button" aria-haspopup="dialog"></button>
+          </div>
+          <button id="pause-tip-toggle" type="button" aria-controls="pause-tip-content"></button>
+          <button id="pause-tip-prev" type="button" aria-controls="pause-tip-content"></button>
+          <span id="pause-tip-count" class="mono"></span>
+          <button id="pause-tip-next" type="button" aria-controls="pause-tip-content"></button>
+        </div>
+        <div id="pause-tip-content" aria-live="off" aria-atomic="true">
+          <canvas id="pause-tip-art" width="840" height="360" aria-hidden="true"></canvas>
+          <h3 id="pause-tip-title"></h3>
+          <p id="pause-tip-body"></p>
+        </div>
+      </section>
     </div>
   </div>
 
   <!-- Settlement -->
+  <div id="departure-overlay" class="hidden">
+    <canvas id="departure-scene" aria-hidden="true"></canvas>
+    <p id="departure-quote"></p>
+    <button id="btn-skip-departure" class="pill-btn" aria-describedby="departure-quote"></button>
+  </div>
+
   <div id="settlement-overlay" class="overlay hidden">
     <div class="settlement-card" role="dialog" aria-labelledby="t-settle-title">
       <div class="top-bar-row settle-head">
@@ -287,6 +311,10 @@
             <button id="btn-snap-full" class="pill-btn snap-btn active"></button>
             <button id="btn-snap-esc" class="pill-btn snap-btn hidden"></button>
             <button id="btn-snap-chain" class="pill-btn snap-btn hidden"></button>
+          </div>
+          <div class="settle-epilogue">
+            <div id="settle-fleet-lost"></div>
+            <div id="settle-silence"></div>
           </div>
         </section>
 

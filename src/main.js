@@ -30,13 +30,14 @@ import {
 import { updateDropletAI } from './ai/dropletAI.js';
 import { updateFleetAI } from './ai/fleetAI.js';
 import { createCoachState, stepDropletMasterCoach, stepFleetMasterCoach } from './ai/masterCoach.js';
+import { DepartureScene, DEPARTURE_SECONDS } from './render/departure.js';
 import { drawTitleProbe } from './render/titlePlate.js';
 import { Camera2D } from './render/camera.js';
 import { FXSystem } from './render/fx.js';
 import { BattleRenderer } from './render/renderer.js';
 import { ProceduralAudio } from './audio/audio.js';
 import { drawCalligraphyArt, buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
-import { renderTutorialModalContent } from './ui/fieldManual.js';
+import { renderTutorialModalContent, clearManualLibrary } from './ui/fieldManual.js';
 import { renderLiveOnboardingBeat, lessonCopy, renderLessonKeys } from './ui/tutorial.js';
 import {
   createReplayRecorder,
@@ -71,6 +72,9 @@ import {
   trainingBoxSelection, trainingGroupRect, frameTrainingBattle, snapTrainingDrag,
 } from './ui/training.js';
 import { FirstGuide, needsFirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
+import { closingQuotes, quoteSource } from './config/quotes.js';
+import { createQuotePicker } from './ui/openingQuote.js';
+import { createPauseTips } from './ui/pauseTips.js';
 import { createAboutPage } from './ui/about.js';
 import { initFeedback } from './ui/feedback.js';
 import { initSiteLike } from './ui/siteLike.js';
@@ -87,6 +91,8 @@ const t = createTranslator(platform.detectLanguage());
 const camera = new Camera2D();
 const fx = new FXSystem();
 const renderer = new BattleRenderer();
+const pauseTips = createPauseTips(renderer);
+const nextOpeningQuote = createQuotePicker();
 const audio = new ProceduralAudio();
 
 const settings = {
@@ -97,7 +103,8 @@ const settings = {
 audio.setMuted(settings.muted);
 
 const app = {
-  screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'settlement'
+  screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'departure' | 'settlement'
+  departure: null,
   playerSide: 'droplet',
   difficulty: 'normal',
   seed: randomSeedCode(),
@@ -139,7 +146,6 @@ const app = {
     coachTipAge: 0,
     coachSaved: false,
   },
-  introTimer: 0,
   replayAnimTime: 0,
   activeSnapshot: null,
   fleetMobileMode: 'select', // 'select' | 'scatter'
@@ -176,6 +182,8 @@ const app = {
   toastTimer: null,
   tutOpen: false,
   tutTab: 'overview',
+  tutSide: 'droplet',
+  tutOpener: null,
   obActive: false,
   obOpen: false,
   obStep: null,
@@ -200,6 +208,18 @@ function trackUiAction(action) {
   });
 }
 
+function openPauseMenu(manual = true) {
+  app.screen = 'paused';
+  pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch);
+  $('pause-overlay').classList.remove('hidden');
+  $('pause-overlay').scrollTop = 0;
+  if (manual) trackUiAction('pause_open');
+}
+
+function renderManualPage(term = '') {
+  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term);
+}
+
 function openTutorialModal(tab = 'overview') {
   trackUiAction('manual_open');
   if (!app.tutOpen && !app.obOpen && app.screen === 'playing') {
@@ -208,19 +228,25 @@ function openTutorialModal(tab = 'overview') {
   }
   app.tutOpen = true;
   app.tutTab = tab || 'overview';
-  renderTutorialModalContent(app.tutTab, t.lang);
+  app.tutSide = app.playerSide === 'fleet' ? 'fleet' : 'droplet';
+  renderManualPage();
   $('tutorial-overlay').classList.remove('hidden');
+  $('tut-tabs').querySelector('.active').focus({ preventScroll: true });
 }
 
 function closeTutorialModal(keepPaused = false) {
   app.tutOpen = false;
   $('tutorial-overlay').classList.add('hidden');
+  clearManualLibrary();
   if (!keepPaused && app.modalPrevScreen === 'playing') {
     app.screen = 'playing';
     app.modalPrevScreen = null;
   } else if (app.modalPrevScreen === 'pauseMenu') {
     app.modalPrevScreen = null;
-    if (!keepPaused && app.screen === 'paused') $('pause-overlay').classList.remove('hidden');
+    if (!keepPaused && app.screen === 'paused') {
+      $('pause-overlay').classList.remove('hidden');
+      $(app.tutOpener).focus({ preventScroll: true });
+    }
   }
 }
 
@@ -763,7 +789,6 @@ function applyI18n() {
   $('t-reduce-flash').textContent = t.t('reduceFlash');
   $('t-reduce-shake').textContent = t.t('reduceShake');
 
-  $('btn-skip-intro').textContent = t.t('skipIntro');
   $('t-settle-title').textContent = t.t('settlementTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
   $('btn-settle-swap').textContent = t.t('btnSwapSide');
@@ -791,7 +816,7 @@ function applyI18n() {
   $('btn-guide-again').textContent = t.t('guideAgain');
   $('btn-guide-skip').textContent = t.t('guideSkip');
   $('btn-pause-onboarding').textContent = t.t('btnPauseOnboarding');
-  if (app.tutOpen) renderTutorialModalContent(app.tutTab, t.lang);
+  if (app.tutOpen) renderManualPage();
   if (app.obOpen) renderLiveOnboardingBeat(app.obStep, app.obBattle, t.lang, app.obSkipped);
   updateLiveGuideDom();
   $('btn-coach-same-seed').textContent = t.t('btnCoachSameSeed');
@@ -883,6 +908,23 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   $('action-dock').classList.remove('hidden');
   $('touch-tip').classList.remove('hidden');
 
+  if (skipIntro) {
+    enterPlayingState();
+  } else {
+    app.screen = 'intro';
+    const quote = nextOpeningQuote(side);
+    $('intro-quote').textContent = '“' + quote[t.lang].replaceAll('“', '‘').replaceAll('”', '’') + '”';
+    $('intro-author').textContent = (t.lang === 'zh' ? '—— ' : '— ') + (quote.by || quoteSource)[t.lang];
+    const touch = platform.getViewport().isTouch;
+    $('btn-skip-intro').textContent = t.t(touch ? 'tapIntro' : 'skipIntro');
+    $('intro-overlay').classList.remove('hidden');
+    $('hud').classList.add('hidden');
+    $('btn-skip-intro').focus({ preventScroll: true });
+  }
+}
+
+function enterPlayingState() {
+  app.screen = 'playing';
   if (!app.obOpen && app.seed !== 'TUT-01') {
     const mode = app.dailyMatchKey ? 'daily' : app.challengeInfo ? 'challenge' : 'custom';
     sendGameplayMetric({
@@ -894,23 +936,6 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     });
   }
 
-  if (skipIntro) {
-    enterPlayingState();
-  } else {
-    app.screen = 'intro';
-    app.introTimer = 2.8;
-    $('intro-quote').textContent = t.t('quoteRun');
-    $('intro-author').textContent = t.t('quoteRunAuthor');
-    $('intro-hint').textContent = app.guide
-      ? t.t(side === 'droplet' ? 'guideIntro' : 'guideWatch')
-      : t.t(side === 'droplet' ? 'introDropletHint' : 'introFleetHint');
-    $('intro-overlay').classList.remove('hidden');
-    $('hud').classList.add('hidden');
-  }
-}
-
-function enterPlayingState() {
-  app.screen = 'playing';
   $('intro-overlay').classList.add('hidden');
   $('hud').classList.remove('hidden');
   renderer.pipInit = false;
@@ -1164,10 +1189,10 @@ function formatTelemetryText(item) {
   return t.t(item.key, vars);
 }
 
-function enterSettlement() {
+function beginDeparture() {
   if (app.obActive) return exitTraining();
   setFirstGuide(null);
-  app.screen = 'settlement';
+  app.screen = 'departure';
   app.summary = computeMatchSummary(app.world);
   app.replayAnimTime = 0;
   app.activeSnapshot = null;
@@ -1181,7 +1206,6 @@ function enterSettlement() {
     app.lastSavedRecord = rec;
     saveBattleRecord(platform, rec);
     updateMyBattlesBadge();
-    showToast(t.t('replaySavedToast'));
 
     if (app.summary.seedCode !== 'TUT-01') {
       const mode = app.dailyMatchKey && app.summary.seedCode === dailySeedCode(app.dailyMatchKey)
@@ -1206,6 +1230,31 @@ function enterSettlement() {
   }
 
   $('hud').classList.add('hidden');
+  app.departure = new DepartureScene(renderer.shipSprites, $('title-art'));
+  $('departure-quote').textContent = '“' + closingQuotes.departure[t.lang] + '”';
+  $('btn-skip-departure').textContent = t.t('viewReport');
+  $('departure-overlay').classList.remove('hidden');
+  $('btn-skip-departure').focus({ preventScroll: true });
+  drawDeparture(0);
+}
+
+function drawDeparture(dt) {
+  const scene = app.departure;
+  scene.elapsed += dt;
+  if (scene.elapsed >= DEPARTURE_SECONDS) return enterSettlement();
+  scene.draw($('departure-scene'), camera.width, camera.height, titleMotion.matches);
+}
+
+function enterSettlement() {
+  if (app.screen !== 'departure') return;
+  app.screen = 'settlement';
+  // Dissolve the report over the last shot, without redrawing the frozen battle.
+  const layer = $('departure-scene');
+  ctx.drawImage(layer, 0, 0, camera.width, camera.height);
+  layer.width = layer.height = 0;
+  app.departure = null;
+  $('departure-overlay').classList.add('hidden');
+  if (app.lastSavedRecord) showToast(t.t('replaySavedToast'));
   document.querySelectorAll('#settlement-overlay details').forEach((d) => {
     d.open = false;
   });
@@ -1230,6 +1279,10 @@ function populateSettlementUI() {
   $('settle-rank-title').textContent = rankInfo.title;
   $('settle-score').textContent = `${t.t('statScore')}  ${s.score.toLocaleString()}`;
   $('settle-quote').textContent = rankInfo.quote;
+  // Empty hulls that crossed the ring cannot carry on the fleet.
+  const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
+  $('settle-fleet-lost').textContent = fleetLost ? closingQuotes.fleetLost[t.lang] : '';
+  $('settle-silence').textContent = closingQuotes.silence[t.lang];
 
   const ratio = s.escaped >= 2 ? `${Math.round((s.escaped / 2) * 100)}%` : `${s.escaped}/2`;
   $('settle-history').textContent = s.playerSide === 'fleet'
@@ -1594,15 +1647,40 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && !e.isComposing) aboutPage.close();
     return;
   }
+  if (app.tutOpen) {
+    if (e.code === 'Escape' && !e.isComposing) closeTutorialModal();
+    return;
+  }
   if (e.target?.tagName === 'TEXTAREA' && (e.code !== 'Escape' || e.isComposing)) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (app.screen === 'departure') {
+    if (['Space', 'Enter', 'Escape', 'KeyR'].includes(e.code)) {
+      e.preventDefault();
+      if (!e.repeat && !e.isComposing) {
+        enterSettlement();
+        if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
+      }
+    }
+    return;
+  }
+  if (app.screen === 'intro') {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat && !e.isComposing) {
+        if (e.code === 'Space') app.keysDown.add('Space');
+        enterPlayingState();
+      }
+    }
+    return;
+  }
+  // A held confirmation key must not cast a skill before the player releases it.
+  if (e.code === 'Space' && e.repeat && app.keysDown.has('Space')) {
+    e.preventDefault();
+    return;
+  }
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     app.keysDown.add(e.code);
     e.preventDefault();
-  }
-  if (app.screen === 'intro' && (e.code === 'Space' || e.code === 'Enter')) {
-    enterPlayingState();
-    return;
   }
   if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
     startNewMatch(app.playerSide, true, true);
@@ -1611,9 +1689,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (app.dailyModal.open) { closeDailyModal(); return; }
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
-    if (app.tutOpen) { closeTutorialModal(); return; }
     if (app.obActive && $('pause-overlay').classList.contains('hidden')) { exitTraining(); return; }
-    if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); }
+    if (app.screen === 'playing') openPauseMenu();
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
     return;
   }
@@ -1660,7 +1737,7 @@ window.addEventListener('keyup', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     audio.suspend();
-    if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); }
+    if (app.screen === 'playing') openPauseMenu(false);
   } else {
     audio.resume();
   }
@@ -1703,18 +1780,22 @@ $('btn-start-fleet').addEventListener('click', () => {
   app.dailyMatchKey = null;
   startNewMatch('fleet', false, roll, true);
 });
+$('btn-skip-departure').addEventListener('click', enterSettlement);
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
   trackUiAction('match_restart');
   startNewMatch(app.playerSide, true, true);
 });
-$('btn-hud-pause').addEventListener('click', () => { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); });
-$('btn-pause-tutorial').addEventListener('click', () => {
+$('btn-hud-pause').addEventListener('click', () => openPauseMenu());
+function openPausedManual(tab) {
   $('pause-overlay').classList.add('hidden');
-  openTutorialModal('overview');
-  if (app.screen === 'paused') app.modalPrevScreen = 'pauseMenu';
-});
+  app.tutOpener = tab === 'tips' ? 'btn-pause-tips' : 'btn-pause-tutorial';
+  app.modalPrevScreen = 'pauseMenu';
+  openTutorialModal(tab);
+}
+$('btn-pause-tutorial').addEventListener('click', () => openPausedManual('overview'));
+$('btn-pause-tips').addEventListener('click', () => openPausedManual('tips'));
 $('btn-guide-skip').addEventListener('click', () => {
   app.guide?.skip();
   setFirstGuide(null);
@@ -1733,13 +1814,14 @@ $('btn-close-tut').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-close-foot').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-launch-ob').addEventListener('click', () => {
   closeTutorialModal(true);
-  startLiveOnboarding(app.playerSide);
+  startLiveOnboarding(app.tutTab === 'tips' ? app.tutSide : app.playerSide);
 });
-$('tut-tabs').addEventListener('click', (e) => {
-  const btn = e.target.closest('.tut-tab-btn');
+$('tutorial-overlay').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-tab]');
   if (!btn || !btn.dataset.tab) return;
   app.tutTab = btn.dataset.tab;
-  renderTutorialModalContent(app.tutTab, t.lang);
+  renderManualPage(btn.dataset.term);
+  if (btn.dataset.term) $('tut-tabs').querySelector('.active').focus({ preventScroll: true });
 });
 $('btn-ob-droplet').addEventListener('click', () => startLiveOnboarding('droplet'));
 $('btn-ob-fleet').addEventListener('click', () => startLiveOnboarding('fleet'));
@@ -3018,15 +3100,18 @@ function frame(now) {
     return;
   }
 
+  // The intro animates in CSS. Wait for confirmation without simulating or rendering the battle.
+  if (app.screen === 'intro') return;
+  if (app.screen === 'departure') return drawDeparture(rawDt);
+
   app.fpsSamples.push(1 / rawDt);
   if (app.fpsSamples.length > 45) {
     app.fpsSamples.shift();
     fx.lowPerfMode = app.fpsSamples.reduce((a, b) => a + b, 0) / app.fpsSamples.length < 46;
   }
 
-  if (app.screen === 'intro') {
-    app.introTimer -= rawDt;
-    if (app.introTimer <= 0) enterPlayingState();
+  if (app.screen === 'paused' && !$('pause-overlay').classList.contains('hidden')) {
+    pauseTips.update(rawDt);
   }
 
   if (app.screen === 'playing' && app.world) {
@@ -3160,7 +3245,7 @@ function frame(now) {
         accumulator -= DT;
         steps++;
 
-        if (app.world.finished && app.world.endSilenceTimer <= 0) { enterSettlement(); break; }
+        if (app.world.finished && app.world.endSilenceTimer <= 0) return beginDeparture();
       }
     }
 
@@ -3200,7 +3285,7 @@ function frame(now) {
       updateHudDom();
       if (app.replayPlayer.active) updateReplayDockDom();
     }
-  } else if (app.world) {
+  } else if (app.world && app.screen !== 'settlement') {
     updateGuides();
     renderer.render(ctx, app.world, camera, fx, app.uiState, t);
   }

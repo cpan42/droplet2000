@@ -302,17 +302,67 @@ async function runDesktopPlaytest() {
     await sleep(250);
     const s1b = await cdp.screenshot('01b-tutorial-overview.png');
     console.log('Shot:', s1b);
+    await cdp.clickSelector('.tut-tab-btn[data-tab="controls"]');
+    await cdp.clickSelector('[data-input="touch"]');
+    if (!await cdp.evalJS(`document.querySelector('.tut-controls') && !document.querySelector('.tut-controls kbd')`)) {
+      throw new Error('Unexpected keyboard bindings in touch controls');
+    }
+    await cdp.clickSelector('[data-input="mouse"]');
+    if (!await cdp.evalJS(`document.querySelector('.tut-controls').textContent.includes('Shift')`)) {
+      throw new Error('Missing desktop queue shortcut');
+    }
+    await cdp.clickSelector('.tut-tab-btn[data-tab="glossary"]');
+    await cdp.waitForVisible('.tut-index [data-category="escape"]');
+    await cdp.screenshot('01d-glossary.png');
+    const glossaryOk = await cdp.evalJS(`(() => {
+      const list = document.getElementById('tut-tip-list');
+      const input = document.querySelector('#tut-body input[type="search"]');
+      const count = () => list.querySelectorAll('article').length;
+      const find = term => {
+        input.value = term;
+        input.dispatchEvent(new Event('input'));
+        return count();
+      };
+      const categories = [...list.querySelectorAll('[data-category]')].map(btn => btn.dataset.category);
+      if (categories.length !== 6 || count()) return false;
+      let total = 0;
+      for (const category of categories) {
+        list.querySelector('[data-category="' + category + '"]').click();
+        if (list.querySelectorAll('section').length !== 1 || !count()) return false;
+        total += count();
+        document.querySelector('.tut-back').click();
+        if (count()) return false;
+      }
+      if (total < 60) return false;
+      list.querySelector('[data-category="fleet"]').click();
+      const fleetCount = count();
+      if (find('死舰') !== 1 || !list.querySelector('h4').textContent.includes('†')) return false;
+      if (find('Silver Dragon') !== 1 || find('E') !== 2 || find('Space') !== 2) return false;
+      return find('zzzz') === 0 && list.textContent.trim().length > 0 && find('') === fleetCount;
+    })()`);
+    if (!glossaryOk) throw new Error('Glossary directory or global search failed');
+    await cdp.waitForVisible('#tut-tip-list canvas:not([width="0"])');
     await cdp.clickSelector('.tut-tab-btn[data-tab="skills"]');
     await sleep(200);
     const s1c = await cdp.screenshot('01c-tutorial-skills.png');
     console.log('Shot:', s1c);
+    const skillName = await cdp.evalJS(`document.querySelector('.tut-fleet .tut-skill').dataset.term`);
+    await cdp.clickSelector('.tut-fleet .tut-skill');
+    await cdp.waitForVisible('#tut-tip-list canvas:not([width="0"])');
+    const definition = await cdp.evalJS(`document.querySelector('#tut-tip-list h4').textContent`);
+    if (!definition.includes(skillName)) throw new Error('Skill opened the wrong glossary entry');
     await cdp.clickSelector('#btn-close-tut');
     await sleep(200);
 
-    // 2. Start Droplet Battle & skip intro
+    // 2. Wait past the former automatic start and verify the clock only starts on confirmation.
     await cdp.clickSelector('#btn-start-droplet');
-    await sleep(350);
-    await cdp.clickSelector('#btn-skip-intro');
+    await cdp.waitForVisible('#btn-skip-intro');
+    await sleep(4100);
+    if (!await cdp.evalJS(`document.querySelector('#btn-skip-intro').offsetWidth > 0 &&
+      document.querySelector('#hud').offsetWidth === 0`)) throw new Error('Intro auto-started');
+    await cdp.pressKey(' ', 'Space');
+    await cdp.waitForVisible('#btn-hud-pause');
+    if (await read('h-time-val') !== '00:00') throw new Error('Battle time advanced during intro');
     await sleep(600);
 
     // 3. Play as Droplet (Scheme 3A): RIGHT-DRAG an S-grade narrow Kill-Box + LEFT-DRAG pan map + Q / E!
@@ -355,14 +405,71 @@ async function runDesktopPlaytest() {
     })`);
     console.log('Droplet Live HUD:', JSON.stringify(hudSnap));
 
+    // Both pause entry points should page through the correct deck without advancing battle time.
+    async function checkPauseTips(side) {
+      await cdp.waitForVisible('#pause-tip-next');
+      const time = await read('h-time-val');
+      const opener = await read('pause-tip-title');
+      const label = await read('pause-tip-label');
+      if (!(side === 'fleet' ? /舰队|fleet/i : /水滴|droplet/i).test(label)) throw new Error('Wrong tips for ' + side);
+      await sleep(3400);
+      await cdp.clickSelector('#pause-tip-toggle');
+      const first = await read('pause-tip-title');
+      if (first === opener) throw new Error('Pause tips did not advance');
+      const count = Number((await read('pause-tip-count')).split('/')[1]);
+      const titles = new Set();
+      for (let i = 0; i < count; i++) {
+        titles.add(await read('pause-tip-title'));
+        await cdp.clickSelector('#pause-tip-next');
+      }
+      if (count < 40 || titles.size !== count || await read('pause-tip-title') !== first) throw new Error('Pause tips did not wrap');
+      await cdp.clickSelector('#pause-tip-prev');
+      const last = await read('pause-tip-title');
+      if (!last || last === first) throw new Error('Previous tip failed');
+      await sleep(3200);
+      if (await read('pause-tip-title') !== last) throw new Error('Stopped tips advanced');
+      await cdp.screenshot('pause-' + side + '.png');
+      await cdp.clickSelector('#btn-pause-tips');
+      await cdp.waitForVisible('#tut-tip-list canvas:not([width="0"])');
+      const library = await cdp.evalJS(`({
+        side: document.querySelector('.tut-tip-sides [aria-pressed="true"]').dataset.side,
+        topics: document.querySelectorAll('#tut-tip-list section').length,
+        cards: document.querySelectorAll('#tut-tip-list article').length,
+      })`);
+      if (library.side !== side || library.topics !== 5 || library.cards !== count) throw new Error('Incomplete manual tips');
+      await cdp.clickSelector('.tut-tip-sides [aria-pressed="false"]');
+      await cdp.evalJS(`(() => {
+        const select = document.querySelector('.tut-tip-toolbar select');
+        select.value = 'scoring';
+        select.dispatchEvent(new Event('change'));
+        select.focus();
+      })()`);
+      const filtered = await cdp.evalJS(`document.querySelectorAll('#tut-tip-list section').length === 1 &&
+        document.querySelector('.tut-tip-sides [aria-pressed="true"]').dataset.side !== '${side}' &&
+        document.querySelector('#tut-tip-list article p').textContent.length > 0`);
+      if (!filtered) throw new Error('Manual side switch or filter failed');
+      await cdp.pressKey('Escape', 'Escape');
+      await cdp.waitForVisible('#pause-tip-next');
+      if (await read('pause-tip-title') !== last || await read('h-time-val') !== time) {
+        throw new Error('Manual changed the paused battle or lost the current tip');
+      }
+      await cdp.clickSelector('#btn-resume');
+      await cdp.pressKey('Escape', 'Escape');
+      await cdp.waitForVisible('#pause-tip-next');
+      if (await read('pause-tip-title') === opener) throw new Error('Repeated pause opener');
+    }
+
     // 5. Return to Title, switch to Fleet Side, play real box-select + scatter + Deep-Sea (D)!
-    await cdp.clickSelector('#btn-hud-pause');
-    await sleep(250);
+    await cdp.pressKey('Escape', 'Escape');
+    await checkPauseTips('droplet');
     await cdp.clickSelector('#btn-pause-title');
     await sleep(400);
     await cdp.clickSelector('#btn-start-fleet');
-    await sleep(350);
+    await cdp.waitForVisible('#btn-skip-intro');
+    await sleep(4100);
+    if (!await cdp.evalJS(`document.querySelector('#intro-overlay').offsetWidth > 0`)) throw new Error('Fleet intro auto-started');
     await cdp.clickSelector('#btn-skip-intro');
+    await cdp.waitForVisible('#btn-hud-pause');
     await sleep(600);
     await cdp.drag(480, 320, 760, 520, 'right', 8); // Unified V4.5 Right-Drag Breakout Box!
     await sleep(250);
@@ -373,7 +480,7 @@ async function runDesktopPlaytest() {
 
     // 6. Test "My Battles" Replay Vault + Built-in AI Masterclass Replay Playback (4x speed)!
     await cdp.clickSelector('#btn-hud-pause');
-    await sleep(200);
+    await checkPauseTips('fleet');
     await cdp.clickSelector('#btn-pause-title');
     await sleep(350);
     await cdp.clickSelector('#btn-my-battles');

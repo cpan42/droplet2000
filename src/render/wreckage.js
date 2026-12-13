@@ -1,7 +1,7 @@
 // A separate visual stream: visiting About must not advance the spectator match.
 import { mulberry32 } from '../core/rng.js';
 
-function codaGlow(g, x, y, r, color, falloff) {
+export function codaGlow(g, x, y, r, color, falloff) {
   const grad = g.createRadialGradient(x, y, 0, x, y, r);
   grad.addColorStop(0, color);
   if (falloff) grad.addColorStop(0.28, falloff);
@@ -87,7 +87,7 @@ function paintJupiter(g, cx, cy, radius) {
   g.restore();
 }
 
-function paintSky(g, width, height, w, h) {
+export function paintStarfield(g, width, height, w, h) {
   const random = mulberry32(42);
   g.fillStyle = '#04060a';
   g.fillRect(0, 0, width, height);
@@ -106,6 +106,10 @@ function paintSky(g, width, height, w, h) {
     g.fillRect(x, y, .55+b*.88, .55+b*.88);
     g.globalAlpha = 1;
   }
+}
+
+function paintSky(g, width, height, w, h) {
+  paintStarfield(g, width, height, w, h);
   paintJupiter(g, .16*w, .398*h, Math.min(.46*w, .52*h));
   // A moon catches the same low sun on its left limb.
   const mx = .807*w, my = .225*h, r = Math.min(w,h)*.038;
@@ -215,7 +219,7 @@ function brokenSpar(side) {
   return part;
 }
 
-function debrisField() {
+export function debrisField() {
   const random = mulberry32(2000);
   return Array.from({ length: 380 }, (_, i) => {
     const u = random();
@@ -231,7 +235,7 @@ function debrisField() {
   }).sort((a,b) => a.size-b.size);
 }
 
-function drawShard(g, f, time, x, y, width, sprites) {
+export function drawShard(g, f, time, x, y, width, sprites) {
   const spin = f.angle + time*f.spin;
   const face = Math.cos(spin);
   const size = f.size*width/1000;

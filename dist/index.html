@@ -402,37 +402,37 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 }
 
 .intro-quote {
+  max-width: min(23em, 94%);
+  text-wrap: balance;
+  line-break: strict;
   font-family: var(--serif);
-  font-size: clamp(26px, 5.6vw, 50px);
-  letter-spacing: 0.16em;
+  font-size: clamp(21px, min(5.6vw, 7.5vh), 50px);
+  line-height: 1.55;
+  letter-spacing: 0.1em;
   color: var(--ink);
-  margin-bottom: 22px;
-  animation: riseIn 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both;
+  margin-bottom: clamp(10px, 3vh, 22px);
+  animation: riseIn 1.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .intro-sub {
   font-size: 12.5px;
-  letter-spacing: 0.24em;
+  line-height: 1.65;
+  text-wrap: balance;
+  letter-spacing: 0.16em;
   color: var(--ink-3);
-  margin-bottom: 40px;
-  animation: fadeIn 1.2s ease 0.7s both;
+  margin-bottom: clamp(18px, 6vh, 54px);
+  animation: fadeIn 1s ease 1.5s both;
 }
 
-.intro-hint {
-  max-width: 560px;
-  font-size: 12.5px;
-  line-height: 1.8;
-  color: var(--ink-2);
-  margin-bottom: 30px;
-  animation: fadeIn 1.2s ease 1s both;
-}
+html[lang="en"] .intro-quote { letter-spacing: .02em; }
+html[lang="en"] .intro-sub { letter-spacing: .08em; }
 
 #btn-skip-intro {
   border-color: transparent;
   color: var(--ink-3);
   font-size: 11.5px;
   letter-spacing: 0.24em;
-  animation: fadeIn 1.2s ease 1.2s both, breathe 3.2s ease-in-out 2.4s infinite;
+  animation: fadeIn .8s ease 2.5s both, breathe 3.2s ease-in-out 3.3s infinite;
 }
 
 @keyframes breathe {
@@ -1462,10 +1462,19 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 /* =========================================================================
    Pause
    ========================================================================= */
-.pause-card {
-  max-width: 360px;
+#pause-overlay { justify-content: flex-start; }
+
+.hero-card.pause-card {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  max-width: 804px;
+  padding: 0;
+}
+
+.pause-menu {
   text-align: center;
-  padding: 34px 30px 26px;
+  align-self: center;
+  padding: 30px 26px 25px;
 }
 
 .pause-card h2 {
@@ -1512,9 +1521,220 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   vertical-align: -2px;
 }
 
+.pause-tip {
+  min-width: 0;
+  padding: 24px 34px;
+  border-left: 1px solid var(--hair);
+  background: radial-gradient(ellipse at top left, rgba(214,184,116,.07), transparent 72%), #0c0d0e;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pause-tip-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.pause-tip-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+}
+#btn-pause-tips {
+  color: var(--ink-2);
+  font: 12px var(--sans);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 8px 0;
+}
+#btn-pause-tips:hover { color: var(--brass); }
+#pause-tip-label {
+  color: var(--brass);
+  font-size: 12px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+#pause-tip-count {
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: .06em;
+  color: var(--ink-2);
+}
+
+.pause-tip-nav > button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.pause-tip-nav > button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+
+#pause-tip-toggle::before {
+  width: 5px;
+  height: 11px;
+  border: solid currentColor;
+  border-width: 0 2px;
+  transform: none;
+  margin: 0;
+}
+#pause-tip-toggle.is-stopped::before {
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  margin-left: 8px;
+}
+
+#pause-tip-prev::before { transform: rotate(-135deg); margin: 0 0 0 4px; }
+.pause-tip-nav > button:hover, .pause-tip-nav > button:focus-visible {
+  color: var(--brass);
+  border-color: var(--hair-2);
+}
+
+#pause-tip-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  background: #07080a;
+  outline: 1px solid var(--hair);
+}
+
+#pause-tip-title {
+  margin: 24px 0 10px;
+  font: 22px/1.35 var(--serif);
+  letter-spacing: .06em;
+}
+
+#pause-tip-body {
+  margin: 0;
+  min-height: 5.4em;
+  color: #c3c0b9;
+  font-size: 14px;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+@media (max-width: 760px), (max-height: 540px) {
+  .pause-menu, .pause-tip { padding: 16px; }
+  .pause-actions { margin: 14px 0; }
+  .pause-actions .pill-btn { min-height: 38px; letter-spacing: .06em; }
+  .pause-prefs { gap: 8px; letter-spacing: 0; }
+  .pause-tip-nav { margin-bottom: 10px; gap: 2px; }
+  #pause-tip-label { letter-spacing: .07em; }
+  #pause-tip-title { margin: 14px 0 6px; font-size: 19px; letter-spacing: .03em; }
+  #pause-tip-body { font-size: 13px; line-height: 1.65; min-height: 4.95em; }
+}
+
+@media (max-width: 559px), (max-height: 440px) {
+  .pause-menu { padding: 12px; }
+  .pause-card h2 { font-size: 21px; }
+  .pause-actions { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0; }
+  .pause-actions .pill-btn { padding: 4px 2px; font-size: 12px; letter-spacing: .02em; }
+  .pause-actions #btn-resume, .pause-actions:has(.hidden) #btn-pause-title { grid-column: 1 / -1; }
+  .pause-prefs { font-size: 11px; }
+  #pause-tip-art { max-height: 38dvh; }
+}
+
+@media (max-width: 559px) {
+  .hero-card.pause-card { grid-template-columns: 100%; max-width: 460px; }
+  .pause-tip { border-left: 0; border-top: 1px solid var(--hair); padding: 8px 16px 16px; }
+  .pause-tip-nav { margin-bottom: 5px; }
+  #pause-tip-body:lang(en) { min-height: 6.6em; }
+}
+
+@media (max-height: 620px) {
+  #pause-overlay { padding-block: calc(6px + var(--safe-top)) calc(6px + var(--safe-bottom)); }
+}
+
+@media (max-width: 559px) and (max-height: 620px) {
+  .pause-actions { margin: 6px 0; }
+  .pause-tip { padding-block: 4px 10px; }
+  #pause-tip-title { margin-top: 10px; font-size: 18px; }
+  #pause-tip-body { line-height: 1.5; min-height: 4.5em; }
+  #pause-tip-body:lang(en) { min-height: 6em; }
+  #pause-tip-art { max-height: 20dvh; }
+}
+
+@media (max-height: 440px) and (min-width: 560px) {
+  .hero-card.pause-card { grid-template-columns: 41% 1fr; }
+  .pause-tip { padding: 6px 14px 12px; }
+  .pause-tip-nav { margin-bottom: 3px; }
+  #pause-tip-title { margin-top: 8px; font-size: 18px; }
+  #pause-tip-body { line-height: 1.45; min-height: 4.35em; }
+  #pause-tip-body:lang(en) { min-height: 5.8em; }
+}
+
+@media (max-width: 800px), (max-height: 540px) {
+  .pause-tip-heading { flex-direction: column; align-items: flex-start; gap: 0; }
+  #btn-pause-tips { padding: 3px 0; }
+}
+@media (max-width: 360px) {
+  #pause-tip-label, #pause-tip-count { font-size: 11px; letter-spacing: .02em; }
+  .pause-tip-nav > button { width: 33px; }
+  .pause-tip-nav { gap: 0; }
+  #pause-tip-label:lang(en) { letter-spacing: 0; font-size: 10px; }
+}
+
 /* =========================================================================
    Settlement — the epitaph
    ========================================================================= */
+#departure-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #030406;
+  animation: fadeIn .8s ease both;
+}
+#departure-scene { width: 100%; height: 100%; display: block; }
+#departure-quote {
+  position: absolute;
+  top: 76%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(88%, 32em);
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  font: clamp(17px, min(2.25vw, 4vh), 34px)/1.75 var(--serif);
+  letter-spacing: .11em;
+  animation: fadeIn 1.3s ease .8s both;
+}
+html[lang="en"] #departure-quote { letter-spacing: .035em; }
+#btn-skip-departure {
+  position: absolute;
+  bottom: calc(4% + var(--safe-bottom));
+  right: calc(4% + var(--safe-right));
+  border-color: transparent;
+  letter-spacing: .12em;
+}
+@media (max-height: 420px) {
+  #btn-skip-departure { top: var(--safe-top); bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #departure-quote, #settle-silence, #intro-overlay > * { animation: none; }
+}
+
 #settlement-overlay {
   background: rgba(3, 3, 4, 0.9);
   backdrop-filter: blur(6px);
@@ -1603,6 +1823,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 
 .settle-quote {
   margin: 22px 0 0;
+  text-wrap: balance;
   font-family: var(--serif);
   font-size: 14px;
   line-height: 1.9;
@@ -1713,6 +1934,23 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   flex-direction: column;
   animation: fadeIn 1.6s ease 0.3s both;
 }
+
+.settle-epilogue {
+  margin-top: clamp(14px, 3vh, 32px);
+  text-align: center;
+  text-wrap: balance;
+  font: 15px/1.8 var(--serif);
+  letter-spacing: .08em;
+  color: var(--ink-2);
+}
+
+#settle-fleet-lost:not(:empty) { margin-bottom: 8px; }
+#settle-silence {
+  color: var(--ink);
+  letter-spacing: .18em;
+  animation: fadeIn 1.4s ease 2.6s both;
+}
+html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; }
 
 #replay-canvas {
   width: 100%;
@@ -2086,9 +2324,9 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   scrollbar-color: var(--hair-2) transparent;
 }
 
-.tut-body p, .tut-fleets { margin: 0; }
+.tut-body p { margin: 0; }
 .tut-body p + p { margin-top: 6px; }
-.tut-body b, .tut-controls th { color: var(--ink); font-weight: 500; }
+.tut-body b { color: var(--ink); font-weight: 500; }
 .tut-body .tut-lead { font-size: 15px; color: var(--ink); }
 .tut-body .tut-note { font-size: 12.5px; color: var(--ink-2); }
 .tut-body h3 {
@@ -2107,8 +2345,7 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 .tut-sides > section { display: flex; flex-direction: column; }
 .tut-droplet { --accent: var(--frost); }
 .tut-fleet { --accent: var(--brass); }
-.tut-body p + .tut-sides,
-.tut-sides + .tut-note {
+.tut-body p + .tut-sides {
   border-top: 1px solid var(--hair);
   padding-top: 12px;
   margin-top: 12px;
@@ -2123,80 +2360,21 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   margin: 10px auto;
 }
 
-.tut-body p.tut-rank {
-  margin-top: auto;
-  padding-top: 12px;
-  font-size: 12.5px;
+.tut-escape {
+  border-top: 1px solid var(--hair);
+  margin-top: 18px;
+  padding-top: 14px;
+}
+.tut-sequence {
   display: flex;
-  gap: 9px;
-  align-items: baseline;
-}
-
-.tut-rank b {
-  color: var(--accent);
-  font: 12px var(--mono);
-  letter-spacing: 0.1em;
-}
-
-.tut-guide p + h3 { margin-top: 16px; }
-.tut-guide p + p:has(b) { margin-top: 12px; }
-
-.tut-signal {
-  display: grid;
-  grid-template-columns: 34px 1fr;
   gap: 10px;
-  margin: 8px 0 5px;
+  align-items: center;
+  color: var(--mirror);
+  margin-bottom: 6px;
 }
-
-.tut-marker {
-  align-self: start;
-  justify-self: center;
-  margin-top: 4px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid var(--brass);
-  position: relative;
-}
-
-.tut-marker::after {
-  content: "";
-  position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  border-left: 11px solid var(--ink);
-  border-block: 3px solid transparent;
-}
-
-.tut-marker.prep { border-color: #7fb8e9; border-left-color: #213044; }
-.tut-marker.stall { border-style: dashed; }
-.tut-marker.ready { border-left-color: #3f3321; border-bottom-color: #3f3321; }
-.tut-marker.flight, .tut-marker.lost {
-  margin-top: 11px;
-  width: 32px;
-  height: 3px;
-  border: 0;
-  background: linear-gradient(to right, var(--ember), #fff);
-  transform: rotate(-22deg);
-}
-
-.tut-marker.lost { background: linear-gradient(to right, transparent, var(--violet)); }
-.tut-marker.flight::after, .tut-marker.lost::after { left: 90%; }
-.tut-marker.lost::after { border-left-color: var(--violet); }
-
-.tut-fleets { width: min(100%, 350px); align-self: center; }
-.tut-fleets svg { width: 100%; display: block; }
-.tut-fleets figcaption {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  text-align: center;
-  font-size: 12px;
-}
-
-.tut-fleets span:first-child { color: var(--f-asian); }
-.tut-fleets span:nth-child(2) { color: var(--f-american); }
-.tut-fleets span:last-child { color: var(--f-european); }
-
+.tut-sequence span:first-child { color: var(--frost); }
+.tut-sequence span:nth-child(2) { color: var(--brass); }
+.tut-sequence span + span::before { content: '→'; margin-right: 10px; color: var(--ink-3); }
 @media (min-width: 721px) {
   .tut-skills { row-gap: 0; }
   .tut-skills > section {
@@ -2206,27 +2384,48 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   }
 }
 
-.tut-skill {
-  padding: 10px 0;
+.tut-skill, .tut-index button {
+  color: inherit;
+  background: transparent;
+  border: none;
   border-bottom: 1px solid var(--hair);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
 }
-
-.tut-skill-head, .tut-keys {
+.tut-skill {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+}
+.tut-skill:hover, .tut-index button:hover {
+  background: #ffffff06;
+  color: var(--ink);
+  border-color: var(--accent, var(--hair-2));
+}
+.tut-skill:focus-visible, .tut-index button:focus-visible {
+  outline: 1px solid var(--accent, var(--brass));
+  outline-offset: -1px;
+}
+.tut-skill-head {
+  display: flex;
+  width: 100%;
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
 }
-
 .tut-skill-head span {
   margin-left: auto;
   font: 12px var(--mono);
   color: var(--accent);
 }
-
-.tut-skill + .tut-note, .tut-keys { padding-top: 12px; }
-.tut-keys { column-gap: 22px; }
+.tut-skill-head::after, .tut-index button::after {
+  content: '›';
+  color: var(--ink-2);
+  font: 18px/1 var(--sans);
+}
+.tut-skill + .tut-note { padding-top: 12px; }
 
 .tut-body kbd {
   display: inline-block;
@@ -2239,24 +2438,18 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   border-radius: 3px;
 }
 
-.tut-controls {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 10px 0 18px;
-  table-layout: fixed;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.tut-controls th, .tut-controls td {
-  padding: 8px 6px 8px 0;
+.tut-controls { margin-top: 18px; }
+.tut-controls dl { margin: 0; }
+.tut-controls dl div {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  align-items: baseline;
+  gap: 8px;
   border-bottom: 1px solid var(--hair);
-  text-align: left;
+  padding: 10px 0;
 }
-
-.tut-controls thead th { color: var(--frost); }
-.tut-controls th:first-child { width: 24%; }
-.tut-controls th:last-child { width: 33%; }
+.tut-controls dt { color: var(--ink); }
+.tut-controls dd { margin: 0; }
 
 .tut-footer {
   display: flex;
@@ -2273,7 +2466,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   .tut-tabs { gap: 0; justify-content: space-between; }
   .tut-tabs .tut-tab-btn { font-size: 12px; letter-spacing: 0; }
   .tut-body { font-size: 13px; }
-  .tut-keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .tut-footer .pill-btn { padding-inline: 10px; letter-spacing: 0; }
 }
 
@@ -2284,8 +2476,175 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
   .tut-tabs { margin-bottom: 10px; }
   .tut-footer { margin-top: 8px; padding-top: 8px; }
   .tut-controls { font-size: 12px; }
-  .tut-controls th:first-child { width: 27%; }
+  .tut-sequence { gap: 4px; font-size: 12px; }
+  .tut-sequence span + span::before { margin-right: 4px; }
+  .tut-skill-head span { font-size: 11px; }
   .tut-skill-head { gap: 6px; }
+}
+
+.tut-body.tut-library {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.tut-tip-toolbar, .tut-tip-sides {
+  display: flex;
+  align-items: center;
+}
+.tut-tip-toolbar {
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.tut-tip-sides .pill-btn { min-width: 84px; }
+.tut-tip-sides .pill-btn + .pill-btn { margin-left: -1px; }
+.tut-tip-sides [aria-pressed="true"] {
+  position: relative;
+  color: var(--frost);
+  background: #9fb9cc12;
+  border-color: currentColor;
+}
+.tut-tip-sides [data-side="fleet"][aria-pressed="true"] {
+  color: var(--brass);
+  background: #d6b87412;
+}
+
+.tut-tip-toolbar input, .tut-tip-toolbar select {
+  min-width: 0;
+  max-width: 45%;
+  font: 13px var(--sans);
+  color: var(--ink);
+  border: 1px solid var(--hair-2);
+  border-radius: 1px;
+  background: var(--void-2);
+  padding: 6px 10px;
+  min-height: 34px;
+  cursor: pointer;
+  color-scheme: dark;
+}
+
+.tut-tip-toolbar input {
+  flex: 1;
+  max-width: 340px;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.tut-tip-toolbar input:focus { outline: 1px solid var(--frost); }
+.tut-tip-toolbar input::placeholder { color: var(--ink-2); }
+@media (pointer: coarse) {
+  .tut-tip-toolbar input { font-size: 16px; }
+}
+.tut-back { white-space: nowrap; }
+.tut-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 22px;
+  min-height: min(100%, 390px);
+}
+.tut-index button {
+  display: grid;
+  grid-template-columns: 34% 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 6px 14px 0;
+}
+.tut-index canvas {
+  display: block;
+  width: 100%;
+  background: #07080a;
+}
+.tut-body .tut-index b { font: 17px/1.5 var(--serif); letter-spacing: .04em; }
+.tut-index small {
+  display: block;
+  margin-top: 5px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+@media (max-width: 720px) {
+  .tut-index { grid-template-columns: 1fr; }
+  .tut-index button { gap: 9px; padding: 11px 5px 11px 0; }
+  .tut-body .tut-index b { font-size: 16px; }
+  .tut-index small { margin-top: 2px; font-size: 12px; }
+}
+@media (max-width: 440px) and (max-height: 630px) {
+  .tut-index button { padding-block: 5px; }
+  .tut-body .tut-index b { font-size: 15px; }
+  .tut-index small { margin: 0; }
+}
+@media (max-height: 440px) and (min-width: 540px) {
+  .tut-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tut-index button { grid-template-columns: min(34%, 23vh) 1fr auto; padding-block: 3px; }
+  .tut-index small { display: none; }
+}
+#tut-tip-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-2) transparent;
+  padding: 0 8px 6px 1px;
+}
+#tut-tip-list:focus-visible { outline: 1px solid var(--frost); outline-offset: -1px; }
+#tut-tip-list section + section { margin-top: 30px; }
+#tut-tip-list h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+#tut-tip-list h3::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+#tut-tip-list h3 span { font-size: 12px; color: var(--ink-2); }
+.tut-tip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (min-width: 661px) and (min-height: 441px) {
+  .tut-tip-grid article:only-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    grid-template-rows: auto 1fr;
+    column-gap: 24px;
+  }
+  .tut-tip-grid article:only-child canvas { grid-row: span 2; }
+}
+.tut-tip-grid canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 3;
+  background: #07080a;
+  outline: 1px solid var(--hair);
+}
+@media (max-width: 360px) {
+  .tut-tip-toolbar select:lang(en) { max-width: 54%; }
+}
+.tut-tip-grid h4 {
+  margin: 12px 0 4px;
+  font: 17px/1.4 var(--serif);
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+@media (max-width: 660px) {
+  .tut-tip-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .tut-tip-toolbar { padding-bottom: 8px; }
+  .tut-tip-toolbar select, .tut-tip-sides .pill-btn { min-width: 0; padding: 4px 8px; font-size: 12px; letter-spacing: 0; }
+  .tut-tip-grid h4 { margin-top: 8px; }
+}
+@media (max-height: 440px) {
+  .tut-tip-toolbar { padding-bottom: 6px; }
+  #tutorial-overlay .tut-card-modal { padding-block: 6px; }
+  .tut-card-modal .tut-tabs { margin-bottom: 5px; }
+  .tut-card-modal .tut-footer { margin-top: 4px; padding-top: 4px; }
+  .tut-tip-grid p { line-height: 1.45; }
+  .tut-tip-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .tut-tip-grid article { display: grid; grid-template-columns: 42% 1fr; column-gap: 16px; }
+  .tut-tip-grid canvas { grid-row: span 2; align-self: center; }
+  .tut-tip-grid h4 { margin-top: 0; }
+  #tut-tip-list h3 { font-size: 15px; margin-bottom: 6px; }
 }
 
 /* =========================================================================
@@ -2932,6 +3291,19 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .credit-block small { display: block; margin-top: 6px; color: #afaaa5; font: 13px/1.55 var(--serif); letter-spacing: .08em; }
 .credit-dedication { font: 18px/2 var(--serif); letter-spacing: .16em; }
 .credit-dedication::before { content: "✧"; display: block; margin: 2em auto 1em; color: var(--gold); }
+.credit-epilogue {
+  margin: 10vh auto 0;
+  max-width: 23em;
+  font: clamp(15px, 1.2vw, 20px)/1.9 var(--serif);
+  letter-spacing: .05em;
+  text-wrap: balance;
+}
+.credit-epilogue cite {
+  display: block;
+  margin-top: 1.4em;
+  font: 12px/1.6 var(--sans);
+  color: var(--ink-2);
+}
 .about-transport { display: flex; gap: 20px; align-items: center; }
 .about-line { height: 1px; background: var(--hair); flex: 1; }
 .about-content:has(#about-credits.hidden) #about-progress { visibility: hidden; }
@@ -3070,10 +3442,9 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 
   <!-- Intro -->
   <div id="intro-overlay" class="overlay hidden">
-    <div id="intro-quote" class="intro-quote">“傻孩子们，快跑——啊！”</div>
+    <div id="intro-quote" class="intro-quote"></div>
     <div id="intro-author" class="intro-sub"></div>
-    <div id="intro-hint" class="intro-hint"></div>
-    <button id="btn-skip-intro" class="pill-btn">点击 / 空格 立即入场</button>
+    <button id="btn-skip-intro" class="pill-btn">按空格或点击开始</button>
   </div>
 
   <!-- In-battle HUD -->
@@ -3214,24 +3585,49 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   <!-- Pause -->
   <div id="pause-overlay" class="overlay hidden">
     <div class="hero-card pause-card" role="dialog" aria-labelledby="t-paused">
-      <h2 id="t-paused">暂停</h2>
-      <div class="pause-actions">
-        <button id="btn-resume" class="pill-btn primary">继续战斗</button>
-        <button id="btn-pause-audio" class="pill-btn">音效：开</button>
-        <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
-        <button id="btn-guide-again" class="pill-btn hidden"></button>
-        <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
-        <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
-        <button id="btn-pause-title" class="pill-btn">返回主界面</button>
+      <div class="pause-menu">
+        <h2 id="t-paused">暂停</h2>
+        <div class="pause-actions">
+          <button id="btn-resume" class="pill-btn primary">继续战斗</button>
+          <button id="btn-pause-audio" class="pill-btn">音效：开</button>
+          <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
+          <button id="btn-guide-again" class="pill-btn hidden"></button>
+          <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
+          <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
+          <button id="btn-pause-title" class="pill-btn">返回主界面</button>
+        </div>
+        <div class="pause-prefs">
+          <label><input id="chk-flash" type="checkbox" /> <span id="t-reduce-flash">减弱闪烁</span></label>
+          <label><input id="chk-shake" type="checkbox" /> <span id="t-reduce-shake">减弱震动</span></label>
+        </div>
       </div>
-      <div class="pause-prefs">
-        <label><input id="chk-flash" type="checkbox" /> <span id="t-reduce-flash">减弱闪烁</span></label>
-        <label><input id="chk-shake" type="checkbox" /> <span id="t-reduce-shake">减弱震动</span></label>
-      </div>
+      <section class="pause-tip" aria-labelledby="pause-tip-label">
+        <div class="pause-tip-nav">
+          <div class="pause-tip-heading">
+            <span id="pause-tip-label"></span>
+            <button id="btn-pause-tips" type="button" aria-haspopup="dialog"></button>
+          </div>
+          <button id="pause-tip-toggle" type="button" aria-controls="pause-tip-content"></button>
+          <button id="pause-tip-prev" type="button" aria-controls="pause-tip-content"></button>
+          <span id="pause-tip-count" class="mono"></span>
+          <button id="pause-tip-next" type="button" aria-controls="pause-tip-content"></button>
+        </div>
+        <div id="pause-tip-content" aria-live="off" aria-atomic="true">
+          <canvas id="pause-tip-art" width="840" height="360" aria-hidden="true"></canvas>
+          <h3 id="pause-tip-title"></h3>
+          <p id="pause-tip-body"></p>
+        </div>
+      </section>
     </div>
   </div>
 
   <!-- Settlement -->
+  <div id="departure-overlay" class="hidden">
+    <canvas id="departure-scene" aria-hidden="true"></canvas>
+    <p id="departure-quote"></p>
+    <button id="btn-skip-departure" class="pill-btn" aria-describedby="departure-quote"></button>
+  </div>
+
   <div id="settlement-overlay" class="overlay hidden">
     <div class="settlement-card" role="dialog" aria-labelledby="t-settle-title">
       <div class="top-bar-row settle-head">
@@ -3283,6 +3679,10 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
             <button id="btn-snap-full" class="pill-btn snap-btn active"></button>
             <button id="btn-snap-esc" class="pill-btn snap-btn hidden"></button>
             <button id="btn-snap-chain" class="pill-btn snap-btn hidden"></button>
+          </div>
+          <div class="settle-epilogue">
+            <div id="settle-fleet-lost"></div>
+            <div id="settle-silence"></div>
           </div>
         </section>
 
@@ -3720,9 +4120,102 @@ const platform = {
   },
 };
 
+// === config/quotes.js ===
+// 刘慈欣《三体Ⅱ：黑暗森林》· 覆灭。中文为原文短摘，英文为游戏译写。
+// 每个阵营第一条用于首次开场。保留已有 id，便于浏览器记录已读进度。
+const mantisDing = { zh: '丁仪 · 螳螂号考察队', en: 'Ding Yi · Mantis expedition' };
+const quoteSource = { zh: '刘慈欣《三体Ⅱ：黑暗森林》· 覆灭', en: 'Liu Cixin · The Dark Forest' };
+const openingQuotes = {
+  droplet: [
+    {
+      id: 'D01', by: mantisDing,
+      zh: '毁灭你，与你有何相干？',
+      en: 'If I destroy you, what business is it of yours?',
+    },
+    {
+      id: 'D02',
+      zh: '水滴就像一枚死神的绣花针，灵巧地上下翻飞',
+      en: 'The Droplet darted deftly up and down like Death’s embroidery needle.',
+    },
+    {
+      id: 'D03',
+      zh: '在一定的区域内，它完美地解决了邮差问题',
+      en: 'Within a given region, it solved the postman problem perfectly.',
+    },
+    {
+      id: 'D04',
+      zh: '水滴的每一次转向都是一个尖锐的折角',
+      en: 'Every turn the Droplet made was a sharp angle.',
+    },
+    {
+      id: 'D09',
+      zh: '尾迹最初像一颗怒发冲冠的彗星，但很快拉长，变成一条上万公里长的银光巨龙。',
+      en: 'At first the wake bristled like a furious comet. Then it stretched into a silver dragon over ten thousand kilometers long.',
+    },
+  ],
+  fleet: [
+    {
+      id: 'F01', by: mantisDing,
+      zh: '傻孩子们，快跑——啊！',
+      en: 'Stupid children, run!',
+    },
+    {
+      id: 'F02', by: { zh: '西子 · 螳螂号考察队', en: 'Xizi · Mantis expedition' },
+      zh: '向哪儿跑？',
+      en: 'Run where?',
+    },
+    {
+      id: 'F03', by: { zh: '中校 · 螳螂号考察队', en: 'Lieutenant Colonel · Mantis expedition' },
+      zh: '舰队！舰队疏散！',
+      en: 'The fleet! Disperse the fleet!',
+    },
+    {
+      id: 'F05',
+      zh: '直到这时，联合舰队的指挥系统还没有做出任何反应。',
+      en: 'Even then, Joint Fleet Command had yet to react.',
+    },
+    {
+      id: 'F07', by: { zh: '李维 · 万年昆鹏号', en: 'Li Wei · Eternal Roc' },
+      zh: '还是看看外边吧，又有一百艘战舰爆炸了。',
+      en: 'Take a look outside. Another hundred ships just blew up.',
+    },
+    {
+      id: 'F10',
+      zh: '唯一的敌人就是一个小小的探测器',
+      en: 'Their only enemy was one tiny probe.',
+    },
+    {
+      id: 'F11',
+      zh: '但另外两艘进入“前进四”的战舰却成功地逃脱了水滴的攻击',
+      en: 'But two other warships went to Ahead Four and escaped the Droplet.',
+    },
+  ],
+};
+const closingQuotes = {
+  departure: { // D12
+    zh: '水滴离开了它的杀戮战场，掉头向太阳方向飞去。',
+    en: 'The Droplet left the scene of the slaughter, turned, and flew toward the Sun.',
+  },
+  fleetLost: { // E01
+    zh: '至此，人类的太空武装力量全军覆没。',
+    en: 'And so humanity’s entire space force was lost.',
+  },
+  silence: { // E02
+    zh: '那片太空沉寂下来',
+    en: 'That stretch of space fell silent.',
+  },
+  dropletSSS: { // E03
+    zh: '毁灭人类全部太空力量的，只是三体世界的一粒探测器',
+    en: 'A single Trisolaran probe had destroyed humanity’s entire space force.',
+  },
+  credits: { // E04
+    zh: '就像那百万个不能安息的灵魂一样，永远飘浮在太阳系冷寂的外围空间。',
+    en: 'Like those million restless souls, it would drift forever in the cold silence at the edge of the Solar System.',
+  },
+};
+
 // === core/i18n.js ===
 // Bilingual zh/en dictionary (V2.0 Focused Single-Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape)
-// Authentic English terminology & quotes from Joel Martinsen's translation of "The Dark Forest"
 const I18N = {
   zh: {
     title: '末日之战：水滴',
@@ -3733,8 +4226,6 @@ const I18N = {
     kickerFleet: '突围  /  ESCAPE',
     subtitle: '一枚水滴，面对两千艘战舰。',
     quoteTeardrop: '“像一滴圣母的眼泪。”',
-    quoteRun: '“傻孩子们，快跑——啊！”',
-    quoteRunAuthor: '—— 丁仪 · 螳螂号考察队最后通讯',
     disclaimer: '致敬刘慈欣《三体II：黑暗森林》',
     privacyNote: '无 Cookie 匿名聚合统计 · 无广告追踪',
     siteLike: '喜欢这个网站',
@@ -3770,7 +4261,7 @@ const I18N = {
     aboutRepoLbl: 'GitHub 开源项目',
     aboutContactLbl: '作者联系邮箱',
     aboutCopyrightTitle: '版权与侵权联系声明',
-    aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利、不含原著文本节选与第三方版权素材；如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
+    aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利。游戏中部分短句摘自刘慈欣《三体Ⅱ：黑暗森林》〈覆灭〉，英文由本项目译写。如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
     aboutPrivacyTitle: '隐私说明',
     aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点的匿名统计不使用 Cookie，尊重 DNT / GPC 隐私设置。点赞时浏览器会保存点赞状态，服务器只保存随机标识的哈希用于去重。',
     playDroplet: '三体水滴',
@@ -3792,14 +4283,13 @@ const I18N = {
     soundOff: '音效：静音',
     reduceFlash: '减弱闪烁',
     reduceShake: '减弱震动',
-    skipIntro: '点击 / 空格 立即入场',
-    introDropletHint: '提示：按住【右键】拖出矩形猎杀框 / 右键轻点直接斩首，【左键】按住拖动地图（手机单指拉框）！',
-    introFleetHint: '提示：前 15 秒傲慢僵直（水滴隐匿）→ 解锁后【右键拉框】= 深海突围框（自动连贯前进四；大框引敌、小框隐蔽偷跑），【左键】拖动地图！3 技能：Q 电磁急停(30ϟ) / E 超压注液(35ϟ) / Space 舍身铸云(50ϟ·8舰前进四撞击致盲迷航)！',
+    viewReport: '查看战报  ›',
+    skipIntro: '按空格或点击开始',
+    tapIntro: '轻触屏幕开始',
     btnTutorial: '战术手册',
     btnOnboarding: '实战教学',
     btnPauseTutorial: '战术手册',
     btnPauseOnboarding: '实战教学',
-    guideIntro: '你来选目标，水滴自动穿刺。',
     guideWatch: '先观察外圈，解锁后框选一小队突围。',
     guideHold: '按住鼠标右键',
     guideFinger: '单指按住',
@@ -3830,7 +4320,7 @@ const I18N = {
     trainWaiting: '等待操作',
     trainDrag: '请拖出一个框，单击不会完成这步练习。',
     trainRelease: '松开突围',
-    guideAgain: '重看本局提示',
+    guideAgain: '重看操作引导',
     guideNext: '看演示',
     challengeBanner: '好友战局挑战 #{seed} · 目标：{score} 分 — 你能打破纪录吗？',
 
@@ -4126,7 +4616,7 @@ const I18N = {
     sharedReplayLoading: '正在加载分享战局…',
 
     ranksDroplet: {
-      SSS: { title: '毁灭你，与你有何相干', quote: '“人类的太空武装力量全军覆没，宇宙暗夜中只剩漫长的金属带。”' },
+      SSS: { title: '毁灭你，与你有何相干', quote: '“' + closingQuotes.dropletSSS.zh + '”' },
       S: { title: '死神的绣花针', quote: '“它在每个区域完美解决了邮差问题，用毁灭折线贯穿了星海。”' },
       A: { title: '万里银光巨龙', quote: '“银光巨龙在金属云中上下翻飞，唯有极少数幸运儿逃向深空。”' },
       B: { title: '迅猛的牧羊犬', quote: '“联合舰队主力已毁，但外围仍有部分战舰抓住空档冲出封锁。”' },
@@ -4152,8 +4642,6 @@ const I18N = {
     kickerFleet: 'ESCAPE',
     subtitle: 'One probe against 2,000 warships.',
     quoteTeardrop: '"Like a teardrop of the Virgin Mary."',
-    quoteRun: '"Stupid children, run!"',
-    quoteRunAuthor: '— Ding Yi · Final Transmission from Mantis',
     disclaimer: "A Fan Tribute to Cixin Liu's The Dark Forest",
     privacyNote: 'Cookie-free anonymous stats · No ads or tracking',
     siteLike: 'Like this site',
@@ -4189,7 +4677,7 @@ const I18N = {
     aboutRepoLbl: 'GitHub Repository',
     aboutContactLbl: 'Author Contact',
     aboutCopyrightTitle: 'Copyright & Takedown Notice',
-    aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This project is strictly non-commercial and contains zero novel excerpts or third-party copyrighted assets. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
+    aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This non-commercial project includes short quotations from Liu Cixin’s The Dark Forest, translated into English for the game. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. Anonymous online stats are cookie-free and honor DNT / GPC. When you like the site, your browser saves the like and the server stores only a hash of a random token to prevent duplicates.',
     playDroplet: 'The Droplet',
@@ -4211,14 +4699,13 @@ const I18N = {
     soundOff: 'Audio: MUTE',
     reduceFlash: 'Reduce Flash',
     reduceShake: 'Reduce Shake',
-    skipIntro: 'Tap / Space to Enter',
-    introDropletHint: 'TIP: Right-Drag Kill Box / Right-Click to attack (priority on Deep-Sea ships); Left-Drag to pan map (Touch: 1-finger box)!',
-    introFleetHint: 'TIP: First 15s Hubris Lock (Droplet invisible) -> Right-Drag = Deep-Sea Breakout Box (auto Ahead Four; big box lures Droplet, compact S-box steals escapes!), Left-Drag = Pan Map! · Q EM Brake(30ϟ) / E Overpressure(35ϟ) / Space Kamikaze Cloud(50ϟ · 8× Ahead-Four blind wander)!',
+    viewReport: 'View report  ›',
+    skipIntro: 'Press Space or click to start',
+    tapIntro: 'Tap to start',
     btnTutorial: 'Field manual',
     btnOnboarding: 'Training',
     btnPauseTutorial: 'Field manual',
     btnPauseOnboarding: 'Training',
-    guideIntro: 'You choose the targets. The Droplet flies the route.',
     guideWatch: 'Watch the edges. When orders unlock, box a small group.',
     guideHold: 'Hold right button',
     guideFinger: 'One finger',
@@ -4249,7 +4736,7 @@ const I18N = {
     trainWaiting: 'Your move',
     trainDrag: 'Drag a box to complete this step. A tap won’t count.',
     trainRelease: 'Release',
-    guideAgain: 'Show field tips',
+    guideAgain: 'Replay hints',
     guideNext: 'Show me',
     challengeBanner: 'Friend Challenge #{seed} · Target: {score} pts — Beat the record!',
 
@@ -4540,7 +5027,7 @@ const I18N = {
     sharedReplayLoading: 'Loading shared battle…',
 
     ranksDroplet: {
-      SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '"Humanity\'s space forces are annihilated. Only a silent metallic band remains."' },
+      SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '“' + closingQuotes.dropletSSS.en + '”' },
       S: { title: "Death's Embroidery Needle", quote: '"It solved the Postman Problem in every zone, stitching the fleet in jagged fire."' },
       A: { title: 'The Silver Dragon', quote: '"A ten-thousand-kilometer dragon of silver danced through the metallic cloud."' },
       B: { title: 'Swift Shepherd Dog', quote: '"The main fleet is broken, though outer ships slipped through the perimeter."' },
@@ -9034,6 +9521,501 @@ function stepFleetMasterCoach(world, state, dispatchFn) {
   return tipKey;
 }
 
+// === render/wreckage.js ===
+// A separate visual stream: visiting About must not advance the spectator match.
+function codaGlow(g, x, y, r, color, falloff) {
+  const grad = g.createRadialGradient(x, y, 0, x, y, r);
+  grad.addColorStop(0, color);
+  if (falloff) grad.addColorStop(0.28, falloff);
+  grad.addColorStop(1, 'transparent');
+  g.fillStyle = grad;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// Render a tilted gas giant once, in sphere coordinates. Turbulent bands
+// follow latitude, winding around an elliptical vortex in the southern belt.
+function paintJupiter(g, cx, cy, radius) {
+  const random = mulberry32(1999);
+  const lattice = Float32Array.from({ length: 65536 }, () => random() - 0.5);
+  function noise(x, y) {
+    const i = Math.floor(x), j = Math.floor(y);
+    const u = x - i, v = y - j;
+    const a = u*u*(3-2*u), b = v*v*(3-2*v);
+    const k = (i + 256*j) & 65535;
+    return (lattice[k]*(1-a) + lattice[(k+1)&65535]*a)*(1-b)
+      + (lattice[(k+256)&65535]*(1-a) + lattice[(k+257)&65535]*a)*b;
+  }
+  const disk = document.createElement('canvas');
+  const size = disk.width = disk.height = Math.min(1080, Math.ceil(radius * 2.4));
+  const d = disk.getContext('2d');
+  const pixels = d.createImageData(size, size);
+  const data = pixels.data;
+  for (let j = 0; j < size; j++) {
+    const y = (2*j+1)/size - 1;
+    for (let i = 0; i < size; i++) {
+      const x = (2*i+1)/size - 1;
+      const depth = 1 - x*x - y*y;
+      if (depth < 0) continue;
+      const z = Math.sqrt(depth);
+      const sun = x*0.9 - y*0.436;
+      const light = Math.max(0, sun - z*0.67);
+      const rim = Math.pow(1-z, 7) * Math.max(0, sun);
+      const k = 4*(i + size*j);
+      const ambient = 1 + Math.max(0, sun) * 3;
+      let value = 0, rust = 0;
+      if (light > 0 || sun > -0.16) {
+        let u = x*0.957 - y*0.29;
+        let v = x*0.29 + y*0.957 + z*0.12;
+        const dx = (u-.69)*6.7, dy = (v-.34)*16;
+        const storm = dx*dx + dy*dy;
+        if (storm < 6) {
+          const a = 3.8 * Math.exp(-storm*.85);
+          u = .69 + (dx*Math.cos(a) - dy*Math.sin(a))/6.7;
+          v = .34 + (dy*Math.cos(a) + dx*Math.sin(a))/16;
+        }
+        const eddy = noise(u*16,v*28)*0.023 + noise(u*38,v*64)*0.012;
+        v += eddy + 0.014*noise(u*6, v*12) + .003*noise(u*144,v*160);
+        v += .005*noise(u*65, v*82) + .0015*noise(u*322, v*288);
+        const belt = noise(0,v*17) + noise(100,v*38)*.6 + Math.sin(v*32)*.18;
+        const wisp = noise(u*4,v*96) + noise(u*12,v*215)*.58 + noise(u*39,v*420)*.38
+          + noise(u*140, v*600)*.24;
+        rust = Math.max(0, Math.min(1, 0.39 + belt*.78 + wisp*.24 + .52*Math.exp(-storm*1.35)));
+        value = (1 - rust*.54 + wisp*.21 + (random()-.5)*.052)
+          * (Math.pow(light, .82) + .033*Math.max(0, sun));
+      }
+      data[k]   = 5 + ambient + 236*value + rim*194;
+      data[k+1] = 7 + ambient + (201-79*rust)*value + rim*163;
+      data[k+2] = 11 + ambient + (165-96*rust)*value + rim*134;
+      data[k+3] = 255;
+    }
+  }
+  d.putImageData(pixels, 0, 0);
+  const halo = g.createRadialGradient(cx,cy,radius,cx,cy,radius*1.16);
+  halo.addColorStop(0, '#f5bb8230');
+  halo.addColorStop(.09, '#cd8b5a0e');
+  halo.addColorStop(1, 'transparent');
+  g.fillStyle = halo;
+  g.fillRect(cx-radius*1.16, cy-radius*1.16, radius*2.32, radius*2.32);
+  g.drawImage(disk, cx-radius, cy-radius, radius*2, radius*2);
+  const sx = cx + radius*.9, sy = cy - radius*.436;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  codaGlow(g, sx, sy, radius*.59, '#ffcb8fa6', '#fc996432');
+  codaGlow(g, sx, sy, radius*.15, '#fffaed', '#ffca765c');
+  codaGlow(g, sx, sy, radius*.042, '#ffffff', '#ffeaccde');
+  g.translate(sx, sy);
+  g.scale(1,.009);
+  codaGlow(g, 0, 0, radius*.52, '#ffe4c0dd', '#ffdca13b');
+  g.restore();
+}
+function paintStarfield(g, width, height, w, h) {
+  const random = mulberry32(42);
+  g.fillStyle = '#04060a';
+  g.fillRect(0, 0, width, height);
+  codaGlow(g, .65*w, .36*h, .64*w, '#263342', '#141d29');
+  for (let n = 0; n < 170; n++) {
+    const u = random();
+    codaGlow(g, u*w, (.75 - u*.55 + (random()-.5)*.28)*h, (.03+random()*.20)*w,
+      n % 3 ? '#b3a29908' : '#6580a00c');
+  }
+  for (let i = 0; i < width*height / 430; i++) {
+    const x = random()*width, y = random()*height;
+    const b = random()**5;
+    if (b > .975) codaGlow(g, x, y, 5, '#d9eeff80');
+    g.fillStyle = i % 4 ? '#d6e8ff' : '#ffe1bb';
+    g.globalAlpha = .14 + b*.82;
+    g.fillRect(x, y, .55+b*.88, .55+b*.88);
+    g.globalAlpha = 1;
+  }
+}
+
+function paintSky(g, width, height, w, h) {
+  paintStarfield(g, width, height, w, h);
+  paintJupiter(g, .16*w, .398*h, Math.min(.46*w, .52*h));
+  // A moon catches the same low sun on its left limb.
+  const mx = .807*w, my = .225*h, r = Math.min(w,h)*.038;
+  codaGlow(g, mx-r*.8, my-r*.45, r*1.55, '#e5b99935');
+  const moon = g.createRadialGradient(mx+r*.33,my+r*.1,r*.66,mx+r*.33,my+r*.1,r*1.37);
+  moon.addColorStop(0, '#070b11');
+  moon.addColorStop(.76, '#11151c');
+  moon.addColorStop(.96, '#857567');
+  moon.addColorStop(1, '#fff4cf');
+  g.fillStyle = moon;
+  g.beginPath();
+  g.arc(mx,my,r,0,Math.PI*2);
+  g.fill();
+}
+
+// Close-up of the Asian fleet's split hull. Bake the plating, exposed ribs
+// and fractures at double resolution. The two spars rotate independently.
+function brokenSpar(side) {
+  const random = mulberry32(297 + side);
+  const part = document.createElement('canvas');
+  part.width = 640;
+  part.height = 240;
+  const g = part.getContext('2d');
+  g.scale(2,2);
+  g.translate(160,60);
+  const edge = side === 1 ? 63 : 107;
+  const seam = [[edge,-21]];
+  for (let i = 0; i < 18; i++) seam.push([edge-30*random()+11*random(), -19 + i*2.25]);
+  const line = (points, color, width = 1) => {
+    g.beginPath();
+    for (const [x,y] of points) g.lineTo(x,y);
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.stroke();
+  };
+  // Engine sockets and the torn inner skeleton.
+  for (let i = 0; i < 26; i++) {
+    const y = random()*32-16;
+    const x = edge + random()**3*50 - 7;
+    line([[edge-45,y],[x-9,y],[x,y+random()*24-12]], '#0a0b0f', 3.3);
+    line([[edge-45,y-1],[x-6,y-1]], i%3 ? '#704131' : '#c56237', .65);
+  }
+  for (let i = 0; i < 2; i++) {
+    const y = -21 + i*20;
+    const metal = g.createLinearGradient(0,y,0,y+18);
+    metal.addColorStop(0,'#cdb798');
+    metal.addColorStop(.19,'#45464a');
+    metal.addColorStop(.54,'#14171e');
+    metal.addColorStop(1,'#06070a');
+    g.fillStyle = metal;
+    g.fillRect(-144,y,62,18);
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = '#090a0bbd';
+      g.fillRect(-142+k*6,y,3,18);
+    }
+  }
+  const outline = [[-128, -18], [-102,-33], [-19,-31], ...seam, [-88,28], [-127,15]];
+  g.save();
+  g.translate(-3, 8);
+  line(outline, '#090b10', 1.2);
+  g.fillStyle = '#08090b';
+  g.fill();
+  g.restore();
+  g.save();
+  line(outline,'#9b826e',.9);
+  g.clip();
+  const plate = g.createLinearGradient(0,-34,0,28);
+  for (const [k,c] of [[0,'#e2ceb1'],[.13,'#8a8171'],[.15,'#343336'],[.5,'#181c20'],[.84,'#0c0d11'],[1,'#26272c']]) plate.addColorStop(k,c);
+  g.fillStyle = plate;
+  g.fillRect(-145,-35,290,65);
+  for (let i = 0; i < 360; i++) {
+    const x = random()*255-130, y = random()*60-32;
+    const w = 2+random()*28, h = 1+random()*6;
+    g.fillStyle = i%3 ? '#03070d5f' : '#ada39830';
+    g.fillRect(x,y,w,h);
+    g.fillStyle = i%5 ? '#060911a0' : '#f6d7bb80';
+    g.fillRect(x,y,w,.65);
+  }
+  for (const y of [-17, 10]) {
+    line([[-115,y],[edge-18,y]], '#08090b', 5);
+    line([[-115,y-2],[edge-18,y-2]], '#6c675e', .85);
+    line([[-91,y],[side*10,y]], '#b18b5d', 1.6);
+    for (let i = 0; i < 9; i++) g.fillRect(-109+i*3, y, 1, 6);
+  }
+  line([[-122,-21],[-101,-33],[-19,-31],[edge,-21]], '#ffefd5', 2);
+  g.globalCompositeOperation = 'lighter';
+  codaGlow(g, edge-4, -3, 97, '#fb4d0ac4', '#c4280270');
+  for (let i = 0; i < 14; i++) {
+    const [x,y] = seam[1 + Math.floor(random()*16)];
+    const path = [[x,y]];
+    for (let j = 1; j < 7; j++) path.push([x-j*(2+i*.39), y+random()*13-6]);
+    line(path,'#ed36084a',1.6);
+    line(path.slice(0, 4),'#ff6f31',.8);
+  }
+  g.restore();
+  // Shadowed vents and raised armour on the surviving end.
+  for (let i = 0; i < 10; i++) {
+    g.fillStyle = '#07080d';
+    g.fillRect(-104+4*i, -7, 3, 12);
+    g.fillStyle = '#72614e';
+    g.fillRect(-104+4*i, -7, 1, 10);
+  }
+  line([[-113,-24],[-74,-24],[-48,-21],[-8,-21]],'#bda887',1.2);
+  line(seam,'#af1b0d',4);
+  line(seam,'#ff6823',1.8);
+  for (let i = 1; i < seam.length; i+=3) line(seam.slice(i-1,i+1), '#ffebad',1.3);
+  return part;
+}
+function debrisField() {
+  const random = mulberry32(2000);
+  return Array.from({ length: 380 }, (_, i) => {
+    const u = random();
+    const wide = i % 4 === 0;
+    // The densest stream follows the break, with a thinner, nearer cross-stream.
+    const y = wide ? random() : .81 - .58*u + (random()+random()-1)*.26;
+    return {
+      x: u, y,
+      size: 1.2 + random()**4 * (wide ? 38 : 18),
+      speed: .0004 + .0012*random(), spin: (random()-.5)*.66, angle: random()*6.28,
+      hot: random() < (wide ? .12 : .28), ship: i % 19 === 0 ? i % 3 : -1,
+    };
+  }).sort((a,b) => a.size-b.size);
+}
+function drawShard(g, f, time, x, y, width, sprites) {
+  const spin = f.angle + time*f.spin;
+  const face = Math.cos(spin);
+  const size = f.size*width/1000;
+  g.translate(x,y);
+  g.rotate(f.angle + time*f.spin*.46);
+  if (f.hot) {
+    g.globalCompositeOperation = 'lighter';
+    codaGlow(g, 0, 0, 2+size*1.5, '#ff54118a', '#e7330b29');
+    g.globalCompositeOperation = 'source-over';
+  }
+  if (f.ship >= 0) {
+    const sprite = sprites[f.ship][f.hot ? 'redHot' : 'abandoned'];
+    const span = Math.max(29*width/1000,size*2.5)/80;
+    g.scale(span, span*(.71+face*.26));
+    g.drawImage(sprite, 72, 8, 84, 52, -42, -26, 84, 52);
+  } else if (size < 3) {
+    g.fillStyle = f.hot ? '#ff9f52' : face > 0 ? '#afa599' : '#494951';
+    g.fillRect(-size*.5,0,size,1);
+  } else {
+    // Two adjoining faces of a tumbling sliver of armour.
+    const w = size*.5, h = w*(.08+.48*Math.abs(face));
+    g.fillStyle = f.hot ? '#6d2112' : face > 0 ? '#202128' : '#090b10';
+    g.beginPath();
+    g.moveTo(-w,0);
+    g.lineTo(-.56*w, -h);
+    g.lineTo(w, -.43*h);
+    g.lineTo(w*.6,h);
+    g.lineTo(-w*.85,h*.42);
+    g.fill();
+    g.fillStyle = f.hot ? '#ff6b29' : face > .62 ? '#ccb89c' : '#65605d';
+    g.beginPath();
+    g.moveTo(-w,0);
+    g.lineTo(-.56*w,-h);
+    g.lineTo(w,-.43*h);
+    g.lineTo(-.48*w,-h*.57);
+    g.fill();
+  }
+}
+class WreckageScene {
+  constructor(canvas, sprites) {
+    this.canvas = canvas;
+    this.sprites = sprites;
+  }
+
+  release() {
+    this.canvas.width = this.canvas.height = 0;
+    this.sky = this.spars = this.debris = null;
+  }
+
+  draw(time) {
+    const canvas = this.canvas;
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const portrait = width <= height || (width <= 570 && height > 520);
+    const w = portrait ? width*1.09 : width*.68;
+    const h = portrait ? height*.42 : height;
+    const ratio = Math.min(window.devicePixelRatio, 1.75, Math.sqrt(3500000/(width*height)));
+    const pw = Math.round(width*ratio), ph = Math.round(height*ratio);
+    if (!this.sky || canvas.width !== pw || canvas.height !== ph) {
+      const sky = this.sky = document.createElement('canvas');
+      canvas.width = sky.width = pw;
+      canvas.height = sky.height = ph;
+      const bg = sky.getContext('2d', { alpha: false });
+      bg.scale(ratio,ratio);
+      paintSky(bg, width,height,w,h);
+      this.spars = [brokenSpar(-1), brokenSpar(1)];
+      this.debris = debrisField();
+    }
+    const g = canvas.getContext('2d', { alpha: false });
+    // Two camera passes per 72-second score. Only the camera runs at 2x.
+    const approach = (1 - Math.cos(2 * Math.PI * (time % 36) / 36 + .58)) * .5;
+    const cx = .395 * w, cy = .51 * h;
+    const dx = .015 * approach * w * (portrait ? .83 : 1);
+    const dy = -.023 * approach * h * (portrait ? .54 : 1);
+    function project(depth) {
+      const zoom = 1 + (.043 + .207 * depth) * approach;
+      g.translate(cx + dx * depth, cy + dy * depth);
+      g.scale(zoom, zoom);
+      g.translate(-cx, -cy);
+    }
+
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.save();
+    project(0);
+    g.drawImage(this.sky, 0, 0, width, height);
+    g.restore();
+    // Larger fragments are closer to the camera and move farther than Jupiter.
+    for (const f of this.debris) {
+      const travel = time*f.speed*(.5+f.size/14);
+      const x = ((f.x+travel+.15)%1.3-.15)*w;
+      const y = ((f.y+travel*.26+1.3)%1.3)*h;
+      g.save();
+      project(.15 + f.size * .04);
+      drawShard(g, f, time, x,y,w,this.sprites);
+      g.restore();
+    }
+    const scale = Math.min(w/930,h/760);
+    const low = portrait ? height < 710 : height < 510;
+    g.save();
+    project(1);
+    g.translate((.395 + .024*Math.sin(time*.038))*w, ((low ? .463 : .52)-.016*Math.sin(time*.062))*h);
+    g.rotate(-.37 + .09*Math.sin(time*.053));
+    g.scale(scale, scale);
+    // The keel holds one spar. The other has peeled away from the frame.
+    g.fillStyle = '#090a0e';
+    g.beginPath();
+    g.moveTo(-139, -14);
+    g.lineTo(-86,-30);
+    g.lineTo(35,-18);
+    g.lineTo(-6,5);
+    g.lineTo(-97,21);
+    g.lineTo(-142,4);
+    g.fill();
+    for (let i = 0; i < 15; i++) {
+      g.fillStyle = i % 4 ? '#6c5b4a' : '#232731';
+      g.fillRect(-118+i*8,-3, 2, 19-i*.83);
+    }
+    for (let i = 0; i < 2; i++) {
+      g.save();
+      g.translate(-i*25, i*54 - 27);
+      g.rotate(i*.203 + .05*Math.sin(time*.098+i));
+      g.scale(1,.78+.12*Math.cos(time*.16+i));
+      g.drawImage(this.spars[i], -160,-60,320,120);
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = .86 + .1*Math.sin(time*1.4+i) + .04*Math.sin(time*3.6);
+      codaGlow(g, i ? 54 : 96, 0, 81, '#ff692b9e', '#fe390836');
+      g.restore();
+    }
+    // Fragments breaking up in the wake remain in the local ship frame.
+    for (let i = 0; i < 62; i++) {
+      const a = i*339.27;
+      const u = (i*.61 + time*.004) % 1;
+      const x = (i%2 ? 25 : 80)+u*148;
+      const y = (i%2 ? 40 : -22)+Math.cos(a+time*.041)*(17+u*59);
+      const hot = i%3 === 0;
+      g.globalAlpha = (1-u)*.94;
+      if (hot) codaGlow(g,x,y,9,'#fb491db0');
+      g.fillStyle = hot ? '#ffba71' : i%2 ? '#161519' : '#96715b';
+      g.fillRect(x,y,1.6 + 5*Math.sin(a+time*.26),1.1+i%3);
+    }
+    g.restore();
+  }
+}
+
+// === render/departure.js ===
+// A cut to the wreckage after the last battle tick. This scene owns no match state.
+const DEPARTURE_SECONDS = 5.8;
+
+function departureEase(x) {
+  const u = Math.min(1, Math.max(0, x));
+  return u * u * (3 - 2 * u);
+}
+class DepartureScene {
+  constructor(sprites, probe) {
+    this.sprites = sprites;
+    this.probe = probe;
+    this.debris = debrisField();
+    this.sky = document.createElement('canvas');
+    this.sky.width = 0;
+    this.elapsed = 0;
+  }
+
+  draw(layer, w, h, still) {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3500000 / (w * h)));
+    const pw = Math.round(w * ratio), ph = Math.round(h * ratio);
+    if (layer.width !== pw || layer.height !== ph) {
+      layer.width = pw;
+      layer.height = ph;
+    } else if (still && this.still) return;
+    this.still = still;
+    const g = layer.getContext('2d');
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const time = still ? 2.55 : this.elapsed;
+    const sunX = .79*w, sunY = .24*h;
+    const unit = Math.min(w, h);
+    if (this.sky.width !== w || this.sky.height !== h) {
+      this.sky.width = w;
+      this.sky.height = h;
+      const bg = this.sky.getContext('2d');
+      paintStarfield(bg, w, h, w, h);
+      bg.globalCompositeOperation = 'lighter';
+      codaGlow(bg, sunX, sunY, unit*.47, '#fff1d68c', '#f9b97b29');
+      codaGlow(bg, sunX, sunY, unit*.11, '#fff4da', '#ffc48952');
+      codaGlow(bg, sunX, sunY, unit*.024, '#fff', '#fff2cbef');
+      bg.translate(sunX, sunY);
+      bg.scale(1, .012);
+      codaGlow(bg, 0, 0, unit*.29, '#fff8eb', '#ffcb7e49');
+    }
+
+    g.save();
+    g.drawImage(this.sky, 0, 0, w, h);
+    // The nearer pieces drift faster across the lens.
+    const span = Math.min(w, h*1.7);
+    for (const piece of this.debris) {
+      const parallax = 1 + piece.size / 4;
+      const x = w*(piece.x + (.5-piece.x)*.09 - time*piece.speed*parallax);
+      const y = h*(piece.y + piece.x*.27 - .06 + time*piece.speed*parallax*.5);
+      g.save();
+      g.globalAlpha = .76;
+      drawShard(g, piece, time, x, y, span*.74, this.sprites);
+      g.restore();
+    }
+
+    // Drift nose first, reverse course, then recede along the solar sightline.
+    const turn = departureEase((time-.85)/1.25);
+    const launch = Math.max(0, time-2.12);
+    const depth = 1 + launch**3 * 1.9;
+    const x0 = w*(.35 + .13*(1 - Math.min(1, time/1.65))**2);
+    const y0 = h*(.49 - .031*turn);
+    const x = sunX + (x0-sunX)/depth, y = sunY + (y0-sunY)/depth;
+    const angle = Math.atan2(sunY-y0, sunX-x0) * turn + Math.PI*(turn-1);
+    const size = Math.min(span*.235, unit*.34)/depth;
+    const fade = 1 - departureEase((time-3.65)/.65);
+    if (fade > 0) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      g.globalAlpha = fade;
+      // The title probe's rounded nose faces left. Keep the nose forward.
+      g.scale(-1, 1);
+      codaGlow(g, 0, 0, size*.85, '#a5d7ff30');
+      g.drawImage(this.probe, -.38*size, -.17*size, size, .34*size);
+      g.globalCompositeOperation = 'lighter';
+      const ignition = departureEase((time-1.85)/.44);
+      const tail = .60*size;
+      if (ignition) {
+        g.globalAlpha = fade*ignition;
+        const length = span*.39*departureEase(launch/.85);
+        const trail = g.createLinearGradient(tail, 0, tail + length + 1, 0);
+        trail.addColorStop(0, '#edfaff');
+        trail.addColorStop(.26, '#9ccaff99');
+        trail.addColorStop(1, '#8fb5ff00');
+        g.fillStyle = trail;
+        g.beginPath();
+        g.moveTo(tail, -1.2);
+        g.lineTo(tail+length, 0);
+        g.lineTo(tail, 1.2);
+        g.fill();
+        codaGlow(g, tail, 0, 9 + size*.23, '#ffffff', '#9dcfff68');
+        for (let i = 0; i < 3; i++) {
+          const phase = (launch*1.7 + i/3)%1;
+          const r = size*(.045 + .18*phase);
+          g.globalAlpha = fade*ignition*(1-phase);
+          g.strokeStyle = '#a2d6ff';
+          g.beginPath();
+          g.ellipse(tail + phase*size*.42, 0, r*.24, r, 0, 0, Math.PI*2);
+          g.stroke();
+        }
+      }
+      g.restore();
+    }
+    const shade = g.createLinearGradient(0, .51*h, 0, h);
+    shade.addColorStop(0, 'transparent');
+    shade.addColorStop(.58, '#030406ce');
+    shade.addColorStop(1, '#030406f2');
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, h);
+    g.restore();
+  }
+}
+
 // === render/titlePlate.js ===
 // A still plate for the title screen. Nothing here reads the simulation or its RNG.
 function drawTitleProbe(plate) {
@@ -9680,7 +10662,6 @@ const BRASS = '214, 184, 116';
 const FROST = '159, 185, 204';
 const PREP = '127, 163, 196';
 const VIOLET = '169, 148, 200';
-
 const GRADE_COLORS = {
   S: '#f5f8fb',
   A: '#c9cfd3',
@@ -10992,7 +11973,7 @@ class BattleRenderer {
   }
 
   // Shared frame language for kill boxes and breakout boxes: faint full outline, firm corner marks.
-  _strokeBracketFrame(ctx, box, color, z, cornerPx = 22) {
+  strokeBracketFrame(ctx, box, color, z, cornerPx = 22) {
     ctx.strokeStyle = color;
     ctx.globalAlpha = 0.26;
     ctx.lineWidth = 1 / z;
@@ -11029,7 +12010,7 @@ class BattleRenderer {
       ctx.strokeRect(box.minX, box.minY, box.w, box.h);
       ctx.setLineDash([]);
     } else {
-      this._strokeBracketFrame(ctx, box, color, z);
+      this.strokeBracketFrame(ctx, box, color, z);
 
       if (!isPreview) {
         const scanY = box.minY + ((timeSec * 0.5) % 1) * box.h;
@@ -11091,7 +12072,7 @@ class BattleRenderer {
       ctx.strokeRect(box.minX, box.minY, box.w, box.h);
       ctx.setLineDash([]);
     } else {
-      this._strokeBracketFrame(ctx, box, color, z, 20);
+      this.strokeBracketFrame(ctx, box, color, z, 20);
     }
 
     // Deep-sea charge progress along the bottom edge
@@ -12673,8 +13654,1017 @@ function buildShareCopy(summary, t) {
   return `【末日之战：水滴】#${summary.seedCode}\n原著仅逃出 2 艘——我掩护 ${summary.escaped} 艘战舰进入前进四逃入深空！评级【${summary.rank} · ${rankTitle}】！\n${gridText}\n同一颗种子，换你扮演水滴来围猎试试？\n${url}`;
 }
 
+// === ui/pauseNotes.js ===
+// Each note pairs one decision with a diagram. Keep copy short enough for the three-second cycle.
+function pauseNotes(side, t, touch) {
+  const cfg = BATTLE_CFG;
+  const notes = [];
+  function add(category, art, zhTitle, zh, enTitle, en, data) {
+    notes.push({ category, art, title: t(zhTitle, enTitle), body: t(zh, en), data });
+  }
+  const drag = touch ? t('单指拖动', 'Drag with one finger') : t('按住鼠标右键拖动', 'Right-drag');
+  const tap = touch ? t('轻点', 'Tap') : t('单击鼠标右键', 'Right-click');
+  if (side === 'droplet') {
+    add('basics', 'strip', '贴着一排战舰拉框', drag + '，沿密集舰列框住至少 12 艘。细长的 S 级框内速度可达 1.30 倍。',
+      'Follow a single row', drag + ' along a dense row of 12 or more ships. A narrow S strip gives 1.30× speed.');
+    add('basics', 'grade', '松手前，先看框线', '亮白 S 级最快，橙红 C 级最慢。看到红框，试着收掉空白再松手。',
+      'Read the box grade', 'White S is fastest. Red C is slowest. Trim empty space before releasing a red box.');
+    add('strategy', 'rings', '黄圈比蓝圈更急', '蓝圈还在注液，黄圈已进入点火倒计时。距离相近时先框黄圈。',
+      'Gold rings go first', 'Blue rings are filling. Gold rings are counting down to launch. At equal range, box gold first.');
+    add('strategy', 'chase', '前进四也能拦截', '框住尾迹前端的战舰，用 Q 追击。它飞满 ' + cfg.aheadFourEscapeDuration + ' 秒或触及逃逸线就会脱离。',
+      'Pursue Ahead Four', 'Box the ship at the head of the trail. Dash with Q before it reaches the ring or flies for ' + cfg.aheadFourEscapeDuration + ' s.');
+    add('advanced', 'crit', '追击时的双倍速', '活舰进入前进四满 0.45 秒后，在图示距离内追击有机会暴击。独立冷却 18 秒。',
+      'A critical burst', 'Once a crewed ship has flown in Ahead Four for 0.45 s, pursuit in this range can trigger a burst. Cooldown is 18 s.');
+    add('endgame', 'abandoned', '灰色弃舰，留到最后', '灰色虚线圈里的舰体已经断电，无法逃逸。优先拦截还在点火的战舰。',
+      'Skip abandoned hulls', 'A gray dashed ring marks an unpowered hull. It cannot escape. Catch ships at ignition first.');
+    add('strategy', 'priority', '同框时，水滴先追谁', '把相邻目标一起框住。水滴优先追前进四，再拦点火和注液中的战舰。',
+      'Know the pursuit order', 'Inside the same box, the Droplet prioritizes Ahead Four, then ignition, then ships still filling.');
+    add('advanced', 'route', '水滴在框内，Q 会找谁', '水滴已进入猎杀框时，按 Q 会优先寻找紧急突围目标。要指定远处目标，先框再冲。',
+      'Aim your dash', 'Inside a box, Q looks for urgent breakouts. To choose a distant target yourself, box it before dashing.', 'Q');
+    add('basics', 'quick', '点一下，追单舰', tap + '瞄准逃跑的战舰，水滴会在附近寻找突围目标，自动生成小框。',
+      'Pick off a lone ship', tap + ' near a fleeing ship. The Droplet looks for a nearby breakout and draws a small box.', false);
+    if (!touch) add('advanced', 'route', '提前排好下一框', '手动猎杀时，按住 Shift 用鼠标右键再拉一框。当前框清完后自动接上。',
+      'Queue your next box', 'During a manual sweep, hold Shift and right-drag. The next box starts when this one clears.', 'Shift');
+    else add('advanced', 'route', '换框会立刻转向', '想让水滴扫完这一排，就等它清框后再单指拉下一框。',
+      'Time your next order', 'A new box redirects the Droplet immediately. Let the current sweep finish before drawing the next one.', '→');
+    add('basics', 'auto', '别让水滴一直巡航', '灰色虚线框是自动续航区，框内速度只有 0.78 倍。主动框选接管路线。',
+      'Take over from auto', 'A dashed box means auto-sweep at 0.78× speed. Draw a fresh box to take control.');
+    add('advanced', 'bars', '清完一框再换目标', '手动框住至少 8 艘并清框，S 级回收 14 点推进能量，A 级回收 6 点。',
+      'Finish the sweep', 'Clear a manual box of 8 or more ships for an energy refund.', [['S', '+14', 1], ['A', '+6', 6/14]]);
+    add('advanced', 'bars', '清框也能触发暴击', '手动框选至少 8 艘并清框，有机会获得 3 秒的 1.5 倍速。S 级最容易触发。',
+      'Sweep for a speed burst', 'Clear a manual box of at least 8 ships for a chance at 1.5× speed for 3 s. S gives the best odds.',
+      [['S', '32%', .96], ['A', '22%', .66], ['B / C', '12%', .36]]);
+    add('strategy', 'burst', '冲进密集舰群再开大', '进入舰群后按 Space，利用银光巨龙的 ' + cfg.dragonDuration + ' 秒连爆清扫相邻战舰。',
+      'Dive in before Space', 'Trigger Silver Dragon inside a tight formation. Use its ' + cfg.dragonDuration + ' s of chain blasts on nearby ships.', 'Space');
+    add('advanced', 'keys', '留够开大的能量', '银光巨龙需要 65 点。能量满时，先用一次 Q 仍够开大。',
+      'Save enough for Space', 'Silver Dragon costs 65. From full energy you can dash once and still afford it.', ['100', 'Q −30', '70']);
+    add('advanced', 'keys', '强光之后再冲刺', 'E 和 Q 合计消耗 55 点。技能共用 0.48 秒间隔，按完 E 稍等再按 Q。',
+      'Space out your skills', 'E and Q cost 55 together. Wait for the shared 0.48 s cooldown before dashing.', ['E', '0.48 s', 'Q']);
+    add('advanced', 'states', '强光能拖慢蓝圈', 'E 让未免疫的蓝圈回退 20 个百分点，随后暂停注液 2.6 秒。',
+      'Stall a blue ring', 'E knocks 20 percentage points off a non-immune blue ring and stalls it for 2.6 s.', ['blue', .7, '70%', 'stall', .5, '50%', 'E']);
+    add('strategy', 'states', '抢在黄圈消失前按 E', '未免疫的黄圈会退回到 86% 注液进度。趁这段时间重新框选。',
+      'Reset ignition', 'E sends a non-immune gold ring back to 86% fill. Use the delay to line up a new box.', ['gold', .2, t('点火','Ignition'), 'stall', .86, '86%', 'E']);
+    add('strategy', 'radar', '找不到蓝圈时扫全场', '强光覆盖整个战场。按 E 后有 ' + cfg.flareDuration + ' 秒观察分散在远处的突围舰。',
+      'Scan for distant groups', 'E reveals distant launch groups across the field for ' + cfg.flareDuration + ' seconds. Check both flanks.', 'E');
+    add('advanced', 'keys', '被减速时也能用强光', '电磁弹让航速骤降时，E 能清除当前减速。密集舰群里也可用 Space。',
+      'Shake off a slowdown', 'E clears an active slowdown. Inside a cluster, Space also clears it and starts chain blasts.', ['↓', 'E', '↑']);
+    add('advanced', 'states', '截杀也能补能量', '直接击毁注液或点火中的战舰，每艘回收 3 点。直接截杀前进四可回收 20 点。',
+      'Intercept to refuel', 'Direct hits restore 3 energy during filling or ignition, and 20 in Ahead Four.', ['blue', .6, '+3', 'flight', 1, '+20', '']);
+    add('advanced', 'burst', '连穿 35 艘的机会', '手动猎杀时，每满 35 连穿有机会触发聚变暴击，额外回收 8 点能量。',
+      'Build a chain of 35', 'Each multiple of 35 in a manual sweep can trigger a fusion burst and restore 8 energy.', '35   ·   18%');
+    add('scoring', 'keys', '别让连穿断在路上', '命中燃料舱会重置 2.2 秒连穿计时。下一框尽量选近处。',
+      'Keep the chain alive', 'Fuel-core hits reset the 2.2 s chain timer. Choose a nearby group for the next sweep.', ['01', '2.2 s', '02']);
+    add('scoring', 'route', '少走折返路', '歼灭至少 50 艘后，平均每舰航程会影响得分。相同战果下，航程越短越好。',
+      'Cut wasted travel', 'After 50 kills, shorter travel per kill earns a larger efficiency bonus for the same result.', 'km');
+    add('endgame', 'radar', '残局多看另一侧', '舰队在残局会分成小队，尝试从相距很远的两翼同时突围。',
+      'Check the opposite flank', 'Late in battle, small groups can launch together from opposite sides. Look beyond your current box.', '↔');
+    add('endgame', 'states', '红焰是追击的好时机', '前进四起飞后的头 2 秒是红焰。趁它还在加速，尽早截住。',
+      'Catch the red trail', 'The first 2 seconds of Ahead Four leave a red trail. Close in while the ship is accelerating.', ['red', 1, '0–2 s', 'flight', 1, '2 s +', '→']);
+    add('scoring', 'bars', '高分看最长连穿', '单局最长连穿达到 120 艘，就能拿满这一项的 1,200 分。',
+      'Score a long chain', 'Your longest chain earns up to 1,200 points. The bonus caps at 120 ships.', [['60', '+600', .5], ['120', '+1,200', 1]]);
+    add('scoring', 'keys', '别放过途中那一艘', '每次直接截杀前进四，战报额外加 320 分。预判它和航线的交点。',
+      'Score a direct intercept', 'A direct hit on a ship in Ahead Four earns 320 bonus points. Aim for the crossing point.', ['Q', '✦', '+320']);
+    add('scoring', 'bars', '手动 S 框有额外得分', '每个手动 S 框奖励 120 分，最多计 10 个。拉框时先看评级。',
+      'Score your S boxes', 'Each manual S box earns 120 points, up to ten boxes. Check the grade before release.', [['S × 1', '+120', .1], ['S × 10', '+1,200', 1]]);
+    add('scoring', 'keys', '水滴的 SSS 门槛', '歼灭至少 1,880 艘，并把活舰逃逸数压到 2 艘以内。',
+      'Aim for SSS', 'Destroy at least 1,880 ships and allow at most two crewed ships to escape.', ['≥1,880', '≤2', 'SSS']);
+  } else {
+    add('basics', 'breakout', '从远处的小队开始', drag + '，紧框远离水滴的 4–12 艘。常规阶段 S 框注液倍率为 1.24。',
+      'Start with a distant group', drag + ' tightly around 4–12 distant ships. An S box gives a 1.24× fill multiplier before Last Stand.');
+    add('strategy', 'split', '让水滴往返奔波', '第一组开始注液后，在战场另一侧再开一框，给两边争取点火时间。',
+      'Split the pursuit', 'Start a second group on the opposite flank. Long crossings buy time for the other group to ignite.');
+    add('advanced', 'fill', '多组注液，一起加速', '等几组蓝圈同时出现再用 E。每个蓝圈通常前进 28 个百分点。',
+      'Boost multiple groups', 'Use E while several blue rings are active. Each normally gains 28 percentage points of fill.');
+    add('strategy', 'salvo', '齐射，掩护突围', '水滴扑向突围框时用 Q。附近最多 16 艘战舰齐射电磁弹，通常让水滴降至原速的 32%。',
+      'Slow the pursuit', 'Use Q as the Droplet closes in. Up to 16 nearby ships fire an EM salvo, normally slowing it to 32% speed.');
+    add('strategy', 'cloud', '等水滴靠近再铸云', '用 Space 牺牲 2–8 艘战舰铸云。命中后打断追击，通常困住水滴 4.5 秒。',
+      'Time the cloud', 'Space sacrifices 2–8 ships to form a cloud. A hit breaks pursuit and usually traps the Droplet for 4.5 s.');
+    add('endgame', 'last', '绝境中，单舰也能突围', '进入绝境后，紧框 1–8 艘也能拿到 S 级，注液倍率可达 1.34。',
+      'A lone ship can escape', 'In Last Stand, even 1–8 ships in a tight box can earn an S grade with a 1.34× fill multiplier.');
+    add('basics', 'keys', '开场先看哪边受创', '开场舰队尚未发现水滴，最长 15 秒无法指挥。观察受创方向，解锁后从另一侧突围。',
+      'Watch the opening hits', 'Command is locked for up to 15 s. Watch where ships are lost and start on the other side.', ['00:00', '···', '00:15']);
+    add('basics', 'quick', '来不及拖动时点选', '指挥解锁后，' + tap + '一小群战舰，就能在落点附近快速开框。',
+      'Give a quick order', 'Once command unlocks, ' + tap.toLowerCase() + ' a group to place a compact breakout box.', true);
+    add('basics', 'bars', '太小的框也有代价', '常规阶段只框 1–3 艘会判为 T 级。附近有余舰时，尽量凑到 4 艘。',
+      'Four beats three', 'Before Last Stand, 1–3 ships get a slower T grade. Include a fourth ship if you can.', [['T   1–3', '0.88×', .62], ['S   4–12', '1.24×', .88]]);
+    add('basics', 'capacity', '一个框最多 24 艘', '框内可用战舰超过 24 艘时，只有最靠近框中心的 24 艘会执行突围。',
+      'Center your box', 'Only the 24 eligible ships nearest the center of a large box receive the order.');
+    add('strategy', 'bars', '大框更早暴露', '远离水滴且没有强光时，S 框通常到 74% 注液才暴露，C 框在 16% 就可能暴露。',
+      'Large boxes stand out', 'Far from the Droplet without a flare, S groups stay hidden longer. The bars show fill at detection.',
+      [['S', '74%', .74], ['A', '54%', .54], ['B', '34%', .34], ['C', '16%', .16]]);
+    add('strategy', 'range', '先看水滴离框有多远', '框中心距水滴不足 950 km 时，即使 S 框也会产生高热信号。',
+      'Give the box room', 'A box centered within 950 km of the Droplet gives off a strong signal, even with an S grade.', '950 km');
+    add('strategy', 'decoy', '用大框引开水滴', '在一侧拉高热大框吸引水滴，另一侧用紧凑的 S 框悄悄注液。',
+      'Draw it away', 'A hot, wide box can draw the Droplet toward one flank while a tight S group fills on the other.');
+    add('basics', 'slots', '给下一组留个位置', '常规阶段最多同时维持 3 个突围框。等一组全部起飞或损失后，再补新框。',
+      'Watch the slots', 'You have three slots before Last Stand. Refill a slot when the entire group launches or is lost.', 3);
+    add('strategy', 'slots', '自动框可以让位', '槽位占满时，手动框选会优先替换自动框，不必等自动框完成。',
+      'Replace an auto box', 'When all slots are full, a manual order can replace an automatic box. No need to wait.', 0);
+    add('advanced', 'states', '黄圈也能加速', '已经开始点火时用 E，通常能把倒计时缩短 1.3 秒。越接近零，收益越小。',
+      'Speed up ignition', 'E normally cuts 1.3 s from an active ignition countdown. Use it before the ring nearly runs out.', ['gold', 1, '3.0 s', 'gold', .57, '1.7 s', 'E']);
+    add('advanced', 'keys', '一次开框，一次回能', '每个手动突围框的首舰起飞时回收 6 点算力。每艘活舰成功逃逸再加 2 点。',
+      'Earn power on launch', 'The first launch from each manual box restores 6 power. Each crewed escape adds 2 more.', [t('首舰','First'), '+6', '+2 / ' + t('舰','ship')]);
+    add('endgame', 'bars', '绝境时留意技能栏', '绝境深入后，三个技能的冷却速度提高到 1.38 倍。铸云约 10 秒就能再用。',
+      'Watch the faster cooldowns', 'In Last Stand, skills recharge 1.38× as fast. Space can be ready again in about 10 seconds.',
+      [['Q', '≈5.8 s', .42], ['E', '≈7.2 s', .52], ['Space', '≈10.1 s', .73]]);
+    add('advanced', 'bars', '齐射也有机会打断冲刺', 'Q 暴击能打断水滴的锐角穿刺。若要稳妥掩护，别把希望全押在暴击上。',
+      'Interrupt a dash', 'A critical Q cancels an active dash. Save another way to cover the group in case the salvo does not crit.',
+      [['Q', '2.6 s', .65], ['Q ✦', '3.4 s', .85]]);
+    add('advanced', 'range', '齐射需要附近有舰', 'Q 只能召集距水滴 2,200 km 以内的战舰。等它靠近舰群再下令。',
+      'Check salvo range', 'Q needs ships within 2,200 km of the Droplet. Let it approach the fleet first.', '2,200 km');
+    add('advanced', 'keys', '别把齐射打在巨龙上', '银光巨龙持续期间，水滴会忽略减速。等白光退去再用 Q。',
+      'Wait out Silver Dragon', 'The Droplet ignores slows while Silver Dragon is active. Save Q until the burst ends.', ['Space', '···', 'Q']);
+    add('advanced', 'keys', '提前为金属云存算力', '开局有 50 点算力，刚好够用一次 Space。先用 Q 就得等回充。',
+      'Keep a cloud in reserve', 'You start with exactly enough power for Space. Firing Q first means waiting for a recharge.', ['50', 'Q −30', '20']);
+    add('strategy', 'martyrs', '铸云也要留意余舰', 'Space 优先征召未注液的机动舰。空闲舰不足 8 艘时，注液中的战舰也可能被选中。',
+      'Count spare ships', 'Space prefers free ships. With fewer than eight available it may also take ships that are filling.');
+    add('advanced', 'bars', '技能暴击共用冷却', 'Q、E 或 Space 触发暴击后，三项技能有 18 秒无法再次暴击，普通效果仍可使用。',
+      'Critical hits share a timer', 'A critical Q, E or Space starts an 18 s critical cooldown for all three. Normal casts still work.',
+      [['Q', '26%', .78], ['E', '26%', .78], ['Space', '25%', .75]]);
+    add('advanced', 'states', '超压注液的暴击', 'E 暴击时，蓝圈一次前进 44 个百分点，已经开始的点火倒计时缩短 2.2 秒。',
+      'An overpressure critical', 'A critical E adds 44 percentage points of fill and cuts 2.2 s from active ignition countdowns.', ['blue', .45, '45%', 'blue', .89, '89%', 'E ✦']);
+    add('advanced', 'bars', '铸云暴击能返还算力', 'Space 暴击会返还 20 点算力，金属云的持续时间也延长到 5.5 秒。',
+      'A stronger cloud', 'A critical Space refunds 20 power and extends the cloud to 5.5 seconds.', [['Space', '4.5 s', .75], ['Space ✦', '5.5 s', .92]]);
+    add('endgame', 'bars', '绝境中的逃生暴击', '活舰起飞满 0.45 秒后被水滴贴近，有机会加速 85%，持续 1.8 秒。绝境时机会更高。',
+      'A close escape', 'From 0.45 s after launch, a close pursuit can give a crewed ship 85% extra speed for 1.8 s. Odds rise in Last Stand.', [['≤520 km', '32%', .64], ['≤620 km ✦', '46%', .92]]);
+    add('endgame', 'slots', '剩余 18% 时多开一框', '进入绝境后，第 4 个突围槽解锁。留意远处还没开始注液的散舰。',
+      'Use the fourth slot', 'With 18% of the fleet left, Last Stand unlocks a fourth slot. Look for stragglers on the far flank.', 4);
+    add('endgame', 'keys', '起飞后还要掩护', '进入前进四的活舰要飞满 ' + cfg.aheadFourEscapeDuration + ' 秒或抵达逃逸线才算脱险。必要时用 Q 掩护。',
+      'Cover the final stretch', 'Crewed ships need ' + cfg.aheadFourEscapeDuration + ' s in Ahead Four or must reach the ring. Use Q to cover them.', ['Q', cfg.aheadFourEscapeDuration + ' s', '✓']);
+    add('scoring', 'bars', '看活舰逃逸数冲评级', '活舰逃逸 10 艘达到 A，30 艘达到 S。想拿 SSS，需要护送至少 120 艘。',
+      'Count crewed escapes', 'Get 10 crewed ships out for A, 30 for S or 120 for SSS.', [['A', '10', 10/120], ['S', '30', .25], ['SSS', '120', 1]]);
+  }
+
+  add('basics', 'slow', '拉框时可以慢慢瞄准', '拖动选框时，战局会逐渐放慢到 0.28 倍速。松手前再检查一次选区。',
+    'Take time to aim', 'Dragging a box slows the battle toward 0.28× speed. Check your selection before releasing.');
+  add('basics', 'map', '用小地图跳转', touch ? '轻点右下角小地图即可跳到远处。拖动白色视口框，沿途查看战况。' : '按 M 展开小地图。左键点击或拖动，就能把主镜头移到另一侧。',
+    'Jump across the field', touch ? 'Tap the minimap to jump, then drag the white viewport to scout nearby groups.' : 'Press M to open the minimap. Left-click or drag to move the main view.');
+  add('basics', 'pan', '移镜头，保留原指令', touch ? '用双指一起拖动画面，单指留给框选。' : '按住鼠标左键或中键拖动画面。也可以用方向键移动视野。',
+    'Pan without new orders', touch ? 'Drag with two fingers to move the camera. Save one finger for box selection.' : 'Drag with the left or middle button to pan. Arrow keys also move the view.');
+  if (touch) {
+    add('advanced', 'mapOrder', '两步操作远处舰群', '先轻点小地图跳转，再在主画面单指拉框，就能迅速切换到另一侧。',
+      'Reach a distant group', 'Tap the minimap to jump to the far side, then use one finger to draw a box on the main view.');
+  } else {
+    add('advanced', 'mapOrder', '小地图也能下令', side === 'fleet' ? '指挥解锁后，右键单击小地图上的舰群，直接在远处开突围框。' : '右键单击小地图上的突围舰，直接下达拦截指令，无需先移动镜头。',
+      'Order from the minimap', side === 'fleet' ? 'After command unlocks, right-click a group on the minimap to start a distant breakout.' : 'Right-click a breakout on the minimap to order an intercept without moving the camera.');
+  }
+  add('basics', 'zoom', '缩远，找到逃逸线', (touch ? '双指捏合' : '向下滚动鼠标滚轮') + '缩小视野。大虚线圆是半径 3,600 km 的逃逸线。',
+    'Find the escape ring', (touch ? 'Pinch inward' : 'Scroll down') + ' to zoom out. The dashed ring marks the 3,600 km escape radius.');
+  add('basics', 'scope', '一边看全局，一边看近景', touch ? '展开左上角跟拍小窗，切换倍率。主画面可以继续观察全局。' : '按 V 切换跟拍小窗倍率，主镜头仍可保留全局视野。',
+    'Keep the big picture', touch ? 'Open the tracking scope at top left and switch magnification without changing the main view.' : 'Press V to change the tracking scope zoom without moving the main view.');
+  add('basics', 'fleets', '认舰型，看战损', '双叉、尖锥和后掠翼分别对应亚洲、北美和欧洲舰队。顶部同色短条显示各舰队余量。',
+    'Read the three fleets', 'Match the fork, wedge and swept wings to the colored fleet bars at the top of the screen.');
+  add('strategy', 'heroes', '留意两艘特殊战舰', '量子号和青铜时代号注液快 18%。青铜时代号进入前进四后还有 22% 的速度加成。',
+    'Watch the flagships', 'Quantum and Bronze Age fill 18% faster. Bronze Age also gains 22% speed in Ahead Four.');
+  add('scoring', 'states', '紫色尾焰代表过载', '暗紫尾焰表示船员已因过载遇难。空舰即使逃逸，也不计入活舰逃逸数。',
+    'Spot a violet trail', 'Violet means the crew died from overload. These ships do not count as crewed escapes.',
+    ['violet', 1, t('过载死舰 †','Crew lost †'), 'flight', 1, t('活舰','Crewed'), '']);
+  add('endgame', 'debris', '穿过残骸云会减速', '前进四战舰穿过浓密残骸云时，速度会降至原来的 62%。',
+    'Debris slows a launch', 'A ship in Ahead Four slows to 62% speed inside dense debris clouds.');
+
+  return notes;
+}
+
+// === ui/tipDiagram.js ===
+// Diagrams use the battle's own ship silhouettes, selection brackets and grade palette.
+function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail = false) {
+  const g = canvas.getContext('2d');
+  const white = GRADE_COLORS.S, gold = '#d6b874', blue = '#92badf', gray = '#979ca3';
+  const tau = 2 * Math.PI;
+  g.save();
+  g.scale(canvas.width / 420, canvas.height / 180);
+  g.clearRect(0, 0, 420, 180);
+
+  function line(x, y, u, v, color, width = 1) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(u, v);
+    g.stroke();
+  }
+  function label(str, x, y, color = white, size = 14) {
+    if (thumbnail) return;
+    g.font = size + 'px "SF Mono", Menlo, monospace';
+    g.fillStyle = color;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(str, x, y);
+  }
+  function glow(x, y, color, radius) {
+    const light = g.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, color);
+    light.addColorStop(1, color.slice(0, 7) + '00');
+    g.fillStyle = light;
+    g.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  function ring(x, y, radius, color, frac = 1, width = 1) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.arc(x, y, radius, -tau / 4, tau * (frac - .25));
+    g.stroke();
+  }
+  function ship(x, y, w, state = 'normal', fleet = 0, reverse = false) {
+    if (reverse) { g.save(); g.translate(2 * x, 0); g.scale(-1, 1); }
+    g.drawImage(renderer.shipSprites[fleet][state], x - w * .485, y - w * .2125, w, w * .425);
+    if (reverse) g.restore();
+  }
+  function group(x, y, cols, rows) {
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      ship(x + (i - (cols - 1) / 2) * 27, y + (j - (rows - 1) / 2) * 25, 25, 'normal', 2);
+    }
+  }
+  function exhaust(x, y, color, state) {
+    const trail = g.createLinearGradient(x - 90, y, x - 12, y);
+    trail.addColorStop(0, color + '00');
+    trail.addColorStop(1, color);
+    line(x - 90, y, x - 12, y, trail, 4);
+    ship(x, y, 66, state, 1);
+  }
+  function box(x, y, w, h, grade = 'S') {
+    const color = GRADE_COLORS[grade];
+    g.fillStyle = color + '0b';
+    g.fillRect(x, y, w, h);
+    renderer.strokeBracketFrame(g, { minX: x, minY: y, maxX: x + w, maxY: y + h, w, h }, color, 1);
+  }
+  function droplet(x, y, tail = 70) {
+    const streak = g.createLinearGradient(x - tail, y, x, y);
+    streak.addColorStop(0, '#f5f8fb00');
+    streak.addColorStop(1, white);
+    line(x - tail, y, x, y, streak, 3);
+    glow(x, y, '#f5f8fb99', 21);
+    ring(x, y, 2.5, white, 1, 5);
+  }
+  function launch(x, y, progress, ready = false) {
+    const color = ready ? gold : blue;
+    glow(x, y, color + '24', 70);
+    ring(x, y, 36, color + '40', 1, 2);
+    ring(x, y, 36, color, progress, 2.5);
+    ship(x, y, 56, ready ? 'deepSeaReady' : 'deepSeaPrep', 2);
+  }
+  function arrow(x, y) {
+    line(x - 16, y, x + 16, y, gray);
+    line(x + 10, y - 5, x + 16, y, gray);
+    line(x + 10, y + 5, x + 16, y, gray);
+  }
+
+  // Sparse registration marks keep the diagrams legible over the dark field.
+  glow(210, 90, '#819bb014', 220);
+  g.fillStyle = '#dbe8ff29';
+  for (let x = 10; x < 420; x += 20) {
+    for (let y = 10; y < 180; y += 20) g.fillRect(x, y, 1, 1);
+  }
+
+  if (thumbnail && id === 'rings') g.translate(0, 12);
+  switch (id) {
+    case 'probe': {
+      // A mirrored hull with a narrow glint against the night side.
+      glow(232, 87, '#d6edff26', 136);
+      const hull = g.createLinearGradient(0, 43, 0, 137);
+      for (const [at, color] of [[0, '#fff'], [.1, '#9baebd'], [.29, '#f6fbff'], [.45, '#506372'],
+        [.49, '#101822'], [.72, '#06090d'], [.91, '#47586a'], [1, '#dae7f7']]) hull.addColorStop(at, color);
+      g.beginPath();
+      g.moveTo(92, 90);
+      g.bezierCurveTo(154, 85, 213, 43, 260, 43);
+      g.bezierCurveTo(324, 43, 324, 137, 260, 137);
+      g.bezierCurveTo(213, 137, 154, 95, 92, 90);
+      g.fillStyle = hull;
+      g.fill();
+      g.strokeStyle = '#c4d7ec';
+      g.stroke();
+      g.clip();
+      glow(285, 60, '#ffffffce', 36);
+      glow(281, 88, '#7799bb52', 55);
+      ring(255, 88, 47, '#e7f3ff77', .5, 3);
+      line(256, 63, 305, 63, '#ffffff9f');
+      line(284, 48, 284, 78, '#ffffff9f');
+      glow(284, 63, '#ffffff', 10);
+      break;
+    }
+    case 'phases':
+      group(61, 76, 3, 3);
+      for (let i = 0; i < 8; i++) {
+        ship(156 + Math.cos(i * 2.4) * 31, 76 + Math.sin(i * 2.4) * 36, 20, 'normal', 2);
+        glow(351 + Math.cos(i * 2.4) * 22, 76 + Math.sin(i * 2.4) * 23, '#d6814b52', 34);
+      }
+      launch(254, 76, .74);
+      for (const [i, phase] of ['I', 'II', 'III', 'IV'].entries()) label(phase, 61 + i * 97, 141, gold, 17);
+      break;
+    case 'collision':
+      ship(153, 87, 116, 'normal', 0);
+      ship(265, 87, 116, 'normal', 2, true);
+      glow(210, 87, '#ff723ae0', 58);
+      glow(210, 87, '#ffecc7', 21);
+      for (let i = 0; i < 17; i++) {
+        const dx = Math.cos(i * 2.4), dy = Math.sin(i * 2.4);
+        line(210 + dx * 18, 87 + dy * 18, 210 + dx * 38, 87 + dy * 50, '#ffba76a0');
+      }
+      break;
+    case 'core':
+      ship(233, 90, 260, 'normal', 2);
+      ring(181, 90, 34, gold, 1, 2);
+      glow(181, 90, '#ff9d3fdf', 51);
+      droplet(181, 90, 165);
+      break;
+    case 'blind':
+      group(100, 86, 5, 4);
+      group(320, 86, 5, 4);
+      for (const x of [73, 100, 127]) {
+        g.fillStyle = '#0b0e10';
+        g.fillRect(x - 13, 65, 26, 17);
+        glow(x, 73, '#e472474d', 22);
+      }
+      droplet(347, 73, 104);
+      arrow(210, 86);
+      label('≤ 15 s', 210, 56, gold, 16);
+      break;
+    case 'scatter':
+      group(92, 90, 5, 4);
+      arrow(198, 90);
+      for (let i = 0; i < 20; i++) {
+        g.save();
+        g.translate(310, 90);
+        g.rotate(i * 2.4);
+        g.translate(27 + i * 2.2, 0);
+        line(-23, 0, -7, 0, '#a9cbf339');
+        ship(0, 0, 24, 'normal', i % 3);
+        g.restore();
+      }
+      break;
+    case 'boats':
+      if (data) {
+        exhaust(98, 78, white, 'aheadFour');
+        exhaust(228, 78, '#b498cf', 'overGDead');
+        label('+1', 98, 134, white, 18);
+        label('†', 228, 134, '#b498cf', 23);
+        label(t('获救人数', 'Crew'), 350, 134, blue, 16);
+      } else {
+        ship(104, 90, 91, 'abandoned', 1);
+        g.setLineDash([5, 5]);
+        ring(104, 90, 51, gray);
+        ring(93, 90, 237, gray);
+        g.setLineDash([]);
+      }
+      for (let i = -2; i <= 2; i++) {
+        const x = data ? 350 + i * 13 : 288 - i * i * 13;
+        const y = data ? 78 + i % 2 * 14 : 90 + i * 29;
+        line(data ? x - 13 : 161, data ? y : 90 + i * 8, x, y, '#bddaee50');
+        glow(x, y, '#b8dcff7f', 9);
+        ring(x, y, 1, white, 1, 2);
+      }
+      break;
+    case 'path':
+    case 'dragon': {
+      const hot = id === 'dragon';
+      const color = hot ? '#ffce86' : blue;
+      if (!hot) box(54, 26, 312, 128);
+      for (let row = 0; row < 3; row++) {
+        const y = 51 + row * 39;
+        const end = row === 1 ? 80 : 340;
+        for (let i = 0; i <= 8; i++) {
+          const x = 80 + i * 32.5;
+          if (hot && (row < 2 || i < 5)) {
+            glow(x, y, '#f481374f', 33);
+            glow(x, y, '#ffcb78aa', 10);
+          } else ship(x, y, 27, 'normal', 2);
+        }
+        const stop = row === 2 ? 221 : end;
+        if (hot) line(420 - end, y, stop, y, '#f3ac494d', 8);
+        line(420 - end, y, stop, y, color, hot ? 3 : 1);
+        if (row < 2) line(end, y, end, y + 39, color, hot ? 3 : 1);
+      }
+      droplet(221, 129, 100);
+      if (hot) {
+        glow(222, 129, '#ffd591c4', 47);
+        label('Space', 210, 19, gold, 16);
+      }
+      break;
+    }
+    case 'chain':
+      for (const x of [78, 210, 342]) {
+        ship(x, 87, 76, 'normal', 0);
+        glow(x, 87, '#ffba6e99', 41);
+        ring(x, 87, 10, gold);
+        if (x < 342) {
+          line(x, 87, x + 132, 87, white, 2);
+          label('≤ 2.2 s', x + 66, 54, gold, 16);
+        }
+      }
+      droplet(342, 87);
+      break;
+    case 'history':
+      label(t('本局战损', 'Destroyed'), 124, 60, white, 16);
+      line(42, 90, 378, 90, '#ffffff30', 7);
+      line(42, 90, 256, 90, gold, 7);
+      line(183, 77, 183, 103, white, 2);
+      label(t('原著进度', 'Reference'), 183, 125, gray, 16);
+      break;
+    case 'ranks':
+      droplet(88, 56);
+      ship(87, 123, 60, 'normal', 2);
+      label(t('歼灭 ≥ 1880', 'Kills ≥ 1880'), 179, 56, white, 15);
+      label(t('逃逸 ≤ 2', 'Escapes ≤ 2'), 302, 56, gold, 15);
+      line(48, 89, 372, 89, '#ffffff33');
+      label(t('逃逸 ≥ 120', 'Escapes ≥ 120'), 233, 123, blue, 17);
+      break;
+    case 'timeline':
+      line(43, 96, 377, 96, gray);
+      for (let i = 0; i <= 30; i++) {
+        const x = 45 + i * 11;
+        line(x, 96, x, i % 5 ? 100 : 108, gray);
+      }
+      for (const x of [100, 210, 320]) {
+        line(x, 72, x, 116, gold, 2);
+        glow(x, 96, '#ffbd5855', 24);
+        ring(x, 96, 4, gold, 1, 3);
+      }
+      droplet(100, 47, 50);
+      exhaust(210, 47, white, 'aheadFour');
+      ship(320, 47, 60, 'hero');
+      break;
+    case 'priority':
+      box(28, 33, 364, 114);
+      exhaust(102, 87, white, 'aheadFour');
+      launch(210, 87, .42, true);
+      launch(321, 87, .72);
+      for (const [i, x] of [102, 210, 321].entries()) label('0' + (i + 1), x, 163, gray);
+      break;
+    case 'pan':
+      group(210, 90, 10, 3);
+      g.setLineDash([5, 6]);
+      g.strokeStyle = gray;
+      g.strokeRect(44, 31, 123, 118);
+      g.setLineDash([]);
+      box(253, 31, 123, 118);
+      arrow(210, 46);
+      break;
+    case 'keys':
+      data.forEach((str, i) => {
+        const x = 84 + i * 126;
+        box(x - 48, 62, 96, 56, i === 2 ? 'S' : 'B');
+        label(str, x, 91, i === 1 ? gold : white, 19);
+        if (i < 2) arrow(x + 63, 90);
+      });
+      break;
+    case 'bars':
+      data.forEach(([name, value, fraction], i) => {
+        const y = 90 + (i - (data.length - 1) / 2) * Math.min(54, 144 / data.length);
+        const color = GRADE_COLORS[name] || (i === 0 ? gold : blue);
+        label(name, 70, y, color, 16);
+        line(135, y, 302, y, '#ffffff18', 6);
+        line(135, y, 135 + 167 * fraction, y, color, 6);
+        label(value, 356, y, white, 16);
+      });
+      break;
+    case 'states': {
+      const [a, pa, left, b, pb, right, key] = data;
+      function signal(x, type, value, text) {
+        const shade = { violet: '#b498cf', red: '#f07d55', flight: white, gold, blue, stall: gold }[type];
+        if (type === 'gold' || type === 'blue' || type === 'stall') {
+          launch(x, 75, value, type === 'gold');
+          if (type === 'stall') {
+            g.setLineDash([4, 5]);
+            ring(x, 75, 43, gold, 1, 2);
+            g.setLineDash([]);
+          }
+        } else {
+          exhaust(x, 75, shade, type === 'violet' ? 'overGDead' : type === 'red' ? 'redHot' : 'aheadFour');
+        }
+        label(text, x, 143, shade, 17);
+      }
+      signal(111, a, pa, left);
+      signal(317, b, pb, right);
+      if (key) {
+        arrow(210, 75);
+        if (key !== '→') label(key, 210, 48, gold, 18);
+      }
+      break;
+    }
+    case 'slow':
+    case 'quick':
+    case 'range': {
+      const range = id === 'range';
+      const slow = id === 'slow';
+      droplet(94, 90);
+      if (range) {
+        ring(94, 90, 211, blue + '88');
+        line(108, 90, 280, 90, blue);
+        label(data, 166, 68, blue, 15);
+      } else if (slow) {
+        label('0.28×', 170, 88, gold, 19);
+      } else {
+        ring(280, 90, 54, gold + '55');
+        ring(280, 90, 61, gold + '33');
+      }
+      if (id === 'quick' && !data) launch(280, 90, .73);
+      else group(280, 90, 4, 2);
+      box(210, 49, 140, 82);
+      if (slow) ring(350, 131, 8, gold, 1, 2);
+      break;
+    }
+    case 'auto':
+    case 'route':
+    case 'decoy': {
+      const decoy = id === 'decoy';
+      const dashed = id === 'auto' ? 98 : id === 'route' ? 322 : -1;
+      for (const x of [98, 322]) {
+        if (x === dashed) {
+          g.setLineDash([6, 5]);
+          g.strokeStyle = gray;
+          g.strokeRect(x - 69, 54, 138, 72);
+          g.setLineDash([]);
+        } else if (decoy && x === 98) box(16, 40, 164, 100, 'C');
+        else box(x - 69, 54, 138, 72);
+        group(x, 90, 5, 2);
+      }
+      if (decoy) {
+        label('C', 98, 22, GRADE_COLORS.C, 17);
+        label('S', 322, 35, white, 17);
+        droplet(195, 90, -46);
+      } else {
+        if (id === 'auto') label('0.78×', 98, 32, gray, 17);
+        else if (data !== '→') label(data, 210, 57, gold, 16);
+        arrow(210, 90);
+      }
+      break;
+    }
+    case 'burst':
+    case 'martyrs':
+    case 'debris': {
+      const debris = id === 'debris';
+      const martyrs = id === 'martyrs';
+      for (let i = 0; i < 16; i++) {
+        const x = 210 + Math.cos(i * 2.4) * (i * 5);
+        const y = 90 + Math.sin(i * 2.4) * (i * 3);
+        glow(x, y, debris ? '#c1b29f32' : '#f181403b', 29);
+        if (debris) line(x, y, x + 4, y - 1, gray, 2);
+      }
+      if (debris) {
+        exhaust(318, 90, white, 'aheadFour');
+        label('100%', 71, 89, white, 17);
+        label('62%', 316, 53, gold, 17);
+      } else {
+        for (const x of [65, 355]) {
+          for (const y of [43, 75, 107, 139]) {
+            line(x, y, 210, 90, martyrs ? '#e5664288' : '#f7d19e44');
+            ship(x, y, 37, martyrs ? 'redHot' : 'normal', 1, martyrs && x > 210);
+          }
+        }
+        droplet(210, 90);
+        label(data || 'Space', 210, 26, gold, 16);
+        if (!martyrs) ring(210, 90, 49, gold + '88');
+      }
+      break;
+    }
+    case 'capacity':
+      group(210, 90, 10, 4);
+      box(63, 26, 294, 128, 'C');
+      box(127, 38, 166, 104);
+      label('24', 210, 19, white, 16);
+      break;
+    case 'slots':
+      for (let i = 0; i < 4; i++) {
+        const x = 69 + 94 * i;
+        const active = i < (data || 3);
+        if (active) {
+          box(x - 36, 56, 72, 68);
+          ship(x, 90, 50, !data && i === 2 ? 'normal' : 'deepSeaPrep', 2);
+        } else ring(x, 90, 25, '#ffffff33');
+        label(!data && i === 2 ? 'AUTO' : '0' + (i + 1), x, 33, active ? gold : gray, 15);
+      }
+      break;
+    case 'mapOrder':
+    case 'map':
+    case 'radar':
+    case 'zoom': {
+      g.setLineDash([4, 4]);
+      ring(210, 90, 73, gray);
+      g.setLineDash([]);
+      for (let i = 0; i < 62; i++) {
+        const r = 13 + (i * 37 % 52);
+        const x = 210 + Math.cos(i * 2.4) * r;
+        const y = 90 + Math.sin(i * 2.4) * r;
+        ring(x, y, 1, [blue, gold, '#8fb5a6'][i % 3], 1, 1.7);
+      }
+      if (id === 'zoom') {
+        line(210, 90, 283, 90, gold);
+        label('3,600 km', 343, 90, gold, 16);
+      } else if (id === 'mapOrder') {
+        ring(251, 74, 18, gold, 1, 2);
+        ring(251, 74, 27, gold + '55');
+        arrow(311, 74);
+        box(336, 46, 64, 56);
+        group(368, 74, 2, 2);
+      } else if (id === 'map') {
+        box(211, 43, 64, 41);
+        arrow(317, 64);
+        group(369, 64, 2, 2);
+      } else {
+        for (const x of [166, 254]) ring(x, x === 166 ? 123 : 57, 15, blue, 1, 2);
+        label(data, 210, 90, white, 22);
+        if (data === 'E') ring(210, 90, 49, blue + '99');
+      }
+      break;
+    }
+    case 'scope':
+      box(37, 38, 136, 104);
+      droplet(109, 90, 60);
+      ship(143, 90, 37);
+      droplet(286, 90, 55);
+      ship(348, 90, 82);
+      label('2×', 321, 42, gold, 19);
+      arrow(207, 90);
+      break;
+    case 'fleets':
+      for (const [x, fleet, name, n] of [[80, 0, t('亚洲','Asia'), 800], [210, 2, t('北美','N. America'), 650], [340, 1, t('欧洲','Europe'), 550]]) {
+        ship(x, 80, 108, 'normal', fleet);
+        label(name, x, 32, white, 15);
+        label(n, x, 137, [gold, '#8fb5a6', blue][fleet], 17);
+      }
+      break;
+    case 'heroes':
+      ship(110, 81, 98, 'hero', 1);
+      ship(310, 81, 98, 'hero', 0);
+      label(t('量子号','Quantum'), 110, 34, gold, 16);
+      label(t('青铜时代号','Bronze Age'), 310, 34, gold, 16);
+      label('1.18×', 110, 136, blue, 17);
+      label('1.18×', 310, 136, blue, 17);
+      break;
+    case 'strip':
+      for (const [y, h, grade, speed] of [[45, 28, 'S', '1.30×'], [121, 72, 'C', '0.90×']]) {
+        const color = GRADE_COLORS[grade];
+        box(24, y - h / 2, 272, h, grade);
+        for (let i = 0; i < 12; i++) ship(39 + i * 22, y, 21);
+        label(grade, 323, y, color, 21);
+        label(speed, 367, y, color, 16);
+      }
+      break;
+    case 'grade':
+      label(t('框内速度', 'Speed inside the box'), 210, 29, gray);
+      for (const [i, grade] of [...'SABC'].entries()) {
+        const x = 63 + i * 98;
+        box(x - 35, 54, 70, 52, grade);
+        label(grade, x, 81, GRADE_COLORS[grade], 23);
+        label(['1.24×', '1.12×', '1.00×', '0.90×'][i], x, 130, GRADE_COLORS[grade], 16);
+        if (grade === 'S') label('1.30×', x, 151, white, 16);
+      }
+      break;
+    case 'rings':
+    case 'fill': {
+      const filling = id === 'fill';
+      launch(108, 77, .45);
+      arrow(210, 77);
+      launch(312, 77, filling ? .73 : .87, !filling);
+      if (filling) label('E', 210, 50, gold, 18);
+      label(filling ? '45%' : t('深海注液', 'Filling'), 108, 141, blue, 16);
+      label(filling ? '73%' : t('即将点火', 'Ignition'), 312, 141, filling ? blue : gold, 16);
+      break;
+    }
+    case 'chase':
+    case 'crit': {
+      const crit = id === 'crit';
+      droplet(104, 87, 102);
+      g.setLineDash([5, 5]);
+      line(116, 87, 243, 87, '#f5f8fb88');
+      if (!crit) ring(133, 87, 245, gray);
+      g.setLineDash([]);
+      line(235, 87, 302, 87, '#98bcdc66', 6);
+      line(242, 87, 302, 87, white, 1.5);
+      ship(319, 87, 64, 'aheadFour', 1);
+      if (crit) {
+        line(104, 52, 319, 52, gold);
+        for (const x of [104, 319]) line(x, 47, x, 57, gold);
+        label('200–2,200 km', 211, 32, gold, 16);
+        label('30%   →   2×  ·  2.2 s', 210, 141, white, 17);
+      } else {
+        box(278, 59, 82, 56);
+        label(t('逃逸线', 'Escape ring'), 301, 29, gray);
+        label(t('Q  冲刺', 'Q  Dash'), 183, 64, gold, 16);
+        arrow(185, 111);
+      }
+      break;
+    }
+    case 'abandoned':
+      g.setLineDash([5, 5]);
+      ring(106, 76, 36, gray);
+      g.setLineDash([]);
+      ship(106, 76, 57, 'abandoned', 1);
+      label(t('弃舰', 'Abandoned'), 106, 141, gray, 16);
+      launch(314, 76, .9, true);
+      label(t('优先拦截', 'Intercept first'), 314, 141, gold, 16);
+      droplet(222, 76, 62);
+      break;
+    case 'breakout':
+    case 'split':
+    case 'last': {
+      const lone = id === 'last';
+      const split = id === 'split';
+      if (!split) droplet(102, 88);
+      for (const x of split ? [92, 328] : [290]) {
+        box(x - 64, 51, 128, 74);
+        if (lone) ship(x, 88, 72, 'deepSeaPrep', 1);
+        else for (let i = 0; i < 8; i++) ship(x - 42 + i % 4 * 28, i < 4 ? 75 : 101, 26, 'deepSeaPrep', 1);
+        label(split ? (x === 92 ? '01' : '02') : lone ? 'S   1.34×' : 'S   1.24×', x, 29, white, 16);
+        line(x - 64, 132, x + 64, 132, blue + '33', 2);
+        line(x - 64, 132, x + (x === 92 ? 40 : -12), 132, blue, 2);
+      }
+      if (split) droplet(224, 88, 52);
+      break;
+    }
+    case 'salvo':
+    case 'cloud': {
+      const salvo = id === 'salvo';
+      launch(337, 89, .87, true);
+      if (salvo) {
+        for (const y of [27, 89, 151]) {
+          ship(74, y, 46, 'normal', 2);
+          line(98, y, 207, 89, blue + '77');
+          line(147, y + (89 - y) * .45, 172, y + (89 - y) * .68, blue, 2.5);
+        }
+      } else {
+        for (let i = 0; i < 12; i++) glow(207 + Math.cos(i * 4) * 32, 89 + Math.sin(i * 4) * 31, '#d695653d', 39);
+        ring(207, 89, 56, gold + '99');
+      }
+      droplet(207, 89);
+      label(salvo ? 'Q' : 'Space', 207, 21, gold, 16);
+      label(salvo ? '32%  ·  2.6 s' : '4.5 s', 207, 160, white, 15);
+      break;
+    }
+  }
+  g.restore();
+}
+
+// === ui/glossary.js ===
+// Index both names and visual cues so a signal can be looked up in either language.
+function glossaryNotes(t) {
+  const cfg = BATTLE_CFG;
+  const notes = [];
+  let category = 'battle';
+  function add(art, zh, en, meaning, translation, data, aliases = '') {
+    notes.push({ category, art, title: t(zh, en), body: t(meaning, translation), data,
+      search: [zh, en, aliases].join(' ').toLowerCase() });
+  }
+
+  add('probe', '水滴', 'Droplet',
+    '三体的强相互作用力探测器。战场上，银白折线的亮点就是它。你框定目标，它会自行转向，连续穿过舰体。',
+    'A Trisolaran probe held together by the strong interaction. Look for the bright tip of the silver trail. It plots its own turns through the ships you select.',
+    null, '三体 探测器 银白折线 probe');
+  add('fleets', '人类联合舰队', 'Human fleet',
+    '2,000 艘战舰列成 20 排。金色双叉来自亚洲舰队，浅蓝尖锥来自北美舰队，青绿色后掠翼来自欧洲舰队。',
+    'The 2,000 ships form 20 rows. Look for gold twin prongs from Asia, blue wedges from North America and green swept wings from Europe.',
+    null, '亚洲舰队 北美舰队 欧洲舰队 舰型 编制 Asia North America Europe');
+  add('heroes', '名舰', 'Named ships',
+    '六艘名舰中，量子号和青铜时代号的注液速度提高 18%，青铜时代号进入前进四后还会快 22%。每艘名舰载人逃逸加 600 分。',
+    'Of the six named ships, Quantum and Bronze Age fill 18% faster. Bronze Age also flies 22% faster in Ahead Four. Each named ship that escapes with its crew earns 600 points.',
+    null, '量子号 青铜时代号 方舟号 北方号 万年昆鹏号 爱因斯坦号 quantum bronze age ark northern eternal roc einstein hero');
+  add('phases', '战局阶段', 'Battle phases',
+    '左上角的罗马数字标出战况。Ⅰ 舰阵保持队列，Ⅱ 舰队四散，Ⅲ 更多战舰准备深海突围，Ⅳ 战场进入金属云密布的终局。',
+    'Read the numeral at the top left. I marks the initial formation, II the scatter, III widespread launch preparation and IV the final phase among metal clouds.',
+    null, '傲慢 惊恐 识破 死亡直线 萤火四散 深海暗涌 金属云 终局 phase');
+  add('blind', '盲视期', 'Opening blind spot',
+    '舰队尚未察觉水滴，只看得见战舰接连消失。舰队玩家暂时无法下令。开局满 15 秒或战损超过 18% 时，水滴显形，指挥权解锁。',
+    'Ships vanish from the formation before the fleet can see the Droplet. Fleet orders unlock and the probe appears after 15 seconds or once losses exceed 18%.',
+    null, '傲慢 僵直 隐匿 死亡直线 盲视窗口 hubris lock');
+  add('scatter', '前进三', 'Ahead Three',
+    '舰阵解散后的常规航速。战舰向不同方向疏散，即使飞到大圆边缘也会转回。要带着船员逃逸，还需要完成深海注液。',
+    'Normal flight after the formation breaks. Ships fan out but turn back at the outer ring. A crewed escape requires Deep Sea preparation.',
+    null, '常规机动 惊恐 萤火四散 疏散 scatter');
+  add('zoom', '逃逸线', 'Escape ring',
+    '缩小视野能看到半径 3,600 km 的虚线大圆。圆内是常规活动范围。载人战舰进入前进四后抵达圆周，立即计为逃逸。',
+    'Zoom out to see the dashed circle, 3,600 km from the center. It bounds ordinary flight. A crewed ship in Ahead Four escapes as soon as it reaches the ring.',
+    null, '战场边界 逃逸圈 外环 大圆 世界范围 boundary');
+  add('scope', '光学小窗', 'Optical scope',
+    '左上角跟拍水滴的特写镜头。主画面拉远时，仍能在这里看清水滴怎样转弯、穿舰。按 V 切换倍率。',
+    'The upper-left close-up follows the Droplet. Watch it turn and pierce hulls while the main view stays wide. V changes magnification.',
+    null, '放大镜 摄像机 微距 镜头 V zoom camera');
+  add('map', '战术小地图', 'Tactical minimap',
+    '右下角是整个战场的缩略图，矩形标出主视野。放大画面后，可以借它找回视野外的舰群。按 M 展开或收起。',
+    'The lower-right map shows the whole battlefield. Its rectangle marks your current view. Use it to find distant groups when zoomed in. Press M to toggle it.',
+    null, '战场缩略图 视野 M mini map');
+
+  category = 'escape';
+  add('rings', '深海状态', 'Deep Sea',
+    '战舰用保护液包裹船员，让人体能承受前进四的巨大加速度。蓝圈表示正在注液，转为黄圈才表示准备完成。',
+    'Protective fluid supports the crew through the extreme acceleration of Ahead Four. A blue ring means filling is underway. Gold means the crew is ready.',
+    null, '深海准备 保护液 蓝圈 黄圈 deep-sea');
+  add('states', '深海注液 · 蓝圈', 'Deep Sea fill · Blue ring',
+    '蓝色圆弧越长，注液越接近完成。基础用时 ' + cfg.deepSeaTime + ' 秒，突围框评级、舰船和技能都会改变实际用时。',
+    'The blue arc grows as fluid fills the ship. The base time is ' + cfg.deepSeaTime + ' seconds. Box grade, ship bonuses and skills can change it.',
+    ['blue', .22, '22%', 'blue', .85, '85%', '→'], '蓝色圆圈 蓝环 进度条 filling');
+  add('states', '注液受阻 · 黄虚线', 'Stalled fill · Gold dashes',
+    '蓝圈外出现一圈断续的黄线，表示强光暂时打断了注液。虚线消失后继续填充。此时还没有进入点火倒计时。',
+    'Gold dashes around a blue ring mean a flare has stalled the fill. Filling resumes once the dashes disappear. Ignition is still ahead.',
+    ['stall', .48, t('暂停','Stalled'), 'blue', .55, t('继续','Resumed'), '→'], '黄色虚线 压制 停滞 黄虚圈 dashed gold');
+  add('states', '点火倒计时 · 黄圈', 'Ignition · Gold ring',
+    '注液完成后，黄色圆弧逐渐缩短，通常 ' + cfg.deepSeaIgniteTime + ' 秒后自动点火。黄圈越短，离起飞越近。',
+    'Once the ship is filled, the gold arc shrinks. Launch is automatic, normally after ' + cfg.deepSeaIgniteTime + ' seconds. A shorter arc means less time to intercept.',
+    ['gold', 1, '3 s', 'gold', .33, '1 s', '→'], '黄环 黄色圆圈 金圈 yellow ring countdown');
+  add('states', '前进四', 'Ahead Four',
+    '战舰以 120 G 加速突围，前两秒尾焰发红，随后转白。水滴仍可追击。抵达逃逸线或存活满 ' + cfg.aheadFourEscapeDuration + ' 秒，满足任一条件即可脱离战场。',
+    'A 120 G escape burn. Exhaust turns from red to white after two seconds. The ship can still be intercepted until it reaches the ring or survives ' + cfg.aheadFourEscapeDuration + ' seconds in flight.',
+    ['red', 0, '0–2 s', 'flight', 0, '2 s +', '→'], '尾焰 红光 红焰 白焰 白色 红色 120G ahead 4 a4 exhaust');
+  add('states', '过载死舰 †', 'Overload casualty †',
+    '深海准备未完成就强行进入前进四，过载会让全舰人员遇难。暗紫尾焰的舰体仍在飞行，即使脱离战场也只记在 † 项下。',
+    'A premature launch kills the unprotected crew. The empty hull still flies, leaving a violet trail. If it escapes, the report records it separately under †.',
+    ['flight', 0, t('载人','Crewed'), 'violet', 0, t('死舰 †','Lost †')], '死亡舰 紫色尾焰 暗紫 过载 失控 死船 死舰 over-g dead ship violet purple');
+  add('abandoned', '弃舰', 'Abandoned ship',
+    '船员已撤离，留下灰色虚线圈标记的空舰。它失去动力，只能缓慢漂浮，无法自行逃逸。水滴可以留到最后处理。',
+    'The crew has evacuated. The gray dashed ring marks a powerless hull that can only drift. It cannot escape, so the Droplet can leave it until last.',
+    null, '弃键 灰圈 灰色虚线 熄火 空壳 漂浮 derelict');
+  add('collision', '战舰相撞', 'Ship collision',
+    '疏散中，两艘战舰可能因转向不及时而相撞。密集舰群和浓厚的残骸云里更容易发生。两舰都会计入已歼灭，即使水滴没有经过。',
+    'Scattering ships can collide, especially in crowded areas and thick debris. Both ships count as destroyed even if the Droplet never reached them.',
+    null, '碰撞 恐慌 撞舰 已歼灭 战损');
+  add('boats', '救生艇', 'Lifeboats',
+    '从舰体附近散开的小光点。水滴不会追击它们。抵达安全区域的救生艇计入获救人数，载人战舰逃逸数保持不变。',
+    'Small points of light moving away from a hull. The Droplet ignores them. Boats that reach safety add to the rescued crew count without adding a ship escape.',
+    null, '救生舱 救援 小白点 evacuation');
+
+  category = 'orders';
+  add('strip', '猎杀框', 'Kill box',
+    '水滴的目标区。框内的战舰组成一条连续穿刺路线。框线颜色表示这次框选的效率。',
+    'The Droplet’s target area. The selected ships form a single attack route. Border color shows how efficient the selection is.',
+    null, '猎杀区 拉框 框选 右键 selection');
+  add('grade', '猎杀框评级', 'Kill box grades',
+    '框边颜色对应 S、A、B、C 四档，影响框内穿刺速度。紧凑的 S 框能达到 1.24 倍速，沿密集舰列拉出的长条 S 框可达 1.30 倍。',
+    'Border color shows the speed grade inside the box. Compact S boxes give 1.24× speed. A tight strip along a dense line can reach 1.30×.',
+    null, '框选质量 颜色 S框 S级 S 级 评级 框选评级 grade');
+  add('path', '邮差路线', 'Postman route',
+    '水滴为框内各舰规划的穿刺顺序。整齐舰阵里，它会沿舰列折返，尽量缩短两次命中间的空飞距离。',
+    'The path the Droplet plans through a box. In a regular formation it weaves along rows, reducing the distance between hits.',
+    null, '自动寻路 路径 规划 折线 蛇形 path');
+  add('priority', '拦截优先级', 'Intercept priority',
+    '同一猎杀框内，水滴会优先追击进入前进四的战舰，再处理准备点火和正在注液的目标。弃舰排在最后。',
+    'Within one box the Droplet pursues ships in Ahead Four first, then ships at ignition or filling. Abandoned hulls come last.',
+    null, '目标顺序 追击');
+  add('route', '预排框', 'Queued box',
+    '电脑上，在水滴执行手动猎杀时按住 Shift 再右键拉框，可预留下一道命令。清完当前框后，水滴自动接上。',
+    'On desktop, hold Shift and right-drag while a manual order is active. This queues one box to start as soon as the current one clears.',
+    'Shift', 'Shift 预约框 队列');
+  add('auto', '自动续航区', 'Auto hunt',
+    '没有手动目标时，水滴会自己寻找下一片舰群。灰色虚线框表示自动续航，框内速度为 0.78 倍。随时可以手动接管。',
+    'Without a manual target, the Droplet finds another group. A gray dashed box marks auto hunt at 0.78× speed. Draw your own box to take over.',
+    null, '自动框 自动巡航 灰框 自动猎杀 autopilot');
+  add('slow', '战术缓时', 'Tactical slow motion',
+    '拉框期间，战局以 0.28 倍速推进。舰船和水滴仍在移动，松手下令后恢复正常速度。',
+    'Time runs at 0.28× while you drag a box. Ships and the Droplet keep moving. Release to issue the order and restore normal speed.',
+    null, '子弹时间 慢动作 减速 slow-mo');
+  add('capacity', '突围框', 'Breakout box',
+    '人类舰队的集体突围命令。每框最多选择靠近框中心的 24 艘可用战舰。入选后会自动注液、点火并进入前进四。',
+    'A fleet order for up to 24 eligible ships nearest the center of the box. Selected ships automatically fill, ignite and enter Ahead Four.',
+    null, '深海框 深海突围框 容量 上限');
+  add('breakout', '突围框评级', 'Breakout grades',
+    '评级影响注液速度和隐蔽性。常规阶段框紧相邻的 4–12 艘，容易拿到 S 级。只框 1–3 艘通常反而更慢。',
+    'Grade affects fill speed and visibility. A tight group of 4–12 can earn S. During ordinary play, groups of just 1–3 usually fill more slowly.',
+    null, 'S级 S框 S 级 框选评级');
+  add('slots', '突围槽位', 'Breakout slots',
+    '每个仍在准备的突围框占用一个槽位。通常可以同时维持 ' + cfg.deepSeaSlots + ' 个框。槽位已满时，手动命令可以替换自动框。',
+    'Each group preparing to launch occupies a slot. Normally ' + cfg.deepSeaSlots + ' boxes can run together. A manual order can replace an automatic box when all slots are full.',
+    0, '通道 并发 自动框');
+  add('decoy', '热信号', 'Heat signature',
+    '注液舰群暴露位置的程度。大框更容易被发现。框中心距水滴不足 950 km 时，即使紧凑的 S 框也会发出强信号。',
+    'How visible a filling group is to the Droplet. Larger boxes stand out. Even a compact S box gives off a strong signal within 950 km of the probe.',
+    null, '隐蔽 高热 诱饵 侦测 暴露 stealth');
+  add('last', '绝境期', 'Last stand',
+    '场上战舰剩下 18% 或更少时，突围槽位增加到 ' + (cfg.deepSeaSlots + 1) + ' 个。此时框紧 1–8 艘也有机会获得 1.34 倍的注液速度。',
+    'With 18% or fewer ships left, the fleet gets ' + (cfg.deepSeaSlots + 1) + ' slots. Even a tight group of 1–8 can now fill at 1.34× speed.',
+    null, '残局 终局 endgame');
+
+  category = 'droplet';
+  add('dragon', '银光巨龙 · Space', 'Silver Dragon · Space',
+    '水滴消耗 ' + cfg.skillCostDragon + ' 点能量，进入持续 ' + cfg.dragonDuration + ' 秒的高速穿刺状态。穿过燃料舱会引发连环爆炸，舰群越密集，波及的目标就越多。',
+    'Spend ' + cfg.skillCostDragon + ' energy for ' + cfg.dragonDuration + ' seconds of faster piercing. Fuel cores trigger chain explosions that spread through tightly packed formations.',
+    null, '水滴大招 连爆 过热 空格 spacebar');
+  add('chase', '锐角穿刺 · Q', 'Apex Snap · Q',
+    '水滴向目标快速冲刺。想追上已起飞的战舰，可以先把它框住，再发动穿刺。',
+    'The Droplet dashes toward its target. Box a ship that has already launched, then use the dash to close the gap.',
+    null, '水滴Q 突进 冲刺 dash');
+  add('states', '强光扫深海 · E', 'Deep-Sea Flare · E',
+    '强光照出突围舰群。未免疫的蓝圈回退 20 个百分点并暂停 ' + cfg.flareDeepSeaStall + ' 秒。黄圈会退回蓝圈，注液进度变为 86%。',
+    'A flash reveals launch groups. Unless immune, blue rings lose 20 percentage points and pause for ' + cfg.flareDeepSeaStall + ' seconds. Gold rings revert to blue at 86%.',
+    ['gold', .4, t('点火中','Ignition'), 'stall', .86, '86%', 'E'], '水滴E 压制 扫描 闪光');
+  add('radar', '强光免疫', 'Flare immunity',
+    '战舰受到强光干扰后，有 ' + cfg.flareShipImmuneTime + ' 秒不会再次被强光拖慢。期间仍可能被发现和拦截。',
+    'A disrupted ship resists further flare delays for ' + cfg.flareShipImmuneTime + ' seconds. It can still be spotted and intercepted.',
+    '14 s', '免疫期');
+  add('bars', '推进能量', 'Propulsion energy',
+    '水滴的三个技能共用这条能量槽。初始 ' + cfg.energyStart + ' 点，每秒恢复 ' + cfg.energyRegenPerSec + ' 点。直接击毁注液或点火中的战舰还能回收 ' + cfg.energyRewardDeepSeaKill + ' 点。',
+    'All three Droplet skills draw from one pool. Start with ' + cfg.energyStart + ' and regenerate ' + cfg.energyRegenPerSec + ' per second. Directly intercept a filling or igniting ship for ' + cfg.energyRewardDeepSeaKill + ' more.',
+    [['Q', cfg.skillCostSnap, .3], ['E', cfg.skillCostFlare, .25], ['Space', cfg.skillCostDragon, .65]], 'ϟ 能量条 消耗');
+  add('states', '斩矛', 'Spear cut',
+    '水滴直接撞毁处于前进四的战舰就算一次斩矛。每次回收 ' + cfg.energyRewardSpearCut + ' 点推进能量，战报加 320 分。直接截住过载死舰也算。',
+    'A direct hit on a ship in Ahead Four earns ' + cfg.energyRewardSpearCut + ' energy and 320 points. An overloaded hull in flight also counts.',
+    ['red', 0, '+20 ϟ', 'flight', 0, '+20 ϟ'], '前进四截杀 spearcuts');
+  add('core', '燃料舱', 'Fuel core',
+    '水滴穿过战舰时，命中燃料舱会引发爆炸并延续连穿。如果只擦过舰体，战舰仍可能损毁，但连穿计时不会刷新。',
+    'Piercing a fuel core triggers an explosion and renews the chain timer. A glancing hit can still destroy the ship without extending the streak.',
+    null, '聚变 燃料核心 擦伤 core hit');
+  add('keys', '技能冷却', 'Skill cooldown',
+    '技能栏里的秒数是再次使用前要等的时间。水滴每次发动技能，三个技能还会一起短暂锁定 ' + cfg.skillGlobalCd + ' 秒。冷却结束后仍需足够能量。',
+    'The seconds on a skill show its remaining wait. Each Droplet cast also locks all three skills for ' + cfg.skillGlobalCd + ' seconds. You still need enough energy when the timer ends.',
+    ['E', cfg.skillGlobalCd + ' s', 'Q'], '公共冷却 CD global cooldown');
+  add('chain', '连穿', 'Piercing chain',
+    '连续命中燃料舱的次数。每次直接命中都会把窗口续到 2.2 秒。错过窗口就从头计数，战报保留最高连穿。',
+    'A streak of direct fuel-core hits. Each one renews a 2.2-second window. A longer gap resets the streak. The report keeps your longest chain.',
+    null, '最高连穿 连击 燃料舱 combo streak');
+  add('bars', '清框', 'Box clear',
+    '清完一个手动猎杀框内的目标。起初框住至少 8 艘，清框时 S 级可回收 ' + cfg.energyRewardSBox + ' 点推进能量，A 级可回收 ' + cfg.energyRewardABox + ' 点。',
+    'Finish the targets in a manual kill box. If it started with at least 8 ships, clearing an S box restores ' + cfg.energyRewardSBox + ' energy and an A box restores ' + cfg.energyRewardABox + '.',
+    [['S', '+14 ϟ', 1], ['A', '+6 ϟ', 6 / 14]], '回能 清空猎杀框');
+  add('bars', '清框暴击', 'Box clear critical',
+    '清完一个起初至少有 8 艘的手动框，有机会让水滴以 1.5 倍速飞行 3 秒。S 框触发概率最高。',
+    'Clear a manual box that started with 8 or more ships for a chance at 1.5× speed for 3 seconds. S boxes have the best odds.',
+    [['S', '32%', .32], ['A', '22%', .22], ['B / C', '12%', .12]], '超频 crit');
+  add('burst', '聚变暴击', 'Fusion critical',
+    '水滴执行手动猎杀时，每满 35 连穿就有机会引发额外殉爆。触发时水滴加速，并恢复 8 点能量。',
+    'During a manual hunt, every 35th hit in a chain can trigger extra explosions, a speed boost and 8 energy.',
+    t('35 连穿','35 hits'), '链式过热 殉爆 crit');
+  add('crit', '极限追击暴击', 'Pursuit critical',
+    '载人战舰进入前进四满 0.45 秒后，水滴在图示距离内追击有 30% 的机会获得双倍速度，持续 2.2 秒。独立冷却 18 秒。',
+    'Once a crewed ship has flown for 0.45 seconds in Ahead Four, pursuit at the range shown has a 30% chance to grant double speed for 2.2 seconds. Separate 18-second cooldown.',
+    null, '追杀 双倍速 crit');
+
+  category = 'fleet';
+  add('salvo', '电磁急停 · Q', 'EM Brake · Q',
+    '附近最多 16 艘战舰向水滴齐射电磁弹。通常能将水滴减速至原速的 32%，持续 2.6 秒，给突围舰争取时间。',
+    'Up to 16 nearby ships fire an electromagnetic salvo. It normally slows the Droplet to 32% speed for 2.6 seconds, buying time for launch.',
+    null, '舰队Q 电磁弹 减速 齐射');
+  add('fill', '超压注液 · E', 'Overpressure · E',
+    '加快舰队的逃逸准备。所有蓝圈通常立即增加 28 个百分点，已经转黄的舰船则缩短 1.3 秒点火倒计时。',
+    'Accelerates launch preparation across the fleet. Normally adds 28 percentage points to all blue rings and cuts 1.3 seconds from gold countdowns.',
+    null, '舰队E 加速注液 加快注液');
+  add('martyrs', '舍身铸云 · Space', 'Cloud Blackout · Space',
+    '舰队牺牲 2–8 艘战舰冲向水滴。命中后形成金属云，打断水滴的猎杀路线，为其他战舰争取起飞时间。',
+    'The fleet sacrifices 2–8 ships to rush the Droplet. On impact they form a metal cloud that breaks its route, giving other ships time to launch.',
+    'Space', '舰队大招 自牺牲 空格');
+  add('cloud', '致盲金属云', 'Blinding metal cloud',
+    '舍身铸云命中后，水滴失去锁定，在云内无序折返，通常持续 4.5 秒。云中的水滴仍能撞毁战舰。',
+    'After Cloud Blackout hits, the Droplet loses its lock and zigzags inside the cloud, usually for 4.5 seconds. It can still hit ships there.',
+    null, '迷航 困住 致盲 金属云');
+  add('debris', '残骸云', 'Debris cloud',
+    '战舰爆炸后留下的碎片区。前进四战舰穿过浓密残骸时，航速降到原来的 62%。选择突围位置时要留意前方航道。',
+    'Wreckage left by exploding ships. Dense debris cuts Ahead Four flight to 62% speed. Check the path ahead when choosing where to launch.',
+    null, '碎片 金属残骸云');
+  add('bars', '指挥算力', 'Command power',
+    '舰队技能共用的资源，开局 50 点。手动突围框的第一艘战舰起飞时回收 6 点。每艘载人战舰逃逸再回收 2 点。',
+    'Fleet skills share a pool that starts at 50. The first launch in each manual breakout box restores 6. Each crewed escape restores another 2.',
+    [['Q', '30', .3], ['E', '35', .35], ['Space', '50', .5]], 'ϟ 舰队能量');
+  add('keys', '技能暴击', 'Fleet skill critical',
+    '舰队技能有机会触发强化效果，如超压注液一次推进 44 个百分点。三项技能共用 18 秒暴击冷却，期间仍可使用普通效果。',
+    'Fleet skills can trigger stronger effects, such as a 44-point fill boost. An 18-second cooldown applies to criticals across all three skills. Normal casts remain available.',
+    [t('暴击','Crit'), '18 s', t('可暴击','Ready')], '冷却时间 CD crit cooldown');
+  add('states', '逃生暴击', 'Escape critical',
+    '在舰队局里，载人战舰起飞满 0.45 秒并被水滴逼近时，有机会突然提速 85%，持续 1.8 秒。绝境期触发机会更高。',
+    'In fleet play, a crewed ship at least 0.45 seconds into flight can surge by 85% for 1.8 seconds if the Droplet closes in. The odds improve in the last stand.',
+    ['flight', 0, '1×', 'flight', 0, '1.85×', '→'], '逃逸暴击 crit');
+
+  category = 'report';
+  add('history', '原著进度', 'Canon progress',
+    '顶部横条显示本局战损比例，细竖线标记原著战役在同一时刻的参考进度。横条超过竖线，表示本局的战舰损失更快。',
+    'The top bar shows the share of ships destroyed. The tick marks the reference battle at the same time. A bar past the tick means ships are being lost faster here.',
+    null, '历史进度 原著标杆 时间线 ghost');
+  add('boats', '有生逃逸', 'Crewed escapes',
+    '成功脱离战场且仍有船员存活的战舰数。战报把过载死舰单列在 † 后。获救人数还会计入救生艇带走的人员。',
+    'Ships that leave the battle with living crews. Overloaded hulls appear separately under †. The rescued crew total also includes lifeboat survivors.',
+    true, '已逃逸 活舰 获救人数 救生艇 †');
+  add('keys', '均舰航程', 'Distance per kill',
+    '水滴总航程除以已歼灭舰数。例如飞行 9,500 km，歼灭 100 艘，均舰航程就是 95 km。',
+    'Total distance traveled by the Droplet divided by ships destroyed. Flying 9,500 km for 100 kills gives 95 km per kill.',
+    ['9500 km', '÷ 100', '95 km'], '平均航程 已歼灭 km/kill');
+  add('bars', '邮差效率', 'Postman efficiency',
+    '歼灭至少 50 艘后开始计算这项加分。歼灭数相同时，均舰航程越短加分越高。降到 95 km 或更低就能拿到该歼灭数下的最高加分。',
+    'This bonus starts at 50 kills. For the same kill count, shorter travel per kill scores more. At or below 95 km per kill you get the maximum for that count.',
+    [['95 km', '100%', 1], ['178 km', '50%', 82 / 165], ['260 km', '0%', 0]], '效率分 航程加分');
+  add('ranks', '战局评级 · SSS', 'Battle rank · SSS',
+    '水滴要歼灭至少 1,880 艘且最多放走 2 艘载人战舰。人类舰队要让至少 120 艘载人战舰逃逸。战场清空时结算，单局上限为 ' + MATCH_SECONDS / 60 + ' 分钟。',
+    'The Droplet needs at least 1,880 kills and at most 2 crewed escapes. The fleet needs 120 crewed escapes. The match ends when the field clears or after ' + MATCH_SECONDS / 60 + ' minutes.',
+    null, '评分 结算 分数 等级 排名 上限 时长 score time limit');
+  add('timeline', '关键帧', 'Key moments',
+    '战报里可以回看的战局节点，例如首次逃逸、最高连穿。沿时间线回到这些时刻，能看清失手前水滴或舰队的位置。',
+    'Saved points in a battle, such as the first escape or longest chain. Return to them on the timeline to see where the ships and the Droplet were.',
+    null, '关键时刻 录像 回放 replay keyframe');
+  add('keys', '战局种子', 'Battle seed',
+    '决定开局条件和随机序列的代码。同一种子可以重试相同开局。录像还保存了玩家下令的时刻和内容，才能重现整场战斗。',
+    'A code that sets the starting conditions and random sequence. Reuse it to retry an opening. Replays also store timed player orders to reconstruct the whole battle.',
+    [t('种子','Seed'), t('指令','Orders'), t('回放','Replay')], '种子码 随机 每日同局 录像 回放 replay');
+  add('keys', '每日同局', 'Daily battle',
+    '同一天的玩家共用一枚战局种子，方便比较相同开局下的不同选择。每日按 UTC 零点刷新，即北京时间早上 8 点。',
+    'Everyone uses the same seed for the day, so you can compare decisions from the same opening. The seed changes at midnight UTC.',
+    ['UTC', '00:00', t('新种子','Seed')], '每日战局 每日挑战 UTC 每日种子 daily seed');
+  add('keys', '录像分享码', 'Replay code',
+    '以 DDR1 开头的一段文字，保存了重现战局所需的数据。在录像导入框粘贴分享码或完整链接，就能观看这场对局。',
+    'A string starting with DDR1 that holds the data needed to replay a match. Paste the code or the full link into the replay importer to watch it.',
+    ['DDR1', t('导入','Import'), t('回放','Replay')], 'DDR1 录像码 导入录像 分享链接 回放');
+  return notes;
+}
+
 // === ui/fieldManual.js ===
 // Keep each page in one layout for both languages.
+
+
+
+
 
 
 // Show the same formation before the first strike and after the fleet disperses.
@@ -12713,184 +14703,282 @@ function manualDiagram(fleet) {
 }
 
 function manualOverview(t) {
-  const cfg = BATTLE_CFG;
-  return `<p class="tut-lead">${t('末日之战 · 一枚水滴迎战 2,000 艘战舰',
-    'Doomsday Battle · One Droplet against 2,000 ships')}</p>
-    <p>${t('<b>按住鼠标右键拖动</b>，松开下令。触屏用<b>单指拖动</b>。',
-      '<b>Hold the right mouse button and drag</b>, or <b>drag one finger</b> on touchscreens. Release to give an order.')}</p>
+  const drag = platform.getViewport().isTouch
+    ? t('单指拖动框选，松手下令。', 'Drag with one finger to select ships. Release to give the order.')
+    : t('按住鼠标右键拖动框选，松开下令。', 'Hold the right mouse button and drag to select ships. Release to give the order.');
+  return `<p class="tut-lead">${t('一枚水滴，2,000 艘战舰', 'One Droplet against 2,000 ships')}</p>
+    <p>${drag}</p>
     <div class="tut-sides">
       <section class="tut-droplet">
         <h3>${t('水滴', 'Droplet')}</h3>
-        <p>${t('拦截突围的战舰，尽量减少逃逸。', 'Intercept ships before they escape.')}</p>
+        <b>${t('拦截突围的战舰，尽量减少逃逸。', 'Intercept as many escaping ships as you can.')}</b>
         ${manualDiagram(false)}
-        <p>${t('由你框选目标，水滴自动规划穿刺路线。先试着框住<b>一列战舰</b>。', 'Start with <b>one column</b>. You select the targets and the Droplet plots its route.')}</p>
-        <p>${t('优先拦截带蓝圈或黄圈的战舰，阻止它们进入前进四。', 'Switch to ships with blue or gold rings to stop them from launching into Ahead Four.')}</p>
-        <p class="tut-rank"><b>SSS</b>${t('击毁至少 1,880 艘，且逃逸不超过 2 艘', 'Destroy at least 1,880 ships and let at most 2 escape.')}</p>
+        <p>${t('先框住<b>一列战舰</b>。水滴会自动规划路线，连续穿过舰体。',
+          'Box <b>one column of ships</b>. The Droplet plots its own path through them.')}</p>
+        <p>${t('看到黄圈时，优先框住它们，抢在点火前拦截。',
+          'Look for gold rings next. Box those ships before they launch.')}</p>
       </section>
       <section class="tut-fleet">
         <h3>${t('人类舰队', 'Human fleet')}</h3>
-        <p>${t('让尽可能多的船员随舰逃生。', 'Get as many crews to safety as possible.')}</p>
+        <b>${t('掩护尽可能多的战舰带着船员逃生。', 'Help as many ships escape with their crews as you can.')}</b>
         ${manualDiagram(true)}
-        <p>${t('开局暂时看不到水滴，<b>15 秒内</b>解锁指挥权。在远离水滴的一侧框住相邻的 <b>4–12 艘战舰</b>。', 'The Droplet starts hidden. Orders unlock within <b>15s</b>. Box <b>4–12 nearby ships</b> far from the Droplet.')}</p>
-        <p>${t('战舰自动注液、点火后进入前进四。换一侧再框一组。', 'Ships fill with fluid, ignite and launch automatically. Start a second group elsewhere to split the pursuit.')}</p>
-        <p class="tut-rank"><b>SSS</b>${t('至少 120 艘载人战舰成功逃逸', 'At least 120 crewed ships escape.')}</p>
+        <p>${t('开局最多 15 秒无法下令。等水滴显形，在远离它的一侧框住相邻的 <b>4–12 艘</b>。',
+          'Wait up to 15 seconds for orders to unlock. Box <b>4–12 nearby ships</b> far from the Droplet.')}</p>
+        <p>${t('战舰会自动准备起飞。趁这时在另一侧再框一组。',
+          'They prepare to launch automatically. Start another group on the opposite flank.')}</p>
       </section>
     </div>
-    <div class="tut-note">
-      <p><b>${t('何时算逃逸？', 'When is a ship safe?')}</b> ${t(
-        `进入前进四后，战舰仍可被拦截。存活满 ${cfg.aheadFourEscapeDuration} 秒，或抵达距战场中心 ${cfg.escapeRadius.toLocaleString('en-US')} km 的逃逸线，即算逃逸。`,
-        `Ships remain vulnerable until they survive ${cfg.aheadFourEscapeDuration} seconds in Ahead Four or reach the escape ring ${cfg.escapeRadius.toLocaleString('en-US')} km from the center.`)}</p>
-      <p>${t(`所有战舰退出战场后结算，单局上限为 ${MATCH_SECONDS / 60} 分钟（游戏时间）。`,
-        `The battle ends when no active ships remain or after ${MATCH_SECONDS / 60} minutes of game time.`)}</p>
+    <div class="tut-escape">
+      <div class="tut-sequence">
+        <span>${t('蓝圈注液', 'Blue · Fill')}</span>
+        <span>${t('黄圈倒计时', 'Gold · Countdown')}</span>
+        <span>${t('前进四', 'Ahead Four')}</span>
+      </div>
+      <p>${t(`进入前进四后仍可拦截。载人战舰飞满 ${BATTLE_CFG.aheadFourEscapeDuration} 秒或抵达逃逸线，即算逃逸。`,
+        `A ship in Ahead Four can still be intercepted. It escapes with its crew after ${BATTLE_CFG.aheadFourEscapeDuration} seconds or upon reaching the escape ring.`)}</p>
     </div>`;
-}
-
-function manualFleets(t) {
-  return `<figure class="tut-fleets">
-    <svg viewBox="0 0 360 66" aria-hidden="true">
-      <!-- Asian Fleet -->
-      <g transform="translate(60,36)">
-        <polygon points="34,-4 34,-7 10,-12 -28,-14 -32,-4 10,-3" fill="#d8ccb8"/>
-        <polygon points="34,4 34,7 10,12 -28,14 -32,4 10,3" fill="#6e6558"/>
-        <line x1="30" y1="-5" x2="8" y2="-5" stroke="#c9b48c" stroke-width="2"/>
-        <line x1="30" y1="5" x2="8" y2="5" stroke="#c9b48c" stroke-width="2"/>
-        <circle cx="-33" cy="0" r="5" fill="#e6dcc8" opacity="0.7"/>
-      </g>
-      <!-- American Fleet -->
-      <g transform="translate(180,36)">
-        <polygon points="36,0 8,-8 -28,-15 -32,0 -28,15 8,8" fill="#cfe0f4"/>
-        <polygon points="36,0 8,8 -28,15 -32,0" fill="#4f6785"/>
-        <line x1="30" y1="0" x2="-16" y2="0" stroke="#8fa8c0" stroke-width="2"/>
-        <circle cx="-34" cy="0" r="5" fill="#dde7f1" opacity="0.75"/>
-      </g>
-      <!-- European Fleet -->
-      <g transform="translate(300,36)">
-        <polygon points="36,0 10,-6 -30,-5 -30,5 10,6" fill="#c2e2de"/>
-        <polygon points="8,-4 -12,-17 -28,-17 -14,-5" fill="#8fb5a6" opacity="0.85"/>
-        <polygon points="8,4 -12,17 -28,17 -14,5" fill="#5d7d71" opacity="0.85"/>
-        <circle cx="-33" cy="0" r="5" fill="#dcebe4" opacity="0.75"/>
-      </g>
-    </svg>
-    <figcaption>
-      <span>${t('亚洲', 'Asia')} · 800</span>
-      <span>${t('北美', 'N. America')} · 650</span>
-      <span>${t('欧洲', 'Europe')} · 550</span>
-    </figcaption>
-  </figure>`;
-}
-
-function manualSignals(t) {
-  const cfg = BATTLE_CFG;
-  const signals = [
-    ['prep', t('蓝圈 · 深海注液', 'Blue ring · Deep Sea'),
-      t(`向舱内注液，帮助船员承受加速时的过载。蓝圈填满的基础用时为 ${cfg.deepSeaTime} 秒，突围框评级会影响用时。`,
-        `Fluid protects the crew during acceleration. The ring fills in ${cfg.deepSeaTime} seconds at base speed. Box grade affects the time.`)],
-    ['stall', t('黄虚线 · 注液受阻', 'Dashed gold · Stalled'),
-      t('强光让注液暂停。虚线消失后，蓝圈会继续填充。', 'A flare has paused the fill. The blue ring resumes when the dashes disappear.')],
-    ['ready', t('黄圈 · 点火倒计时', 'Gold ring · Ignition'),
-      t(`黄圈逐渐缩短，通常 ${cfg.deepSeaIgniteTime} 秒后自动起飞。水滴应优先拦截。`,
-        `The ring shrinks to launch, normally in ${cfg.deepSeaIgniteTime} seconds. Prioritize these ships as the Droplet.`)],
-    ['flight', t('红转白 · 前进四', 'Red to white · Ahead Four'),
-      t('战舰已起飞。尾焰变白后，水滴仍有机会追上。', 'A ship is accelerating. It can still be caught after its trail turns white.')],
-    ['lost', t('暗紫尾焰 · 过载死舰 †', 'Violet trail · Crew lost †'),
-      t('船员已因过载遇难。空舰逃逸单独标记，不计入评级。', 'The crew died from excess acceleration. Escaped hulls marked † do not count toward the fleet’s rank.')],
-  ];
-  return `<div class="tut-sides">
-    <section>
-      <h3>${t('识别突围进度', 'Reading a breakout')}</h3>
-      ${signals.map(([kind, name, desc]) => `<div class="tut-signal">
-        <span class="tut-marker ${kind}" aria-hidden="true"></span>
-        <div><b>${name}</b><p>${desc}</p></div></div>`).join('')}
-    </section>
-    <section class="tut-guide">
-      <h3>${t('框选评级', 'Box grades')}</h3>
-      <p><b>${t('水滴 · 猎杀框', 'Droplet · Kill box')}</b></p>
-      <p>${t('沿舰列拉出窄框，尽量避开空地。评级越高，水滴在框内穿刺越快。',
-        'Draw a narrow box along a line of ships. Leave little empty space. Higher grades increase speed inside the box.')}</p>
-      <p><b>${t('舰队 · 突围框', 'Fleet · Breakout box')}</b></p>
-      <p>${t('框紧相邻的 4–12 艘战舰，容易拿到 S 级，注液快又隐蔽。只框 1–3 艘通常较慢。大框更容易引来水滴，每框最多 24 艘。',
-        'A tight group of 4–12 can earn S for speed and stealth. Groups of 1–3 usually fill slowly. Larger boxes draw attention and take up to 24 ships.')}</p>
-      <p>${t(`可同时维持 ${cfg.deepSeaSlots} 个突围框。进入绝境期后（剩余战舰不超过 18%）增加到 ${cfg.deepSeaSlots + 1} 个，小队也能快速注液。`,
-        `Use up to ${cfg.deepSeaSlots} boxes at once. With 18% or fewer ships left, you get ${cfg.deepSeaSlots + 1} slots and even small groups can fill quickly.`)}</p>
-      <h3>${t('舰型与编制', 'Fleet identification')}</h3>
-      ${manualFleets(t)}
-    </section>
-  </div>`;
 }
 
 function manualSkills(t, labels) {
   const cfg = BATTLE_CFG;
-  const skill = (key, label, cost, cd, description) => `<div class="tut-skill">
-    <div class="tut-skill-head">
-      <kbd>${key}</kbd>
-      <b>${label.replace(/ \([^)]+\)$/, '')}</b>
-      <span>${cost}&nbsp;ϟ${cd ? ` · ${cd}s` : ''}</span>
-    </div>
-    <p>${description}</p>
-  </div>`;
-  return `<p class="tut-note">${t('按快捷键或点底部技能按钮。每方的三个技能共用一条能量槽（上限 100&nbsp;ϟ），随时间恢复。下列数值为消耗和基础冷却时间。',
-    'Each side shares a regenerating pool of 100&nbsp;ϟ. Values show cost and base cooldown.')}</p>
+  const skill = (key, label, cost, cd, description) => {
+    const name = label.replace(/ \([^)]+\)$/, '');
+    return `<button type="button" class="tut-skill" data-tab="glossary" data-term="${name}">
+      <span class="tut-skill-head">
+        <kbd>${key}</kbd>
+        <b>${name}</b>
+        <span>${cost}&nbsp;ϟ · ${cd ? cd + ' s' : t('仅公共冷却', 'Shared only')}</span>
+      </span>
+      <span>${description}</span>
+    </button>`;
+  };
+  return `<p class="tut-note">${t('右侧为消耗和基础冷却时间。点击技能查看图解。',
+    'Each skill lists its cost and base cooldown. Select a skill for its diagram.')}</p>
     <div class="tut-sides tut-skills">
       <section class="tut-droplet">
         <h3>${t('水滴', 'Droplet')}</h3>
-        ${skill('Q', labels.btnSnap, cfg.skillCostSnap, 0, t(`框选远处目标后冲刺。直接击毁前进四战舰可回收 ${cfg.energyRewardSpearCut}&nbsp;ϟ。`,
-          `Box a distant target and dash in. A direct hit on a ship in Ahead Four restores ${cfg.energyRewardSpearCut}&nbsp;ϟ.`))}
+        ${skill('Q', labels.btnSnap, cfg.skillCostSnap, 0, t(
+          '追击远处的战舰时，先框住目标，再向它冲刺。',
+          'To catch a distant ship, box it first, then dash toward it.'))}
         ${skill('E', labels.btnFlare, cfg.skillCostFlare, cfg.flareCd, t(
-          `发现多组突围舰时，用强光标记它们。对未免疫的战舰，蓝圈回退 ${cfg.flareDeepSeaSetback * 100} 个百分点并暂停 ${cfg.flareDeepSeaStall} 秒，黄圈退回注液阶段。`,
-          `Reveal all launch groups. Unless immune, blue rings lose ${cfg.flareDeepSeaSetback * 100} percentage points and pause for ${cfg.flareDeepSeaStall}s. Gold rings revert to filling.`))}
+          '照出突围舰。未免疫的蓝圈会回退并短暂停止注液，黄圈会退回蓝圈。',
+          'Reveal launch groups and delay ignition by rolling back fill progress on ships without immunity.'))}
         ${skill('Space', labels.btnDragon, cfg.skillCostDragon, cfg.dragonCd, t(
-          `等水滴冲进密集舰群再开。接下来 ${cfg.dragonDuration} 秒内加速穿刺，触发连环爆炸。`,
-          `Wait until the Droplet is inside a dense cluster. Gain speed and trigger chain explosions for ${cfg.dragonDuration}s.`))}
-        <p class="tut-note">${t(`手动框选至少 8 艘并清空猎杀框，S 级回收 ${cfg.energyRewardSBox}&nbsp;ϟ，A 级回收 ${cfg.energyRewardABox}&nbsp;ϟ。`,
-          `Clear a manual box of 8 or more ships to recover ${cfg.energyRewardSBox}&nbsp;ϟ for S or ${cfg.energyRewardABox}&nbsp;ϟ for A.`)}</p>
+          `冲入密集舰群后开启，加速穿刺并引发连爆，持续 ${cfg.dragonDuration} 秒。`,
+          `Trigger inside a dense group for ${cfg.dragonDuration} seconds of faster piercing and chain explosions.`))}
+        <p class="tut-note">${t(`三项技能共用推进能量。每次施放后都要等 ${cfg.skillGlobalCd} 秒才能再用技能。`,
+          `All three use propulsion energy and share a ${cfg.skillGlobalCd}-second cooldown.`)}</p>
       </section>
       <section class="tut-fleet">
         <h3>${t('人类舰队', 'Human fleet')}</h3>
-        ${skill('Q', labels.btnFleetFocusPin, 30, 8, t('附近最多 16 艘战舰齐射电磁弹，通常让水滴减速至原速的 32%，持续 2.6 秒。',
-          'Up to 16 nearby ships fire an EM salvo, normally slowing the Droplet to 32% speed for 2.6s.'))}
-        ${skill('E', labels.btnFleetOverpress, 35, 10, t('所有蓝圈的注液进度立即提高 28 个百分点，暴击时提高 44 个百分点。黄圈的点火倒计时也会缩短。',
-          'Advance all blue rings by 28 percentage points (44 on a critical hit) and shorten active ignition countdowns.'))}
-        ${skill('Space', labels.btnFleetCloudCage, 50, 14, t('起飞前需要掩护时，牺牲 2–8 艘可用战舰。命中后打断水滴当前的猎杀路线，通常可困住它 4.5 秒。',
-          'Sacrifice 2–8 ships for cover. A hit breaks the Droplet’s route and usually traps it for 4.5s.'))}
-        <p class="tut-note">${t('每个手动突围框的首舰起飞时恢复 6&nbsp;ϟ。每艘活舰逃逸再恢复 2&nbsp;ϟ。',
-          'Recover 6&nbsp;ϟ for the first launch in each manual box and 2&nbsp;ϟ per crewed escape.')}</p>
+        ${skill('Q', labels.btnFleetFocusPin, 30, 8, t(
+          '水滴靠近时，附近战舰齐射电磁弹。水滴通常会降至原速的 32%，持续 2.6 秒。',
+          'As the Droplet approaches, nearby ships fire an EM salvo, normally slowing it to 32% speed for 2.6 seconds.'))}
+        ${skill('E', labels.btnFleetOverpress, 35, 10, t(
+          '多组舰船准备起飞时，加快蓝圈注液，缩短黄圈倒计时。',
+          'When several groups are preparing, boost all blue rings and shorten gold countdowns.'))}
+        ${skill('Space', labels.btnFleetCloudCage, 50, 14, t(
+          '水滴逼近突围队时，牺牲 2–8 艘战舰铸云。命中后通常困住水滴 4.5 秒。',
+          'Sacrifice 2–8 ships to cover a launch. A hit normally traps the Droplet in a cloud for 4.5 seconds.'))}
+        <p class="tut-note">${t('三项技能共用指挥算力。手动突围框首舰起飞和载人战舰逃逸都能恢复算力。',
+          'All three use command power. First launches in manual boxes and crewed escapes restore it.')}</p>
       </section>
     </div>`;
 }
 
-function manualControls(t) {
-  const rows = [
-    [t('框选下令', 'Select ships'), t('按住鼠标右键拖动，松开下令', 'Right-drag and release'), t('单指拖动后松开', 'Drag one finger and release')],
-    [t('快速点选', 'Quick order'), t('单击鼠标右键', 'Right-click'), t('单指轻点', 'Tap')],
-    [t('移动视野', 'Pan'), t('左键或中键拖动，也可用方向键', 'Left or middle drag, or arrow keys'), t('双指拖动', 'Drag two fingers')],
-    [t('缩放', 'Zoom'), t('滚动鼠标滚轮', 'Scroll wheel'), t('双指捏合或张开', 'Pinch or spread')],
-    [t('使用技能', 'Skills'), 'Q / E / Space', t('点底部技能按钮', 'Tap a skill at the bottom')],
-    [t('小地图定位', 'Minimap navigation'), t('小地图上左键点击或拖动', 'Left-click or drag on the minimap'), t('在小地图上轻点或拖动', 'Tap or drag on the minimap')],
-  ];
-  return `<p class="tut-note">${t('在战场上拉框时，游戏会逐渐放慢至 0.28 倍速。松开后恢复正常速度。',
-    'As you draw a box on the battlefield, time slows to 0.28×. Release to return to normal speed.')}</p>
-    <table class="tut-controls">
-      <thead><tr><th>${t('操作', 'Action')}</th><th>${t('键盘与鼠标', 'Mouse &amp; keyboard')}</th><th>${t('触屏', 'Touch')}</th></tr></thead>
-      <tbody>${rows.map(([action, mouse, touch]) => `<tr><th scope="row">${action}</th><td>${mouse}</td><td>${touch}</td></tr>`).join('')}</tbody>
-    </table>
-    <div class="tut-guide">
-      <h3>${t('键鼠快捷操作', 'Desktop shortcuts')}</h3>
-      <p>${t('<b>水滴预排目标</b>　执行手动猎杀框时，按住 Shift 用鼠标右键拉框，可预排下一个猎杀框。',
-        '<b>Queue a kill box</b>　While the Droplet is clearing a manual box, hold Shift and right-drag to queue the next one.')}</p>
-      <p>${t('<b>小地图下令</b>　在小地图上单击右键，无需移动主视野即可远程点选。',
-        '<b>Remote order</b>　Right-click the minimap to give a quick order without moving the camera.')}</p>
-      <p class="tut-keys">${[['V', t('小窗倍率', 'Scope zoom')], ['M', t('小地图', 'Minimap')], ['Esc', t('暂停或继续', 'Pause or resume')], ['R', t('重新开局', 'Restart')]]
-        .map(([key, text]) => `<span><kbd>${key}</kbd> ${text}</span>`).join('')}</p>
-    </div>`;
+function manualControls(body, t) {
+  body.innerHTML = `<div class="tut-tip-sides" role="group" aria-label="${t('操作方式','Input method')}">
+      <button class="pill-btn" data-input="mouse">${t('键盘与鼠标', 'Mouse &amp; keyboard')}</button>
+      <button class="pill-btn" data-input="touch">${t('触屏', 'Touch')}</button>
+    </div>
+    <div class="tut-sides tut-controls"></div>`;
+  const buttons = body.querySelectorAll('[data-input]');
+  function show(touch) {
+    for (const btn of buttons) btn.setAttribute('aria-pressed', String((btn.dataset.input === 'touch') === touch));
+    const row = (action, value) => `<div><dt>${action}</dt><dd>${value}</dd></div>`;
+    const block = (heading, rows) => `<section><h3>${heading}</h3><dl>${rows.join('')}</dl></section>`;
+    body.querySelector('.tut-controls').innerHTML = block(t('下令与对局', 'Orders &amp; match'), [
+      row(t('框选下令', 'Box order'), touch ? t('单指拖动后松开', 'Drag one finger and release') : t('按住鼠标右键拖动后松开', 'Right-drag and release')),
+      row(t('快速点选', 'Quick order'), touch ? t('单指轻点', 'Tap once') : t('单击鼠标右键', 'Right-click')),
+      ...(touch ? [] : [row(t('水滴预排下一框', 'Queue next hunt'), t('<kbd>Shift</kbd> + 右键拖动', '<kbd>Shift</kbd> + right-drag'))]),
+      row(t('使用技能', 'Use skill'), touch ? t('点底部技能按钮','Tap a skill at the bottom') : '<kbd>Q</kbd> <kbd>E</kbd> <kbd>Space</kbd>'),
+      row(t('暂停或继续', 'Pause / resume'), touch ? t('点右上角 Ⅱ 或「继续战斗」', 'Tap Ⅱ or Resume') : '<kbd>Esc</kbd>'),
+      row(t('重新开局', 'Restart'), touch ? t('点右上角 R', 'Tap R at top right') : '<kbd>R</kbd>'),
+    ]) + block(t('视野与小地图', 'Camera &amp; minimap'), [
+      row(t('移动视野', 'Pan'), touch ? t('双指拖动', 'Drag two fingers') : t('左键或中键拖动，也可用方向键', 'Left or middle drag, or arrow keys')),
+      row(t('缩放视野', 'Zoom'), touch ? t('双指捏合或张开', 'Pinch or spread') : t('滚动鼠标滚轮', 'Scroll the mouse wheel')),
+      row(t('小地图定位', 'Move to location'), touch ? t('在小地图上轻点或拖动', 'Tap or drag on the minimap') : t('在小地图上左键点击或拖动', 'Left-click or drag on the minimap')),
+      ...(touch ? [] : [row(t('远程下令', 'Remote order'), t('在小地图上单击右键', 'Right-click the minimap'))]),
+      row(t('切换小窗倍率', 'Scope zoom'), touch ? t('点小窗下方的倍率按钮', 'Tap the zoom button below the scope') : '<kbd>V</kbd>'),
+      row(t('展开或收起地图', 'Toggle map'), touch ? t('点小地图旁的按钮', 'Tap the map toggle') : '<kbd>M</kbd>'),
+    ]);
+  }
+  for (const btn of buttons) btn.addEventListener('click', () => show(btn.dataset.input === 'touch'));
+  show(platform.getViewport().isTouch);
 }
-function renderTutorialModalContent(tabId, lang) {
+
+// Only allocate pixels for the visible rows and their neighbors.
+let diagramObserver;
+function clearManualLibrary() {
+  diagramObserver?.disconnect();
+  diagramObserver = null;
+  const body = document.getElementById('tut-body');
+  if (body.classList.contains('tut-library')) {
+    body.classList.remove('tut-library');
+    body.replaceChildren();
+  }
+}
+
+function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
+  const glossary = tab === 'glossary';
+  const topics = glossary ? [
+    ['battle', t('战场与阵营', 'Battlefield'), t('水滴、名舰、盲视期', 'Droplet, fleets, opening'), 'probe'],
+    ['escape', t('战舰状态', 'Ship states'), t('深海、前进四、死舰', 'Deep Sea, Ahead Four'), 'rings'],
+    ['orders', t('框选与指挥', 'Orders'), t('框选评级、热信号、槽位', 'Boxes, grades, slots'), 'path'],
+    ['droplet', t('水滴技能与机制', 'Droplet abilities'), t('银光巨龙、斩矛、连穿', 'Silver Dragon, chains'), 'dragon'],
+    ['fleet', t('舰队技能与机制', 'Fleet abilities'), t('电磁急停、铸云、算力', 'EM Brake, clouds, power'), 'salvo'],
+    ['report', t('战报与回放', 'Results & replays'), t('逃逸数、评级、录像码', 'Escapes, ranks, codes'), 'timeline'],
+  ] : [
+    ['basics', t('基础技巧', 'Basics')],
+    ['advanced', t('进阶战术', 'Advanced tactics')],
+    ['strategy', t('实战策略', 'Field strategy')],
+    ['endgame', t('终局决策', 'Endgame')],
+    ['scoring', t('高分攻略', 'Scoring')],
+  ];
+  const touch = platform.getViewport().isTouch;
+  body.classList.add('tut-library');
+  const toolbar = glossary ? `
+    <button class="pill-btn tut-back hidden">← ${t('分类目录', 'Categories')}</button>
+    <input type="search" aria-label="${t('搜索全部名词', 'Search all terms')}" aria-controls="tut-tip-list"
+      autocomplete="off">` : `
+    <div class="tut-tip-sides" role="group" aria-label="${t('阵营', 'Side')}">
+      <button class="pill-btn" data-side="droplet" aria-controls="tut-tip-list">${t('水滴', 'Droplet')}</button>
+      <button class="pill-btn" data-side="fleet" aria-controls="tut-tip-list">${t('人类舰队', 'Fleet')}</button>
+    </div>
+    <select aria-label="${t('选择分类', 'Topic')}" aria-controls="tut-tip-list">
+      <option value="all"></option>
+      ${topics.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}
+    </select>`;
+  body.innerHTML = `
+    <div class="tut-tip-toolbar">${toolbar}</div>
+    <div id="tut-tip-list" tabindex="0" role="region" aria-label="${glossary ? t('名词解释', 'Glossary') : t('战术技巧', 'Tactical tips')}"></div>`;
+  const list = body.querySelector('#tut-tip-list');
+  const select = body.querySelector('select');
+  const search = body.querySelector('input');
+  const back = body.querySelector('.tut-back');
+  let notes, category;
+  function draw(canvas) {
+    canvas.width = 756;
+    canvas.height = 324;
+    drawTipDiagram(canvas, renderer, notes[canvas.dataset.index], t);
+  }
+  if (typeof IntersectionObserver !== 'undefined') {
+    diagramObserver = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!list.contains(target)) continue;
+        if (isIntersecting) draw(target);
+        else target.width = target.height = 0;
+      }
+    }, { root: list, rootMargin: '300px 0px' });
+  }
+
+  function renderIndex() {
+    list.innerHTML = `<div class="tut-index">${topics.map(([id, name, example]) => `
+      <button data-category="${id}">
+        <canvas width="294" height="126" aria-hidden="true"></canvas>
+        <span><b>${name}</b><small>${example}</small></span>
+      </button>`).join('')}</div>`;
+    for (const [i, canvas] of list.querySelectorAll('canvas').entries()) {
+      drawTipDiagram(canvas, renderer, { art: topics[i][3] }, t, true);
+    }
+  }
+
+  function renderList() {
+    diagramObserver?.disconnect();
+    list.replaceChildren();
+    list.scrollTop = 0;
+    const query = search?.value.toLowerCase().trim();
+    if (glossary) {
+      const index = !category && !query;
+      back.classList.toggle('hidden', index);
+      search.placeholder = index ? t('搜索全部名词、信号或按键', 'Find a term, signal or key') : t('搜索全部名词', 'Search all');
+      if (index) return renderIndex();
+    }
+    // Search across every category even if the player is browsing a single one.
+    const shortcut = ['q', 'e', 'space'].includes(query);
+    const results = query ? notes.filter(note => shortcut
+      ? note.title.toLowerCase().endsWith(' · ' + query)
+      : note.search.includes(query)) : notes;
+    const active = glossary ? category : select.value;
+    for (const [id, name] of topics) {
+      if (!query && active !== 'all' && id !== active) continue;
+      const group = results.filter(note => note.category === id);
+      if (!group.length) continue;
+      const section = document.createElement('section');
+      section.innerHTML = `<h3>${name} <span class="mono">${String(group.length).padStart(2, '0')}</span></h3>
+        <div class="tut-tip-grid">${group.map(note => `
+          <article>
+            <canvas data-index="${notes.indexOf(note)}" width="0" height="0" aria-hidden="true"></canvas>
+            <h4>${note.title}</h4>
+            <p>${note.body}</p>
+          </article>`).join('')}</div>`;
+      list.appendChild(section);
+    }
+    if (!list.children.length) {
+      list.textContent = t('未找到匹配的名词。试试「蓝圈」「死舰」或 Q。', 'No matching terms. Try “blue ring”, “Ahead Four” or Q.');
+    }
+    for (const canvas of list.querySelectorAll('canvas')) {
+      if (diagramObserver) diagramObserver.observe(canvas);
+      else draw(canvas);
+    }
+  }
+
+  if (glossary) {
+    notes = glossaryNotes(t);
+    list.addEventListener('click', event => {
+      const button = event.target.closest('[data-category]');
+      if (!button) return;
+      category = button.dataset.category;
+      renderList();
+      list.focus({ preventScroll: true });
+    });
+    back.addEventListener('click', () => {
+      const previous = category;
+      category = null;
+      search.value = '';
+      renderList();
+      if (previous) list.querySelector(`[data-category="${previous}"]`).focus();
+      else list.focus({ preventScroll: true });
+    });
+    search.value = term;
+    search.addEventListener('input', renderList);
+    renderList();
+    return;
+  }
+
+  const buttons = body.querySelectorAll('[data-side]');
+  function chooseSide(value) {
+    notes = pauseNotes(value, t, touch);
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.side === value));
+    list.className = 'tut-' + value;
+    select.options[0].textContent = t('全部技巧', 'All tips') + ' · ' + notes.length;
+    onSideChange(value);
+    renderList();
+  }
+  for (const button of buttons) button.addEventListener('click', () => chooseSide(button.dataset.side));
+  select.addEventListener('change', renderList);
+  chooseSide(side);
+}
+function renderTutorialModalContent(tabId, lang, renderer, side, onSideChange, term = '') {
+  clearManualLibrary();
   const labels = I18N[lang] || I18N.zh;
   const t = (zh, en) => lang === 'en' ? en : zh;
   const pages = [
     ['overview', t('快速上手', 'Quick start'), manualOverview],
-    ['glossary', t('战场信号', 'Signals'), manualSignals],
-    ['skills', t('技能速查', 'Skills'), manualSkills],
     ['controls', t('操作指南', 'Controls'), manualControls],
+    ['skills', t('技能速查', 'Skills'), manualSkills],
+    ['tips', t('战术技巧', 'Tactics'), manualLibrary],
+    ['glossary', t('名词解释', 'Glossary'), manualLibrary],
   ];
   const [current, , render] = pages.find(([id]) => id === tabId) || pages[0];
   document.getElementById('tut-title').textContent = labels.btnTutorial;
@@ -12914,7 +15002,13 @@ function renderTutorialModalContent(tabId, lang) {
     button.setAttribute('aria-pressed', String(id === current));
   }
   const body = document.getElementById('tut-body');
-  body.innerHTML = render(t, labels);
+  if (render === manualLibrary) render(body, t, renderer, side, onSideChange, current, term);
+  else if (render === manualControls) render(body, t);
+  else {
+    body.innerHTML = render(t, labels);
+    const sides = body.querySelector('.tut-sides');
+    if (side === 'fleet' && platform.getViewport().width <= 720) sides.prepend(sides.querySelector('.tut-fleet'));
+  }
   body.scrollTop = 0;
 }
 
@@ -14001,6 +16095,93 @@ class FirstGuide {
   }
 }
 
+// === ui/openingQuote.js ===
+// UI randomness stays independent of the battle seed and replay streams.
+function createQuotePicker(storage = platform) {
+  const session = {};
+  return function nextQuote(side) {
+    const pool = openingQuotes[side];
+    const key = 'dd_opening_' + side;
+    const saved = session[side] ?? storage.getStorage(key);
+    const seen = Array.isArray(saved) ? saved : [];
+    let choices = pool.filter(q => !seen.includes(q.id));
+    const firstVisit = choices.length === pool.length;
+    const newRound = choices.length === 0;
+    if (newRound && pool.length > 1) choices = pool.filter(q => q.id !== seen.at(-1));
+    const quote = firstVisit || pool.length === 1 ? pool[0] : choices[Math.floor(Math.random() * choices.length)];
+    session[side] = newRound || firstVisit ? [quote.id] : [...seen, quote.id];
+    storage.setStorage(key, session[side]);
+    return quote;
+  };
+}
+
+// === ui/pauseTips.js ===
+const PAUSE_TIP_SECONDS = 3;
+function createPauseTips(renderer) {
+  const prev = document.getElementById('pause-tip-prev');
+  const next = document.getElementById('pause-tip-next');
+  const toggle = document.getElementById('pause-tip-toggle');
+  const content = document.getElementById('pause-tip-content');
+  const canvas = document.getElementById('pause-tip-art');
+  const starts = new Map();
+  let notes, translate, index, elapsed, playing;
+
+  function show(i) {
+    elapsed = 0;
+    index = (i + notes.length) % notes.length;
+    const { title, body } = notes[index];
+    document.getElementById('pause-tip-count').textContent = String(index + 1).padStart(2, '0') + ' / ' + notes.length;
+    document.getElementById('pause-tip-title').textContent = title;
+    document.getElementById('pause-tip-body').textContent = body;
+    drawTipDiagram(canvas, renderer, notes[index], translate);
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    elapsed = 0;
+    toggle.classList.toggle('is-stopped', !on);
+    toggle.title = on ? translate('暂停轮播', 'Pause tips') : translate('继续轮播', 'Play tips');
+    toggle.setAttribute('aria-label', toggle.title);
+    content.setAttribute('aria-live', on ? 'off' : 'polite');
+  }
+
+  prev.addEventListener('click', () => show(index - 1));
+  next.addEventListener('click', () => show(index + 1));
+  toggle.addEventListener('click', () => setPlaying(!playing));
+
+  return {
+    open(side, lang, touch) {
+      translate = (zh, en) => lang === 'en' ? en : zh;
+      document.getElementById('pause-tip-label').textContent = side === 'fleet'
+        ? translate('舰队 · 战术提示', 'Fleet · Tactics') : translate('水滴 · 战术提示', 'Droplet · Tactics');
+      document.getElementById('btn-pause-tips').textContent = translate('查看全部技巧 →', 'View all tips →');
+      prev.setAttribute('aria-label', translate('上一条提示', 'Previous tip'));
+      next.setAttribute('aria-label', translate('下一条提示', 'Next tip'));
+      const last = notes?.[index].title;
+      notes = pauseNotes(side, translate, touch);
+      // Pick unused openers without drawing from the simulation RNG.
+      let pool = starts.get(side);
+      const eligible = i => i !== pool?.previous && notes[i].title !== last;
+      if (!pool || !pool.remaining.some(eligible)) {
+        pool = { previous: pool?.previous, remaining: notes.map((_, i) => i) };
+        starts.set(side, pool);
+      }
+      const options = pool.remaining.filter(eligible);
+      const first = options[Math.floor(Math.random() * options.length)];
+      pool.remaining.splice(pool.remaining.indexOf(first), 1);
+      pool.previous = first;
+      setPlaying(true);
+      show(first);
+    },
+    // Only called from the visible pause menu. Reading the manual preserves this page.
+    update(dt) {
+      if (!playing || document.hidden) return;
+      elapsed += dt;
+      if (elapsed >= PAUSE_TIP_SECONDS) show(index + 1);
+    },
+  };
+}
+
 // === config/credits.js ===
 // 「关于」制作名单，按 groups 的顺序播放。复制一组即可添加职能。
 // 两种语言相同的名字直接写字符串。需要翻译的内容用 { zh, en }。
@@ -14034,9 +16215,22 @@ const CREDITS = {
       names: ['pchuan42'],
     },
     {
+      role: { zh: '法律顾问', en: 'Legal advisor' },
+      names: ['Google Neon'],
+    },
+    {
+      role: { zh: '市场顾问', en: 'Marketing advisor' },
+      names: ['Google Neon'],
+    },
+    {
       role: { zh: '特别鸣谢', en: 'Special thanks' },
       names: ['Cloudflare'],
       detail: { zh: '云服务支持', en: 'Cloud infrastructure' },
+    },
+    {
+      role: { zh: '特别鸣谢', en: 'Special thanks' },
+      names: [{ zh: 'B 站《我的三体》剧集', en: 'My Three-Body on Bilibili' }],
+      detail: { zh: '提供场面参考', en: 'Visual reference for the battle scenes' },
     },
   ],
   dedication: { zh: '献给每一位仰望星空的人', en: 'For everyone who looks up at the stars' },
@@ -14127,384 +16321,6 @@ class Afterglow {
   }
 }
 
-// === render/wreckage.js ===
-// A separate visual stream: visiting About must not advance the spectator match.
-
-function codaGlow(g, x, y, r, color, falloff) {
-  const grad = g.createRadialGradient(x, y, 0, x, y, r);
-  grad.addColorStop(0, color);
-  if (falloff) grad.addColorStop(0.28, falloff);
-  grad.addColorStop(1, 'transparent');
-  g.fillStyle = grad;
-  g.fillRect(x - r, y - r, r * 2, r * 2);
-}
-
-// Render a tilted gas giant once, in sphere coordinates. Turbulent bands
-// follow latitude, winding around an elliptical vortex in the southern belt.
-function paintJupiter(g, cx, cy, radius) {
-  const random = mulberry32(1999);
-  const lattice = Float32Array.from({ length: 65536 }, () => random() - 0.5);
-  function noise(x, y) {
-    const i = Math.floor(x), j = Math.floor(y);
-    const u = x - i, v = y - j;
-    const a = u*u*(3-2*u), b = v*v*(3-2*v);
-    const k = (i + 256*j) & 65535;
-    return (lattice[k]*(1-a) + lattice[(k+1)&65535]*a)*(1-b)
-      + (lattice[(k+256)&65535]*(1-a) + lattice[(k+257)&65535]*a)*b;
-  }
-  const disk = document.createElement('canvas');
-  const size = disk.width = disk.height = Math.min(1080, Math.ceil(radius * 2.4));
-  const d = disk.getContext('2d');
-  const pixels = d.createImageData(size, size);
-  const data = pixels.data;
-  for (let j = 0; j < size; j++) {
-    const y = (2*j+1)/size - 1;
-    for (let i = 0; i < size; i++) {
-      const x = (2*i+1)/size - 1;
-      const depth = 1 - x*x - y*y;
-      if (depth < 0) continue;
-      const z = Math.sqrt(depth);
-      const sun = x*0.9 - y*0.436;
-      const light = Math.max(0, sun - z*0.67);
-      const rim = Math.pow(1-z, 7) * Math.max(0, sun);
-      const k = 4*(i + size*j);
-      const ambient = 1 + Math.max(0, sun) * 3;
-      let value = 0, rust = 0;
-      if (light > 0 || sun > -0.16) {
-        let u = x*0.957 - y*0.29;
-        let v = x*0.29 + y*0.957 + z*0.12;
-        const dx = (u-.69)*6.7, dy = (v-.34)*16;
-        const storm = dx*dx + dy*dy;
-        if (storm < 6) {
-          const a = 3.8 * Math.exp(-storm*.85);
-          u = .69 + (dx*Math.cos(a) - dy*Math.sin(a))/6.7;
-          v = .34 + (dy*Math.cos(a) + dx*Math.sin(a))/16;
-        }
-        const eddy = noise(u*16,v*28)*0.023 + noise(u*38,v*64)*0.012;
-        v += eddy + 0.014*noise(u*6, v*12) + .003*noise(u*144,v*160);
-        v += .005*noise(u*65, v*82) + .0015*noise(u*322, v*288);
-        const belt = noise(0,v*17) + noise(100,v*38)*.6 + Math.sin(v*32)*.18;
-        const wisp = noise(u*4,v*96) + noise(u*12,v*215)*.58 + noise(u*39,v*420)*.38
-          + noise(u*140, v*600)*.24;
-        rust = Math.max(0, Math.min(1, 0.39 + belt*.78 + wisp*.24 + .52*Math.exp(-storm*1.35)));
-        value = (1 - rust*.54 + wisp*.21 + (random()-.5)*.052)
-          * (Math.pow(light, .82) + .033*Math.max(0, sun));
-      }
-      data[k]   = 5 + ambient + 236*value + rim*194;
-      data[k+1] = 7 + ambient + (201-79*rust)*value + rim*163;
-      data[k+2] = 11 + ambient + (165-96*rust)*value + rim*134;
-      data[k+3] = 255;
-    }
-  }
-  d.putImageData(pixels, 0, 0);
-  const halo = g.createRadialGradient(cx,cy,radius,cx,cy,radius*1.16);
-  halo.addColorStop(0, '#f5bb8230');
-  halo.addColorStop(.09, '#cd8b5a0e');
-  halo.addColorStop(1, 'transparent');
-  g.fillStyle = halo;
-  g.fillRect(cx-radius*1.16, cy-radius*1.16, radius*2.32, radius*2.32);
-  g.drawImage(disk, cx-radius, cy-radius, radius*2, radius*2);
-  const sx = cx + radius*.9, sy = cy - radius*.436;
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  codaGlow(g, sx, sy, radius*.59, '#ffcb8fa6', '#fc996432');
-  codaGlow(g, sx, sy, radius*.15, '#fffaed', '#ffca765c');
-  codaGlow(g, sx, sy, radius*.042, '#ffffff', '#ffeaccde');
-  g.translate(sx, sy);
-  g.scale(1,.009);
-  codaGlow(g, 0, 0, radius*.52, '#ffe4c0dd', '#ffdca13b');
-  g.restore();
-}
-
-function paintSky(g, width, height, w, h) {
-  const random = mulberry32(42);
-  g.fillStyle = '#04060a';
-  g.fillRect(0, 0, width, height);
-  codaGlow(g, .65*w, .36*h, .64*w, '#263342', '#141d29');
-  for (let n = 0; n < 170; n++) {
-    const u = random();
-    codaGlow(g, u*w, (.75 - u*.55 + (random()-.5)*.28)*h, (.03+random()*.20)*w,
-      n % 3 ? '#b3a29908' : '#6580a00c');
-  }
-  for (let i = 0; i < width*height / 430; i++) {
-    const x = random()*width, y = random()*height;
-    const b = random()**5;
-    if (b > .975) codaGlow(g, x, y, 5, '#d9eeff80');
-    g.fillStyle = i % 4 ? '#d6e8ff' : '#ffe1bb';
-    g.globalAlpha = .14 + b*.82;
-    g.fillRect(x, y, .55+b*.88, .55+b*.88);
-    g.globalAlpha = 1;
-  }
-  paintJupiter(g, .16*w, .398*h, Math.min(.46*w, .52*h));
-  // A moon catches the same low sun on its left limb.
-  const mx = .807*w, my = .225*h, r = Math.min(w,h)*.038;
-  codaGlow(g, mx-r*.8, my-r*.45, r*1.55, '#e5b99935');
-  const moon = g.createRadialGradient(mx+r*.33,my+r*.1,r*.66,mx+r*.33,my+r*.1,r*1.37);
-  moon.addColorStop(0, '#070b11');
-  moon.addColorStop(.76, '#11151c');
-  moon.addColorStop(.96, '#857567');
-  moon.addColorStop(1, '#fff4cf');
-  g.fillStyle = moon;
-  g.beginPath();
-  g.arc(mx,my,r,0,Math.PI*2);
-  g.fill();
-}
-
-// Close-up of the Asian fleet's split hull. Bake the plating, exposed ribs
-// and fractures at double resolution. The two spars rotate independently.
-function brokenSpar(side) {
-  const random = mulberry32(297 + side);
-  const part = document.createElement('canvas');
-  part.width = 640;
-  part.height = 240;
-  const g = part.getContext('2d');
-  g.scale(2,2);
-  g.translate(160,60);
-  const edge = side === 1 ? 63 : 107;
-  const seam = [[edge,-21]];
-  for (let i = 0; i < 18; i++) seam.push([edge-30*random()+11*random(), -19 + i*2.25]);
-  const line = (points, color, width = 1) => {
-    g.beginPath();
-    for (const [x,y] of points) g.lineTo(x,y);
-    g.strokeStyle = color;
-    g.lineWidth = width;
-    g.stroke();
-  };
-  // Engine sockets and the torn inner skeleton.
-  for (let i = 0; i < 26; i++) {
-    const y = random()*32-16;
-    const x = edge + random()**3*50 - 7;
-    line([[edge-45,y],[x-9,y],[x,y+random()*24-12]], '#0a0b0f', 3.3);
-    line([[edge-45,y-1],[x-6,y-1]], i%3 ? '#704131' : '#c56237', .65);
-  }
-  for (let i = 0; i < 2; i++) {
-    const y = -21 + i*20;
-    const metal = g.createLinearGradient(0,y,0,y+18);
-    metal.addColorStop(0,'#cdb798');
-    metal.addColorStop(.19,'#45464a');
-    metal.addColorStop(.54,'#14171e');
-    metal.addColorStop(1,'#06070a');
-    g.fillStyle = metal;
-    g.fillRect(-144,y,62,18);
-    for (let k = 0; k < 4; k++) {
-      g.fillStyle = '#090a0bbd';
-      g.fillRect(-142+k*6,y,3,18);
-    }
-  }
-  const outline = [[-128, -18], [-102,-33], [-19,-31], ...seam, [-88,28], [-127,15]];
-  g.save();
-  g.translate(-3, 8);
-  line(outline, '#090b10', 1.2);
-  g.fillStyle = '#08090b';
-  g.fill();
-  g.restore();
-  g.save();
-  line(outline,'#9b826e',.9);
-  g.clip();
-  const plate = g.createLinearGradient(0,-34,0,28);
-  for (const [k,c] of [[0,'#e2ceb1'],[.13,'#8a8171'],[.15,'#343336'],[.5,'#181c20'],[.84,'#0c0d11'],[1,'#26272c']]) plate.addColorStop(k,c);
-  g.fillStyle = plate;
-  g.fillRect(-145,-35,290,65);
-  for (let i = 0; i < 360; i++) {
-    const x = random()*255-130, y = random()*60-32;
-    const w = 2+random()*28, h = 1+random()*6;
-    g.fillStyle = i%3 ? '#03070d5f' : '#ada39830';
-    g.fillRect(x,y,w,h);
-    g.fillStyle = i%5 ? '#060911a0' : '#f6d7bb80';
-    g.fillRect(x,y,w,.65);
-  }
-  for (const y of [-17, 10]) {
-    line([[-115,y],[edge-18,y]], '#08090b', 5);
-    line([[-115,y-2],[edge-18,y-2]], '#6c675e', .85);
-    line([[-91,y],[side*10,y]], '#b18b5d', 1.6);
-    for (let i = 0; i < 9; i++) g.fillRect(-109+i*3, y, 1, 6);
-  }
-  line([[-122,-21],[-101,-33],[-19,-31],[edge,-21]], '#ffefd5', 2);
-  g.globalCompositeOperation = 'lighter';
-  codaGlow(g, edge-4, -3, 97, '#fb4d0ac4', '#c4280270');
-  for (let i = 0; i < 14; i++) {
-    const [x,y] = seam[1 + Math.floor(random()*16)];
-    const path = [[x,y]];
-    for (let j = 1; j < 7; j++) path.push([x-j*(2+i*.39), y+random()*13-6]);
-    line(path,'#ed36084a',1.6);
-    line(path.slice(0, 4),'#ff6f31',.8);
-  }
-  g.restore();
-  // Shadowed vents and raised armour on the surviving end.
-  for (let i = 0; i < 10; i++) {
-    g.fillStyle = '#07080d';
-    g.fillRect(-104+4*i, -7, 3, 12);
-    g.fillStyle = '#72614e';
-    g.fillRect(-104+4*i, -7, 1, 10);
-  }
-  line([[-113,-24],[-74,-24],[-48,-21],[-8,-21]],'#bda887',1.2);
-  line(seam,'#af1b0d',4);
-  line(seam,'#ff6823',1.8);
-  for (let i = 1; i < seam.length; i+=3) line(seam.slice(i-1,i+1), '#ffebad',1.3);
-  return part;
-}
-
-function debrisField() {
-  const random = mulberry32(2000);
-  return Array.from({ length: 380 }, (_, i) => {
-    const u = random();
-    const wide = i % 4 === 0;
-    // The densest stream follows the break, with a thinner, nearer cross-stream.
-    const y = wide ? random() : .81 - .58*u + (random()+random()-1)*.26;
-    return {
-      x: u, y,
-      size: 1.2 + random()**4 * (wide ? 38 : 18),
-      speed: .0004 + .0012*random(), spin: (random()-.5)*.66, angle: random()*6.28,
-      hot: random() < (wide ? .12 : .28), ship: i % 19 === 0 ? i % 3 : -1,
-    };
-  }).sort((a,b) => a.size-b.size);
-}
-
-function drawShard(g, f, time, x, y, width, sprites) {
-  const spin = f.angle + time*f.spin;
-  const face = Math.cos(spin);
-  const size = f.size*width/1000;
-  g.translate(x,y);
-  g.rotate(f.angle + time*f.spin*.46);
-  if (f.hot) {
-    g.globalCompositeOperation = 'lighter';
-    codaGlow(g, 0, 0, 2+size*1.5, '#ff54118a', '#e7330b29');
-    g.globalCompositeOperation = 'source-over';
-  }
-  if (f.ship >= 0) {
-    const sprite = sprites[f.ship][f.hot ? 'redHot' : 'abandoned'];
-    const span = Math.max(29*width/1000,size*2.5)/80;
-    g.scale(span, span*(.71+face*.26));
-    g.drawImage(sprite, 72, 8, 84, 52, -42, -26, 84, 52);
-  } else if (size < 3) {
-    g.fillStyle = f.hot ? '#ff9f52' : face > 0 ? '#afa599' : '#494951';
-    g.fillRect(-size*.5,0,size,1);
-  } else {
-    // Two adjoining faces of a tumbling sliver of armour.
-    const w = size*.5, h = w*(.08+.48*Math.abs(face));
-    g.fillStyle = f.hot ? '#6d2112' : face > 0 ? '#202128' : '#090b10';
-    g.beginPath();
-    g.moveTo(-w,0);
-    g.lineTo(-.56*w, -h);
-    g.lineTo(w, -.43*h);
-    g.lineTo(w*.6,h);
-    g.lineTo(-w*.85,h*.42);
-    g.fill();
-    g.fillStyle = f.hot ? '#ff6b29' : face > .62 ? '#ccb89c' : '#65605d';
-    g.beginPath();
-    g.moveTo(-w,0);
-    g.lineTo(-.56*w,-h);
-    g.lineTo(w,-.43*h);
-    g.lineTo(-.48*w,-h*.57);
-    g.fill();
-  }
-}
-class WreckageScene {
-  constructor(canvas, sprites) {
-    this.canvas = canvas;
-    this.sprites = sprites;
-  }
-
-  release() {
-    this.canvas.width = this.canvas.height = 0;
-    this.sky = this.spars = this.debris = null;
-  }
-
-  draw(time) {
-    const canvas = this.canvas;
-    const width = canvas.clientWidth, height = canvas.clientHeight;
-    if (!width || !height) return;
-    const portrait = width <= height || (width <= 570 && height > 520);
-    const w = portrait ? width*1.09 : width*.68;
-    const h = portrait ? height*.42 : height;
-    const ratio = Math.min(window.devicePixelRatio, 1.75, Math.sqrt(3500000/(width*height)));
-    const pw = Math.round(width*ratio), ph = Math.round(height*ratio);
-    if (!this.sky || canvas.width !== pw || canvas.height !== ph) {
-      const sky = this.sky = document.createElement('canvas');
-      canvas.width = sky.width = pw;
-      canvas.height = sky.height = ph;
-      const bg = sky.getContext('2d', { alpha: false });
-      bg.scale(ratio,ratio);
-      paintSky(bg, width,height,w,h);
-      this.spars = [brokenSpar(-1), brokenSpar(1)];
-      this.debris = debrisField();
-    }
-    const g = canvas.getContext('2d', { alpha: false });
-    // Two camera passes per 72-second score. Only the camera runs at 2x.
-    const approach = (1 - Math.cos(2 * Math.PI * (time % 36) / 36 + .58)) * .5;
-    const cx = .395 * w, cy = .51 * h;
-    const dx = .015 * approach * w * (portrait ? .83 : 1);
-    const dy = -.023 * approach * h * (portrait ? .54 : 1);
-    function project(depth) {
-      const zoom = 1 + (.043 + .207 * depth) * approach;
-      g.translate(cx + dx * depth, cy + dy * depth);
-      g.scale(zoom, zoom);
-      g.translate(-cx, -cy);
-    }
-
-    g.setTransform(ratio, 0, 0, ratio, 0, 0);
-    g.save();
-    project(0);
-    g.drawImage(this.sky, 0, 0, width, height);
-    g.restore();
-    // Larger fragments are closer to the camera and move farther than Jupiter.
-    for (const f of this.debris) {
-      const travel = time*f.speed*(.5+f.size/14);
-      const x = ((f.x+travel+.15)%1.3-.15)*w;
-      const y = ((f.y+travel*.26+1.3)%1.3)*h;
-      g.save();
-      project(.15 + f.size * .04);
-      drawShard(g, f, time, x,y,w,this.sprites);
-      g.restore();
-    }
-    const scale = Math.min(w/930,h/760);
-    const low = portrait ? height < 710 : height < 510;
-    g.save();
-    project(1);
-    g.translate((.395 + .024*Math.sin(time*.038))*w, ((low ? .463 : .52)-.016*Math.sin(time*.062))*h);
-    g.rotate(-.37 + .09*Math.sin(time*.053));
-    g.scale(scale, scale);
-    // The keel holds one spar. The other has peeled away from the frame.
-    g.fillStyle = '#090a0e';
-    g.beginPath();
-    g.moveTo(-139, -14);
-    g.lineTo(-86,-30);
-    g.lineTo(35,-18);
-    g.lineTo(-6,5);
-    g.lineTo(-97,21);
-    g.lineTo(-142,4);
-    g.fill();
-    for (let i = 0; i < 15; i++) {
-      g.fillStyle = i % 4 ? '#6c5b4a' : '#232731';
-      g.fillRect(-118+i*8,-3, 2, 19-i*.83);
-    }
-    for (let i = 0; i < 2; i++) {
-      g.save();
-      g.translate(-i*25, i*54 - 27);
-      g.rotate(i*.203 + .05*Math.sin(time*.098+i));
-      g.scale(1,.78+.12*Math.cos(time*.16+i));
-      g.drawImage(this.spars[i], -160,-60,320,120);
-      g.globalCompositeOperation = 'lighter';
-      g.globalAlpha = .86 + .1*Math.sin(time*1.4+i) + .04*Math.sin(time*3.6);
-      codaGlow(g, i ? 54 : 96, 0, 81, '#ff692b9e', '#fe390836');
-      g.restore();
-    }
-    // Fragments breaking up in the wake remain in the local ship frame.
-    for (let i = 0; i < 62; i++) {
-      const a = i*339.27;
-      const u = (i*.61 + time*.004) % 1;
-      const x = (i%2 ? 25 : 80)+u*148;
-      const y = (i%2 ? 40 : -22)+Math.cos(a+time*.041)*(17+u*59);
-      const hot = i%3 === 0;
-      g.globalAlpha = (1-u)*.94;
-      if (hot) codaGlow(g,x,y,9,'#fb491db0');
-      g.fillStyle = hot ? '#ffba71' : i%2 ? '#161519' : '#96715b';
-      g.fillRect(x,y,1.6 + 5*Math.sin(a+time*.26),1.1+i%3);
-    }
-    g.restore();
-  }
-}
-
 // === ui/about.js ===
 function createAboutPage(t, renderer, audio, motion, online) {
   const el = id => document.getElementById(id);
@@ -14575,7 +16391,10 @@ function createAboutPage(t, renderer, audio, motion, online) {
     }
     const dedication = element('p', CREDITS.dedication);
     dedication.className = 'credit-dedication';
-    roll.append(dedication);
+    const epilogue = element('blockquote', '“' + closingQuotes.credits[t.lang] + '”');
+    epilogue.className = 'credit-epilogue';
+    epilogue.append(element('cite', quoteSource));
+    roll.append(dedication, epilogue);
     dirty = true; // Recalculate the scroll distance even when motion is paused.
     syncMotion();
   }
@@ -15052,6 +16871,10 @@ function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMs
 
 
 
+
+
+
+
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('game-canvas');
@@ -15063,6 +16886,8 @@ const t = createTranslator(platform.detectLanguage());
 const camera = new Camera2D();
 const fx = new FXSystem();
 const renderer = new BattleRenderer();
+const pauseTips = createPauseTips(renderer);
+const nextOpeningQuote = createQuotePicker();
 const audio = new ProceduralAudio();
 
 const settings = {
@@ -15073,7 +16898,8 @@ const settings = {
 audio.setMuted(settings.muted);
 
 const app = {
-  screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'settlement'
+  screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'departure' | 'settlement'
+  departure: null,
   playerSide: 'droplet',
   difficulty: 'normal',
   seed: randomSeedCode(),
@@ -15115,7 +16941,6 @@ const app = {
     coachTipAge: 0,
     coachSaved: false,
   },
-  introTimer: 0,
   replayAnimTime: 0,
   activeSnapshot: null,
   fleetMobileMode: 'select', // 'select' | 'scatter'
@@ -15152,6 +16977,8 @@ const app = {
   toastTimer: null,
   tutOpen: false,
   tutTab: 'overview',
+  tutSide: 'droplet',
+  tutOpener: null,
   obActive: false,
   obOpen: false,
   obStep: null,
@@ -15176,6 +17003,18 @@ function trackUiAction(action) {
   });
 }
 
+function openPauseMenu(manual = true) {
+  app.screen = 'paused';
+  pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch);
+  $('pause-overlay').classList.remove('hidden');
+  $('pause-overlay').scrollTop = 0;
+  if (manual) trackUiAction('pause_open');
+}
+
+function renderManualPage(term = '') {
+  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term);
+}
+
 function openTutorialModal(tab = 'overview') {
   trackUiAction('manual_open');
   if (!app.tutOpen && !app.obOpen && app.screen === 'playing') {
@@ -15184,19 +17023,25 @@ function openTutorialModal(tab = 'overview') {
   }
   app.tutOpen = true;
   app.tutTab = tab || 'overview';
-  renderTutorialModalContent(app.tutTab, t.lang);
+  app.tutSide = app.playerSide === 'fleet' ? 'fleet' : 'droplet';
+  renderManualPage();
   $('tutorial-overlay').classList.remove('hidden');
+  $('tut-tabs').querySelector('.active').focus({ preventScroll: true });
 }
 
 function closeTutorialModal(keepPaused = false) {
   app.tutOpen = false;
   $('tutorial-overlay').classList.add('hidden');
+  clearManualLibrary();
   if (!keepPaused && app.modalPrevScreen === 'playing') {
     app.screen = 'playing';
     app.modalPrevScreen = null;
   } else if (app.modalPrevScreen === 'pauseMenu') {
     app.modalPrevScreen = null;
-    if (!keepPaused && app.screen === 'paused') $('pause-overlay').classList.remove('hidden');
+    if (!keepPaused && app.screen === 'paused') {
+      $('pause-overlay').classList.remove('hidden');
+      $(app.tutOpener).focus({ preventScroll: true });
+    }
   }
 }
 
@@ -15739,7 +17584,6 @@ function applyI18n() {
   $('t-reduce-flash').textContent = t.t('reduceFlash');
   $('t-reduce-shake').textContent = t.t('reduceShake');
 
-  $('btn-skip-intro').textContent = t.t('skipIntro');
   $('t-settle-title').textContent = t.t('settlementTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
   $('btn-settle-swap').textContent = t.t('btnSwapSide');
@@ -15767,7 +17611,7 @@ function applyI18n() {
   $('btn-guide-again').textContent = t.t('guideAgain');
   $('btn-guide-skip').textContent = t.t('guideSkip');
   $('btn-pause-onboarding').textContent = t.t('btnPauseOnboarding');
-  if (app.tutOpen) renderTutorialModalContent(app.tutTab, t.lang);
+  if (app.tutOpen) renderManualPage();
   if (app.obOpen) renderLiveOnboardingBeat(app.obStep, app.obBattle, t.lang, app.obSkipped);
   updateLiveGuideDom();
   $('btn-coach-same-seed').textContent = t.t('btnCoachSameSeed');
@@ -15859,6 +17703,23 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   $('action-dock').classList.remove('hidden');
   $('touch-tip').classList.remove('hidden');
 
+  if (skipIntro) {
+    enterPlayingState();
+  } else {
+    app.screen = 'intro';
+    const quote = nextOpeningQuote(side);
+    $('intro-quote').textContent = '“' + quote[t.lang].replaceAll('“', '‘').replaceAll('”', '’') + '”';
+    $('intro-author').textContent = (t.lang === 'zh' ? '—— ' : '— ') + (quote.by || quoteSource)[t.lang];
+    const touch = platform.getViewport().isTouch;
+    $('btn-skip-intro').textContent = t.t(touch ? 'tapIntro' : 'skipIntro');
+    $('intro-overlay').classList.remove('hidden');
+    $('hud').classList.add('hidden');
+    $('btn-skip-intro').focus({ preventScroll: true });
+  }
+}
+
+function enterPlayingState() {
+  app.screen = 'playing';
   if (!app.obOpen && app.seed !== 'TUT-01') {
     const mode = app.dailyMatchKey ? 'daily' : app.challengeInfo ? 'challenge' : 'custom';
     sendGameplayMetric({
@@ -15870,23 +17731,6 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     });
   }
 
-  if (skipIntro) {
-    enterPlayingState();
-  } else {
-    app.screen = 'intro';
-    app.introTimer = 2.8;
-    $('intro-quote').textContent = t.t('quoteRun');
-    $('intro-author').textContent = t.t('quoteRunAuthor');
-    $('intro-hint').textContent = app.guide
-      ? t.t(side === 'droplet' ? 'guideIntro' : 'guideWatch')
-      : t.t(side === 'droplet' ? 'introDropletHint' : 'introFleetHint');
-    $('intro-overlay').classList.remove('hidden');
-    $('hud').classList.add('hidden');
-  }
-}
-
-function enterPlayingState() {
-  app.screen = 'playing';
   $('intro-overlay').classList.add('hidden');
   $('hud').classList.remove('hidden');
   renderer.pipInit = false;
@@ -16140,10 +17984,10 @@ function formatTelemetryText(item) {
   return t.t(item.key, vars);
 }
 
-function enterSettlement() {
+function beginDeparture() {
   if (app.obActive) return exitTraining();
   setFirstGuide(null);
-  app.screen = 'settlement';
+  app.screen = 'departure';
   app.summary = computeMatchSummary(app.world);
   app.replayAnimTime = 0;
   app.activeSnapshot = null;
@@ -16157,7 +18001,6 @@ function enterSettlement() {
     app.lastSavedRecord = rec;
     saveBattleRecord(platform, rec);
     updateMyBattlesBadge();
-    showToast(t.t('replaySavedToast'));
 
     if (app.summary.seedCode !== 'TUT-01') {
       const mode = app.dailyMatchKey && app.summary.seedCode === dailySeedCode(app.dailyMatchKey)
@@ -16182,6 +18025,31 @@ function enterSettlement() {
   }
 
   $('hud').classList.add('hidden');
+  app.departure = new DepartureScene(renderer.shipSprites, $('title-art'));
+  $('departure-quote').textContent = '“' + closingQuotes.departure[t.lang] + '”';
+  $('btn-skip-departure').textContent = t.t('viewReport');
+  $('departure-overlay').classList.remove('hidden');
+  $('btn-skip-departure').focus({ preventScroll: true });
+  drawDeparture(0);
+}
+
+function drawDeparture(dt) {
+  const scene = app.departure;
+  scene.elapsed += dt;
+  if (scene.elapsed >= DEPARTURE_SECONDS) return enterSettlement();
+  scene.draw($('departure-scene'), camera.width, camera.height, titleMotion.matches);
+}
+
+function enterSettlement() {
+  if (app.screen !== 'departure') return;
+  app.screen = 'settlement';
+  // Dissolve the report over the last shot, without redrawing the frozen battle.
+  const layer = $('departure-scene');
+  ctx.drawImage(layer, 0, 0, camera.width, camera.height);
+  layer.width = layer.height = 0;
+  app.departure = null;
+  $('departure-overlay').classList.add('hidden');
+  if (app.lastSavedRecord) showToast(t.t('replaySavedToast'));
   document.querySelectorAll('#settlement-overlay details').forEach((d) => {
     d.open = false;
   });
@@ -16206,6 +18074,10 @@ function populateSettlementUI() {
   $('settle-rank-title').textContent = rankInfo.title;
   $('settle-score').textContent = `${t.t('statScore')}  ${s.score.toLocaleString()}`;
   $('settle-quote').textContent = rankInfo.quote;
+  // Empty hulls that crossed the ring cannot carry on the fleet.
+  const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
+  $('settle-fleet-lost').textContent = fleetLost ? closingQuotes.fleetLost[t.lang] : '';
+  $('settle-silence').textContent = closingQuotes.silence[t.lang];
 
   const ratio = s.escaped >= 2 ? `${Math.round((s.escaped / 2) * 100)}%` : `${s.escaped}/2`;
   $('settle-history').textContent = s.playerSide === 'fleet'
@@ -16570,15 +18442,40 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && !e.isComposing) aboutPage.close();
     return;
   }
+  if (app.tutOpen) {
+    if (e.code === 'Escape' && !e.isComposing) closeTutorialModal();
+    return;
+  }
   if (e.target?.tagName === 'TEXTAREA' && (e.code !== 'Escape' || e.isComposing)) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (app.screen === 'departure') {
+    if (['Space', 'Enter', 'Escape', 'KeyR'].includes(e.code)) {
+      e.preventDefault();
+      if (!e.repeat && !e.isComposing) {
+        enterSettlement();
+        if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
+      }
+    }
+    return;
+  }
+  if (app.screen === 'intro') {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat && !e.isComposing) {
+        if (e.code === 'Space') app.keysDown.add('Space');
+        enterPlayingState();
+      }
+    }
+    return;
+  }
+  // A held confirmation key must not cast a skill before the player releases it.
+  if (e.code === 'Space' && e.repeat && app.keysDown.has('Space')) {
+    e.preventDefault();
+    return;
+  }
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
     app.keysDown.add(e.code);
     e.preventDefault();
-  }
-  if (app.screen === 'intro' && (e.code === 'Space' || e.code === 'Enter')) {
-    enterPlayingState();
-    return;
   }
   if (e.code === 'KeyR' && !app.tutOpen && (app.screen === 'playing' || app.screen === 'paused' || app.screen === 'settlement')) {
     startNewMatch(app.playerSide, true, true);
@@ -16587,9 +18484,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (app.dailyModal.open) { closeDailyModal(); return; }
     if (!$('battles-overlay').classList.contains('hidden')) { closeBattlesModal(); return; }
-    if (app.tutOpen) { closeTutorialModal(); return; }
     if (app.obActive && $('pause-overlay').classList.contains('hidden')) { exitTraining(); return; }
-    if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); }
+    if (app.screen === 'playing') openPauseMenu();
     else if (app.screen === 'paused') { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); }
     return;
   }
@@ -16636,7 +18532,7 @@ window.addEventListener('keyup', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     audio.suspend();
-    if (app.screen === 'playing') { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); }
+    if (app.screen === 'playing') openPauseMenu(false);
   } else {
     audio.resume();
   }
@@ -16679,18 +18575,22 @@ $('btn-start-fleet').addEventListener('click', () => {
   app.dailyMatchKey = null;
   startNewMatch('fleet', false, roll, true);
 });
+$('btn-skip-departure').addEventListener('click', enterSettlement);
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
   trackUiAction('match_restart');
   startNewMatch(app.playerSide, true, true);
 });
-$('btn-hud-pause').addEventListener('click', () => { app.screen = 'paused'; $('pause-overlay').classList.remove('hidden'); trackUiAction('pause_open'); });
-$('btn-pause-tutorial').addEventListener('click', () => {
+$('btn-hud-pause').addEventListener('click', () => openPauseMenu());
+function openPausedManual(tab) {
   $('pause-overlay').classList.add('hidden');
-  openTutorialModal('overview');
-  if (app.screen === 'paused') app.modalPrevScreen = 'pauseMenu';
-});
+  app.tutOpener = tab === 'tips' ? 'btn-pause-tips' : 'btn-pause-tutorial';
+  app.modalPrevScreen = 'pauseMenu';
+  openTutorialModal(tab);
+}
+$('btn-pause-tutorial').addEventListener('click', () => openPausedManual('overview'));
+$('btn-pause-tips').addEventListener('click', () => openPausedManual('tips'));
 $('btn-guide-skip').addEventListener('click', () => {
   app.guide?.skip();
   setFirstGuide(null);
@@ -16709,13 +18609,14 @@ $('btn-close-tut').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-close-foot').addEventListener('click', () => closeTutorialModal(false));
 $('btn-tut-launch-ob').addEventListener('click', () => {
   closeTutorialModal(true);
-  startLiveOnboarding(app.playerSide);
+  startLiveOnboarding(app.tutTab === 'tips' ? app.tutSide : app.playerSide);
 });
-$('tut-tabs').addEventListener('click', (e) => {
-  const btn = e.target.closest('.tut-tab-btn');
+$('tutorial-overlay').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-tab]');
   if (!btn || !btn.dataset.tab) return;
   app.tutTab = btn.dataset.tab;
-  renderTutorialModalContent(app.tutTab, t.lang);
+  renderManualPage(btn.dataset.term);
+  if (btn.dataset.term) $('tut-tabs').querySelector('.active').focus({ preventScroll: true });
 });
 $('btn-ob-droplet').addEventListener('click', () => startLiveOnboarding('droplet'));
 $('btn-ob-fleet').addEventListener('click', () => startLiveOnboarding('fleet'));
@@ -17994,15 +19895,18 @@ function frame(now) {
     return;
   }
 
+  // The intro animates in CSS. Wait for confirmation without simulating or rendering the battle.
+  if (app.screen === 'intro') return;
+  if (app.screen === 'departure') return drawDeparture(rawDt);
+
   app.fpsSamples.push(1 / rawDt);
   if (app.fpsSamples.length > 45) {
     app.fpsSamples.shift();
     fx.lowPerfMode = app.fpsSamples.reduce((a, b) => a + b, 0) / app.fpsSamples.length < 46;
   }
 
-  if (app.screen === 'intro') {
-    app.introTimer -= rawDt;
-    if (app.introTimer <= 0) enterPlayingState();
+  if (app.screen === 'paused' && !$('pause-overlay').classList.contains('hidden')) {
+    pauseTips.update(rawDt);
   }
 
   if (app.screen === 'playing' && app.world) {
@@ -18136,7 +20040,7 @@ function frame(now) {
         accumulator -= DT;
         steps++;
 
-        if (app.world.finished && app.world.endSilenceTimer <= 0) { enterSettlement(); break; }
+        if (app.world.finished && app.world.endSilenceTimer <= 0) return beginDeparture();
       }
     }
 
@@ -18176,7 +20080,7 @@ function frame(now) {
       updateHudDom();
       if (app.replayPlayer.active) updateReplayDockDom();
     }
-  } else if (app.world) {
+  } else if (app.world && app.screen !== 'settlement') {
     updateGuides();
     renderer.render(ctx, app.world, camera, fx, app.uiState, t);
   }

@@ -30,9 +30,22 @@ export const CREDITS = {
       names: ['pchuan42'],
     },
     {
+      role: { zh: '法律顾问', en: 'Legal advisor' },
+      names: ['Google Neon'],
+    },
+    {
+      role: { zh: '市场顾问', en: 'Marketing advisor' },
+      names: ['Google Neon'],
+    },
+    {
       role: { zh: '特别鸣谢', en: 'Special thanks' },
       names: ['Cloudflare'],
       detail: { zh: '云服务支持', en: 'Cloud infrastructure' },
+    },
+    {
+      role: { zh: '特别鸣谢', en: 'Special thanks' },
+      names: [{ zh: 'B 站《我的三体》剧集', en: 'My Three-Body on Bilibili' }],
+      detail: { zh: '提供场面参考', en: 'Visual reference for the battle scenes' },
     },
   ],
   dedication: { zh: '献给每一位仰望星空的人', en: 'For everyone who looks up at the stars' },
