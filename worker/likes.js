@@ -1,6 +1,6 @@
 import { jsonResponse } from './daily.js';
 import { checkRateLimit } from './rateLimit.js';
-import { getRequestCountry, recordBusinessEvent } from './telemetry.js';
+import { getRequestCountry, recordBusinessEvent, recordAcquisition } from './telemetry.js';
 import { readBoundedJson, sha256Hex } from './validate.js';
 
 export async function handleSiteLikes(request, env, ctx) {
@@ -36,6 +36,7 @@ export async function handleSiteLikes(request, env, ctx) {
   const added = insert.results.length > 0;
   // Only the Worker can emit this action. Never accept it through the client beacon.
   if (added && metrics === true && headers.get('DNT') !== '1' && headers.get('Sec-GPC') !== '1') {
+    recordAcquisition(request, env, ctx, 'like', body.data.visit);
     const action = 'site_like';
     const country = getRequestCountry(request);
     const language = lang === 'zh' ? 'zh' : 'en';

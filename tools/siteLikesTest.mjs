@@ -42,7 +42,7 @@ assert.equal((await post({ token: 'a'.repeat(600) })).status, 413);
 assert.equal((await post({ event: 'ui_action', action: 'site_like' }, {}, '/api/metrics')).status, 400);
 
 const attempts = await Promise.all([1, 2, 3].map(async () => {
-  const res = await post({ token, metrics: true, lang: 'zh', country: 'FR' }, { 'CF-IPCountry': 'jp' });
+  const res = await post({ token, metrics: true, lang: 'zh', country: 'FR', visit: { source: 'direct', method: 'none' } }, { 'CF-IPCountry': 'jp' });
   assert.equal(res.status, 200);
   return res.json();
 }));
@@ -71,6 +71,35 @@ const hot = sql.prepare("SELECT metric, cnt FROM metrics_minute WHERE metric LIK
 assert.deepEqual(daily.map(r => [r.dim, r.cnt]), [['JP', 1], ['US', 1], ['XX', 1]]);
 assert.deepEqual(hot.map(r => [r.metric, r.cnt]), [['like:JP', 1], ['like:US', 1], ['like:XX', 1]]);
 assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM metrics_daily WHERE metric='geo'").get().n, 0);
+// Test the new acquisition rows against both real SQLite rollup schemas.
+const metric = (data, headers = {}) => post(data, headers, '/api/metrics');
+const visit = { source: 'bilibili', method: 'utm', campaign: 'playtest', content: 'comment99',
+  minute: Math.floor(Date.now() / 60000) - 1400, mobile: true, lang: 'zh' };
+for (const data of [
+  { event: 'title_view', visit: { method: 'none', source: 'direct' } },
+  { event: 'title_view', visit: { source: 'private-string', method: 'utm' } },
+  { event: 'title_view', visit },
+  { event: 'match_start', side: 'droplet', visit: { ...visit, order: 1 } },
+  { event: 'match_end', side: 'droplet', visit },
+  { event: 'match_start', side: 'fleet', visit: { ...visit, order: 2 } },
+  { event: 'match_start', side: 'fleet', visit: { ...visit, order: 3 } },
+  { event: 'share_success', visit },
+]) assert.equal((await metric(data, { 'CF-IPCountry': 'US', 'User-Agent': 'MicroMessenger' })).status, 204);
+for (const headers of [{DNT:'1'}, {'Sec-GPC':'1'}, {'User-Agent':'redditbot'}]) {
+  await metric({ event:'title_view', visit }, headers);
+}
+await Promise.all(pending);
+const aq = sql.prepare("SELECT day, dim, cnt FROM metrics_daily WHERE metric='acquisition'").all();
+assert.equal(aq.length, 8);
+assert.equal(aq.find(r => r.dim.startsWith('like:direct:')).cnt, 1);
+assert.equal(aq.find(r => r.dim.startsWith('visit:direct:')).cnt, 2);
+for (const stage of ['visit','droplet','finish','second','more','share']) {
+  const dim = stage + ':bilibili:utm:playtest:comment99:US:zm';
+  assert.equal(aq.find(r => r.dim === dim).day, new Date(visit.minute * 60000).toISOString().slice(0,10));
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
+}
+console.log('PASS Worker acquisition: both tiers, cohort day, direct counts, confirmed likes and opt-outs');
+
 // The public feedback route accepts a single private message, never a read.
 const submit = (message, id = token, headers = {}) =>
   post({ submissionId: id, message }, headers, '/api/feedback');

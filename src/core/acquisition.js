@@ -1,0 +1,53 @@
+import { resolveChannel } from './attribution.js';
+import { isDailyOnlineEnabled, isPrivacyOptOutEnabled, sendGameplayMetric } from './dailyApi.js';
+
+// One in-memory funnel per interactive homepage load. No persisted visitor identifier.
+export function createAcquisition() {
+  let visit;
+  let starts = 0;
+  let finished = false;
+  let shared = false;
+  let channel;
+  if (isDailyOnlineEnabled()) {
+    try {
+      const url = new URL(window.location.href);
+      if (!isPrivacyOptOutEnabled()) channel = resolveChannel(url, document.referrer);
+      const tags = [...url.searchParams.keys()].filter(key => /^utm_(source|medium|campaign|content|term|id)$/i.test(key));
+      if (tags.length) {
+        for (const key of tags) url.searchParams.delete(key);
+        window.history.replaceState(window.history.state, '', url.href);
+      }
+    } catch { /* URL cleanup must never block boot. */ }
+  }
+
+  function current() {
+    return isPrivacyOptOutEnabled() ? undefined : visit;
+  }
+
+  return {
+    open(lang, mobile) {
+      if (visit || !channel || isPrivacyOptOutEnabled()) return;
+      if (document.visibilityState === 'hidden') {
+        document.addEventListener('visibilitychange', () => this.open(lang, mobile), { once: true });
+        return;
+      }
+      visit = { ...channel, minute: Math.floor(Date.now() / 60000), lang, mobile };
+      sendGameplayMetric({ event: 'title_view', visit });
+    },
+    current,
+    start() {
+      starts++;
+      return current() && { ...visit, order: Math.min(starts, 3) };
+    },
+    finish() {
+      if (starts !== 1 || finished) return;
+      finished = true;
+      return current();
+    },
+    share() {
+      if (shared || !current()) return;
+      shared = true;
+      sendGameplayMetric({ event: 'share_success', visit });
+    },
+  };
+}
