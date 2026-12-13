@@ -96,9 +96,18 @@ export const platform = {
     return out;
   },
 
+  // Only construct a link. Offline exports never request the public site.
+  gameShareBase() {
+    const loc = isBrowser && window.location;
+    if (!loc || loc.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(loc.hostname)) {
+      return 'https:' + '//droplet2000.com/';
+    }
+    // A challenge issued from a shared replay must not reopen that replay.
+    return loc.origin + (loc.pathname.startsWith('/r/') ? '/' : loc.pathname);
+  },
+
   buildChallengeUrl(params) {
-    if (!isBrowser || !window.location) return '';
-    const base = window.location.href.split('#')[0].split('?')[0];
+    const base = this.gameShareBase();
     const query = Object.entries(params)
       .filter(([, v]) => v !== undefined && v !== null && v !== '')
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
@@ -132,7 +141,23 @@ export const platform = {
     }
   },
 
-  async shareOrDownloadImage(canvas, filename, title, text, onShared) {
+  downloadBlob(blob, filename) {
+    if (!isBrowser || !blob) return false;
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    try {
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      return true;
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+  },
+
+  async shareOrDownloadImage(canvas, filename, title) {
     if (isWeChatMiniGame) {
       return new Promise((resolve) => {
         canvas.toTempFilePath({
@@ -147,31 +172,7 @@ export const platform = {
       });
     }
     if (!isBrowser) return false;
-    return new Promise((resolve) => {
-      canvas.toBlob(async (blob) => {
-        if (!blob) return resolve(false);
-        try {
-          if (navigator.share && navigator.canShare) {
-            const file = new File([blob], filename, { type: 'image/png' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ title, text, files: [file] });
-              onShared?.();
-              return resolve(true);
-            }
-          }
-        } catch (_) {
-          // fall back to download
-        }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 3000);
-        resolve(true);
-      }, 'image/png');
-    });
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    return this.downloadBlob(blob, filename);
   },
 };

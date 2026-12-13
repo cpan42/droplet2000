@@ -32,7 +32,9 @@ import {
 import { CREDITS } from '../src/config/credits.js';
 import { openingQuotes, closingQuotes, quoteSource } from '../src/config/quotes.js';
 import { createQuotePicker } from '../src/ui/openingQuote.js';
-import { I18N } from '../src/core/i18n.js';
+import { I18N, createTranslator } from '../src/core/i18n.js';
+import { reportComparison, reportEvents, reportStats } from '../src/ui/settlement.js';
+import { buildShareCopy } from '../src/ui/shareCard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -140,6 +142,38 @@ for (const rec of FEATURED_REPLAYS) {
 
   const s = computeMatchSummary(w);
   verifyWorldInvariants(`featured:${rec.id}`, w, s);
+
+  const events = reportEvents(s);
+  const actualEvents = w.telemetryHistory.filter(e => !e.key.startsWith('evHistory'));
+  if (events.length !== actualEvents.length || events.some((e, i) => e !== actualEvents[i])) {
+    fail(`Report lost battle events or included historical banners for ${rec.id}`);
+  }
+  for (const lang of ['zh', 'en']) {
+    const t = createTranslator(lang);
+    const copy = buildShareCopy(s, t);
+    const link = new URL(copy.split('\n').at(-1));
+    const params = new URLSearchParams(link.hash.slice(1));
+    if (/[🟥🟦⬛]/u.test(copy) || !copy.includes(s.score.toLocaleString()) ||
+        link.hostname !== 'droplet2000.com' || params.get('seed') !== rec.seed ||
+        params.get('side') !== (s.playerSide === 'fleet' ? 'droplet' : 'fleet') ||
+        params.get('target') !== String(s.score)) {
+      fail(`Incorrect ${lang} challenge text or link for ${rec.id}`);
+    }
+    const stats = reportStats(s, t);
+    const expected = s.playerSide === 'fleet'
+      ? [s.escaped, s.rescuedCrew.toLocaleString(), s.escaped * 100 / s.totalShips + '%', w.stats.heroEscaped]
+      : [s.destroyed, s.escaped, '×' + s.maxChain, s.spearCuts];
+    if (stats.length !== 6 || expected.some((value, i) => stats[i].value !== String(value))) {
+      fail(`Incorrect ${lang} report figures for ${rec.id}`);
+    }
+    if (s.playerSide === 'fleet') {
+      for (const escaped of [0, 1, 2, s.escaped]) {
+        const text = reportComparison({ ...s, escaped }, t);
+        const key = escaped === 2 ? 'historyCompareEqual' : escaped > 2 ? 'historyCompareMore' : 'historyCompareFewer';
+        if (text !== t.t(key, { n: Math.abs(escaped - 2) })) fail(`Incorrect ${lang} comparison for ${escaped} ships`);
+      }
+    }
+  }
 
   const checks = [
     ['exactTicks', rec.exactTicks, w.tick],

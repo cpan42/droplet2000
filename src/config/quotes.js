@@ -87,7 +87,7 @@ export const closingQuotes = {
     zh: '毁灭人类全部太空力量的，只是三体世界的一粒探测器',
     en: 'A single Trisolaran probe had destroyed humanity’s entire space force.',
   },
-  credits: { // E04
+  about: { // E04
     zh: '就像那百万个不能安息的灵魂一样，永远飘浮在太阳系冷寂的外围空间。',
     en: 'Like those million restless souls, it would drift forever in the cold silence at the edge of the Solar System.',
   },
