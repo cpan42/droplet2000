@@ -98,6 +98,17 @@ for (const stage of ['visit','droplet','finish','second','more','share']) {
   assert.equal(aq.find(r => r.dim === dim).day, new Date(visit.minute * 60000).toISOString().slice(0,10));
   assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
 }
+const first = { event: 'first_match', visit, side: 'fleet', cohort: 'new', stage: 'minute' };
+for (const bad of [{ stage: 'bogus' }, { cohort: 'private' }, { side: 'other' }]) {
+  assert.equal((await metric({ ...first, ...bad })).status, 400);
+}
+for (const headers of [{}, {DNT:'1'}, {'Sec-GPC':'1'}, {'User-Agent':'redditbot'}]) {
+  await metric(first, { ...headers, 'CF-IPCountry': 'US' });
+}
+await Promise.all(pending);
+const fullDim = 'fnfm:bilibili:utm:playtest:comment99:US:zm';
+assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(fullDim).cnt, 1);
+assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + fullDim).cnt, 1);
 console.log('PASS Worker acquisition: both tiers, cohort day, direct counts, confirmed likes and opt-outs');
 
 // The public feedback route accepts a single private message, never a read.

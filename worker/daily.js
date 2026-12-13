@@ -166,6 +166,14 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
   const validToken = rawToken ? validatePlayerToken(rawToken) : '';
   const myTokenHash = validToken ? await sha256Hex(validToken) : '';
 
+  const honor = myTokenHash
+    ? await env.DB.prepare('SELECT earned_at FROM arena_honors WHERE player_token_hash = ?1').bind(myTokenHash).first()
+    : null;
+  const arenaHonorAt = honor?.earned_at ?? null;
+  if (url.searchParams.get('mode') === 'honor') {
+    return jsonResponse({ arenaHonorAt }, { cacheControl: 'no-store' });
+  }
+
   if (mode === 'alltime') {
     const [listRes, countRow, myRow] = await Promise.all([
       env.DB.prepare(
@@ -245,6 +253,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
         todaySeed: dailySeedFromKey(todayKey),
         nextResetUtcMs: nextUtcResetMs(nowMs),
         mode: 'alltime',
+        arenaHonorAt,
         day: '',
         seed: '',
         side,
@@ -349,6 +358,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
       todaySeed: dailySeedFromKey(todayKey),
       nextResetUtcMs: nextUtcResetMs(nowMs),
       mode: 'day',
+      arenaHonorAt,
       day: rawDay,
       seed: dailySeedFromKey(rawDay),
       side,
@@ -1071,7 +1081,7 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
       .bind(item.status, errText, nowMs, item.id)
       .run();
     if (r?.meta?.changes) {
-      updated += Number(r.meta.changes);
+      updated++; // One matched entry. D1 changes may also include the honor trigger.
       if (item.status === 'verified') verifiedCount++;
       else rejectedCount++;
     }

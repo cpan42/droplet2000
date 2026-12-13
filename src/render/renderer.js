@@ -399,7 +399,7 @@ export class BattleRenderer {
     return bank.normal;
   }
 
-  render(ctx, world, camera, fx, uiState, t) {
+  render(ctx, world, camera, fx, uiState, t, isHighlight = false) {
     const W = camera.width;
     const H = camera.height;
     const { cfg, playerSide, droplet, fleetState, ships, squads } = world;
@@ -496,7 +496,7 @@ export class BattleRenderer {
     }
 
     // Layer 2: Fleet Tactical Overlays (Droplet invisible during Canon 15s Hubris Phase 0!)
-    const canSeeDroplet = playerSide !== 'fleet' || fleetState.phase >= 1 || fleetState.illuminatedTimer > 0;
+    const canSeeDroplet = isHighlight || playerSide !== 'fleet' || fleetState.phase >= 1 || fleetState.illuminatedTimer > 0;
     if (playerSide === 'fleet' && canSeeDroplet) {
       // Red Kill Circle around Droplet once High Command identifies the threat
       const killR = droplet.speed * droplet.slowFactor * 2.5;
@@ -1086,7 +1086,7 @@ export class BattleRenderer {
       ctx.restore();
     };
 
-    if (playerSide === 'fleet' && fleetState.phase === 0 && !uiState?.guideCountdown) {
+    if (playerSide === 'fleet' && fleetState.phase === 0 && !isHighlight && !uiState?.guideCountdown) {
       const remSec = Math.max(1, Math.ceil((fleetState.awakeTick - world.tick) / 60));
       const pulse = 0.7 + 0.3 * Math.sin(timeSec * 4);
       drawBanner(t.t(compactBanner ? 'fleetHubrisShort' : 'fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);

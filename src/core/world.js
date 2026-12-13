@@ -2362,6 +2362,7 @@ function destroyShip(world, ship, isFuelCore, isChain = false, isSpearCut = fals
     y: ship.y,
     shipId: ship.id,
     combo: world.droplet.chainCount,
+    isChain,
     isSpearCut,
     isDeepSeaKill: wasDeepSea && !isChain,
   });
@@ -2980,6 +2981,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         if (s.overGDead) {
           world.stats.overGEscaped++;
           world.replay.escapeEvents.push({
+            shipId: s.id,
             tick: world.tick,
             x0: Math.round(s.x - detCos(s.aheadFourAngle) * 700),
             y0: Math.round(s.y - detSin(s.aheadFourAngle) * 700),
@@ -2999,6 +3001,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             pushEvent(world, 'energy_gain', { x: s.x, y: s.y, amount: 2 });
           }
           world.replay.escapeEvents.push({
+            shipId: s.id,
             tick: world.tick,
             x0: Math.round(s.x - detCos(s.aheadFourAngle) * 700),
             y0: Math.round(s.y - detSin(s.aheadFourAngle) * 700),

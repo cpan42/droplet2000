@@ -16,23 +16,31 @@ export function formatUtcCountdown(nextResetMs, nowMs = Date.now()) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function buildDailyRowHtml(entry, side, isAllTime, t) {
+// createdAt is the player's first submission for this seed and side.
+// updated_at also changes on verification and cannot date the best run.
+export function arenaEntryTime(createdAt) {
+  if (!Number.isSafeInteger(createdAt) || createdAt <= 0) return '';
+  const date = new Date(createdAt);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : '';
+}
+
+function buildDailyRowHtml(entry, side, t) {
   const topCls = entry.position <= 3 ? ' top3' : '';
   const meCls = entry.isMe ? ' is-me' : '';
   const rankCls = entry.rank === 'SSS' || entry.rank === 'S' ? ' r-top' : '';
   const resText =
     side === 'droplet'
-      ? t.t('dailyResDroplet', { e: entry.escaped, km: entry.avgDistKm || 0 })
+      ? t.t('dailyResDroplet', { e: entry.escaped, k: entry.destroyed })
       : t.t('dailyResFleet', { e: entry.escaped });
   const verifyBadge =
     entry.verifyStatus === 'verified'
       ? `<span class="daily-verify verified" title="${dailyEsc(t.t('dailyVerifiedTip'))}">✓</span>`
       : `<span class="daily-verify pending" title="${dailyEsc(t.t('dailyPendingTip'))}">·</span>`;
   const countryHtml = entry.country ? `<span class="daily-country">${dailyEsc(entry.country)}</span>` : '';
-  const dateHtml =
-    isAllTime && entry.dailyKey
-      ? `<span class="daily-date-tag">${dailyEsc(entry.dailyKey.slice(5))}</span>`
-      : '';
+  const iso = arenaEntryTime(entry.createdAt);
+  const dateHtml = iso
+    ? `<time datetime="${iso}">${iso.slice(0, 10)} <span>${iso.slice(11, 19)} UTC</span></time>`
+    : dailyEsc(entry.dailyKey || '—');
   const meTagHtml = entry.isMe ? `<span class="daily-me-tag">${dailyEsc(t.t('dailyMeTag'))}</span>` : '';
 
   const shareBtnHtml = entry.shareCode
@@ -41,38 +49,40 @@ function buildDailyRowHtml(entry, side, isAllTime, t) {
 
   return `<div class="daily-row${topCls}${meCls}">
     <span class="daily-pos">#${entry.position}</span>
-    <span class="daily-name"><span class="daily-name-txt">${dailyEsc(entry.nickname)}</span>${verifyBadge}${countryHtml}${dateHtml}${meTagHtml}</span>
+    <span class="daily-name"><span class="daily-name-txt">${dailyEsc(entry.nickname)}</span>${verifyBadge}${countryHtml}${meTagHtml}</span>
     <span class="daily-rank-cell${rankCls}">${dailyEsc(entry.rank)}</span>
-    <span class="daily-col-result mono">${dailyEsc(resText)}</span>
+    <span class="daily-col-result mono">${dailyEsc(resText)}${side === 'droplet' ? `<small>${Number(entry.avgDistKm || 0)} km/${dailyEsc(t.t('arenaPerShip'))}</small>` : ''}</span>
     <span class="daily-col-score mono">${Number(entry.score || 0).toLocaleString()}</span>
+    <span class="arena-time mono"><span class="arena-time-label">${dailyEsc(t.t('arenaSubmitted'))}</span>${dateHtml}</span>
     <span class="daily-row-actions"><button class="pill-btn btn-daily-watch" data-entry-id="${dailyEsc(entry.id)}">${dailyEsc(t.t('dailyReplayBtn'))}</button>${shareBtnHtml}</span>
   </div>`;
 }
 
-export function renderDailyBoardModal({ data, side, isAllTime = false, loading, errorMsg, offline, t, onWatchReplay, onShareLink }) {
+export function renderDailyBoardModal({ data, side, dayMode, onRetry, loading, errorMsg, offline, t, onWatchReplay, onShareLink }) {
   const statsEl = document.getElementById('daily-stats-bar');
   const bodyEl = document.getElementById('daily-board-body');
   const myRowEl = document.getElementById('daily-my-row');
   if (!bodyEl || !statsEl || !myRowEl) return;
 
+  const isAllTime = dayMode === 'alltime';
+  statsEl.textContent = '';
   myRowEl.classList.add('hidden');
   myRowEl.innerHTML = '';
 
   if (offline) {
-    statsEl.textContent = '';
     bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyOfflineNote'))}</div>`;
     return;
   }
 
   if (loading) {
-    statsEl.textContent = '';
     bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyLoading'))}</div>`;
     return;
   }
 
   if (errorMsg || !data) {
-    statsEl.textContent = '';
-    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyLoadErr'))}</div>`;
+    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyLoadErr'))}
+      <button class="pill-btn">${dailyEsc(t.t('arenaRetry'))}</button></div>`;
+    bodyEl.querySelector('button').onclick = onRetry;
     return;
   }
 
@@ -80,23 +90,34 @@ export function renderDailyBoardModal({ data, side, isAllTime = false, loading, 
   const total = data.stats?.entries || entries.length;
   const avg = data.stats?.avgEscaped;
 
-  if (isAllTime) {
-    const days = data.stats?.days || 0;
-    statsEl.textContent =
-      total > 0
-        ? t.t('dailyAllTimeStats', { n: total, d: days, avg: avg !== null && avg !== undefined ? avg : '-' })
-        : t.t('dailyAllTimeEmpty');
-  } else {
-    const subs = data.stats?.submissions || total;
-    statsEl.textContent =
-      total > 0
-        ? t.t('dailyStatsLine', { n: total, s: subs, avg: avg !== null && avg !== undefined ? avg : '-' })
-        : t.t('dailyStatsEmpty');
+  if (!entries.length) {
+    const [heading, hint] = isAllTime ? ['arenaEmptyAll', 'dailyAllTimeEmpty']
+      : dayMode === 'yesterday' ? ['arenaEmptyYesterday', 'arenaYesterdayHint'] : ['arenaEmptyToday', 'dailyStatsEmpty'];
+    bodyEl.innerHTML = `<div class="daily-empty">
+      <svg viewBox="0 0 140 38" aria-hidden="true">
+        <path d="M1 19H47M93 19H139M43 16L46 19L43 22M97 16L94 19L97 22" opacity=".4"/>
+        <circle cx="70" cy="19" r="17" stroke-dasharray="1 3"/>
+        <path d="M70 4L73 16L84 19L73 22L70 34L67 22L56 19L67 16Z"/>
+      </svg>
+      <strong>${dailyEsc(t.t(heading))}</strong>
+      <span>${dailyEsc(t.t(hint))}</span>
+    </div>`;
+    return;
   }
 
-  if (entries.length === 0) {
-    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t(isAllTime ? 'dailyAllTimeEmpty' : 'dailyStatsEmpty'))}</div>`;
-    return;
+  statsEl.textContent = t.t(isAllTime ? 'dailyAllTimeStats' : 'dailyStatsLine', {
+    n: total, d: data.stats?.days || 0, s: data.stats?.submissions || total, avg: avg ?? '—',
+  });
+  if (side === 'droplet') {
+    const order = document.createElement('span');
+    order.className = 'arena-order';
+    order.textContent = t.t('arenaOrder');
+    statsEl.append(order);
+  }
+  if (data.myEntry) {
+    const me = document.createElement('strong');
+    me.textContent = t.t('arenaMine', { n: data.myEntry.position });
+    statsEl.append(me);
   }
 
   const headerHtml = `<div class="daily-row head">
@@ -105,16 +126,17 @@ export function renderDailyBoardModal({ data, side, isAllTime = false, loading, 
     <span>${dailyEsc(t.t('dailyColGrade'))}</span>
     <span class="daily-col-result">${dailyEsc(t.t('dailyColResult'))}</span>
     <span class="daily-col-score">${dailyEsc(t.t('dailyColScore'))}</span>
+    <span class="arena-time">${dailyEsc(t.t('arenaSubmitted'))} (UTC)</span>
     <span>${dailyEsc(t.t('dailyColAction'))}</span>
   </div>`;
 
-  bodyEl.innerHTML = headerHtml + entries.map((e) => buildDailyRowHtml(e, side, isAllTime, t)).join('');
+  bodyEl.innerHTML = headerHtml + entries.map((e) => buildDailyRowHtml(e, side, t)).join('');
 
   if (data.myEntry && !entries.some((e) => e.id === data.myEntry.id)) {
     const myLbl = isAllTime ? t.t('dailyMyAllTimeLabel') : t.t('dailyMyBestLabel');
     myRowEl.innerHTML =
       `<div class="daily-my-row-lbl">${dailyEsc(myLbl)}</div>` +
-      buildDailyRowHtml(data.myEntry, side, isAllTime, t);
+      buildDailyRowHtml(data.myEntry, side, t);
     myRowEl.classList.remove('hidden');
   }
 

@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { readCareer, recordCareer, recordMilestone, medals } from '../src/core/career.js';
+import { collectMoments, battleClips, clipSpeed } from '../src/core/highlights.js';
+import { saveBattleRecord, deleteBattleRecord } from '../src/core/replay.js';
+
+const memory = new Map();
+const store = {
+  setStorage(k, v) { memory.set(k, JSON.stringify(v)); return true; },
+  getStorage(k, def) { return memory.has(k) ? JSON.parse(memory.get(k)) : def; },
+};
+const rec = { createdAt: 100, actions: [] };
+const battle = (playerSide, escaped, extra) => ({
+  seedCode: 'TEST', totalShips: 2000, rank: 'A', score: 50, playerSide,
+  destroyed: 2000 - escaped, escaped, overGEscaped: 0, ...extra,
+});
+const play = (summary, record = rec, moments = {}) => recordCareer(store, summary, record, 'custom', moments);
+assert.equal(medals.length, new Set(medals.map(item => item[0])).size);
+assert.equal(play(battle('fleet', 10), { ...rec, featured: true }), null);
+assert.equal(play(battle('fleet', 10, { seedCode: 'TUT-01' })), null);
+assert.equal(play(battle('droplet', 0, { destroyed: 1 })), null);
+assert.equal(memory.size, 0);
+assert.equal(play(battle('fleet', 1)).status, 'first');
+assert.equal(play(battle('fleet', 1, { score: 60 })).status, 'tie');
+assert.equal(readCareer(store).fleet.score, 60);
+assert.equal(play(battle('fleet', 0)).status, 'behind');
+const fleet = play(battle('fleet', 248, { heroEscaped: 2 }), { createdAt: 123, actions: [[1,'Z']] });
+assert.equal(fleet.delta, 247);
+assert.deepEqual(fleet.earned, ['echo','spark','cloud','beacon','earth','dawn']);
+assert.deepEqual(play(battle('fleet', 248)).earned, []);
+assert.equal(readCareer(store).awards.contact, 100);
+assert.equal(play(battle('droplet', 8)).status, 'first');
+assert.equal(play(battle('droplet', 2)).delta, 6);
+const dead = play(battle('droplet', 0, { destroyed: 1999, overGEscaped: 1 }));
+assert(!dead.earned.includes('zero'));
+assert.equal(play(battle('droplet', 1)).status, 'behind');
+assert.equal(readCareer(store).droplet.escaped, 0);
+assert.equal(readCareer(store).fleet.escaped, 248);
+for (let i = 0; i < 26; i++) saveBattleRecord(store, { id: i });
+deleteBattleRecord(store, 25);
+assert.equal(readCareer(store).fleet.escaped, 248);
+assert.equal(recordCareer({ ...store, setStorage: () => false }, battle('droplet', 0), rec, 'custom', {}).status, 'unavailable');
+assert(!readCareer(store).awards.zero);
+
+const moments = {};
+const world = { ships: [{ overGDead: true }, {}], droplet: { activeBox: { isAuto: true }, dragonTimer: 1 } };
+const step = (tick, combo, shipId = 1) => {
+  world.events = [{ tick, type:'nuke_kill', combo, shipId, x:tick, y:0, isSpearCut:true }];
+  collectMoments(moments, world);
+};
+for (let i = 1; i <= 101; i++) step(i, i);
+assert(!moments.postman);
+world.droplet.activeBox = { isAuto: false };
+for (let i = 1; i <= 99; i++) step(i+101, i+101);
+assert(!moments.postman);
+step(201, 201);
+assert(moments.postman);
+step(202, 202, 0);
+assert.equal(moments.intercept.tick, 201);
+world.events = [{ type: 'dragon_overheat' }];
+collectMoments(moments, world);
+const replay = { escapeEvents: [{tick: 996, shipId: 1}, {tick: 999, overGDead: true}], pivotalMaxChain: { tick: 202 } };
+const clips = battleClips(moments, battle('droplet', 1, { replay, maxChain: 202 }), 1000);
+assert.deepEqual(clips.map(c => c.kind), ['first','dragon','cut','chain','escape']);
+assert.equal(clips.at(-1).tick, 996);
+assert.equal(clips.at(-1).shipId, 1);
+for (const clip of clips) {
+  assert(clip.start >= 0 && clip.end <= 1000 && clip.start <= clip.tick && clip.end >= clip.tick);
+  assert.equal(clipSpeed(clip, clip.tick), 0.4);
+  assert.equal(clipSpeed(clip, clip.tick + 60), 1);
+}
+assert.deepEqual(battleClips({}, { replay: { escapeEvents: [{ overGDead: true }] } }, 100), []);
+recordCareer(store, battle('droplet', 0, { deepSeaKills: 11 }), {
+  createdAt: 200, actions: Array.from({ length: 10 }, (_, i) => [i, 'S']),
+}, 'daily', moments);
+assert.equal(recordMilestone(store, 'hall', null), false);
+assert.equal(recordMilestone(store, 'contact', 231), false);
+assert.equal(recordMilestone(store, 'signal', 301), true);
+assert.equal(recordMilestone(store, 'signal', 302), false);
+assert.equal(recordMilestone(store, 'hall', 300), true);
+assert.equal(recordMilestone(store, 'hall', 400), false);
+assert.equal(readCareer(store).awards.hall, 300);
+assert.deepEqual(Object.keys(readCareer(store).awards), medals.map(m => m[0]));
+console.log('PASS career: two sides, ties, storage, replay eviction, all 20 achievements and five highlight types');

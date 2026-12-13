@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日竞技场 · 场景预览</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+  #daily-overlay { background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; animation:none; }
+  #daily-overlay .daily-card { animation:none; backdrop-filter:blur(4px) brightness(.55); -webkit-backdrop-filter:blur(4px) brightness(.55); }
+  #art { position:fixed; inset:0; width:100%; height:100%; }
+  #switcher { display:flex; position:fixed; bottom:max(10px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+    z-index:80; padding:4px; background:#080c12ee; border:1px solid #c4d4e142; border-radius:5px;
+    font:13px var(--mono); white-space:nowrap; box-shadow:0 3px 20px #0006; }
+  #switcher button { background:transparent; cursor:pointer; padding:10px 14px; color:#d1cfca; border:1px solid transparent; font:inherit; letter-spacing:.06em; }
+  #switcher [aria-pressed=true] { color:#ffdfa2; border-color:#c9a86380; background:#c9a8631e; }
+  #switcher button:hover {color:#fff}
+  #switcher button:last-child {margin-left:6px; border-left-color:#ffffff36;}
+  @media (max-width:740px) { #switcher button {padding:9px 12px} #switcher span {display:none} }
+  @media (max-height:760px), (max-width:740px) { #daily-overlay {padding-bottom:68px} #daily-overlay .daily-card {max-height:100%} }
+</style>
+<canvas id="art"></canvas>
+<nav id="switcher" aria-label="场景预览">
+  <button data-scene="A">A<span>　水滴降临</span></button>
+  <button data-scene="B">B<span>　两千颗太阳</span></button>
+  <button data-scene="C">C<span>　最后的检阅</span></button>
+  <button data-scene="D">D<span>　引力深井</span></button>
+  <button id="toggle"></button>
+</nav>
+<script type="module" src="arena.js"></script>
+</html>

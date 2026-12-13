@@ -252,10 +252,10 @@ export function glossaryNotes(t) {
     '决定开局条件和随机序列的代码。同一种子可以重试相同开局。录像还保存了玩家下令的时刻和内容，才能重现整场战斗。',
     'A code that sets the starting conditions and random sequence. Reuse it to retry an opening. Replays also store timed player orders to reconstruct the whole battle.',
     [t('种子','Seed'), t('指令','Orders'), t('回放','Replay')], '种子码 随机 每日同局 录像 回放 replay');
-  add('keys', '每日同局', 'Daily battle',
+  add('keys', '每日竞技场', 'Daily Arena',
     '同一天的玩家共用一枚战局种子，方便比较相同开局下的不同选择。每日按 UTC 零点刷新，即北京时间早上 8 点。',
     'Everyone uses the same seed for the day, so you can compare decisions from the same opening. The seed changes at midnight UTC.',
-    ['UTC', '00:00', t('新种子','Seed')], '每日战局 每日挑战 UTC 每日种子 daily seed');
+    ['UTC', '00:00', t('新种子','Seed')], '每日同局 每日战局 每日挑战 UTC 每日种子 daily battle daily seed');
   add('keys', '录像分享码', 'Replay code',
     '以 DDR1 开头的一段文字，保存了重现战局所需的数据。在录像导入框粘贴分享码或完整链接，就能观看这场对局。',
     'A string starting with DDR1 that holds the data needed to replay a match. Paste the code or the full link into the replay importer to watch it.',

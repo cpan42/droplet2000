@@ -30,9 +30,10 @@ export const platform = {
         wx.setStorageSync(key, str);
       } else if (isBrowser && window.localStorage) {
         window.localStorage.setItem(key, str);
-      }
+      } else return false;
+      return true;
     } catch (_) {
-      // ignore quota errors
+      return false;
     }
   },
 

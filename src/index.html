@@ -49,18 +49,20 @@
           <span id="t-kicker-droplet" class="s-kicker">I · 猎杀</span>
           <div id="t-play-droplet" class="s-name">三体水滴</div>
           <div id="t-play-droplet-desc" class="s-desc"></div>
+          <span id="best-droplet" class="s-best"></span>
           <span class="s-arrow" aria-hidden="true">↗</span>
         </button>
         <button id="btn-start-fleet" class="side-btn fleet">
           <span id="t-kicker-fleet" class="s-kicker">II · 逃亡</span>
           <div id="t-play-fleet" class="s-name">人类联合舰队</div>
           <div id="t-play-fleet-desc" class="s-desc"></div>
+          <span id="best-fleet" class="s-best"></span>
           <span class="s-arrow" aria-hidden="true">↗</span>
         </button>
       </div>
 
       <nav class="menu-links">
-        <button id="btn-daily-battle" class="pill-btn daily-link-btn">每日战局</button>
+        <button id="btn-daily-battle" class="pill-btn daily-link-btn">每日竞技场</button>
         <button id="btn-onboarding" class="pill-btn">实战教学</button>
         <button id="btn-tutorial" class="pill-btn">战术手册</button>
         <button id="btn-my-battles" class="pill-btn">我的战局</button>
@@ -195,6 +197,7 @@
           <span id="rep-title" class="rep-title">战局回放</span>
           <span id="rep-action-badge" class="rep-action-badge mono"></span>
         </div>
+        <div id="clip-progress" aria-hidden="true"></div>
         <div class="replay-ctrl-row">
           <button id="btn-rep-play" class="pip-mini-btn">II</button>
           <div class="rep-spd-group">
@@ -205,6 +208,7 @@
           </div>
           <input id="rep-scrubber" class="rep-scrubber" type="range" min="0" max="1000" value="0" />
           <span id="rep-time-txt" class="rep-time-txt mono">00:00 / 00:00</span>
+          <button id="btn-rep-full" class="pip-mini-btn hidden"></button>
           <button id="btn-rep-follow" class="pip-mini-btn">跟随</button>
           <button id="btn-rep-share" class="pip-mini-btn">分享链接</button>
           <button id="btn-rep-challenge" class="pip-mini-btn gold">挑战此局</button>
@@ -277,6 +281,7 @@
               <div class="rank-score"><span id="settle-score-label"></span> <strong id="settle-score" class="mono"></strong></div>
             </div>
           </div>
+          <div id="career-result" class="career-result hidden"></div>
           <div id="settle-quote" class="settle-quote"></div>
           <div id="settle-history" class="settle-history"></div>
 
@@ -309,6 +314,7 @@
             <button id="btn-snap-chain" class="pill-btn snap-btn hidden"></button>
           </div>
           <button id="btn-watch-this-replay" class="pill-btn gold"></button>
+          <section id="battle-moments" class="hidden"></section>
           <div class="settle-epilogue">
             <div id="settle-fleet-lost"></div>
             <div id="settle-silence"></div>
@@ -327,7 +333,7 @@
 
       <div id="daily-submit-bar" class="daily-submit-bar hidden">
         <div class="daily-submit-head">
-          <span id="t-daily-submit-title" class="daily-submit-title">今日每日战局成绩</span>
+          <span id="t-daily-submit-title" class="daily-submit-title">竞技场战绩</span>
           <span id="daily-submit-seed" class="mono daily-submit-seed"></span>
         </div>
         <div id="daily-submit-form" class="daily-submit-form">
@@ -360,16 +366,31 @@
   </div>
 
   <!-- My battles -->
-  <div id="battles-overlay" class="overlay hidden">
+  <div id="battles-overlay" class="overlay hidden illustrated-modal">
+    <canvas class="vault-plate" id="vault-backdrop" width="0" height="0" aria-hidden="true"></canvas>
+    <button type="button" id="btn-battles-title" class="page-back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
+      <span>返回主界面</span>
+    </button>
     <div class="settlement-card battles-card" role="dialog" aria-labelledby="t-battles-title">
       <div class="top-bar-row">
         <div>
           <h2 id="t-battles-title">我的战局</h2>
           <div id="t-battles-sub" class="modal-sub"></div>
         </div>
+        <svg class="study-inset" viewBox="0 0 120 32" aria-hidden="true">
+          <path d="M1 24L27 9L66 19L47 27L93 6L117 14"/>
+          <g fill="currentColor"><circle cx="27" cy="9" r="2"/><circle cx="66" cy="19" r="2"/><circle cx="93" cy="6" r="2"/></g>
+          <circle cx="93" cy="6" r="5"/>
+        </svg>
         <button id="btn-close-battles" class="pill-btn close-btn">✕</button>
       </div>
 
+      <div class="archive-tabs">
+        <button id="tab-replays" class="pill-btn"></button>
+        <button id="tab-career" class="pill-btn"></button>
+      </div>
+      <div id="career-archive" class="hidden"></div>
       <div class="import-bar">
         <button id="btn-import-file" class="pill-btn">导入录像文件</button>
         <input id="inp-import-file" type="file" accept=".json,.txt" class="hidden" />
@@ -383,53 +404,117 @@
 
   <!-- Daily Battle -->
   <div id="daily-overlay" class="overlay hidden">
+    <canvas id="arena-scene" width="0" height="0" aria-hidden="true"></canvas>
+    <button type="button" id="btn-daily-title" class="page-back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
+      <span>返回主界面</span>
+    </button>
     <div class="settlement-card daily-card" role="dialog" aria-labelledby="t-daily-title">
+      <div class="arena-orbits" aria-hidden="true">
+        <svg viewBox="0 0 500 110" fill="none" stroke="currentColor">
+          <g transform="rotate(-13 275 45)">
+            <ellipse cx="275" cy="45" rx="243" ry="46" opacity=".27"/>
+            <ellipse cx="275" cy="45" rx="183" ry="34" opacity=".34" stroke-dasharray="2 5"/>
+            <ellipse cx="275" cy="45" rx="110" ry="21" opacity=".23"/>
+            <circle cx="275" cy="45" r="38" opacity=".18"/>
+            <circle cx="275" cy="45" r="26" opacity=".44"/>
+            <path d="M275 4V86M231 45H319" opacity=".28"/>
+            <g fill="currentColor" stroke="none">
+              <circle cx="275" cy="45" r="3.5"/>
+              <circle class="arena-satellite" r="2.4"/>
+              <circle class="arena-satellite inner" r="1.8"/>
+            </g>
+          </g>
+        </svg>
+      </div>
       <div class="top-bar-row">
         <div>
-          <h2 id="t-daily-title">每日战局</h2>
+          <h2 id="t-daily-title">每日竞技场</h2>
           <div id="t-daily-sub" class="modal-sub mono"></div>
         </div>
         <button id="btn-close-daily" class="pill-btn close-btn">✕</button>
       </div>
 
+      <div class="daily-factions">
+        <button id="btn-daily-tab-droplet" class="arena-side" data-side="droplet">
+          <span id="arena-droplet"></span><small id="arena-goal-droplet"></small>
+          <svg viewBox="0 0 168 70" aria-hidden="true">
+            <circle cx="104" cy="35" r="31"/><circle cx="104" cy="35" r="23"/>
+            <path d="M0 49L46 23L34 55L149 8M33 58L112 26" opacity=".65"/>
+            <path fill="currentColor" d="M135 14L92 28C80 32 88 47 99 40Z"/>
+            <path stroke="var(--void)" d="M130 17L98 39Q88 42 88 34Q94 40 130 17" fill="var(--void)"/>
+          </svg>
+        </button>
+        <button id="btn-daily-tab-fleet" class="arena-side" data-side="fleet">
+          <span id="arena-fleet"></span><small id="arena-goal-fleet"></small>
+          <svg viewBox="0 0 168 70" aria-hidden="true">
+            <circle cx="104" cy="35" r="31"/><circle cx="104" cy="35" r="23"/>
+            <path d="M40 16H91M22 19H85M0 33H108M25 37H105M42 51H91M17 54H85" opacity=".55"/>
+            <path fill="currentColor" d="M90 13L116 17L90 21L94 17ZM107 28L150 35L107 42L113 35ZM90 49L116 53L90 57L94 53Z"/>
+          </svg>
+        </button>
+      </div>
+
       <div class="daily-controls-bar">
-        <div class="daily-tab-group" role="tablist">
-          <button id="btn-daily-tab-droplet" class="pill-btn daily-tab active" data-side="droplet">三体水滴</button>
-          <button id="btn-daily-tab-fleet" class="pill-btn daily-tab" data-side="fleet">人类联合舰队</button>
-        </div>
         <div class="daily-tab-group">
-          <button id="btn-daily-day-today" class="pill-btn daily-tab active" data-day-mode="today">今日</button>
-          <button id="btn-daily-day-yesterday" class="pill-btn daily-tab" data-day-mode="yesterday">昨日</button>
-          <button id="btn-daily-day-alltime" class="pill-btn daily-tab" data-day-mode="alltime">历史 20 强</button>
+          <button id="btn-daily-day-today" class="daily-tab" data-day-mode="today">今日</button>
+          <button id="btn-daily-day-yesterday" class="daily-tab" data-day-mode="yesterday">昨日</button>
+          <button id="btn-daily-day-alltime" class="daily-tab" data-day-mode="alltime">历史 20 强</button>
         </div>
+        <span class="daily-seed-pill mono"><span id="arena-day"></span><span id="daily-seed-pill"></span></span>
       </div>
-
-      <div class="daily-launch-row">
-        <button id="btn-daily-play-droplet" class="pill-btn primary">出战今日水滴</button>
-        <button id="btn-daily-play-fleet" class="pill-btn">出战今日舰队</button>
-        <span id="daily-seed-pill" class="daily-seed-pill mono"></span>
-      </div>
-
-      <div class="daily-meta-row">
-        <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
-        <div id="daily-callsign-bar" class="daily-callsign-bar mono">
-          <span id="t-daily-callsign-lbl">当前代号</span>
-          <span id="daily-callsign-val" class="daily-callsign-val"></span>
-          <button id="btn-daily-roll-modal" type="button" class="daily-roll-mini" title="随机更换三体英文代号">↻</button>
-        </div>
-      </div>
+      <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
       <div id="daily-board-wrap" class="daily-board-wrap">
         <div id="daily-board-body" class="daily-board-body"></div>
       </div>
       <div id="daily-my-row" class="daily-my-row hidden"></div>
+
+      <div class="daily-launch-row">
+        <div id="daily-callsign-bar" class="daily-callsign-bar mono">
+          <span id="t-daily-callsign-lbl">当前代号</span>
+          <span id="daily-callsign-val" class="daily-callsign-val"></span>
+          <button id="btn-daily-roll-modal" type="button" class="daily-roll-mini">↻</button>
+        </div>
+        <button id="btn-daily-play" class="pill-btn primary"></button>
+      </div>
     </div>
   </div>
 
   <!-- Field manual -->
-  <div id="tutorial-overlay" class="overlay hidden">
+  <div id="tutorial-overlay" class="overlay hidden illustrated-modal">
+    <canvas class="manual-plate" id="manual-backdrop" width="0" height="0" aria-hidden="true"></canvas>
+    <button type="button" id="btn-tut-title" class="page-back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
+      <span>返回主界面</span>
+    </button>
     <div class="settlement-card tut-card-modal" role="dialog" aria-labelledby="tut-title">
       <div class="top-bar-row">
         <h2 id="tut-title">战术手册</h2>
+        <svg class="study-inset" viewBox="0 0 120 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="probe-blueprint" x1="0" x2="1" y1=".1" y2=".5">
+              <stop stop-color="#cfeaff" stop-opacity=".62"/>
+              <stop offset=".4" stop-color="#39648c" stop-opacity=".12"/>
+              <stop offset=".87" stop-color="#05172c" stop-opacity=".78"/>
+              <stop offset="1" stop-color="#72ade3" stop-opacity=".54"/>
+            </linearGradient>
+            <g id="probe-wire" transform="rotate(24 160 275)">
+              <path d="M160 67C159 132 92 302 92 380A68 68 0 0 0 228 380C228 302 161 132 160 67Z" fill="url(#probe-blueprint)"/>
+              <g opacity=".5" stroke-width=".8">
+                <ellipse cx="160" cy="380" rx="68" ry="13"/>
+                <ellipse cx="160" cy="323" rx="61" ry="12"/>
+                <ellipse cx="160" cy="265" rx="46" ry="9"/>
+                <ellipse cx="160" cy="211" rx="29" ry="6"/>
+                <ellipse cx="160" cy="157" rx="14" ry="3"/>
+                <path d="M160 67C160 133 123 299 123 380Q123 444 160 448Q197 444 197 380C197 299 160 133 160 67V448"/>
+                <path d="M160 67H244M160 448H244M235 67V448" stroke-dasharray="3 5"/>
+              </g>
+              <path d="M228 67H242M228 448H242"/>
+            </g>
+          </defs>
+          <path d="M0 16H120M60 0V32" stroke-dasharray="2 4" opacity=".5"/>
+          <use href="#probe-wire" transform="translate(60 16) scale(.18) rotate(54) translate(-160 -275)" stroke-width="5"/>
+        </svg>
         <button id="btn-close-tut" class="pill-btn close-btn">✕</button>
       </div>
 

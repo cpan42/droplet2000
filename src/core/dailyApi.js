@@ -122,6 +122,15 @@ export function rollNewDailyNickname(platform) {
   return setSavedDailyNickname(platform, fresh, true);
 }
 
+// Opening the archive must not create a new leaderboard identity or count a board view.
+export async function fetchArenaHonor(platform) {
+  if (!isDailyOnlineEnabled()) return null;
+  const token = platform.getStorage(DAILY_TOKEN_KEY, '');
+  if (!token) return null;
+  const res = await fetch('/api/daily?' + new URLSearchParams({ mode: 'honor', token }));
+  return res.ok ? (await res.json()).arenaHonorAt : null;
+}
+
 export async function fetchDailyBoard(platform, { day, side, mode = 'day' }) {
   if (!isDailyOnlineEnabled()) return { offline: true };
   const token = getDailyPlayerToken(platform);

@@ -104,6 +104,7 @@ function createMockD1() {
           return stmt;
         },
         async first() {
+          if (q.startsWith('SELECT earned_at FROM arena_honors')) return null;
           if (q.startsWith('INSERT INTO daily_rate_limits')) {
             const key = `${args[0]}:${args[1]}`;
             const next = (rateLimits.get(key) || 0) + 1;
