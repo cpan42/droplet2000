@@ -679,7 +679,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   transition: color 0.2s, border-color 0.2s, opacity 0.2s;
 }
 
-.hud-icon-btn svg {
+.hud-icon-btn svg, #btn-audio svg {
   width: 14px;
   height: 14px;
   stroke: currentColor;
@@ -689,10 +689,10 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   stroke-linejoin: round;
 }
 
-.hud-icon-btn .ico-audio-off { display: none; }
+.ico-audio-off { display: none; }
 .hud-icon-btn.is-muted { opacity: 0.6; }
-.hud-icon-btn.is-muted .ico-audio-on { display: none; }
-.hud-icon-btn.is-muted .ico-audio-off { display: inline; }
+[aria-pressed=true] .ico-audio-on { display: none; }
+[aria-pressed=true] .ico-audio-off { display: inline; }
 
 .hud-icon-btn:hover {
   color: var(--ink);
@@ -3651,6 +3651,46 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   #battle-moments + .settle-epilogue { margin-top: 12px; }
 }
 
+/* Shared mix controls in the title bar and pause menu */
+.mix-pair { display: flex; align-items: stretch; }
+.mix-open { display: grid; place-items: center; min-width: 32px; }
+.mix-open svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.45; }
+#btn-audio svg { display: none; }
+.pause-actions .mix-pair { position: relative; }
+.pause-actions #btn-pause-audio { width: 100%; }
+.pause-actions .mix-open { position: absolute; inset: 0 0 0 auto; padding-inline: 8px; }
+@media (max-width: 510px) {
+  .title-bar #btn-audio { font-size: 0; letter-spacing: 0; padding-inline: 6px; }
+  #btn-audio svg { display: inline-block; vertical-align: middle; }
+  #btn-audio[aria-pressed=true] { color: var(--brass); }
+}
+@media (max-width: 559px), (max-height: 440px) {
+  .pause-actions #btn-pause-audio { width: auto; flex: 1; }
+  .pause-actions .mix-open { position: static; }
+}
+#mix-dialog {
+  width: min(390px, calc(100% - 32px)); max-height: calc(100dvh - 24px);
+  border: 1px solid var(--hair-2); border-radius: 3px; padding: 20px 26px;
+  background: linear-gradient(135deg,#191b1e,#0a0c0f); color: var(--ink);
+  box-shadow: 0 22px 80px #000a; font: 14px var(--sans); touch-action: pan-y;
+}
+#mix-dialog::backdrop { background: #020306ab; backdrop-filter: blur(6px); }
+#mix-dialog header, #mix-dialog footer, .mix-track {
+  display: flex; align-items: center; justify-content: space-between;
+}
+#mix-dialog h2 { margin: 0; font: 22px var(--serif); letter-spacing: .08em; }
+#mix-dialog button {
+  cursor: pointer; font: inherit; padding: 0; min-height: 40px;
+  background: none; border: none; color: var(--ink-2);
+}
+#mix-dialog #mix-dismiss { width: 40px; margin-right: -10px; font-size: 20px; }
+#mix-dialog footer { padding-top: 10px; border-top: 1px solid var(--hair); }
+#mix-dialog #mix-mute { color: var(--brass); }
+#mix-dialog button:hover { color: white; }
+.mix-track { flex-wrap: wrap; padding: 16px 0 6px; }
+.mix-track output { font: 14px var(--mono); color: var(--brass); }
+.mix-track input { width: 100%; margin: 0; height: 38px; accent-color: var(--brass); cursor: pointer; }
+
 </style>
 </head>
 <body>
@@ -3674,7 +3714,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
       <div class="menu-settings">
         <a id="btn-github" class="pill-btn icon-link hidden" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub · cpan42/droplet2000"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
         <button id="btn-lang" class="pill-btn">EN</button>
-        <button id="btn-audio" class="pill-btn">音效：开</button>
+        <div class="mix-pair"><button id="btn-audio" class="pill-btn">声音：开</button><button id="btn-mix" type="button" class="pill-btn mix-open" aria-haspopup="dialog" aria-controls="mix-dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2v8m0 4v4M10 2v3m0 4v9M17 2v10m0 4v2"/><circle cx="3" cy="12" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="17" cy="14" r="2"/></svg></button></div>
       </div>
     </header>
     <main class="title-main">
@@ -3869,7 +3909,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
         <h2 id="t-paused">暂停</h2>
         <div class="pause-actions">
           <button id="btn-resume" class="pill-btn primary">继续战斗</button>
-          <button id="btn-pause-audio" class="pill-btn">音效：开</button>
+          <div class="mix-pair"><button id="btn-pause-audio" class="pill-btn">声音：开</button><button id="btn-pause-mix" type="button" class="pill-btn mix-open" aria-haspopup="dialog" aria-controls="mix-dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2v8m0 4v4M10 2v3m0 4v9M17 2v10m0 4v2"/><circle cx="3" cy="12" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="17" cy="14" r="2"/></svg></button></div>
           <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
           <button id="btn-guide-again" class="pill-btn hidden"></button>
           <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
@@ -4294,6 +4334,19 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
     </div>
   </div>
 
+  <dialog id="mix-dialog" aria-labelledby="mix-title">
+    <header><h2 id="mix-title"></h2><button id="mix-dismiss" type="button">×</button></header>
+    <div class="mix-track">
+      <label id="label-music" for="mix-music"></label><output id="level-music" for="mix-music"></output>
+      <input type="range" min="0" max="100" id="mix-music" />
+    </div>
+    <div class="mix-track">
+      <label id="label-effects" for="mix-effects"></label><output id="level-effects" for="mix-effects"></output>
+      <input type="range" min="0" max="100" id="mix-effects" />
+    </div>
+    <footer><button type="button" id="mix-default"></button><button type="button" id="mix-mute"></button></footer>
+  </dialog>
+
   <div id="toast" role="status" class="toast hidden"></div>
 
   <script>
@@ -4639,8 +4692,14 @@ const I18N = {
     seedLabel: '战役种子',
     dailySeed: '每日同局',
     randomSeed: '随机',
-    soundOn: '音效：开',
-    soundOff: '音效：静音',
+    soundOn: '声音：开',
+    soundOff: '已静音',
+    mixTitle: '声音设置',
+    mixMusic: '关于页配乐《余烬》',
+    mixEffects: '战斗与操作音效',
+    mixReset: '恢复默认音量',
+    mixSilence: '全部静音',
+    mixEnable: '取消静音',
     reduceFlash: '减弱闪烁',
     reduceShake: '减弱震动',
     viewReport: '查看战报  ›',
@@ -5087,6 +5146,12 @@ const I18N = {
     randomSeed: 'Random',
     soundOn: 'Audio: ON',
     soundOff: 'Audio: MUTE',
+    mixTitle: 'Sound settings',
+    mixMusic: 'About · Afterglow',
+    mixEffects: 'Battle & controls',
+    mixReset: 'Reset levels',
+    mixSilence: 'Mute all',
+    mixEnable: 'Unmute',
     reduceFlash: 'Reduce Flash',
     reduceShake: 'Reduce Shake',
     viewReport: 'View report  ›',
@@ -13374,401 +13439,517 @@ class BattleRenderer {
   }
 }
 
-// === audio/audio.js ===
-// Zero-Asset Web Audio API Procedural Synthesizer
-// Features: Chinese Pentatonic FM Jade Chime ("地质锤敲水滴"), 150BPM Halo Pulse, Low-pass Vacuum Nukes,
-// Glass-Shatter Spear-Cut, Deep-Sea 450Hz Underwater Filter, iOS Touch Unlock & 1.0s End Silence.
+// === audio/voices.js ===
+// Seconds on the Web Audio clock. A layer owns its scheduled tails, including
+// sounds that have not started when the user leaves the current scene.
+class VoiceLayer {
+  constructor(ctx, output, noise, limit) {
+    this.ctx = ctx;
+    this.output = ctx.createGain();
+    this.output.connect(output);
+    this.noise = noise;
+    this.limit = limit;
+    this.voices = new Map();
+  }
 
-const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  available(now) {
+    if (this.voices.size >= this.limit) {
+      for (const [node, end] of this.voices) if (end <= now) this.voices.delete(node);
+    }
+    return this.voices.size < this.limit;
+  }
+
+  voice(source, delay, duration, level, attack, pan, filter) {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    if (!this.available(now)) return;
+    const t = now + delay;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(level, t + attack);
+    gain.gain.exponentialRampToValueAtTime(level * .05, t + attack + (duration - attack) * .6);
+    gain.gain.exponentialRampToValueAtTime(.00002, t + duration);
+    let tail = source;
+    if (filter) {
+      tail.connect(filter);
+      tail = filter;
+    }
+    tail.connect(gain);
+    tail = gain;
+    if (pan && ctx.createStereoPanner) {
+      const stereo = ctx.createStereoPanner();
+      if (Array.isArray(pan)) {
+        stereo.pan.setValueAtTime(pan[0], t);
+        stereo.pan.linearRampToValueAtTime(pan[1], t + duration * .65);
+      } else stereo.pan.value = pan;
+      gain.connect(stereo);
+      tail = stereo;
+    }
+    tail.connect(this.output);
+    this.schedule(source, tail, t, duration, filter ? Math.random() * this.noise.duration : 0);
+  }
+
+  schedule(source, tail, t, duration, offset = 0) {
+    this.voices.set(source, t + duration);
+    source.onended = () => {
+      this.voices.delete(source);
+      tail.disconnect();
+    };
+    if (source.buffer) source.start(t, offset);
+    else source.start(t);
+    source.stop(t + duration);
+  }
+
+  tone(hz, endHz, level, duration, delay = 0, pan = 0, attack = .006, type = 'sine') {
+    const osc = this.ctx.createOscillator();
+    osc.type = type;
+    const t = this.ctx.currentTime + delay;
+    osc.frequency.setValueAtTime(hz, t);
+    if (endHz !== hz) osc.frequency.exponentialRampToValueAtTime(endHz, t + duration * .74);
+    this.voice(osc, delay, duration, level, attack, pan);
+  }
+
+  // Use different parts of the same noise bed so a volley doesn't sum in phase.
+  wash(hz, endHz, level, duration, delay = 0, pan = 0, attack = .008, q = 1) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    src.playbackRate.value = .87 + Math.random() * .26;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    const t = this.ctx.currentTime + delay;
+    bp.frequency.setValueAtTime(hz, t);
+    bp.frequency.exponentialRampToValueAtTime(endHz, t + duration * .64);
+    bp.Q.value = q;
+    this.voice(src, delay, duration, level, attack, pan, bp);
+  }
+
+  // Classic short notes use a single exponential decay, including the
+  // original 6 ms attack and 40 ms tail on the FM carrier.
+  note(hz, level, attack, decay, duration, delay = 0, end = .001, type = 'sine', rise = 1) {
+    const ctx = this.ctx;
+    if (!this.available(ctx.currentTime)) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(hz, t);
+    if (rise !== 1) osc.frequency.exponentialRampToValueAtTime(hz * rise, t + .24);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(attack ? .001 : level, t);
+    if (attack) gain.gain.linearRampToValueAtTime(level, t + attack);
+    gain.gain.exponentialRampToValueAtTime(end, t + decay);
+    osc.connect(gain);
+    gain.connect(this.output);
+    this.schedule(osc, gain, t, duration);
+    return osc;
+  }
+
+  jade(hz) {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const carrier = this.note(hz, .18, .006, .58, .62, 0, .0008);
+    if (!carrier) return;
+    const mod = ctx.createOscillator();
+    const fm = ctx.createGain();
+    mod.type = 'sine';
+    mod.frequency.setValueAtTime(hz * 2.01, now);
+    fm.gain.setValueAtTime(hz * .45, now);
+    fm.gain.exponentialRampToValueAtTime(.01, now + .35);
+    mod.connect(fm);
+    fm.connect(carrier.frequency);
+    mod.start(now);
+    mod.stop(now + .62);
+  }
+
+  fade(seconds = .15) {
+    const t = this.ctx.currentTime;
+    this.output.gain.cancelScheduledValues(t);
+    this.output.gain.setTargetAtTime(0, t, seconds / 6);
+    for (const [voice, end] of this.voices) {
+      if (end > t + seconds) voice.stop(t + seconds);
+    }
+  }
+}
+
+// === audio/effects.js ===
+const JADE_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+class BattleEffects {
+  constructor(ctx, out, noise, chimes) {
+    this.ctx = ctx;
+    // A 620 ms note, retriggered every 32 ms, needs up to 20 carriers.
+    this.impacts = new VoiceLayer(ctx, chimes, noise, 24);
+    this.cues = new VoiceLayer(ctx, out, noise, 32);
+    this.next = new Map([['jade', .032]]);
+    this.lastPrep = 0;
+  }
+
+  stop(seconds) {
+    this.cues.fade(seconds);
+    this.impacts.fade(seconds);
+  }
+
+  allow(key, interval) {
+    const t = this.ctx.currentTime;
+    if (t < (this.next.get(key) || 0)) return false;
+    this.next.set(key, t + interval);
+    return true;
+  }
+
+  jade(combo) {
+    // First hit in a burst sets the pitch, in simulation event order.
+    if (!this.allow('jade', .032)) return;
+    const step = JADE_STEPS[Math.max(0, combo % JADE_STEPS.length)];
+    this.impacts.jade(523.25 * 2 ** (step / 12));
+  }
+
+  lock(grade) {
+    if (grade !== 'S') return;
+    this.cues.note(659.25, .09, .01, .16, .18);
+    this.cues.note(987.77, .09, .01, .16, .18, .045);
+  }
+
+  rejected() {
+    this.cues.tone(175, 175, .074, .19);
+    this.cues.tone(123, 123, .074, .19, .055);
+  }
+
+  // C: close the field inward, then stop on a dry mechanical click.
+  brake(level) {
+    const b = this.cues;
+    // Match the audition level without the prototype's reverb and compressor.
+    const gain = 1.88 * level;
+    const mode = (hz, amp, len, at, pan = 0, attack = .0015) =>
+      b.tone(hz, hz, amp * gain, len, at, pan, attack);
+    const noise = (hz, end, amp, len, at, pan, attack = .0015, q = .72) =>
+      b.wash(hz, end, amp * gain, len, at, pan, attack, q);
+    noise(900, 3500, .47, .185, 0, [-.7, 0], .103, .62);
+    noise(1750, 5000, .38, .178, .002, [.7, 0], .105, .73);
+    mode(329.63, .063, .159, 0, -.21, .098);
+    mode(336, .069, .153, 0, .21, .098);
+    mode(985, .024, .168, .01, 0, .096);
+    noise(5100, 2500, .53, .043, .133, -.24);
+    noise(1850, 1040, .64, .105, .135, .2);
+    noise(470, 310, .39, .193, .137, 0);
+    mode(286, .107, .21, .135);
+    mode(704, .078, .16, .135, -.18);
+    mode(1837, .041, .12, .135, .27);
+    noise(2600, 2100, .3, .055, .188, .4);
+    mode(1174, .025, .09, .188, .32);
+  }
+
+  risingArpeggio() {
+    if (!this.allow('arpeggio', .65)) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) =>
+      this.cues.note(hz, .11, .015, .55, .6, i * .065));
+  }
+
+  // 归航: resolve G into C major once per wave of survivors.
+  homecoming() {
+    if (!this.allow('homecoming', 1.45)) return;
+    const key = (hz, delay, level, duration, attack, pan) =>
+      this.cues.tone(hz, hz, level, duration, delay, pan, attack);
+    key(392, 0, .091, .79, .055, -.20);
+    key(587.33, .012, .072, .55, .048, .2);
+    key(783.99, .017, .118, .53, .022, .1);
+    key(1046.5, .155, .085, .46, .014, -.18);
+    key(523.25, .34, .105, 1.04, .038, .17);
+    key(659.25, .347, .079, 1.13, .056, -.24);
+    key(1318.51, .354, .089, .96, .023, .08);
+    key(2093, .369, .021, .68, .023, .29);
+    key(783.99, .36, .042, .95, .065, -.07);
+  }
+
+  ping() {
+    if (this.allow('ping', .24)) this.cues.note(1180, .12, 0, .65, .7);
+  }
+
+  crit(clutch) {
+    if (!this.allow('crit', .45)) return;
+    const notes = clutch ? [659.25, 987.77, 1318.51] : [587.33, 880, 1174.66];
+    notes.forEach((hz, i) => this.cues.note(hz, clutch ? .16 : .13, .015, .36, .38,
+      i * .045, .0008, i === 2 ? 'triangle' : 'sine', 1.06));
+  }
+
+  consume(world) {
+    const fleet = world.playerSide === 'fleet';
+    const b = this.cues;
+    for (const ev of world.events) {
+      switch (ev.type) {
+        case 'box_assigned':
+          if (!fleet && !ev.isAuto) this.lock(ev.box.grade);
+          break;
+        case 'deep_sea_start':
+          // AI wing orders have no box metadata and may arrive in waves.
+          if (fleet && ev.isAuto !== false) break;
+          if (fleet) this.lock(ev.grade);
+          if (this.allow('dive', fleet ? 1.2 : 3)) {
+            b.wash(1650, 180, .28, .81, 0, -.31, .047);
+            b.wash(390, 110, .39, 1.35, .08, .23, .12);
+            b.tone(175, 57, .135, .78, .07, 0, .036);
+            b.wash(3100, 870, .21, .13, .26, .22);
+          }
+          break;
+        case 'focus_pin_salvo':
+          this.brake(fleet ? 1 : .56);
+          break;
+        case 'railgun_salvo':
+          if (this.allow('rail', .32)) this.brake(.38);
+          break;
+        case 'snap_dash_start':
+          b.wash(1200, 3200, .14, .09, 0, 0, .002, 3);
+          if (!fleet) this.jade(8);
+          break;
+        case 'cloud_cage_launch':
+          b.wash(1200, 3200, .14, .09, 0, 0, .002, 3);
+          this.ping();
+          break;
+        case 'flare_pulse': case 'dragon_activate': case 'optical_scan':
+        case 'fleet_global_order': case 'feint_beacon': case 'sacrifice_pin':
+          this.ping();
+          break;
+        case 'overpressure_cast':
+          this.risingArpeggio();
+          this.jade(10);
+          break;
+        case 'nuke_kill':
+          if (ev.isSpearCut && this.allow('cut', .2)) b.wash(4600, 2800, .33, .36);
+          this.jade(ev.isSpearCut ? 10 : ev.combo || 0);
+          break;
+        case 'cloud_ignited': case 'avalanche': case 'cloud_cage_cast': case 'kamikaze_impact':
+          if (ev.type === 'cloud_cage_cast') this.ping();
+          if (this.allow('boom', .45)) this.impacts.wash(420, 55, .34, .9, 0, 0, .008, .7);
+          break;
+        case 'energy_gain': this.jade(9); break;
+        case 'feint_lured': this.risingArpeggio(); break;
+        case 'ship_escaped': if (!ev.overGDead) this.homecoming(); break;
+        case 'crit_surge': if (!fleet) this.crit(ev.kind === 'clutch'); break;
+        case 'fleet_crit': if (fleet) this.crit(ev.kind === 'escape'); break;
+        case 'fleet_endgame_climax':
+          if (fleet) {
+            this.crit(true);
+            this.ping();
+          }
+          break;
+      }
+    }
+    if (fleet) {
+      let prep = 0;
+      for (const box of world.fleetState.breakoutBoxes) {
+        if (!box.isAuto && box.maxPrep < 1) prep = Math.max(prep, box.maxPrep);
+      }
+      if (prep > .78 && prep > this.lastPrep && this.allow('ready', .19 + (1-prep)*2)) {
+        b.tone(587, 587, .045, .12, 0, -.21);
+      }
+      this.lastPrep = prep;
+    }
+  }
+}
+
+// === audio/audio.js ===
+// All sources, including Afterglow and direct feedback, pass through one
+// output stage. Afterglow and effects use independent, persistent faders.
+const MIX_DEFAULTS = { music: 70, effects: 80 };
+
+// Keep the production mix at the default fader settings.
+function trackGain(track, value) {
+  return track === 'effects' ? .65 * value / MIX_DEFAULTS.effects : value / 100;
+}
 class ProceduralAudio {
   constructor() {
     this.ctx = null;
-    this.master = null;
-    this.deepSeaFilter = null;
-    this.noiseBuffer = null;
     this.muted = false;
-    this.unlocked = false;
-    this.lastChimeTime = 0;
-    this.lastBoomTime = 0;
+    this.scene = '';
+    this.levels = { ...MIX_DEFAULTS };
   }
 
   unlock() {
-    if (this.unlocked && this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx) {
+      this.resume();
       return;
     }
-    const ctx = platform.createAudioContext();
+    let ctx;
+    try {
+      ctx = platform.createAudioContext();
+    } catch {
+      // A browser can deny a new device or exhaust its context quota.
+      return;
+    }
     if (!ctx) return;
     this.ctx = ctx;
-
-    // Master chain: Voices -> DeepSea Filter -> Compressor -> Master Gain -> Destination
-    this.deepSeaFilter = ctx.createBiquadFilter();
-    this.deepSeaFilter.type = 'lowpass';
-    this.deepSeaFilter.frequency.value = 18000;
-    this.deepSeaFilter.Q.value = 1.2;
-
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.ratio.value = 6;
-
     this.master = ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.65;
+    this.master.gain.value = this.muted ? 0 : 1;
+    this.music = ctx.createGain();
+    this.effects = ctx.createGain();
+    this.music.gain.value = this.levels.music / 100;
+    this.effects.gain.value = trackGain('effects', this.levels.effects);
 
-    this.deepSeaFilter.connect(comp);
-    comp.connect(this.master);
+    // Original jade signal path. Never close the filter during fleet prep.
+    this.chimes = ctx.createBiquadFilter();
+    this.chimes.type = 'lowpass';
+    this.chimes.frequency.value = 18000;
+    this.chimes.Q.value = 1.2;
+    const jadeComp = ctx.createDynamicsCompressor();
+    jadeComp.threshold.value = -14;
+    jadeComp.ratio.value = 6;
+    this.chimes.connect(jadeComp);
+    jadeComp.connect(this.effects);
+
+    // Afterglow keeps its own dynamics, isolated from battle transients.
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -13;
+    comp.knee.value = 9;
+    comp.ratio.value = 5;
+    comp.attack.value = .004;
+    comp.release.value = .16;
+    this.music.connect(comp);
+    const trim = ctx.createGain();
+    trim.gain.value = .83;
+    comp.connect(trim);
+    // Transparent up to -6 dBFS, then round peaks toward a fixed ceiling.
+    const limit = ctx.createWaveShaper();
+    limit.curve = Float32Array.from({length: 4097}, (_, i) => {
+      const x = i / 2048 - 1;
+      return Math.abs(x) <= .5 ? x : Math.sign(x) * (.5 + .46 * Math.tanh((Math.abs(x) - .5) / .46));
+    });
+    trim.connect(limit);
+    this.effects.connect(limit);
+    limit.connect(this.master);
     this.master.connect(ctx.destination);
 
-    // Pre-generate 1.5s pink/white noise buffer for vacuum booms & spear shatters
-    const len = Math.floor(ctx.sampleRate * 1.5);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
+    this.noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
+    const data = this.noiseBuffer.getChannelData(0);
     let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < len; i++) {
+    for (let i = 0; i < data.length; i++) {
       const white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.950 * b2 + white * 0.048;
-      data[i] = (b0 + b1 + b2 + white * 0.18) * 0.65;
+      b0 = .997*b0 + white*.029;
+      b1 = .985*b1 + white*.032;
+      b2 = .95*b2 + white*.048;
+      data[i] = (b0+b1+b2+white*.18)*.65;
     }
-    this.noiseBuffer = buf;
-
-    // Play 1-sample silent buffer to satisfy iOS Safari WebView audio unlock policy
     const silent = ctx.createBufferSource();
     silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
     silent.connect(ctx.destination);
     silent.start(0);
-
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-
-    this.unlocked = true;
+    this.resume();
   }
 
-  setMuted(m) {
-    this.muted = m;
-    if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(m ? 0 : 0.65, this.ctx.currentTime, 0.04);
+  setLevel(track, value) {
+    if (!Object.hasOwn(MIX_DEFAULTS, track) || !Number.isFinite(value)) return;
+    this.levels[track] = Math.round(Math.min(100, Math.max(0, value)));
+    if (this.ctx) this[track].gain.setTargetAtTime(trackGain(track, this.levels[track]), this.ctx.currentTime, .025);
+  }
+
+  setMuted(muted) {
+    this.muted = muted;
+    if (this.ctx) {
+      this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, .018);
+      if (!muted) this.resume();
     }
-  }
-
-  setDeepSeaMode(active) {
-    if (!this.deepSeaFilter || !this.ctx) return;
-    const target = active ? 460 : 18000;
-    this.deepSeaFilter.frequency.setTargetAtTime(target, this.ctx.currentTime, 0.18);
   }
 
   suspend() {
-    if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+    if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {});
   }
 
   resume() {
-    if (this.ctx && this.ctx.state === 'suspended' && !this.muted) this.ctx.resume().catch(() => {});
+    if (this.ctx?.state === 'suspended' && !this.muted) this.ctx.resume().catch(() => {});
   }
 
-  // FM Jade Chime ("叮——清脆而悠扬，像砸在玉石构成的大地上") ascending along Pentatonic Scale
-  playJadeChime(combo = 0) {
-    if (!this.ctx || this.muted) return;
-    const now = this.ctx.currentTime;
-    if (now - this.lastChimeTime < 0.032) return; // throttle extreme 100-ship firecracker bursts cleanly
-    this.lastChimeTime = now;
-
-    const ctx = this.ctx;
-    const semitone = PENTATONIC[Math.min(PENTATONIC.length - 1, Math.max(0, combo % 11))];
-    const freq = 523.25 * Math.pow(2, semitone / 12);
-
-    const carrier = ctx.createOscillator();
-    const mod = ctx.createOscillator();
-    const modGain = ctx.createGain();
-    const gain = ctx.createGain();
-
-    carrier.type = 'sine';
-    carrier.frequency.setValueAtTime(freq, now);
-    mod.type = 'sine';
-    mod.frequency.setValueAtTime(freq * 2.01, now);
-    modGain.gain.setValueAtTime(freq * 0.45, now);
-    modGain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.58);
-
-    mod.connect(modGain);
-    modGain.connect(carrier.frequency);
-    carrier.connect(gain);
-    gain.connect(this.deepSeaFilter);
-
-    carrier.start(now);
-    mod.start(now);
-    carrier.stop(now + 0.62);
-    mod.stop(now + 0.62);
+  sample(track) {
+    if (!this.ctx || this.muted || !this.levels[track]) return;
+    this.example?.fade(.06);
+    const bus = this.example = new VoiceLayer(this.ctx, track === 'effects' ? this.chimes : this.music, this.noiseBuffer, 4);
+    if (track === 'music') {
+      bus.tone(293.66,293.66,.084,1.7,0,-.3,.065);
+      bus.tone(440,440,.055,1.4,.14,.3,.052);
+    } else bus.jade(784);
   }
 
-  playGrazeDull() {
-    if (!this.ctx || this.muted) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(145, now);
-    osc.frequency.exponentialRampToValueAtTime(72, now + 0.18);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    osc.connect(gain);
-    gain.connect(this.deepSeaFilter);
-    osc.start(now);
-    osc.stop(now + 0.22);
-  }
-
-  playCritSurge(isClutch = false) {
-    if (!this.ctx || this.muted) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const freqs = isClutch ? [659.25, 987.77, 1318.51] : [587.33, 880.0, 1174.66];
-    for (let i = 0; i < freqs.length; i++) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = i === 2 ? 'triangle' : 'sine';
-      const t0 = now + i * 0.045;
-      osc.frequency.setValueAtTime(freqs[i], t0);
-      osc.frequency.exponentialRampToValueAtTime(freqs[i] * 1.06, t0 + 0.24);
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(isClutch ? 0.16 : 0.13, t0 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.36);
-      osc.connect(gain);
-      gain.connect(this.master);
-      osc.start(t0);
-      osc.stop(t0 + 0.38);
+  update(scene, world) {
+    if (!this.ctx) return;
+    if (this.muted) scene = 'silence';
+    const playing = scene === 'playing' || scene === 'training';
+    if (playing && world.finished) scene = 'silence';
+    // A replay seek or instant restart can replace the world in the same scene.
+    const source = playing && !world.finished ? world : null;
+    if (this.scene !== scene || this.source !== source) {
+      const cut = !source;
+      this.battle?.stop(cut ? .035 : .12);
+      this.example?.fade(.07);
+      this.example = null;
+      this.source = source;
+      this.scene = scene;
+      this.battle = source ? new BattleEffects(this.ctx, this.effects, this.noiseBuffer, this.chimes) : null;
     }
-    if (isClutch) this.playSnapWhoosh();
   }
 
-  playHaloPulse(tier = 0) {
-    if (!this.ctx || this.muted) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    const base = tier === 2 ? 96 : tier === 1 ? 74 : 58;
-    osc.frequency.setValueAtTime(base, now);
-    osc.frequency.exponentialRampToValueAtTime(base * 1.4, now + 0.09);
-    gain.gain.setValueAtTime(0.055, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-    osc.connect(gain);
-    gain.connect(this.deepSeaFilter);
-    osc.start(now);
-    osc.stop(now + 0.12);
-  }
-
-  playSnapWhoosh() {
-    if (!this.ctx || this.muted || !this.noiseBuffer) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1200, now);
-    bp.frequency.exponentialRampToValueAtTime(3200, now + 0.07);
-    bp.Q.value = 3;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-    src.connect(bp);
-    bp.connect(gain);
-    gain.connect(this.deepSeaFilter);
-    src.start(now);
-    src.stop(now + 0.09);
-  }
-
-  playNukeBoom(heavy = false) {
-    if (!this.ctx || this.muted || !this.noiseBuffer) return;
-    const now = this.ctx.currentTime;
-    if (!heavy && now - this.lastBoomTime < 0.07) return;
-    this.lastBoomTime = now;
-    const ctx = this.ctx;
-
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(heavy ? 420 : 260, now);
-    lp.frequency.exponentialRampToValueAtTime(55, now + (heavy ? 0.85 : 0.42));
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(heavy ? 0.34 : 0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.9 : 0.45));
-
-    src.connect(lp);
-    lp.connect(gain);
-    gain.connect(this.deepSeaFilter);
-    src.start(now);
-    src.stop(now + 0.95);
-  }
-
-  playSpearCut() {
-    if (!this.ctx || this.muted || !this.noiseBuffer) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    // High glass-shatter burst + resonant chime
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 2600;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.28, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-    src.connect(hp);
-    hp.connect(gain);
-    gain.connect(this.deepSeaFilter);
-    src.start(now);
-    src.stop(now + 0.35);
-    this.playJadeChime(10);
-  }
-
-  playEscapeSuccess() {
-    if (!this.ctx || this.muted) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + idx * 0.065);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.065);
-      gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.065 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.55);
-      osc.connect(gain);
-      gain.connect(this.master);
-      osc.start(now + idx * 0.065);
-      osc.stop(now + idx * 0.065 + 0.6);
-    });
-  }
-
-  playSonarPing() {
-    if (!this.ctx || this.muted) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(1180, now);
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-    osc.connect(gain);
-    gain.connect(this.master);
-    osc.start(now);
-    osc.stop(now + 0.7);
-  }
-
-  playBoxLock(grade = 'A') {
-    if (!this.ctx || this.muted) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const notes = grade === 'S' ? [659.25, 987.77] : grade === 'C' ? [260, 210] : [523.25, 659.25];
-    notes.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + idx * 0.045);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.045);
-      gain.gain.linearRampToValueAtTime(0.09, now + idx * 0.045 + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.16);
-      osc.connect(gain);
-      gain.connect(this.master);
-      osc.start(now + idx * 0.045);
-      osc.stop(now + idx * 0.045 + 0.18);
-    });
-  }
-
-  playEndSilenceAndEpilogue() {
-    if (!this.ctx || this.muted) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    // 1.0s absolute silence, then a solitary lingering pentatonic note
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(392.0, now + 1.05); // G4 solitary reflection
-    gain.gain.setValueAtTime(0.0001, now + 1.05);
-    gain.gain.linearRampToValueAtTime(0.14, now + 1.25);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 3.4);
-    osc.connect(gain);
-    gain.connect(this.master);
-    osc.start(now + 1.05);
-    osc.stop(now + 3.5);
+  rejected() {
+    if (!this.muted && this.battle?.allow('rejected', .3)) this.battle.rejected();
   }
 
   consumeWorldEvents(world) {
-    if (!this.unlocked || this.muted) return;
-    // Toggle Deep-Sea underwater filter when Fleet player has active Deep-Sea prep
-    const deepSeaActive =
-      world.playerSide === 'fleet' &&
-      world.squads.some((q) => q.deepSeaSyncing && q.prepCount > 0) &&
-      !world.finished;
-    this.setDeepSeaMode(deepSeaActive);
-
-    for (let i = 0; i < world.events.length; i++) {
-      const ev = world.events[i];
-      if (ev.type === 'halo_pulse' && world.playerSide === 'droplet') {
-        this.playHaloPulse(ev.tier);
-      } else if (ev.type === 'snap' && world.playerSide === 'droplet') {
-        this.playSnapWhoosh();
-      } else if (ev.type === 'snap_dash_start') {
-        this.playSnapWhoosh();
-        if (world.playerSide === 'droplet') this.playJadeChime(8);
-      } else if (ev.type === 'crit_surge' && world.playerSide === 'droplet') {
-        this.playCritSurge(ev.kind === 'clutch');
-      } else if (ev.type === 'fleet_crit' && world.playerSide === 'fleet') {
-        this.playCritSurge(ev.kind === 'escape');
-      } else if (ev.type === 'box_assigned' && !ev.isAuto && world.playerSide === 'droplet') {
-        this.playBoxLock(ev.box.grade);
-      } else if (ev.type === 'flare_pulse' || ev.type === 'dragon_activate') {
-        this.playSonarPing();
-      } else if (ev.type === 'cloud_ignited') {
-        this.playNukeBoom(true);
-      } else if (ev.type === 'energy_gain') {
-        this.playJadeChime(9);
-      } else if (ev.type === 'overpressure_cast') {
-        this.playEscapeSuccess();
-        this.playJadeChime(10);
-      } else if (ev.type === 'focus_pin_salvo') {
-        this.playSpearCut();
-      } else if (ev.type === 'feint_beacon' || ev.type === 'sacrifice_pin') {
-        this.playSonarPing();
-      } else if (ev.type === 'feint_lured') {
-        this.playEscapeSuccess();
-      } else if (ev.type === 'fleet_endgame_climax') {
-        this.playCritSurge(true);
-        this.playSonarPing();
-      } else if (ev.type === 'cloud_cage_launch') {
-        this.playSonarPing();
-        this.playSnapWhoosh();
-      } else if (ev.type === 'kamikaze_impact') {
-        this.playNukeBoom(true);
-      } else if (ev.type === 'cloud_cage_cast') {
-        this.playNukeBoom(true);
-        this.playSonarPing();
-      } else if (ev.type === 'nuke_kill') {
-        if (ev.isSpearCut) this.playSpearCut();
-        else {
-          this.playJadeChime(ev.combo || 0);
-          this.playNukeBoom(false);
-        }
-      } else if (ev.type === 'graze_hit') {
-        this.playGrazeDull();
-      } else if (ev.type === 'avalanche') {
-        this.playNukeBoom(true);
-      } else if (ev.type === 'optical_scan' || ev.type === 'fleet_global_order') {
-        this.playSonarPing();
-      } else if (ev.type === 'ship_escaped') {
-        this.playEscapeSuccess();
-      } else if (ev.type === 'match_end') {
-        this.playEndSilenceAndEpilogue();
-      }
+    if (!this.ctx || this.muted) return;
+    if (world.finished) {
+      this.update('silence');
+      return;
     }
+    if (this.source !== world) this.update('playing', world);
+    if (this.levels.effects) this.battle.consume(world);
   }
+}
+
+// === ui/mixer.js ===
+function createMixer(audio, store, t, toggleMute) {
+  const el = id => document.getElementById(id);
+  const dialog = el('mix-dialog');
+  const controls = [el('btn-mix'), el('btn-pause-mix')];
+  const tracks = Object.keys(MIX_DEFAULTS);
+  const saved = store.getStorage('dd_mix');
+  const sync = () => {
+    for (const btn of controls) {
+      btn.title = t.t('mixTitle');
+      btn.setAttribute('aria-label', btn.title);
+    }
+    el('mix-title').textContent = t.t('mixTitle');
+    el('mix-dismiss').setAttribute('aria-label', t.t('closeDialog'));
+    el('mix-default').textContent = t.t('mixReset');
+    el('mix-mute').textContent = t.t(audio.muted ? 'mixEnable' : 'mixSilence');
+    el('mix-mute').setAttribute('aria-pressed', String(audio.muted));
+    for (const track of tracks) {
+      el('label-' + track).textContent = t.t(track === 'music' ? 'mixMusic' : 'mixEffects');
+      el('mix-' + track).value = audio.levels[track];
+      el('level-' + track).textContent = audio.levels[track] + '%';
+    }
+  };
+  for (const track of tracks) {
+    audio.setLevel(track, saved?.[track]);
+    const slider = el('mix-' + track);
+    slider.oninput = () => {
+      audio.setLevel(track, slider.valueAsNumber);
+      el('level-' + track).textContent = audio.levels[track] + '%';
+      store.setStorage('dd_mix', audio.levels);
+    };
+    slider.onchange = () => audio.sample(track);
+  }
+  function open() {
+    audio.unlock();
+    sync();
+    dialog.showModal();
+  }
+  for (const btn of controls) btn.onclick = open;
+  el('mix-default').onclick = () => {
+    for (const track of tracks) audio.setLevel(track, MIX_DEFAULTS[track]);
+    store.setStorage('dd_mix', audio.levels);
+    sync();
+  };
+  el('mix-mute').onclick = toggleMute;
+  el('mix-dismiss').onclick = () => dialog.close();
+  dialog.addEventListener('click', e => {
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+  });
+  return { sync, open };
 }
 
 // === core/career.js ===
@@ -17351,14 +17532,15 @@ function createAboutPage(t, renderer, audio, motion, online) {
   function syncAudio() {
     const btn = el('btn-about-audio');
     btn.setAttribute('aria-pressed', String(audio.muted));
-    btn.title = t.t(audio.muted ? 'aboutUnmute' : 'aboutMute');
+    const musicOff = !audio.levels.music;
+    btn.title = t.t(musicOff ? 'mixTitle' : audio.muted ? 'aboutUnmute' : 'aboutMute');
     btn.setAttribute('aria-label', btn.title);
-    el('about-track').textContent = t.t(audio.muted ? 'aboutMuted' : 'aboutTrack');
-    if (!opened || audio.muted) {
+    el('about-track').textContent = t.t(musicOff ? 'mixTitle' : audio.muted ? 'aboutMuted' : 'aboutTrack');
+    if (!opened || audio.muted || musicOff) {
       music?.stop();
       music = null;
     } else if (!music && audio.ctx) {
-      music = new Afterglow(audio.ctx, audio.master);
+      music = new Afterglow(audio.ctx, audio.music);
     }
   }
 
@@ -18560,6 +18742,7 @@ function renderDailyBoardModal({ data, side, dayMode, onRetry, loading, errorMsg
 
 
 
+
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('game-canvas');
@@ -18585,6 +18768,7 @@ audio.setMuted(settings.muted);
 const app = {
   screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'departure' | 'settlement'
   departure: null,
+  departureSeen: false,
   playerSide: 'droplet',
   difficulty: 'normal',
   seed: randomSeedCode(),
@@ -19039,6 +19223,7 @@ function trySkill(code) {
       app.guide.skillError = false;
     }
   } else {
+    audio.rejected();
     guideFeedback(skillFailure(app.world, code));
     if (app.guide) app.guide.skillError = true;
   }
@@ -19046,7 +19231,10 @@ function trySkill(code) {
 
 // Empty move orders can be legal. Count only targets actually selected by the engine.
 function issueSelection(code, ...coords) {
-  if (!dispatchPlayerAction(app.world, app.recorder, code, ...coords)) return false;
+  if (!dispatchPlayerAction(app.world, app.recorder, code, ...coords)) {
+    audio.rejected();
+    return false;
+  }
   if (code === 'O') return true;
   const { activeBox, queuedBox } = app.world.droplet;
   return (code === 'N' && queuedBox ? queuedBox.count : activeBox?.remainingCount) > 0;
@@ -19195,10 +19383,14 @@ function resizeCanvas() {
 
 function syncAudioButtonsUI() {
   aboutPage.syncAudio();
+  mixer.sync();
   const label = settings.muted ? t.t('soundOff') : t.t('soundOn');
   $('btn-audio').textContent = label;
   $('btn-pause-audio').textContent = label;
+  for (const id of ['btn-audio', 'btn-pause-audio']) $(id).setAttribute('aria-pressed', String(settings.muted));
   const hudAudio = $('btn-hud-audio');
+  $('btn-audio').append(hudAudio.querySelector('svg').cloneNode(true));
+  $('btn-audio').setAttribute('aria-label', label);
   hudAudio.classList.toggle('is-muted', settings.muted);
   hudAudio.title = label;
   hudAudio.setAttribute('aria-label', label);
@@ -19695,10 +19887,9 @@ function formatTelemetryText(item) {
   return t.t(item.key, vars);
 }
 
-function beginDeparture() {
+function finishMatch(showDeparture) {
   if (app.obActive) return exitTraining();
   setFirstGuide(null);
-  app.screen = 'departure';
   app.summary = computeMatchSummary(app.world);
   app.replayAnimTime = 0;
   app.activeSnapshot = null;
@@ -19740,30 +19931,40 @@ function beginDeparture() {
   }
 
   $('hud').classList.add('hidden');
+  if (!showDeparture) return enterSettlement();
+
+  app.screen = 'departure';
   app.departure = new DepartureScene(renderer.shipSprites, $('title-art'));
   $('departure-quote').textContent = '“' + closingQuotes.departure[t.lang] + '”';
   $('btn-skip-departure').textContent = t.t('viewReport');
   $('departure-overlay').classList.remove('hidden');
   $('btn-skip-departure').focus({ preventScroll: true });
   drawDeparture(0);
+  // Count a skipped scene too, even when persistent storage is unavailable.
+  app.departureSeen = true;
+  platform.setStorage('dd_departure_seen', true);
 }
 
 function drawDeparture(dt) {
   const scene = app.departure;
   scene.elapsed += dt;
-  if (scene.elapsed >= DEPARTURE_SECONDS) return enterSettlement();
+  if (scene.elapsed >= DEPARTURE_SECONDS) return finishDeparture();
   scene.draw($('departure-scene'), camera.width, camera.height, titleMotion.matches);
 }
 
-function enterSettlement() {
+function finishDeparture() {
   if (app.screen !== 'departure') return;
-  app.screen = 'settlement';
   // Dissolve the report over the last shot, without redrawing the frozen battle.
   const layer = $('departure-scene');
   ctx.drawImage(layer, 0, 0, camera.width, camera.height);
   layer.width = layer.height = 0;
   app.departure = null;
   $('departure-overlay').classList.add('hidden');
+  enterSettlement();
+}
+
+function enterSettlement() {
+  app.screen = 'settlement';
   if (app.lastSavedRecord && !app.lastSavedRecord.featured) {
     const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
     showToast(saved ? t.t('replaySavedToast') : t.lang === 'en' ? 'Replay not saved. Export it before leaving.' : '录像未能保存，离开前可手动导出。');
@@ -20157,6 +20358,7 @@ canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if ($('mix-dialog').open) return;
   if (aboutPage.opened) {
     if (e.code === 'Escape' && !e.isComposing) aboutPage.close();
     return;
@@ -20171,7 +20373,7 @@ window.addEventListener('keydown', (e) => {
     if (['Space', 'Enter', 'Escape', 'KeyR'].includes(e.code)) {
       e.preventDefault();
       if (!e.repeat && !e.isComposing) {
-        enterSettlement();
+        finishDeparture();
         if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
       }
     }
@@ -20274,6 +20476,15 @@ window.addEventListener('focus', () => {
   if (!document.hidden) audio.resume();
 });
 
+// Browsers may block the first sound until a physical gesture, especially on touch.
+function enableSound() {
+  if (!settings.muted) audio.unlock();
+  if (audio.ctx?.state === 'running') {
+    for (const type of ['pointerdown', 'pointerup', 'keydown']) document.removeEventListener(type, enableSound, true);
+  }
+}
+for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, enableSound, true);
+
 // UI Button Bindings
 function toggleLanguage() {
   t.setLang(t.lang === 'zh' ? 'en' : 'zh');
@@ -20290,7 +20501,10 @@ $('btn-about').addEventListener('click', () => {
   trackUiAction('about_open');
   aboutPage.open();
 });
-$('btn-about-audio').addEventListener('click', toggleAudioMute);
+$('btn-about-audio').addEventListener('click', () => {
+  if (audio.levels.music) toggleAudioMute();
+  else mixer.open();
+});
 $('btn-github').addEventListener('click', () => trackUiAction('github_click'));
 
 $('btn-start-droplet').addEventListener('click', () => {
@@ -20305,7 +20519,7 @@ $('btn-start-fleet').addEventListener('click', () => {
   app.dailyMatchKey = null;
   startNewMatch('fleet', false, roll, true);
 });
-$('btn-skip-departure').addEventListener('click', enterSettlement);
+$('btn-skip-departure').addEventListener('click', finishDeparture);
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
@@ -21747,10 +21961,23 @@ function drawTitleBattle(now) {
   renderer.render(ctx, app.world, camera, fx, null, t);
 }
 
+function soundScene() {
+  if (aboutPage.opened || app.tutOpen) return 'silence';
+  if (app.dailyModal.open) return 'arena';
+  if (!$('battles-overlay').classList.contains('hidden')) return 'vault';
+  if (app.obActive) return app.screen === 'playing' ? 'training' : 'silence';
+  if (app.screen === 'playing') {
+    const rp = app.replayPlayer;
+    if (rp.active && (rp.paused || rp.seeking || rp.speed > 2)) return 'silence';
+  }
+  return app.screen;
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
+  audio.update(soundScene(), app.world);
   const isTitle = app.screen === 'title';
   document.body.classList.toggle('is-title', isTitle);
   if (isTitle) {
@@ -21904,6 +22131,7 @@ function frame(now) {
       accumulator += rawDt * (app.screen === 'playing' ? app.simTimeScale : 1.0);
       let steps = 0;
       while (accumulator >= DT && steps < 4) {
+        const wasFinished = app.world.finished;
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         collectMoments(app.moments, app.world);
         acquisition.first.advance(app.world.tick);
@@ -21913,7 +22141,15 @@ function frame(now) {
         accumulator -= DT;
         steps++;
 
-        if (app.world.finished && app.world.endSilenceTimer <= 0) return beginDeparture();
+        if (app.world.finished) {
+          // The first-battle medal also covers players who finished before this update.
+          if (!wasFinished) {
+            app.departureSeen ||= platform.getStorage('dd_departure_seen', false) === true ||
+              Boolean(readCareer(platform).awards.contact);
+          }
+          const showDeparture = !app.departureSeen && app.seed !== 'TUT-01';
+          if (!showDeparture || app.world.endSilenceTimer <= 0) return finishMatch(showDeparture);
+        }
       }
     }
 
@@ -21974,7 +22210,9 @@ function frame(now) {
 const acquisition = createAcquisition(platform);
 const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
+const mixer = createMixer(audio, platform, t, toggleAudioMute);
 const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());
+$('mix-dialog').addEventListener('close', () => aboutPage.syncAudio());
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();

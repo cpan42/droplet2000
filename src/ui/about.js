@@ -35,14 +35,15 @@ export function createAboutPage(t, renderer, audio, motion, online) {
   function syncAudio() {
     const btn = el('btn-about-audio');
     btn.setAttribute('aria-pressed', String(audio.muted));
-    btn.title = t.t(audio.muted ? 'aboutUnmute' : 'aboutMute');
+    const musicOff = !audio.levels.music;
+    btn.title = t.t(musicOff ? 'mixTitle' : audio.muted ? 'aboutUnmute' : 'aboutMute');
     btn.setAttribute('aria-label', btn.title);
-    el('about-track').textContent = t.t(audio.muted ? 'aboutMuted' : 'aboutTrack');
-    if (!opened || audio.muted) {
+    el('about-track').textContent = t.t(musicOff ? 'mixTitle' : audio.muted ? 'aboutMuted' : 'aboutTrack');
+    if (!opened || audio.muted || musicOff) {
       music?.stop();
       music = null;
     } else if (!music && audio.ctx) {
-      music = new Afterglow(audio.ctx, audio.master);
+      music = new Afterglow(audio.ctx, audio.music);
     }
   }
 
