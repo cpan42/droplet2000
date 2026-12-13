@@ -35,6 +35,7 @@ import { drawTitleProbe } from './render/titlePlate.js';
 import { Camera2D } from './render/camera.js';
 import { FXSystem } from './render/fx.js';
 import { BattleRenderer } from './render/renderer.js';
+import { createMixer } from './ui/mixer.js';
 import { ProceduralAudio } from './audio/audio.js';
 import { medals, readCareer, recordCareer, recordMilestone } from './core/career.js';
 import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
@@ -114,6 +115,7 @@ audio.setMuted(settings.muted);
 const app = {
   screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'departure' | 'settlement'
   departure: null,
+  departureSeen: false,
   playerSide: 'droplet',
   difficulty: 'normal',
   seed: randomSeedCode(),
@@ -568,6 +570,7 @@ function trySkill(code) {
       app.guide.skillError = false;
     }
   } else {
+    audio.rejected();
     guideFeedback(skillFailure(app.world, code));
     if (app.guide) app.guide.skillError = true;
   }
@@ -575,7 +578,10 @@ function trySkill(code) {
 
 // Empty move orders can be legal. Count only targets actually selected by the engine.
 function issueSelection(code, ...coords) {
-  if (!dispatchPlayerAction(app.world, app.recorder, code, ...coords)) return false;
+  if (!dispatchPlayerAction(app.world, app.recorder, code, ...coords)) {
+    audio.rejected();
+    return false;
+  }
   if (code === 'O') return true;
   const { activeBox, queuedBox } = app.world.droplet;
   return (code === 'N' && queuedBox ? queuedBox.count : activeBox?.remainingCount) > 0;
@@ -724,10 +730,14 @@ function resizeCanvas() {
 
 function syncAudioButtonsUI() {
   aboutPage.syncAudio();
+  mixer.sync();
   const label = settings.muted ? t.t('soundOff') : t.t('soundOn');
   $('btn-audio').textContent = label;
   $('btn-pause-audio').textContent = label;
+  for (const id of ['btn-audio', 'btn-pause-audio']) $(id).setAttribute('aria-pressed', String(settings.muted));
   const hudAudio = $('btn-hud-audio');
+  $('btn-audio').append(hudAudio.querySelector('svg').cloneNode(true));
+  $('btn-audio').setAttribute('aria-label', label);
   hudAudio.classList.toggle('is-muted', settings.muted);
   hudAudio.title = label;
   hudAudio.setAttribute('aria-label', label);
@@ -1224,10 +1234,9 @@ function formatTelemetryText(item) {
   return t.t(item.key, vars);
 }
 
-function beginDeparture() {
+function finishMatch(showDeparture) {
   if (app.obActive) return exitTraining();
   setFirstGuide(null);
-  app.screen = 'departure';
   app.summary = computeMatchSummary(app.world);
   app.replayAnimTime = 0;
   app.activeSnapshot = null;
@@ -1269,30 +1278,40 @@ function beginDeparture() {
   }
 
   $('hud').classList.add('hidden');
+  if (!showDeparture) return enterSettlement();
+
+  app.screen = 'departure';
   app.departure = new DepartureScene(renderer.shipSprites, $('title-art'));
   $('departure-quote').textContent = '“' + closingQuotes.departure[t.lang] + '”';
   $('btn-skip-departure').textContent = t.t('viewReport');
   $('departure-overlay').classList.remove('hidden');
   $('btn-skip-departure').focus({ preventScroll: true });
   drawDeparture(0);
+  // Count a skipped scene too, even when persistent storage is unavailable.
+  app.departureSeen = true;
+  platform.setStorage('dd_departure_seen', true);
 }
 
 function drawDeparture(dt) {
   const scene = app.departure;
   scene.elapsed += dt;
-  if (scene.elapsed >= DEPARTURE_SECONDS) return enterSettlement();
+  if (scene.elapsed >= DEPARTURE_SECONDS) return finishDeparture();
   scene.draw($('departure-scene'), camera.width, camera.height, titleMotion.matches);
 }
 
-function enterSettlement() {
+function finishDeparture() {
   if (app.screen !== 'departure') return;
-  app.screen = 'settlement';
   // Dissolve the report over the last shot, without redrawing the frozen battle.
   const layer = $('departure-scene');
   ctx.drawImage(layer, 0, 0, camera.width, camera.height);
   layer.width = layer.height = 0;
   app.departure = null;
   $('departure-overlay').classList.add('hidden');
+  enterSettlement();
+}
+
+function enterSettlement() {
+  app.screen = 'settlement';
   if (app.lastSavedRecord && !app.lastSavedRecord.featured) {
     const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
     showToast(saved ? t.t('replaySavedToast') : t.lang === 'en' ? 'Replay not saved. Export it before leaving.' : '录像未能保存，离开前可手动导出。');
@@ -1686,6 +1705,7 @@ canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
+  if ($('mix-dialog').open) return;
   if (aboutPage.opened) {
     if (e.code === 'Escape' && !e.isComposing) aboutPage.close();
     return;
@@ -1700,7 +1720,7 @@ window.addEventListener('keydown', (e) => {
     if (['Space', 'Enter', 'Escape', 'KeyR'].includes(e.code)) {
       e.preventDefault();
       if (!e.repeat && !e.isComposing) {
-        enterSettlement();
+        finishDeparture();
         if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
       }
     }
@@ -1803,6 +1823,15 @@ window.addEventListener('focus', () => {
   if (!document.hidden) audio.resume();
 });
 
+// Browsers may block the first sound until a physical gesture, especially on touch.
+function enableSound() {
+  if (!settings.muted) audio.unlock();
+  if (audio.ctx?.state === 'running') {
+    for (const type of ['pointerdown', 'pointerup', 'keydown']) document.removeEventListener(type, enableSound, true);
+  }
+}
+for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, enableSound, true);
+
 // UI Button Bindings
 function toggleLanguage() {
   t.setLang(t.lang === 'zh' ? 'en' : 'zh');
@@ -1819,7 +1848,10 @@ $('btn-about').addEventListener('click', () => {
   trackUiAction('about_open');
   aboutPage.open();
 });
-$('btn-about-audio').addEventListener('click', toggleAudioMute);
+$('btn-about-audio').addEventListener('click', () => {
+  if (audio.levels.music) toggleAudioMute();
+  else mixer.open();
+});
 $('btn-github').addEventListener('click', () => trackUiAction('github_click'));
 
 $('btn-start-droplet').addEventListener('click', () => {
@@ -1834,7 +1866,7 @@ $('btn-start-fleet').addEventListener('click', () => {
   app.dailyMatchKey = null;
   startNewMatch('fleet', false, roll, true);
 });
-$('btn-skip-departure').addEventListener('click', enterSettlement);
+$('btn-skip-departure').addEventListener('click', finishDeparture);
 $('intro-overlay').addEventListener('click', () => { if (app.screen === 'intro') enterPlayingState(); });
 $('btn-hud-tutorial').addEventListener('click', () => openTutorialModal(app.playerSide === 'fleet' ? 'skills' : 'overview'));
 $('btn-hud-restart').addEventListener('click', () => {
@@ -3276,10 +3308,23 @@ function drawTitleBattle(now) {
   renderer.render(ctx, app.world, camera, fx, null, t);
 }
 
+function soundScene() {
+  if (aboutPage.opened || app.tutOpen) return 'silence';
+  if (app.dailyModal.open) return 'arena';
+  if (!$('battles-overlay').classList.contains('hidden')) return 'vault';
+  if (app.obActive) return app.screen === 'playing' ? 'training' : 'silence';
+  if (app.screen === 'playing') {
+    const rp = app.replayPlayer;
+    if (rp.active && (rp.paused || rp.seeking || rp.speed > 2)) return 'silence';
+  }
+  return app.screen;
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
+  audio.update(soundScene(), app.world);
   const isTitle = app.screen === 'title';
   document.body.classList.toggle('is-title', isTitle);
   if (isTitle) {
@@ -3433,6 +3478,7 @@ function frame(now) {
       accumulator += rawDt * (app.screen === 'playing' ? app.simTimeScale : 1.0);
       let steps = 0;
       while (accumulator >= DT && steps < 4) {
+        const wasFinished = app.world.finished;
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         collectMoments(app.moments, app.world);
         acquisition.first.advance(app.world.tick);
@@ -3442,7 +3488,15 @@ function frame(now) {
         accumulator -= DT;
         steps++;
 
-        if (app.world.finished && app.world.endSilenceTimer <= 0) return beginDeparture();
+        if (app.world.finished) {
+          // The first-battle medal also covers players who finished before this update.
+          if (!wasFinished) {
+            app.departureSeen ||= platform.getStorage('dd_departure_seen', false) === true ||
+              Boolean(readCareer(platform).awards.contact);
+          }
+          const showDeparture = !app.departureSeen && app.seed !== 'TUT-01';
+          if (!showDeparture || app.world.endSilenceTimer <= 0) return finishMatch(showDeparture);
+        }
       }
     }
 
@@ -3503,7 +3557,9 @@ function frame(now) {
 const acquisition = createAcquisition(platform);
 const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
+const mixer = createMixer(audio, platform, t, toggleAudioMute);
 const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());
+$('mix-dialog').addEventListener('close', () => aboutPage.syncAudio());
 window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();

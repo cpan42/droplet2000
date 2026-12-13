@@ -30,7 +30,7 @@
       <div class="menu-settings">
         <a id="btn-github" class="pill-btn icon-link hidden" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub · cpan42/droplet2000"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
         <button id="btn-lang" class="pill-btn">EN</button>
-        <button id="btn-audio" class="pill-btn">音效：开</button>
+        <div class="mix-pair"><button id="btn-audio" class="pill-btn">声音：开</button><button id="btn-mix" type="button" class="pill-btn mix-open" aria-haspopup="dialog" aria-controls="mix-dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2v8m0 4v4M10 2v3m0 4v9M17 2v10m0 4v2"/><circle cx="3" cy="12" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="17" cy="14" r="2"/></svg></button></div>
       </div>
     </header>
     <main class="title-main">
@@ -225,7 +225,7 @@
         <h2 id="t-paused">暂停</h2>
         <div class="pause-actions">
           <button id="btn-resume" class="pill-btn primary">继续战斗</button>
-          <button id="btn-pause-audio" class="pill-btn">音效：开</button>
+          <div class="mix-pair"><button id="btn-pause-audio" class="pill-btn">声音：开</button><button id="btn-pause-mix" type="button" class="pill-btn mix-open" aria-haspopup="dialog" aria-controls="mix-dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2v8m0 4v4M10 2v3m0 4v9M17 2v10m0 4v2"/><circle cx="3" cy="12" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="17" cy="14" r="2"/></svg></button></div>
           <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
           <button id="btn-guide-again" class="pill-btn hidden"></button>
           <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
@@ -649,6 +649,19 @@
       </footer>
     </div>
   </div>
+
+  <dialog id="mix-dialog" aria-labelledby="mix-title">
+    <header><h2 id="mix-title"></h2><button id="mix-dismiss" type="button">×</button></header>
+    <div class="mix-track">
+      <label id="label-music" for="mix-music"></label><output id="level-music" for="mix-music"></output>
+      <input type="range" min="0" max="100" id="mix-music" />
+    </div>
+    <div class="mix-track">
+      <label id="label-effects" for="mix-effects"></label><output id="level-effects" for="mix-effects"></output>
+      <input type="range" min="0" max="100" id="mix-effects" />
+    </div>
+    <footer><button type="button" id="mix-default"></button><button type="button" id="mix-mute"></button></footer>
+  </dialog>
 
   <div id="toast" role="status" class="toast hidden"></div>
 
