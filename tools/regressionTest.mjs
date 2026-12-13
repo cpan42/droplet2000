@@ -30,6 +30,8 @@ import {
   sanitizeActionArgs,
 } from '../src/core/replay.js';
 import { CREDITS } from '../src/config/credits.js';
+import { openingQuotes, closingQuotes, quoteSource } from '../src/config/quotes.js';
+import { createQuotePicker } from '../src/ui/openingQuote.js';
 import { I18N } from '../src/core/i18n.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -286,6 +288,29 @@ CREDITS.groups.forEach(({ role, names, detail }, i) => {
   if (detail !== undefined) checkCredit(detail, group + '.detail');
 });
 checkCredit(CREDITS.dedication, 'CREDITS.dedication');
+checkCredit(quoteSource, 'quoteSource');
+for (const [key, quote] of Object.entries(closingQuotes)) checkCredit(quote, key);
+const savedQuotes = new Map();
+const quoteStorage = {
+  getStorage: key => savedQuotes.get(key),
+  setStorage: (key, value) => savedQuotes.set(key, value),
+};
+for (const [side, first] of [['droplet', 'D01'], ['fleet', 'F01']]) {
+  const pool = openingQuotes[side];
+  for (const q of pool) {
+    checkCredit(q, q.id);
+    if (q.by) checkCredit(q.by, q.id + '.by');
+    if (q.id === 'D07' || I18N.zh.quoteTeardrop.includes(q.zh)) fail('Title quote repeated in intro');
+  }
+  let last;
+  for (let round = 0; round < 3; round++) {
+    // Recreate the picker between games to exercise reloads.
+    const ids = pool.map(() => createQuotePicker(quoteStorage)(side).id);
+    if (!round && ids[0] !== first) fail('Incorrect first quote for ' + side);
+    if (new Set(ids).size !== pool.length || ids[0] === last) fail('Repeated quote for ' + side);
+    last = ids.at(-1);
+  }
+}
 if (missingIds.size === 0 && zhKeys.size === enKeys.size) {
   console.log(`  PASS ${htmlIds.size} HTML IDs verified; I18N zh/en parity exact (${zhKeys.size} keys)!`);
 }

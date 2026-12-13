@@ -1,3 +1,4 @@
+import { closingQuotes, quoteSource } from '../config/quotes.js';
 import { CREDITS } from '../config/credits.js';
 import { Afterglow } from '../audio/afterglow.js';
 import { WreckageScene } from '../render/wreckage.js';
@@ -71,7 +72,10 @@ export function createAboutPage(t, renderer, audio, motion, online) {
     }
     const dedication = element('p', CREDITS.dedication);
     dedication.className = 'credit-dedication';
-    roll.append(dedication);
+    const epilogue = element('blockquote', '“' + closingQuotes.credits[t.lang] + '”');
+    epilogue.className = 'credit-epilogue';
+    epilogue.append(element('cite', quoteSource));
+    roll.append(dedication, epilogue);
     dirty = true; // Recalculate the scroll distance even when motion is paused.
     syncMotion();
   }

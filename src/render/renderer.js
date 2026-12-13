@@ -13,7 +13,7 @@ const FROST = '159, 185, 204';
 const PREP = '127, 163, 196';
 const VIOLET = '169, 148, 200';
 
-const GRADE_COLORS = {
+export const GRADE_COLORS = {
   S: '#f5f8fb',
   A: '#c9cfd3',
   B: '#8c9195',
@@ -1325,7 +1325,7 @@ export class BattleRenderer {
   }
 
   // Shared frame language for kill boxes and breakout boxes: faint full outline, firm corner marks.
-  _strokeBracketFrame(ctx, box, color, z, cornerPx = 22) {
+  strokeBracketFrame(ctx, box, color, z, cornerPx = 22) {
     ctx.strokeStyle = color;
     ctx.globalAlpha = 0.26;
     ctx.lineWidth = 1 / z;
@@ -1362,7 +1362,7 @@ export class BattleRenderer {
       ctx.strokeRect(box.minX, box.minY, box.w, box.h);
       ctx.setLineDash([]);
     } else {
-      this._strokeBracketFrame(ctx, box, color, z);
+      this.strokeBracketFrame(ctx, box, color, z);
 
       if (!isPreview) {
         const scanY = box.minY + ((timeSec * 0.5) % 1) * box.h;
@@ -1424,7 +1424,7 @@ export class BattleRenderer {
       ctx.strokeRect(box.minX, box.minY, box.w, box.h);
       ctx.setLineDash([]);
     } else {
-      this._strokeBracketFrame(ctx, box, color, z, 20);
+      this.strokeBracketFrame(ctx, box, color, z, 20);
     }
 
     // Deep-sea charge progress along the bottom edge

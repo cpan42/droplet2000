@@ -1,5 +1,5 @@
 // Bilingual zh/en dictionary (V2.0 Focused Single-Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape)
-// Authentic English terminology & quotes from Joel Martinsen's translation of "The Dark Forest"
+import { closingQuotes } from '../config/quotes.js';
 
 export const I18N = {
   zh: {
@@ -11,8 +11,6 @@ export const I18N = {
     kickerFleet: '突围  /  ESCAPE',
     subtitle: '一枚水滴，面对两千艘战舰。',
     quoteTeardrop: '“像一滴圣母的眼泪。”',
-    quoteRun: '“傻孩子们，快跑——啊！”',
-    quoteRunAuthor: '—— 丁仪 · 螳螂号考察队最后通讯',
     disclaimer: '致敬刘慈欣《三体II：黑暗森林》',
     privacyNote: '无 Cookie 匿名聚合统计 · 无广告追踪',
     siteLike: '喜欢这个网站',
@@ -48,7 +46,7 @@ export const I18N = {
     aboutRepoLbl: 'GitHub 开源项目',
     aboutContactLbl: '作者联系邮箱',
     aboutCopyrightTitle: '版权与侵权联系声明',
-    aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利、不含原著文本节选与第三方版权素材；如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
+    aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利。游戏中部分短句摘自刘慈欣《三体Ⅱ：黑暗森林》〈覆灭〉，英文由本项目译写。如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
     aboutPrivacyTitle: '隐私说明',
     aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点的匿名统计不使用 Cookie，尊重 DNT / GPC 隐私设置。点赞时浏览器会保存点赞状态，服务器只保存随机标识的哈希用于去重。',
     playDroplet: '三体水滴',
@@ -70,14 +68,13 @@ export const I18N = {
     soundOff: '音效：静音',
     reduceFlash: '减弱闪烁',
     reduceShake: '减弱震动',
-    skipIntro: '点击 / 空格 立即入场',
-    introDropletHint: '提示：按住【右键】拖出矩形猎杀框 / 右键轻点直接斩首，【左键】按住拖动地图（手机单指拉框）！',
-    introFleetHint: '提示：前 15 秒傲慢僵直（水滴隐匿）→ 解锁后【右键拉框】= 深海突围框（自动连贯前进四；大框引敌、小框隐蔽偷跑），【左键】拖动地图！3 技能：Q 电磁急停(30ϟ) / E 超压注液(35ϟ) / Space 舍身铸云(50ϟ·8舰前进四撞击致盲迷航)！',
+    viewReport: '查看战报  ›',
+    skipIntro: '按空格或点击开始',
+    tapIntro: '轻触屏幕开始',
     btnTutorial: '战术手册',
     btnOnboarding: '实战教学',
     btnPauseTutorial: '战术手册',
     btnPauseOnboarding: '实战教学',
-    guideIntro: '你来选目标，水滴自动穿刺。',
     guideWatch: '先观察外圈，解锁后框选一小队突围。',
     guideHold: '按住鼠标右键',
     guideFinger: '单指按住',
@@ -108,7 +105,7 @@ export const I18N = {
     trainWaiting: '等待操作',
     trainDrag: '请拖出一个框，单击不会完成这步练习。',
     trainRelease: '松开突围',
-    guideAgain: '重看本局提示',
+    guideAgain: '重看操作引导',
     guideNext: '看演示',
     challengeBanner: '好友战局挑战 #{seed} · 目标：{score} 分 — 你能打破纪录吗？',
 
@@ -404,7 +401,7 @@ export const I18N = {
     sharedReplayLoading: '正在加载分享战局…',
 
     ranksDroplet: {
-      SSS: { title: '毁灭你，与你有何相干', quote: '“人类的太空武装力量全军覆没，宇宙暗夜中只剩漫长的金属带。”' },
+      SSS: { title: '毁灭你，与你有何相干', quote: '“' + closingQuotes.dropletSSS.zh + '”' },
       S: { title: '死神的绣花针', quote: '“它在每个区域完美解决了邮差问题，用毁灭折线贯穿了星海。”' },
       A: { title: '万里银光巨龙', quote: '“银光巨龙在金属云中上下翻飞，唯有极少数幸运儿逃向深空。”' },
       B: { title: '迅猛的牧羊犬', quote: '“联合舰队主力已毁，但外围仍有部分战舰抓住空档冲出封锁。”' },
@@ -430,8 +427,6 @@ export const I18N = {
     kickerFleet: 'ESCAPE',
     subtitle: 'One probe against 2,000 warships.',
     quoteTeardrop: '"Like a teardrop of the Virgin Mary."',
-    quoteRun: '"Stupid children, run!"',
-    quoteRunAuthor: '— Ding Yi · Final Transmission from Mantis',
     disclaimer: "A Fan Tribute to Cixin Liu's The Dark Forest",
     privacyNote: 'Cookie-free anonymous stats · No ads or tracking',
     siteLike: 'Like this site',
@@ -467,7 +462,7 @@ export const I18N = {
     aboutRepoLbl: 'GitHub Repository',
     aboutContactLbl: 'Author Contact',
     aboutCopyrightTitle: 'Copyright & Takedown Notice',
-    aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This project is strictly non-commercial and contains zero novel excerpts or third-party copyrighted assets. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
+    aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This non-commercial project includes short quotations from Liu Cixin’s The Dark Forest, translated into English for the game. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. Anonymous online stats are cookie-free and honor DNT / GPC. When you like the site, your browser saves the like and the server stores only a hash of a random token to prevent duplicates.',
     playDroplet: 'The Droplet',
@@ -489,14 +484,13 @@ export const I18N = {
     soundOff: 'Audio: MUTE',
     reduceFlash: 'Reduce Flash',
     reduceShake: 'Reduce Shake',
-    skipIntro: 'Tap / Space to Enter',
-    introDropletHint: 'TIP: Right-Drag Kill Box / Right-Click to attack (priority on Deep-Sea ships); Left-Drag to pan map (Touch: 1-finger box)!',
-    introFleetHint: 'TIP: First 15s Hubris Lock (Droplet invisible) -> Right-Drag = Deep-Sea Breakout Box (auto Ahead Four; big box lures Droplet, compact S-box steals escapes!), Left-Drag = Pan Map! · Q EM Brake(30ϟ) / E Overpressure(35ϟ) / Space Kamikaze Cloud(50ϟ · 8× Ahead-Four blind wander)!',
+    viewReport: 'View report  ›',
+    skipIntro: 'Press Space or click to start',
+    tapIntro: 'Tap to start',
     btnTutorial: 'Field manual',
     btnOnboarding: 'Training',
     btnPauseTutorial: 'Field manual',
     btnPauseOnboarding: 'Training',
-    guideIntro: 'You choose the targets. The Droplet flies the route.',
     guideWatch: 'Watch the edges. When orders unlock, box a small group.',
     guideHold: 'Hold right button',
     guideFinger: 'One finger',
@@ -527,7 +521,7 @@ export const I18N = {
     trainWaiting: 'Your move',
     trainDrag: 'Drag a box to complete this step. A tap won’t count.',
     trainRelease: 'Release',
-    guideAgain: 'Show field tips',
+    guideAgain: 'Replay hints',
     guideNext: 'Show me',
     challengeBanner: 'Friend Challenge #{seed} · Target: {score} pts — Beat the record!',
 
@@ -818,7 +812,7 @@ export const I18N = {
     sharedReplayLoading: 'Loading shared battle…',
 
     ranksDroplet: {
-      SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '"Humanity\'s space forces are annihilated. Only a silent metallic band remains."' },
+      SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '“' + closingQuotes.dropletSSS.en + '”' },
       S: { title: "Death's Embroidery Needle", quote: '"It solved the Postman Problem in every zone, stitching the fleet in jagged fire."' },
       A: { title: 'The Silver Dragon', quote: '"A ten-thousand-kilometer dragon of silver danced through the metallic cloud."' },
       B: { title: 'Swift Shepherd Dog', quote: '"The main fleet is broken, though outer ships slipped through the perimeter."' },
