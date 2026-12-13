@@ -359,7 +359,6 @@ html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -
 @media (max-width: 679px) {
   .title-bar { min-height: 52px; }
   .title-bar .pill-btn { padding-inline: 6px; }
-  #hud::before { height: calc(74px + var(--safe-top)); }
   #title-art { margin-bottom: 13px; }
   .subtitle { font-size: 14px; }
   .menu-links { margin-top: 12px; gap: 0 2px; }
@@ -441,7 +440,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(10px + var(--safe-top)) calc(16px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  padding: calc(7px + var(--safe-top)) calc(16px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(16px + var(--safe-left));
 }
 
 #hud::before {
@@ -449,27 +448,28 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
-  height: calc(87px + var(--safe-top));
+  height: calc(52px + var(--safe-top));
   background: linear-gradient(#07090bf5 0%, #07090beb 70%, transparent);
 }
 .hud-top {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(300px, 520px) minmax(150px, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 820px) minmax(max-content, 1fr);
   grid-template-areas: "left center right";
-  align-items: start;
-  gap: 18px;
-  width: 100%;
-  height: 56px;
+  align-items: center;
+  gap: 20px;
+  line-height: 1.1;
+  min-height: 32px;
 }
 
 .hud-left { grid-area: left; }
-.hud-center { grid-area: center; }
 .hud-right { grid-area: right; justify-self: end; }
 
-.hud-left {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+.hud-center {
+  grid-area: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
 }
 
 .hud-metric {
@@ -493,36 +493,22 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 
 .m-time .m-val {
-  font-size: 22px;
+  font-size: 18px;
   letter-spacing: 0.04em;
 }
 
 .hud-phase {
+  margin-top: 2px;
   font-family: var(--serif);
-  font-size: 11.5px;
-  letter-spacing: 0.2em;
+  font-size: 11px;
+  letter-spacing: 0.1em;
   color: var(--ink-2);
   white-space: nowrap;
 }
 
-.hud-center {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  pointer-events: none;
-}
-
-.hud-count {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.m-kills .m-val {
-  font-size: 22px;
-  color: var(--ink);
-}
+.m-kills .m-val, .m-esc .m-val { font-size: 19px; }
+.m-kills .m-val { min-width: 8ch; }
+.m-esc .m-val { min-width: 3ch; }
 
 .m-kills .m-val small,
 .m-res .m-val small,
@@ -539,6 +525,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 /* The 2,000 ships as one line — three fleet segments, sized by fleet strength */
 .fleet-status-strip {
   display: flex;
+  height: 20px;
   gap: 3px;
   width: 100%;
 }
@@ -596,48 +583,10 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   transform: translateY(-1px);
 }
 
-/* Pace against history — a hairline and the canon ghost tick */
-.ghost-bar-wrap {
-  position: relative;
-  height: 1px;
-  margin-top: 20px;
-  background: var(--hair);
-}
-
-.ghost-fill-player {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 1px;
-  background: var(--ember);
-  transition: width 0.3s linear;
-}
-
-.ghost-marker-canon {
-  position: absolute;
-  top: -3px;
-  width: 1px;
-  height: 7px;
-  background: var(--ink-2);
-}
-
-.ghost-bar-text {
-  white-space: nowrap;
-}
-
-#ghost-right-txt {
-  position: absolute;
-  right: 0;
-  top: 5px;
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  color: var(--ink-3);
-}
-
 .hud-right {
   display: flex;
-  align-items: flex-start;
-  gap: 22px;
+  align-items: center;
+  gap: 16px;
   pointer-events: auto;
 }
 
@@ -693,7 +642,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 .hud-telemetry {
   position: fixed;
   right: calc(16px + var(--safe-right));
-  top: calc(84px + var(--safe-top));
+  top: calc(50px + var(--safe-top));
   width: min(300px, 48vw);
   display: flex;
   flex-direction: column;
@@ -764,24 +713,19 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
+  --dock-width: 504px;
 }
 
-.touch-tip {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-  text-align: center;
-  max-width: 92vw;
-}
+.hud-bottom:lang(en) { --dock-width: 606px; }
 
 .energy-bar-wrap {
   position: relative;
-  width: min(420px, 88vw);
-  height: 18px;
+  width: min(var(--dock-width), 100%);
+  height: 16px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -829,17 +773,18 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 
 .action-dock {
-  display: flex;
-  justify-content: center;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(var(--dock-width), 100%);
+  gap: 5px;
   pointer-events: auto;
 }
 
 .act-btn {
   position: relative;
-  min-width: 132px;
-  min-height: 40px;
-  padding: 6px 14px 7px 10px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 9px;
   border: 1px solid var(--hair);
   border-radius: 1px;
   background: rgba(5, 5, 6, 0.72);
@@ -847,19 +792,18 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   font: inherit;
   cursor: pointer;
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 7px;
   align-items: center;
   text-align: left;
+  line-height: 1.1;
   transition: opacity 0.2s, border-color 0.2s, background-color 0.2s;
 }
 
 .act-btn .k {
-  grid-row: 1 / span 2;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -871,15 +815,14 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 
 .act-btn .n {
-  font-size: 12.5px;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
 .act-btn .sub {
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: 10.5px;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -1077,7 +1020,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 /* Keep the gesture visible through the guide. Only Skip receives input. */
 #first-guide {
   position: fixed;
-  top: calc(84px + var(--safe-top));
+  top: calc(50px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -1234,14 +1177,13 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 @media (max-width: 779px) {
   #hud.guiding #pip-controls:has(#btn-pip-mode.hidden) { transform: translateY(78px); }
 }
-@media (max-height: 480px) {
+@media (max-height: 480px), (max-width: 760px) {
   #first-guide { top: calc(70px + var(--safe-top)); }
 }
 @media (max-width: 680px) {
   #first-guide { gap: 8px; padding-left: 10px; font-size: 12px; }
   #btn-guide-skip { padding: 0 8px; }
 }
-#hud.guiding .touch-tip, #hud:has(.live-guide-bar:not(.hidden)) .touch-tip { display: none; }
 
 .live-guide-bar {
   position: fixed;
@@ -1305,7 +1247,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 #hud.in-training {
   background: linear-gradient(to top, #050506 0, #050506eb 72px, transparent 110px);
 }
-.in-training :is(.hud-telemetry, .pip-controls, .touch-tip) { display: none; }
+.in-training :is(.hud-telemetry, .pip-controls) { display: none; }
 .in-training .act-btn.lesson-focus {
   border-color: var(--brass);
   background: rgba(214,184,116,.15);
@@ -1346,14 +1288,6 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   #live-guide-txt { width: 100%; order: 2; }
   #lesson-view { order: 3; margin-top: 0; font-size: 11px; }
   .live-guide-bar .pip-mini-btn { padding-inline: 4px; }
-  .in-training .action-dock { width: 100%; }
-  .in-training .act-btn { flex: 1; text-align: center; display: flex; flex-direction: column; justify-content: center; min-height: 46px; padding: 4px; }
-  .in-training .act-btn .n { white-space: normal; letter-spacing: 0; line-height: 1.15; }
-  .in-training .act-btn .k { display: none; }
-}
-@media (max-width: 360px) {
-  .in-training .hud-count { gap: 6px; }
-  .in-training .m-kills .m-val small { display: none; }
 }
 @media (max-height: 480px) {
   .live-guide-bar { top: calc(64px + var(--safe-top)); padding: 4px 8px; font-size: 12px; }
@@ -1371,7 +1305,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   box-shadow: 0 0 0 150vmax #02020380, 0 0 18px #d6b87440;
 }
 .in-training[data-lesson="skills"] .act-btn { opacity: 1; }
-.in-training[data-lesson="skills"] .hud-bottom { width: fit-content; max-width: 100%; }
+.in-training[data-lesson="skills"] .hud-bottom { width: min(var(--dock-width), 100%); }
 .in-training[data-lesson="optics"] #pip-controls,
 .in-training[data-lesson="map"] #minimap-controls,
 .in-training.drill .pip-controls {
@@ -2883,46 +2817,71 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   .rank-badge { font-size: 72px; }
 }
 
-@media (max-width: 860px) {
-  .hud-top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 14px;
+@media (max-width: 1399px) {
+  .hud-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .hud-center, .hud-right { gap: 10px; }
+  .hud-metric { gap: 4px; }
+  .hud-metric .m-lbl, .hud-phase { letter-spacing: .04em; }
+  .fleet-chip-txt { gap: 3px; letter-spacing: 0; }
+  .fleet-status-strip .fleet-chip { flex: 1; }
+}
+
+@media (max-width: 1119px) {
+  .hud-right .m-spd, .m-kills .m-val small, .m-time .m-lbl { display: none; }
+  .m-kills .m-val { min-width: 4ch; }
+  .hud-phase { font-size: 10px; }
+  .m-time .m-val, .m-kills .m-val, .m-esc .m-val { font-size: 16px; }
+}
+
+@media (max-width: 959px) {
+  .hud-left { display: flex; align-items: center; gap: 6px; }
+  .hud-phase { margin: 0; }
+  .hud-right .m-res .m-lbl { font-size: 9px; letter-spacing: 0; }
+}
+
+@media (max-width: 760px) {
+  #hud {
+    padding: calc(6px + var(--safe-top)) calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
   }
-  .hud-right { gap: 12px; }
-  .hud-right .m-spd { display: none; }
+  #hud::before { height: calc(72px + var(--safe-top)); }
+  .hud-top {
+    grid-template-columns: auto 1fr 1fr auto;
+    grid-template-areas: "left kills escaped right" "fleets fleets fleets fleets";
+    gap: 4px 6px;
+  }
+  .hud-center { display: contents; }
+  .hud-right .m-res { display: none; }
+  .m-kills { grid-area: kills; justify-self: center; }
+  .m-esc { grid-area: escaped; justify-self: center; }
+  .fleet-status-strip { grid-area: fleets; }
+  .hud-metric { gap: 3px; }
+  .hud-metric .m-lbl { font-size: 9px; letter-spacing: 0; }
+  .hud-icon-btn { min-width: 24px; padding: 0 3px; }
+  .fleet-chip-txt { top: 6px; font-size: 10px; }
+  .fleet-chip-txt .f-dot { display: none; }
+  .hud-telemetry { width: 62vw; top: calc(66px + var(--safe-top)); }
+  .tele-item { font-size: 10px; }
+}
+
+@media (max-width: 560px) {
+  .act-btn { grid-template-columns: 1fr auto; }
+  .act-btn .k { display: none; }
+  .act-btn .n, .act-btn .sub { white-space: normal; text-align: center; }
+}
+
+@media (max-width: 380px) {
+  .act-btn:lang(en) { grid-template-columns: 1fr; justify-items: center; }
+}
+
+@media (max-width: 360px) {
+  .hud-left { flex-direction: column; gap: 1px; }
+  .m-time .m-val, .m-kills .m-val, .m-esc .m-val { font-size: 13px; }
 }
 
 @media (max-width: 680px) {
-  #hud {
-    padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
-  }
-  .hud-top {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "time count right" "fleets fleets fleets" "phase phase pace";
-    grid-template-rows: 24px 22px 14px;
-    gap: 3px 10px;
-    align-items: center;
-    height: auto;
-  }
-  .hud-left, .hud-center { display: contents; }
-  .m-time { grid-area: time; }
-  .hud-count { grid-area: count; justify-content: center; gap: 10px; }
-  .hud-phase { grid-area: phase; font-size: 10px; letter-spacing: .06em; }
-  .fleet-status-strip { grid-area: fleets; align-self: start; }
-  .ghost-bar-wrap { grid-area: pace; width: 82px; margin: 0; align-self: start; }
-  #ghost-right-txt { top: 2px; font-size: 9px; letter-spacing: .03em; }
-  .m-time .m-val, .m-kills .m-val { font-size: 16px; }
-  .m-time .m-lbl, .hud-right .m-res { display: none; }
-  .hud-metric { gap: 3px; }
-  .hud-metric .m-lbl { font-size: 9px; letter-spacing: .04em; }
-  .m-kills .m-val small { font-size: 9px; }
-  .hud-icon-btn { min-width: 24px; padding: 0 3px; }
-  .fleet-chip-txt { top: 6px; font-size: 10px; gap: 3px; letter-spacing: 0; }
-  .fleet-chip-txt .f-dot { display: none; }
-  .hud-telemetry { width: 62vw; top: calc(86px + var(--safe-top)); }
-  .tele-item { font-size: 10px; }
-  .act-btn { min-width: 0; padding: 5px 10px 6px 8px; column-gap: 7px; }
-  .act-btn .n { font-size: 11.5px; letter-spacing: 0.04em; }
+  .act-btn { min-height: 40px; padding: 4px; column-gap: 4px; }
+  .act-btn .n { font-size: 11px; letter-spacing: 0; }
+  .act-btn .sub { font-size: 10px; }
 
   .hero-card,
   .settlement-card { padding: 22px 18px; }

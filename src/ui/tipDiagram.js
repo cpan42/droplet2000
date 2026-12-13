@@ -227,12 +227,15 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
       }
       droplet(342, 87);
       break;
-    case 'history':
-      label(t('本局战损', 'Destroyed'), 124, 60, white, 16);
-      line(42, 90, 378, 90, '#ffffff30', 7);
-      line(42, 90, 256, 90, gold, 7);
-      line(183, 77, 183, 103, white, 2);
-      label(t('原著进度', 'Reference'), 183, 125, gray, 16);
+    case 'fleetStatus':
+      [gold, blue, '#92bcad'].forEach((color, i) => {
+        const x = 84 + i * 126;
+        label([t('亚洲', 'Asia'), t('北美', 'N. America'), t('欧洲', 'Europe')][i], x, 47, color, 16);
+        line(x - 56, 72, x + 56, 72, '#ffffff30', 6);
+        line(x - 56, 72, x - 56 + [84, 56, 28][i], 72, color, 6);
+        label([600, 325, 138][i], x, 98, white, 18);
+        label(t('逃 ', 'E:') + [28, 61, 48][i], x, 126, blue, 15);
+      });
       break;
     case 'ranks':
       droplet(88, 56);

@@ -9,8 +9,8 @@ export class Camera2D {
     this.minZoom = 0.08;
     this.width = 1280;
     this.height = 720;
-    this.hudTopPad = 94;
-    this.hudBottomPad = 112;
+    this.hudTopPad = 44;
+    this.hudBottomPad = 62;
     this.centerY = 360;
     this.portraitRotated = false;
     this.shakeAmp = 0;
@@ -22,17 +22,16 @@ export class Camera2D {
   }
 
   _recomputeBounds() {
-    const narrow = this.width < 680;
-    // V4.7 Compact Top/Bottom HUD -> reclaim ~74px vertical space to dramatically enlarge the full-disc world circle!
-    this.hudTopPad = narrow ? 78 : 70;
-    this.hudBottomPad = narrow ? 82 : 70;
+    // Match the HUD bands in style.css. Narrow screens move the fleet strip to row two.
+    this.hudTopPad = this.width <= 760 ? 64 : 44;
+    this.hudBottomPad = this.width <= 680 ? 70 : 62;
     const availW = Math.max(200, this.width - 24);
-    const availH = Math.max(200, this.height - this.hudTopPad - this.hudBottomPad);
+    const availH = Math.max(1, this.height - this.hudTopPad - this.hudBottomPad);
     this.centerY = this.hudTopPad + availH * 0.5;
 
     // Guarantee full dashed Escape Circle fills maximum unobstructed space between compact top & bottom HUD at minZoom!
     const fitCircleZoom = Math.min(availW, availH) / (this.escapeRadius * 2.03);
-    this.minZoom = Math.max(0.04, Math.min(0.18, fitCircleZoom * 0.99));
+    this.minZoom = Math.min(0.18, fitCircleZoom * 0.99);
     if (this.targetZoom < this.minZoom) this.targetZoom = this.minZoom;
     if (this.zoom < this.minZoom) this.zoom = this.minZoom;
   }
@@ -62,7 +61,7 @@ export class Camera2D {
     this._recomputeBounds();
 
     const availW = Math.max(200, this.width - 36);
-    const availH = Math.max(200, this.height - this.hudTopPad - this.hudBottomPad);
+    const availH = Math.max(1, this.height - this.hudTopPad - this.hudBottomPad);
     const longSpan = Math.max(availW, availH);
     const shortSpan = Math.min(availW, availH);
     // Matrix is ~2500 x 720; leave generous perimeter for outer scatter & Ahead-Four breakouts

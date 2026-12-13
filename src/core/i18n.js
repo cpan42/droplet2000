@@ -149,7 +149,6 @@ export const I18N = {
     fleetEuropeanShort: '欧洲',
     fleetEscTag: '逃{n}',
     timeLeft: '用时',
-    historyGhost: '原著进度',
     destroyed: '已歼灭',
     escaped: '已逃逸',
     speed: '航速',
@@ -198,10 +197,6 @@ export const I18N = {
     btnWingStd: '编队: 12舰 (Q)',
     btnWingFast: '编队: 5舰快攻 (Q)',
     btnDecoy: '弃舰求生 (X)',
-    dropletTip: '右键拉框攻击（拉框自动缓时 · Shift+右键预排下一框）· 左键/方向键移图 · Q 锐角穿刺(30) · Space 银光巨龙(65) · E 强光扫深海(25)',
-    dropletTipMobile: '单指拉框攻击(自动战术缓时)/轻点斩首 · 双指缩放拖图 · Q(30)/E(25)/巨龙(65)',
-    fleetTip: '右键拉框 = 深海突围框（大框引敌 · 小框隐蔽 · 满后自动前进四）· 左键/方向键移图 · Q 电磁急停(30) · E 超压注液(35) · Space 舍身铸云(50·8舰撞击致盲迷航)',
-    fleetTipMobile: '单指拉框 = 深海突围框（大框引敌/小框偷跑 · 自动前进四）· 双指缩放拖图 · Q(30)/E(35)/铸云(50)',
 
     // Telemetry events
     evHistory1: 'T+01:18 · 历史上，第一队列一百艘战舰于此刻全灭',
@@ -599,7 +594,6 @@ export const I18N = {
     fleetEuropeanShort: 'EU',
     fleetEscTag: 'E:{n}',
     timeLeft: 'ELAPSED',
-    historyGhost: 'CANON PACE',
     destroyed: 'PURGED',
     escaped: 'ESCAPED',
     speed: 'SPEED',
@@ -647,10 +641,6 @@ export const I18N = {
     btnWingStd: 'Wing: 12 Ships (Q)',
     btnWingFast: 'Wing: 5 Fast (Q)',
     btnDecoy: 'Lifeboats (X)',
-    dropletTip: 'Right-Drag Attack (Auto Slow-Mo · Shift+Right Queue Next) · Left-Drag Pan · Q Snap(30) · Space Dragon(65) · E Flare(25)',
-    dropletTipMobile: '1-Finger Box (Auto Slow-Mo) / Tap Strike · 2-Finger Pinch/Pan · Shared Energy',
-    fleetTip: 'Right-Drag = Deep-Sea Breakout Box (Big box lures · Compact S-box stealth · auto Ahead Four) · Left-Drag Pan · Q EM Brake(30) · E Overpressure(35) · Space Kamikaze Cloud(50)',
-    fleetTipMobile: '1-Finger Drag = Deep-Sea Breakout Box (auto Ahead Four) · 2-Finger Zoom/Pan · Q(30)/E(35)/Kamikaze(50)',
 
     evHistory1: 'T+01:18 · Canon: First Queue of 100 warships annihilated',
     evHistory2: 'T+02:39 · Canon: Second Queue destroyed in a straight line',

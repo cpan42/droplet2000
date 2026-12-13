@@ -89,21 +89,14 @@
           <span id="h-time-val" class="m-val mono">00:00</span>
           <span id="h-time-lbl" class="m-lbl">战局用时</span>
         </div>
-        <div class="hud-phase"><span id="ghost-left-txt" class="ghost-bar-text"></span></div>
+        <div id="h-phase" class="hud-phase"></div>
       </div>
 
       <div class="hud-center">
-        <div class="hud-count">
-          <div class="hud-metric m-kills">
-            <span id="h-kills-lbl" class="m-lbl">已歼灭</span>
-            <span id="h-kills-val" class="m-val mono">0</span>
-          </div>
-          <div class="hud-metric m-esc">
-            <span id="h-esc-lbl" class="m-lbl">已逃逸</span>
-            <span id="h-esc-val" class="m-val mono">0</span>
-          </div>
+        <div class="hud-metric m-kills">
+          <span id="h-kills-lbl" class="m-lbl">已歼灭</span>
+          <span id="h-kills-val" class="m-val mono">0</span>
         </div>
-
         <div id="fleet-status-strip" class="fleet-status-strip mono">
           <div class="fleet-chip f-asian">
             <div id="f-bar-0" class="fleet-chip-bar" style="width:100%"></div>
@@ -118,11 +111,9 @@
             <span class="fleet-chip-txt"><i class="f-dot" style="background:var(--f-european)"></i><span id="f-lbl-1">欧洲舰队</span> <b id="f-val-1">550</b> <em id="f-esc-1"></em></span>
           </div>
         </div>
-
-        <div class="ghost-bar-wrap mono" aria-hidden="true">
-          <div id="ghost-fill-player" class="ghost-fill-player" style="width:0%"></div>
-          <div id="ghost-marker-canon" class="ghost-marker-canon" style="left:0%"></div>
-          <span id="ghost-right-txt" class="ghost-bar-text"></span>
+        <div class="hud-metric m-esc">
+          <span id="h-esc-lbl" class="m-lbl">已逃逸</span>
+          <span id="h-esc-val" class="m-val mono">0</span>
         </div>
       </div>
 
@@ -181,7 +172,6 @@
     </div>
 
     <div class="hud-bottom">
-      <div id="touch-tip" class="touch-tip"></div>
       <div id="energy-bar-wrap" class="energy-bar-wrap mono hidden">
         <div id="energy-bar-fill" class="energy-bar-fill" style="width:60%"></div>
         <span class="energy-tick" style="left:25%"></span>

@@ -68,29 +68,6 @@ export const ShipState = {
   ABANDONED: 8, // Canon lifeboat evacuation: crew ejected, empty hull powered down & drifting dark
 };
 
-const HISTORY_ANCHORS = [
-  [0, 0.0],
-  [13, 0.05],
-  [27, 0.10],
-  [52, 0.15],
-  [130, 0.30],
-  [200, 0.52],
-  [300, 0.999],
-];
-
-export function getHistoricalKillFraction(sec) {
-  if (sec <= 0) return 0;
-  if (sec >= 300) return 0.999;
-  for (let i = 0; i < HISTORY_ANCHORS.length - 1; i++) {
-    const [t0, v0] = HISTORY_ANCHORS[i];
-    const [t1, v1] = HISTORY_ANCHORS[i + 1];
-    if (sec >= t0 && sec <= t1) {
-      return v0 + ((sec - t0) / (t1 - t0)) * (v1 - v0);
-    }
-  }
-  return 0.999;
-}
-
 export function normalizeAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
   while (a < -Math.PI) a += Math.PI * 2;
