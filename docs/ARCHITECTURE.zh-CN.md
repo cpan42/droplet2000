@@ -25,7 +25,10 @@ flowchart TD
 
 | 职责 | 主要入口 |
 | --- | --- |
-| 页面切换、输入、固定步长累加器 | [main.js](../src/main.js)、[页面结构](../src/index.html)、[样式](../src/style.css) |
+| 页面切换、键盘、固定步长累加器 | [main.js](../src/main.js)、[页面结构](../src/index.html)、[样式](../src/style.css) |
+| 战场手势与状态 | [鼠标与触屏输入](../src/ui/battlePointer.js)、[战斗面板与技能栏](../src/ui/battleHud.js) |
+| 回放与导出 | [播放控制](../src/ui/replayControls.js)、[录像分享](../src/ui/replaySharing.js) |
+| 每日竞技场 | [榜单与成绩提交](../src/ui/dailyArena.js)、[验证组件](../src/ui/turnstile.js) |
 | 状态转换、能量与计分 | [world.js](../src/core/world.js)、[空间索引](../src/core/spatial.js)、[确定性数学](../src/core/detMath.js) |
 | 对手与同种子示范 | [水滴 AI](../src/ai/dropletAI.js)、[舰队 AI](../src/ai/fleetAI.js)、[示范教练](../src/ai/masterCoach.js) |
 | 绘制与镜头 | [渲染器](../src/render/renderer.js)、[镜头](../src/render/camera.js)、[特效](../src/render/fx.js) |

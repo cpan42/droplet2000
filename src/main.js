@@ -1,34 +1,17 @@
-// V2.0 Main Application Controller — Single Focused Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape
-
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
-import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey, nextUtcResetMs } from './core/rng.js';
+import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey } from './core/rng.js';
 import {
   DT,
-  MATCH_TICKS,
-  ShipState,
   createWorld,
   stepWorld,
   computeMatchSummary,
-  getActiveSyncSlotCount,
-  getActiveBreakoutBoxes,
   evaluateKillBox,
   evaluateBreakoutBox,
-  setDropletKillBox,
-  quickInterceptAt,
-  commandDropletSnapSkill,
-  commandDropletDragonSkill,
-  commandDropletFlareSkill,
-  selectFleetByBox,
-  commandFleetScatter,
-  commandFleetDeepSea,
-  commandFleetAheadFour,
-  commandFleetIntercept,
-  commandFleetAbandonDecoy,
 } from './core/world.js';
 import { updateDropletAI } from './ai/dropletAI.js';
 import { updateFleetAI } from './ai/fleetAI.js';
-import { createCoachState, stepDropletMasterCoach, stepFleetMasterCoach } from './ai/masterCoach.js';
+import { stepDropletMasterCoach, stepFleetMasterCoach } from './ai/masterCoach.js';
 import { DepartureScene, DEPARTURE_SECONDS } from './render/departure.js';
 import { drawTitleProbe } from './render/titlePlate.js';
 import { Camera2D } from './render/camera.js';
@@ -38,7 +21,7 @@ import { createMixer } from './ui/mixer.js';
 import { ProceduralAudio } from './audio/audio.js';
 import { medals, readCareer, recordCareer, recordMilestone } from './core/career.js';
 import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
-import { renderBestLines, renderCareerResult, renderArchive, renderMoments, momentTitle } from './ui/career.js';
+import { renderBestLines, renderCareerResult, renderArchive, renderMoments } from './ui/career.js';
 import { formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
 import { drawCalligraphyArt, buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
 import { drawManualBackdrop } from './render/manualBackdrop.js';
@@ -49,7 +32,6 @@ import {
   dispatchPlayerAction,
   applyReplayAction,
   finalizeReplayRecord,
-  encodeReplayToShareCode,
   decodeReplayInput,
   REPLAY_MAX_SAVED,
   loadSavedBattles,
@@ -57,29 +39,28 @@ import {
   deleteBattleRecord,
 } from './core/replay.js';
 import { loadBattleReport, queueReports, warmNextReport, forgetQueuedReport } from './core/reportLoader.js';
-import { ClipCheckpoints, restoreClipPoint } from './core/clipCheckpoints.js';
-import { createReplayWorldInstance } from './core/battleReport.js';
+import { ClipCheckpoints } from './core/clipCheckpoints.js';
 import { FEATURED_REPLAYS } from './core/featuredReplays.js';
 import {
-  DAILY_ENGINE_VER,
   isDailyOnlineEnabled,
-  getTurnstileSitekey,
-  sanitizeClientCallsign,
   getOrCreateDailyNickname,
-  rollNewDailyNickname,
-  isAutoDailyNickname,
-  fetchDailyBoard,
   fetchArenaHonor,
-  submitDailyScore,
-  fetchDailyReplay,
-  shareReplayOnline,
   fetchSharedReplayByCode,
-  buildShareShortUrl,
   sendGameplayMetric,
 } from './core/dailyApi.js';
 import {
-  LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, trainingResult, frameTrainingOverview, createTrainingBattle, advanceTraining, issueTrainingOrder,
-  trainingBoxSelection, trainingGroupRect, frameTrainingBattle, snapTrainingDrag,
+  LESSON_PAUSE_SECONDS,
+  LESSON_RESULT_SECONDS,
+  trainingStep,
+  trainingResult,
+  frameTrainingOverview,
+  createTrainingBattle,
+  advanceTraining,
+  issueTrainingOrder,
+  trainingBoxSelection,
+  trainingGroupRect,
+  frameTrainingBattle,
+  snapTrainingDrag,
 } from './ui/training.js';
 import { FirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
 import { closingQuotes, quoteSource } from './config/quotes.js';
@@ -91,9 +72,12 @@ import { createAcquisition } from './core/acquisition.js';
 import { initSiteLike } from './ui/siteLike.js';
 import { paintArenaScene } from './render/arena.js';
 import { drawVaultBackdrop } from './render/vaultBackdrop.js';
-import { formatUtcCountdown, renderDailyBoardModal } from './ui/dailyModal.js';
-
-const $ = (id) => document.getElementById(id);
+import { $, escapeHtml } from './ui/dom.js';
+import { createBattleHud } from './ui/battleHud.js';
+import { bindBattlePointer } from './ui/battlePointer.js';
+import { createDailyArena } from './ui/dailyArena.js';
+import { createReplaySharing } from './ui/replaySharing.js';
+import { createReplayControls } from './ui/replayControls.js';
 
 const canvas = $('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -995,274 +979,6 @@ function enterPlayingState() {
   updateLiveGuideDom();
 }
 
-function buildActionDock() {
-  const dock = $('action-dock');
-  dock.innerHTML = '';
-  if (!app.world) return;
-  $('energy-bar-wrap').classList.remove('hidden');
-
-  const addBtn = (id, text, sub, code) => {
-    const b = document.createElement('button');
-    b.id = id;
-    b.className = 'act-btn';
-    const keyMatch = /\s*\(([^)]+)\)\s*$/.exec(text);
-    const key = keyMatch ? keyMatch[1] : '';
-    const name = keyMatch ? text.slice(0, keyMatch.index) : text;
-    const isSpace = key === 'Space';
-    const keyLabel = isSpace ? (t.lang === 'en' ? 'SPACE' : '空格') : key;
-    b.innerHTML = `<span class="${isSpace ? 'k k-space' : 'k'}">${escapeHtml(keyLabel)}</span><span class="n">${escapeHtml(name)}</span><span class="sub">${sub}</span>`;
-    b.title = text;
-    b.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      audio.unlock();
-      trySkill(code);
-    });
-    dock.appendChild(b);
-  };
-
-  let tickCosts;
-  if (app.playerSide === 'droplet') {
-    const cfg = app.world.cfg;
-    addBtn('act-snap', t.t('btnSnap'), `${cfg.skillCostSnap} ϟ`, 'S');
-    addBtn('act-dragon', t.t('btnDragon'), `${cfg.skillCostDragon} ϟ`, 'D');
-    addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, 'F');
-    tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
-  } else {
-    // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30ϟ) | E Overpressure (35ϟ) | Space Kamikaze Cloud (50ϟ · 14s CD)!
-    addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', 'H');
-    addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', 'R');
-    addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', 'Z');
-    tickCosts = [30, 35, 50];
-  }
-  document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick, i) => {
-    const cost = tickCosts[i] ?? 0;
-    tick.style.left = `${cost}%`;
-    tick.dataset.cost = String(cost);
-  });
-}
-
-function setSkillBtnState(el, state, subText, meterPct = 0, barPct = 0) {
-  if (!el) return;
-  const isReady = state === 'ready';
-  const prevReady = el._prevSkillReady;
-  el.classList.toggle('active', state === 'active');
-  el.classList.toggle('ready', isReady);
-  el.classList.toggle('cooling', state === 'cooling');
-  el.classList.toggle('no-energy', state === 'no-energy');
-  el.classList.toggle('blocked', state === 'blocked');
-  el.classList.toggle('insufficient', state !== 'ready' && state !== 'active');
-  el.style.setProperty('--meter', `${Math.max(0, Math.min(100, meterPct)).toFixed(1)}%`);
-  el.style.setProperty('--bar', `${Math.max(0, Math.min(100, barPct)).toFixed(1)}%`);
-  const subEl = el.querySelector('.sub');
-  if (subEl && subEl.textContent !== subText) subEl.textContent = subText;
-  if (prevReady === false && isReady && !settings.reducedFx) {
-    el.classList.remove('ready-flash');
-    void el.offsetWidth;
-    el.classList.add('ready-flash');
-  } else if (!isReady) {
-    el.classList.remove('ready-flash');
-  }
-  el._prevSkillReady = isReady;
-}
-
-function updateEnergyTicks(currentEnergy) {
-  document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick) => {
-    tick.classList.toggle('reached', currentEnergy >= Number(tick.dataset.cost || 0));
-  });
-}
-
-function updateHudDom() {
-  const w = app.world;
-  if (!w || (app.screen !== 'playing' && !app.obOpen)) return;
-  const { stats, droplet, fleetState, cfg, playerSide } = w;
-
-  if (app.obMode === 'arrival') updateArrivalClock();
-  const elapsedSec = Math.floor(w.tick / 60);
-  $('h-time-lbl').textContent = t.t('timeLeft');
-  $('h-time-val').textContent = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
-
-  $('h-kills-lbl').textContent = t.t('destroyed');
-  $('h-kills-val').innerHTML = `${stats.destroyed}<small>/ ${stats.totalShips}</small>`;
-  $('h-esc-lbl').textContent = t.t('escaped');
-  $('h-esc-val').textContent = String(stats.escaped);
-
-  if (playerSide === 'droplet') {
-    const eNow = Math.floor(droplet.energy);
-    $('h-res-lbl').textContent = t.t('energy');
-    $('h-res-val').innerHTML = `${eNow}<small>ϟ</small>`;
-    $('h-spd-lbl').textContent = t.t('speed');
-    const isSnapping = Boolean(droplet.snapDash && droplet.snapDash.active);
-    const kmSpd = isSnapping ? 165 : droplet.tier === 2 ? 120 : droplet.tier === 1 ? 65 : 32;
-    const mult = isSnapping ? 1.0 : (droplet.activeBox ? droplet.activeBox.speedMult : 1.0) * (droplet.dragonTimer > 0 ? cfg.dragonSpeedMult : 1.0);
-    $('h-spd-val').innerHTML = `${Math.round(kmSpd * mult * (droplet.dragonTimer > 0 || isSnapping ? 1.0 : droplet.slowFactor))}<small>km/s</small>`;
-
-    $('energy-bar-lbl').textContent = t.t('energy');
-    $('energy-bar-val').textContent = `${eNow} / ${cfg.energyMax} ϟ`;
-    $('energy-bar-fill').style.width = `${Math.min(100, (droplet.energy / cfg.energyMax) * 100).toFixed(1)}%`;
-    updateEnergyTicks(droplet.energy);
-
-    const bSnap = $('act-snap');
-    if (bSnap) {
-      if (isSnapping) {
-        setSkillBtnState(bSnap, 'active', t.lang === 'en' ? 'PIERCING' : '贯穿中', 0, 100);
-      } else if (droplet.energy < cfg.skillCostSnap) {
-        setSkillBtnState(bSnap, 'no-energy', `${cfg.skillCostSnap} ϟ`, 0, (droplet.energy / cfg.skillCostSnap) * 100);
-      } else {
-        setSkillBtnState(bSnap, 'ready', `${cfg.skillCostSnap} ϟ`, 0, 100);
-      }
-    }
-    const bDragon = $('act-dragon');
-    if (bDragon) {
-      if (droplet.dragonTimer > 0) {
-        setSkillBtnState(bDragon, 'active', `${droplet.dragonTimer.toFixed(1)}s`, 0, (droplet.dragonTimer / cfg.dragonDuration) * 100);
-      } else if (droplet.dragonCd > 0) {
-        const pct = (1 - droplet.dragonCd / cfg.dragonCd) * 100;
-        setSkillBtnState(bDragon, 'cooling', `CD ${Math.ceil(droplet.dragonCd)}s`, pct, pct);
-      } else if (droplet.energy < cfg.skillCostDragon) {
-        setSkillBtnState(bDragon, 'no-energy', `${cfg.skillCostDragon} ϟ`, 0, (droplet.energy / cfg.skillCostDragon) * 100);
-      } else {
-        setSkillBtnState(bDragon, 'ready', `${cfg.skillCostDragon} ϟ`, 0, 100);
-      }
-    }
-    const bFlare = $('act-flare');
-    if (bFlare) {
-      if (droplet.flareTimer > 0) {
-        setSkillBtnState(bFlare, 'active', `${droplet.flareTimer.toFixed(1)}s`, 0, (droplet.flareTimer / cfg.flareDuration) * 100);
-      } else if (droplet.flareCd > 0) {
-        const pct = (1 - droplet.flareCd / cfg.flareCd) * 100;
-        setSkillBtnState(bFlare, 'cooling', `CD ${Math.ceil(droplet.flareCd)}s`, pct, pct);
-      } else if (droplet.energy < cfg.skillCostFlare) {
-        setSkillBtnState(bFlare, 'no-energy', `${cfg.skillCostFlare} ϟ`, 0, (droplet.energy / cfg.skillCostFlare) * 100);
-      } else {
-        setSkillBtnState(bFlare, 'ready', `${cfg.skillCostFlare} ϟ`, 0, 100);
-      }
-    }
-  } else {
-    const activeBoxes = getActiveBreakoutBoxes(w);
-    const maxSlots = fleetState.endgameClimaxTriggered ? cfg.deepSeaSlots + 1 : cfg.deepSeaSlots;
-    const freeSlots = Math.max(0, maxSlots - activeBoxes.length);
-    const locked = fleetState.phase === 0;
-    const lockRem = Math.max(1, Math.ceil((fleetState.awakeTick - w.tick) / 60));
-    const lockPct = locked ? (w.tick / Math.max(1, fleetState.awakeTick)) * 100 : 100;
-    const lockTxt = t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`;
-    const eNow = Math.floor(fleetState.energy || 0);
-    const eMax = fleetState.energyMax || 100;
-
-    $('h-res-lbl').textContent = t.t('deepSeaSlots');
-    $('h-res-val').textContent = locked ? `${lockRem}s` : `${freeSlots}/${maxSlots}`;
-    $('h-spd-lbl').textContent = t.t('commandPower');
-    $('h-spd-val').innerHTML = `${eNow}<small>ϟ</small>`;
-
-    $('energy-bar-lbl').textContent = fleetState.endgameClimaxTriggered
-      ? (t.lang === 'en' ? `${t.t('commandPower')} · OVERDRIVE` : `${t.t('commandPower')} · 绝境超频`)
-      : t.t('commandPower');
-    $('energy-bar-val').textContent = `${eNow} / ${eMax} ϟ`;
-    $('energy-bar-fill').style.width = `${Math.min(100, (eNow / eMax) * 100).toFixed(1)}%`;
-    updateEnergyTicks(fleetState.energy || 0);
-
-    const bPin = $('act-fleet-pin');
-    if (bPin) {
-      if (locked) {
-        setSkillBtnState(bPin, 'blocked', lockTxt, lockPct, 0);
-      } else if (droplet.slowTimer > 0.2) {
-        setSkillBtnState(bPin, 'active', `${droplet.slowTimer.toFixed(1)}s`, 0, Math.min(100, (droplet.slowTimer / 2.6) * 100));
-      } else if (fleetState.pinSkillCd > 0) {
-        const pct = (1 - fleetState.pinSkillCd / 8.0) * 100;
-        setSkillBtnState(bPin, 'cooling', `CD ${Math.ceil(fleetState.pinSkillCd)}s`, pct, pct);
-      } else if (fleetState.energy < 30) {
-        setSkillBtnState(bPin, 'no-energy', '30 ϟ', 0, (fleetState.energy / 30) * 100);
-      } else {
-        setSkillBtnState(bPin, 'ready', '30 ϟ', 0, 100);
-      }
-    }
-    const bOver = $('act-fleet-overpress');
-    if (bOver) {
-      const hasDS = activeBoxes.length > 0;
-      if (locked) {
-        setSkillBtnState(bOver, 'blocked', lockTxt, lockPct, 0);
-      } else if (fleetState.overpressSkillCd > 0) {
-        const pct = (1 - fleetState.overpressSkillCd / 10.0) * 100;
-        setSkillBtnState(bOver, 'cooling', `CD ${Math.ceil(fleetState.overpressSkillCd)}s`, pct, pct);
-      } else if (fleetState.energy < 35) {
-        setSkillBtnState(bOver, 'no-energy', '35 ϟ', 0, (fleetState.energy / 35) * 100);
-      } else if (!hasDS) {
-        setSkillBtnState(bOver, 'blocked', t.lang === 'en' ? 'NEED BOX' : '需先拉突围框', 0, 0);
-      } else {
-        setSkillBtnState(bOver, 'ready', '35 ϟ', 0, 100);
-      }
-    }
-    const bCage = $('act-fleet-cage');
-    if (bCage) {
-      const isActive = Boolean(fleetState.cloudCage);
-      if (locked) {
-        setSkillBtnState(bCage, 'blocked', lockTxt, lockPct, 0);
-      } else if (isActive) {
-        const maxT = fleetState.cloudCage.maxTimer || 4.5;
-        setSkillBtnState(bCage, 'active', `${fleetState.cloudCage.timer.toFixed(1)}s`, 0, (fleetState.cloudCage.timer / maxT) * 100);
-      } else if (fleetState.cageSkillCd > 0) {
-        const pct = (1 - fleetState.cageSkillCd / 14.0) * 100;
-        setSkillBtnState(bCage, 'cooling', `CD ${Math.ceil(fleetState.cageSkillCd)}s`, pct, pct);
-      } else if (fleetState.energy < 50) {
-        setSkillBtnState(bCage, 'no-energy', '50 ϟ', 0, (fleetState.energy / 50) * 100);
-      } else {
-        setSkillBtnState(bCage, 'ready', '50 ϟ', 0, 100);
-      }
-    }
-  }
-
-  const phase = t.t(`phase${fleetState.phase}`);
-  $('h-phase').textContent = camera.width < 960 ? phase.split(/\s/, 1)[0] : phase;
-
-  // Real-time Three-Fleet Status Strip (Asian 800 | North American 650 | European 550)
-  if (stats.fleets) {
-    const compact = camera.width < 1200;
-    const fKeys = [
-      compact ? 'fleetAsianShort' : 'fleetAsian',
-      compact ? 'fleetEuropeanShort' : 'fleetEuropean',
-      compact ? 'fleetAmericanShort' : 'fleetAmerican',
-    ];
-    for (let f = 0; f < 3; f++) {
-      const fl = stats.fleets[f];
-      const pct = fl.total > 0 ? (fl.alive / fl.total) * 100 : 0;
-      const bar = $(`f-bar-${f}`);
-      const lbl = $(`f-lbl-${f}`);
-      const val = $(`f-val-${f}`);
-      const esc = $(`f-esc-${f}`);
-      if (bar) bar.style.width = `${pct.toFixed(1)}%`;
-      if (lbl) lbl.textContent = t.t(fKeys[f]);
-      if (val) val.textContent = camera.width < 1120 ? `${fl.alive}` : `${fl.alive}/${fl.total}`;
-      if (esc) esc.textContent = fl.escaped > 0 ? t.t('fleetEscTag', { n: fl.escaped }) : '';
-    }
-  }
-
-  // Telemetry feed
-  const teleEl = $('hud-telemetry');
-  const recent = w.telemetryLog.slice(0, 4);
-  teleEl.innerHTML = recent.map((item) => {
-    return `<div class="tele-item ${item.tone}">${escapeHtml(formatTelemetryText(item))}</div>`;
-  }).join('');
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
-
-function formatTelemetryText(item) {
-  const vars = item.vars
-    ? {
-        ...item.vars,
-        name: t.lang === 'en' && item.vars.nameEn ? item.vars.nameEn : item.vars.name,
-        a: t.lang === 'en' && item.vars.aEn ? item.vars.aEn : item.vars.a,
-        b: t.lang === 'en' && item.vars.bEn ? item.vars.bEn : item.vars.b,
-      }
-    : null;
-  return t.t(item.key, vars);
-}
-
 function finishMatch(showDeparture) {
   if (app.obActive) return exitTraining();
   setFirstGuide(null);
@@ -1489,237 +1205,9 @@ function populateSettlementUI() {
   }
 }
 
-// =========================================================================
-// Unified 3A Input (100% Unified Across BOTH Droplet & Human Fleet!):
-// PC: Right-Drag/Right-Click = Box / Quick Action (+0.28x Slow-Mo); Left-Drag / Middle-Drag / Arrows = Pan Map!
-// Mobile: 1-Finger Drag/Tap = Box / Quick Action; 2-Finger Pinch/Pan = Zoom & Pan!
-// =========================================================================
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-canvas.addEventListener('pointerdown', (e) => {
-  audio.unlock();
-  if (app.screen !== 'playing' || !app.world) return;
-
-  if (e.pointerType === 'touch') {
-    app.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (app.activeTouches.size >= 2) {
-      // Switch smoothly into 2-finger pinch zoom & map pan (cancel any in-progress box drag)
-      app.pointer.down = false;
-      app.uiState.previewBox = null;
-      app.uiState.fleetDrag = null;
-      app.uiState.fleetBreakoutPreview = null;
-      const pts = [...app.activeTouches.values()];
-      app.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      app.lastPinchCenter = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
-      return;
-    }
-  }
-
-  // Warcraft III-Style RTS Minimap Interaction (Left-Click/Drag Pan Camera; Right-Click Direct Strike/Scatter!)
-  if (renderer.hitTestMinimap(e.clientX, e.clientY, camera, app.uiState)) {
-    const mWorld = renderer.minimapScreenToWorld(e.clientX, e.clientY, camera, app.world);
-    if (app.obActive && e.button === 2) return;
-    if (e.button === 2 && !app.replayPlayer.active) {
-      if (app.playerSide === 'droplet') {
-        tapSelection('Q', mWorld.x, mWorld.y);
-        renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
-      } else if (app.world.fleetState.phase > 0) {
-        tapSelection('O', mWorld.x - 135, mWorld.y - 115, mWorld.x + 135, mWorld.y + 115);
-        renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
-      }
-      return;
-    }
-    app.pointer.down = true;
-    app.pointer.minimapPan = true;
-    if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
-    onLessonCameraMove();
-    app.pointer.button = e.button;
-    app.pointer.isTouch = e.pointerType === 'touch';
-    camera.panToWorld(mWorld.x, mWorld.y, true);
-    if (app.replayPlayer.active) app.replayPlayer.followDroplet = false;
-    canvas.style.cursor = 'crosshair';
-    return;
-  }
-
-  const wPos = camera.screenToWorld(e.clientX, e.clientY);
-  const isTouch = e.pointerType === 'touch';
-  // Camera controls remain live when the simulation is waiting for a lesson action.
-  const pan = !isTouch && (e.button === 0 || e.button === 1);
-  if (app.obActive && !pan && (app.obMode !== 'practice' || !app.obStep.box)) return;
-  if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
-  app.pointer.down = true;
-  app.pointer.minimapPan = false;
-  app.pointer.button = e.button;
-  app.pointer.isTouch = isTouch;
-  app.pointer.startX = e.clientX;
-  app.pointer.startY = e.clientY;
-  app.pointer.lastX = e.clientX;
-  app.pointer.lastY = e.clientY;
-  app.pointer.worldStart = wPos;
-  app.pointer.worldCurr = wPos;
-  app.pointer.panning = false;
-  app.pointer.shiftKey = Boolean(e.shiftKey);
-
-  // During War Replay, dragging freely pans the cinema camera without altering recorded commands!
-  if (app.replayPlayer.active) {
-    app.pointer.panning = true;
-    app.replayPlayer.followDroplet = false;
-    canvas.style.cursor = 'grabbing';
-    return;
-  }
-
-  if (app.playerSide === 'droplet') {
-    const isAttackAction = isTouch || e.button === 2;
-    if (isAttackAction) {
-      app.uiState.previewIsQueue = Boolean(e.shiftKey);
-      app.uiState.previewBox = evaluateKillBox(app.world, wPos.x - 40, wPos.y - 40, wPos.x + 40, wPos.y + 40, 26);
-    } else if (e.button === 0 || e.button === 1) {
-      app.pointer.panning = true;
-      canvas.style.cursor = 'grabbing';
-    }
-  } else {
-    // V4.5 Unified 3A Controls (100% identical to Droplet!): Right-Drag / 1-Finger Drag = Deep-Sea Breakout Box; Left-Drag / Middle-Drag = Pan Map!
-    const isBoxAction = isTouch || e.button === 2;
-    if (isBoxAction) {
-      if (app.world.fleetState.phase > 0) {
-        app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, wPos.x - 45, wPos.y - 45, wPos.x + 45, wPos.y + 45);
-      }
-    } else if (e.button === 0 || e.button === 1) {
-      app.pointer.panning = true;
-      canvas.style.cursor = 'grabbing';
-    }
-  }
+bindBattlePointer({
+  app, canvas, camera, renderer, audio, onLessonCameraMove, guideFeedback, tapSelection, dragBox,
 });
-
-canvas.addEventListener('pointermove', (e) => {
-  if (app.screen !== 'playing' || !app.world) return;
-
-  if (e.pointerType === 'touch' && app.activeTouches.has(e.pointerId)) {
-    app.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (app.activeTouches.size >= 2) {
-      const pts = [...app.activeTouches.values()];
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const center = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
-      if (app.lastPinchDist > 10 && dist > 10) {
-        const previous = camera.targetZoom;
-        camera.zoomBy(dist / app.lastPinchDist);
-        if (camera.targetZoom !== previous) onLessonCameraMove('zoom');
-      }
-      if (app.lastPinchCenter) {
-        if (center.x !== app.lastPinchCenter.x || center.y !== app.lastPinchCenter.y) onLessonCameraMove('pan');
-        camera.panByScreenDelta(center.x - app.lastPinchCenter.x, center.y - app.lastPinchCenter.y);
-      }
-      app.lastPinchDist = dist;
-      app.lastPinchCenter = center;
-      return;
-    }
-  }
-
-  if (!app.pointer.down) return;
-  if (app.pointer.minimapPan) {
-    const mWorld = renderer.minimapScreenToWorld(e.clientX, e.clientY, camera, app.world);
-    camera.panToWorld(mWorld.x, mWorld.y, true);
-    return;
-  }
-  const dx = e.clientX - app.pointer.lastX;
-  const dy = e.clientY - app.pointer.lastY;
-  app.pointer.lastX = e.clientX;
-  app.pointer.lastY = e.clientY;
-
-  if (app.pointer.panning) {
-    if (dx || dy) onLessonCameraMove('pan');
-    camera.panByScreenDelta(dx, dy);
-    return;
-  }
-
-  const wPos = camera.screenToWorld(e.clientX, e.clientY);
-  app.pointer.worldCurr = wPos;
-
-  if (app.playerSide === 'droplet' && (app.pointer.isTouch || app.pointer.button === 2)) {
-    const ws = app.pointer.worldStart;
-    app.pointer.shiftKey = Boolean(e.shiftKey);
-    app.uiState.previewIsQueue = app.pointer.shiftKey;
-    app.uiState.previewBox = evaluateKillBox(app.world, ws.x, ws.y, wPos.x, wPos.y, 28);
-  } else if (app.playerSide === 'fleet' && app.uiState.fleetBreakoutPreview) {
-    const ws = app.pointer.worldStart;
-    const coords = [ws.x, ws.y, wPos.x, wPos.y];
-    const drag = app.obActive ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords.map(Math.round)) : coords;
-    app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, ...drag);
-  }
-});
-
-function handlePointerEnd(e) {
-  if (e.pointerType === 'touch') {
-    app.activeTouches.delete(e.pointerId);
-    if (app.activeTouches.size < 2) {
-      app.lastPinchDist = 0;
-      app.lastPinchCenter = null;
-    }
-  }
-  if (!app.pointer.down) return;
-  if (app.pointer.minimapPan) {
-    app.pointer.down = false;
-    app.pointer.minimapPan = false;
-    canvas.style.cursor = 'default';
-    return;
-  }
-  const screenDrag = Math.hypot(e.clientX - app.pointer.startX, e.clientY - app.pointer.startY);
-  const ws = app.pointer.worldStart;
-  const we = camera.screenToWorld(e.clientX, e.clientY);
-  const btn = app.pointer.button;
-  const isTouch = app.pointer.isTouch;
-  const wasPanning = app.pointer.panning;
-  const isQueue = Boolean(e.shiftKey || app.pointer.shiftKey);
-  app.pointer.down = false;
-  app.pointer.panning = false;
-  app.pointer.shiftKey = false;
-  canvas.style.cursor = 'default';
-
-  if (e.type === 'pointercancel' || app.screen !== 'playing' || !app.world || app.replayPlayer.active) {
-    app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
-    return;
-  }
-  if (app.obActive && !wasPanning && screenDrag < 18) {
-    app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
-    guideFeedback({ key: 'trainDrag' });
-    return;
-  }
-  if (wasPanning) {
-    const guide = app.guide;
-    if (guide && !guide.boxed && (guide.side === 'droplet' || app.world.fleetState.phase) && btn === 0 && screenDrag >= 18 && ++guide.pans === 2) {
-      guide.touch = false;
-      guide.hint('guidePan', app.world.tick);
-    }
-    return;
-  }
-
-  if (app.playerSide === 'droplet') {
-    app.uiState.previewBox = null;
-    app.uiState.previewIsQueue = false;
-    if (isTouch || btn === 2) {
-      if (screenDrag < 18) {
-        // Right-click / tap -> surgical intercept attack command (or Shift+Click queue!)
-        if (isQueue) tapSelection('N', we.x - 145, we.y - 145, we.x + 145, we.y + 145);
-        else tapSelection('Q', we.x, we.y);
-      } else {
-        dragBox(isQueue ? 'N' : 'B', ws, we);
-      }
-    }
-  } else if (app.uiState.fleetBreakoutPreview) {
-    app.uiState.fleetBreakoutPreview = null;
-    if (isTouch || btn === 2) {
-      if (screenDrag < 18) {
-        // Quick Right-Click / Tap = instant compact S-grade Breakout Box around cursor!
-        tapSelection('O', we.x - 135, we.y - 115, we.x + 135, we.y + 115);
-      } else {
-        dragBox('O', ws, we);
-      }
-    }
-  }
-}
-
-canvas.addEventListener('pointerup', handlePointerEnd);
-canvas.addEventListener('pointercancel', handlePointerEnd);
 
 function zoomWithWheel(e) {
   if (!e.deltaY) return;
@@ -2193,23 +1681,6 @@ function formatDateShort(ts) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function getReplayActionLabel(code) {
-  if (code === 'B') return t.t('repActBox');
-  if (code === 'N') return t.t('repActQueue');
-  if (code === 'Q') return t.t('repActQuick');
-  if (code === 'S') return t.t('repActSnap');
-  if (code === 'D') return t.t('repActDragon');
-  if (code === 'F') return t.t('repActFlare');
-  if (code === 'O') return t.t('repActBreakoutBox');
-  if (code === 'H') return t.t('repActFleetPin');
-  if (code === 'R' || code === 'Y') return t.t('repActFleetFeint');
-  if (code === 'Z') return t.t('repActFleetCage');
-  if (code === 'V') return t.t('repActFleetEvade');
-  if (code === 'M') return t.t('repActFleetBarrage');
-  if (code === 'J') return t.t('repActFleetForceA4');
-  return t.t('repActFleet');
-}
-
 function announceMilestone(id, date) {
   if (!recordMilestone(platform, id, date)) return '';
   if (!$('battles-overlay').classList.contains('hidden')) {
@@ -2222,75 +1693,6 @@ function announceMilestone(id, date) {
 function syncArenaHonor(date) {
   const message = announceMilestone('hall', date);
   if (message) showToast(message);
-}
-
-function replayCopyResult(ok, success, failure = t.t('copyFailed')) {
-  if (!ok) return showToast(failure);
-  acquisition.share();
-  const award = announceMilestone('signal', Date.now());
-  showToast(award ? (t.lang === 'en' ? 'Copied · ' : '已复制 · ') + award : success);
-}
-
-async function copyShareShortUrl(shareCode) {
-  const url = buildShareShortUrl(shareCode);
-  const ok = await platform.copyText(url);
-  replayCopyResult(ok, t.t('dailyShareLinkCopied', { url }));
-  return ok;
-}
-
-async function shareReplayRecord(rec, triggerBtn = null) {
-  if (!rec) return;
-  // The short-link API requires at least one command. An idle match can still replay by seed.
-  if (!isDailyOnlineEnabled() || !rec.actions?.length) {
-    const code = encodeReplayToShareCode(rec);
-    const isHttp = typeof window !== 'undefined' && /^https?:/i.test(window.location.protocol);
-    const text = isHttp ? `${platform.gameShareBase()}#replay=${code}` : code;
-    const ok = await platform.copyText(text);
-    replayCopyResult(ok, t.t(isHttp ? 'replaySharedToast' : 'replayCodeCopied'));
-    return ok;
-  }
-
-  if (rec.shareCode) {
-    return copyShareShortUrl(rec.shareCode);
-  }
-
-  const prevLabel = triggerBtn ? triggerBtn.textContent : '';
-  if (triggerBtn) {
-    triggerBtn.disabled = true;
-    triggerBtn.textContent = t.t('dailySharingLink');
-  }
-  try {
-    const replayDdr1 = encodeReplayToShareCode(rec);
-    const res = await shareReplayOnline(platform, {
-      replayDdr1,
-      nickname: getOrCreateDailyNickname(platform),
-    });
-    rec.shareCode = res.shareCode;
-    if (!rec.featured) {
-      saveBattleRecord(platform, rec);
-    }
-    const url = res.url || buildShareShortUrl(res.shareCode);
-    const ok = await platform.copyText(url);
-    replayCopyResult(ok, t.t('dailyShareLinkCopied', { url }), t.t('dailyShareLinkReady', { url }));
-    return ok;
-  } catch (err) {
-    showToast(t.t('dailyShareErr', { err: err?.message || 'error' }));
-  } finally {
-    if (triggerBtn) {
-      triggerBtn.disabled = false;
-      triggerBtn.textContent = prevLabel;
-    }
-  }
-}
-
-function exportReplayFile(rec) {
-  try {
-    const blob = new Blob([JSON.stringify(rec)], { type: 'application/json;charset=utf-8' });
-    const ok = platform.downloadBlob(blob, `doomsday-replay-${rec.seed}-${rec.summary?.rank || 'S'}.json`);
-    showToast(t.t(ok ? 'replayExportedToast' : 'exportFailed'));
-  } catch {
-    showToast(t.t('exportFailed'));
-  }
 }
 
 // The live result stays intact behind the vault, including any pending daily submission.
@@ -2511,227 +1913,6 @@ function renderBattlesList() {
   }
 }
 
-function inferReplayCoachTip(act, side) {
-  const code = act[1];
-  if (side === 'droplet') {
-    if (code === 'S') return 'coachTipSnap';
-    if (code === 'D') return 'coachTipDragon';
-    if (code === 'F') return 'coachTipFlare';
-    if (code === 'Q') return 'coachTipSpearBox';
-    if (code === 'B') {
-      const w = Math.abs(act[4] - act[2]);
-      const h = Math.abs(act[5] - act[3]);
-      if (Math.max(w / Math.max(1, h), h / Math.max(1, w)) >= 2.8) return 'coachTipSStrip';
-      return 'coachTipDeepSeaSnipe';
-    }
-  } else {
-    if (code === 'O' || code === 'P' || code === 'U') return 'coachTipFleetDeepSea';
-    if (code === 'Z' || code === 'J' || code === 'A') return 'coachTipFleetAheadFour';
-    if (code === 'H' || code === 'M' || code === 'I' || code === 'K') return 'coachTipFleetRailgun';
-    if (code === 'R' || code === 'Y') return 'coachTipFleetFeint';
-    if (code === 'X') return 'coachTipFleetDecoy';
-    if (code === 'V' || code === 'C' || code === 'G' || code === 'W') return 'coachTipFleetScatter';
-  }
-  return '';
-}
-
-function enterReplayVisualChrome(titleText, isLiveCoach) {
-  cancelReportLoad();
-  setFirstGuide(null);
-  $('btn-guide-again').classList.add('hidden');
-  app.screen = 'playing';
-  $('title-overlay').classList.add('hidden');
-  $('intro-overlay').classList.add('hidden');
-  $('pause-overlay').classList.add('hidden');
-  $('settlement-overlay').classList.add('hidden');
-  $('battles-overlay').classList.add('hidden');
-  $('hud').classList.remove('hidden');
-
-  $('action-dock').classList.add('hidden');
-  $('energy-bar-wrap').classList.remove('hidden');
-  $('replay-dock').classList.remove('hidden');
-  $('replay-dock').classList.remove('clip-mode');
-  $('btn-rep-full').classList.add('hidden');
-  $('rep-scrubber').classList.toggle('hidden', isLiveCoach);
-  $('btn-rep-share').classList.toggle('hidden', isLiveCoach);
-  $('rep-title').textContent = titleText;
-  $('rep-action-badge').textContent = '';
-
-  syncPipControlsUI();
-  updateReplayDockDom();
-  updateHudDom();
-}
-
-function startReplayPlayback(rec) {
-  if (!rec || !rec.seed) return;
-  if (!app.archivedReport && rec === app.lastSavedRecord) acquisition.first.watch();
-  audio.unlock();
-  app.playerSide = rec.playerSide || 'droplet';
-  app.difficulty = rec.difficulty || 'normal';
-  app.seed = rec.seed;
-  app.recorder = null;
-  app.uiState.previewBox = null;
-  app.uiState.fleetDrag = null;
-  app.uiState.fleetBreakoutPreview = null;
-
-  app.replayPlayer = {
-    active: true,
-    liveCoach: false,
-    record: rec,
-    actionIdx: 0,
-    speed: 1,
-    paused: false,
-    followDroplet: false,
-    lastActionText: '',
-    lastActionAge: 0,
-    coachState: null,
-    coachRecorder: null,
-    coachTipKey: rec.featured ? (app.playerSide === 'droplet' ? 'coachTipSStrip' : 'coachTipFleetDeepSea') : '',
-    coachTipAge: rec.featured ? 5.0 : 0,
-    coachSaved: false,
-  };
-
-  app.world = createReplayWorldInstance(rec);
-  fx.clear();
-  camera.resetForWorld(app.world);
-  renderer.pipInit = false;
-
-  const rTitle = t.lang === 'en'
-    ? (rec.titleEn || rec.title || `#${rec.seed}`)
-    : (rec.title || `#${rec.seed}`);
-  enterReplayVisualChrome(`${t.t('repBanner')} · ${rTitle}`, false);
-
-  const replayMode = rec.featured
-    ? 'featured'
-    : rec._source === 'daily'
-      ? 'daily'
-      : rec._source === 'shared'
-        ? 'shared'
-        : 'local';
-  sendGameplayMetric({
-    event: 'replay_watch',
-    side: app.playerSide,
-    mode: replayMode,
-    lang: t.lang,
-    mobile: window.innerWidth <= 680,
-  });
-}
-
-// Watch the Grandmaster AI play the player's EXACT same seed & difficulty LIVE with tactical commentary!
-function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'settlement' }) {
-  audio.unlock();
-  app.battlesReturnScreen = returnScreen;
-  app.playerSide = playerSide || 'droplet';
-  app.difficulty = difficulty || 'normal';
-  app.seed = seed || app.seed;
-  app.recorder = null;
-  app.uiState.previewBox = null;
-  app.uiState.fleetDrag = null;
-
-  const stub = { seed: app.seed, playerSide: app.playerSide, difficulty: app.difficulty };
-  app.world = createReplayWorldInstance(stub);
-  fx.clear();
-  camera.resetForWorld(app.world);
-  renderer.pipInit = false;
-
-  app.replayPlayer = {
-    active: true,
-    liveCoach: true,
-    record: stub,
-    actionIdx: 0,
-    speed: 2, // Start at brisk 2x so the player learns fast!
-    paused: false,
-    followDroplet: false,
-    lastActionText: '',
-    lastActionAge: 0,
-    coachState: createCoachState(),
-    coachRecorder: createReplayRecorder(stub),
-    moments: {},
-    clipRecorder: new ClipCheckpoints(),
-    coachTipKey: app.playerSide === 'droplet' ? 'coachTipSStrip' : 'coachTipFleetDeepSea',
-    coachTipAge: 6.0,
-    coachSaved: false,
-  };
-
-  enterReplayVisualChrome(`${t.t('coachLiveBanner')} · #${app.seed}`, true);
-
-  sendGameplayMetric({
-    event: 'replay_watch',
-    side: app.playerSide,
-    mode: 'coach',
-    lang: t.lang,
-    mobile: window.innerWidth <= 680,
-  });
-}
-
-function playMoment(clip) {
-  const record = currentReport().lastSavedRecord;
-  if (!record) return;
-  app.battlesReturnScreen = 'settlement';
-  startReplayPlayback(record);
-  const rp = app.replayPlayer;
-  rp.clip = clip;
-  rp.actionIdx = restoreClipPoint(app.world, currentReport().checkpoints, clip.start);
-  $('clip-progress').style.setProperty('--cue', 100 * (clip.tick - clip.start) / Math.max(1, clip.end - clip.start) + '%');
-  rp.seeking = true;
-  rp.seekStarted = performance.now();
-  rp.paused = true;
-  prepareMoment(rp);
-  updateReplayDockDom();
-  $('rep-title').textContent = momentTitle(clip, t);
-  $('btn-rep-full').textContent = t.lang === 'en' ? 'Full replay' : '完整回放';
-  $('btn-rep-full').classList.remove('hidden');
-  $('replay-dock').classList.add('clip-mode');
-  $('btn-rep-exit').focus({ preventScroll: true });
-  accumulator = 0;
-}
-
-$('btn-rep-full').onclick = () => {
-  const rp = app.replayPlayer;
-  if (rp.active && rp.clip) startReplayPlayback(rp.record);
-};
-
-// Seek in short batches so even the last escape can be cancelled on slow devices.
-function prepareMoment(rp) {
-  const goal = rp.clip.start;
-  seekReplayToTick(goal, performance.now() + 18);
-  if (app.world.tick < goal && !app.world.finished) return;
-  rp.seeking = false;
-  rp.paused = false;
-  camera.zoom = camera.targetZoom = Math.max(camera.minZoom, Math.min(0.72, Math.min(camera.width, camera.height) / 1000));
-  focusMoment(rp.clip, true);
-}
-
-function focusMoment(clip, snap = false) {
-  const target = clip.kind === 'escape' ? app.world.ships[clip.shipId] || clip : app.world.droplet;
-  camera.panToWorld(target.x, target.y, snap);
-}
-
-function seekReplayToTick(targetTick, deadline = Infinity) {
-  const rp = app.replayPlayer;
-  if (!rp.active || rp.liveCoach || !rp.record) return;
-  const rec = rp.record;
-  const clamped = Math.max(0, Math.min(rec.exactTicks || rec.totalTicks || 18000, Math.round(targetTick)));
-
-  if (clamped < app.world.tick) {
-    app.world = createReplayWorldInstance(rec);
-    rp.actionIdx = 0;
-  }
-  fx.clear();
-  const actions = rec.actions || [];
-  while (!app.world.finished && app.world.tick < clamped && performance.now() < deadline) {
-    while (rp.actionIdx < actions.length && actions[rp.actionIdx][0] <= app.world.tick) {
-      applyReplayAction(app.world, actions[rp.actionIdx]);
-      rp.actionIdx++;
-    }
-    stepWorld(app.world, updateDropletAI, updateFleetAI);
-    app.world.events.length = 0;
-  }
-  renderer.pipInit = false;
-  updateHudDom();
-  updateReplayDockDom();
-}
-
 function exitReplayPlayback() {
   app.replayPlayer.active = false;
   app.replayPlayer.liveCoach = false;
@@ -2765,49 +1946,6 @@ function exitReplayPlayback() {
       window.history.replaceState(null, '', '/');
     }
   }
-}
-
-function updateReplayDockDom() {
-  const rp = app.replayPlayer;
-  if (!rp.active || !app.world) return;
-  $('btn-rep-play').textContent = rp.paused || app.world.finished ? '▶' : 'II';
-  if (rp.clip) {
-    const { start, end } = rp.clip;
-    const done = app.world.tick >= end || app.world.finished;
-    const showSeek = rp.seeking && performance.now() - rp.seekStarted > 150;
-    const progress = showSeek ? app.world.tick / Math.max(1, start) : Math.max(0, app.world.tick - start) / Math.max(1, end - start);
-    $('clip-progress').style.setProperty('--progress', (100 * progress).toFixed(2) + '%');
-    $('clip-progress').classList.toggle('seeking', rp.seeking);
-    $('btn-rep-play').disabled = rp.seeking;
-    $('btn-rep-play').textContent = done ? (t.lang === 'en' ? 'Replay' : '重看') : rp.paused ? '▶' : 'II';
-    $('rep-time-txt').textContent = showSeek ? (t.lang === 'en' ? 'Seeking ' : '定位中 ') + Math.floor(100 * app.world.tick / Math.max(1, start)) + '%'
-      : formatClock(Math.max(start, app.world.tick) / 60) + ' / ' + formatClock(end / 60);
-    $('rep-action-badge').textContent = done ? (t.lang === 'en' ? 'End of clip' : '片段结束')
-      : rp.seeking ? '' : clipSpeed(rp.clip, app.world.tick) + '×';
-    return;
-  }
-  $('btn-rep-play').disabled = false;
-  if (rp.liveCoach) {
-    $('rep-time-txt').textContent = `${formatClock(app.world.tick / 60)} · LIVE`;
-  } else if (rp.record) {
-    const totalTicks = Math.max(1, rp.record.exactTicks || rp.record.totalTicks || 18000);
-    const curTicks = Math.min(totalTicks, app.world.tick);
-    $('rep-scrubber').value = String(Math.round((curTicks / totalTicks) * 1000));
-    $('rep-time-txt').textContent = `${formatClock(curTicks / 60)} / ${formatClock(totalTicks / 60)}`;
-  }
-  $('btn-rep-follow').classList.toggle('active', rp.followDroplet);
-  $('rep-action-badge').textContent = rp.lastActionAge > 0 ? rp.lastActionText : '';
-
-  const tipEl = $('rep-coach-tip');
-  if (tipEl) {
-    const showTip = Boolean(rp.coachTipKey) && rp.coachTipAge > 0;
-    tipEl.classList.toggle('hidden', !showTip);
-    if (showTip) tipEl.textContent = t.t(rp.coachTipKey);
-  }
-
-  document.querySelectorAll('.rep-spd-btn').forEach((b) => {
-    b.classList.toggle('active', Number(b.dataset.spd) === rp.speed);
-  });
 }
 
 function importReplayFromText(raw) {
@@ -2858,346 +1996,6 @@ $('btn-my-battles').addEventListener('click', () => openBattlesModal('title'));
 $('btn-settle-battles').addEventListener('click', () => app.archivedReport ? leaveSettlement() : openBattlesModal('settlement'));
 $('btn-close-battles').addEventListener('click', closeBattlesModal);
 
-// =========================================================================
-// Daily Battle (每日战局) Modal & Leaderboard Controller
-// =========================================================================
-function getDailyNowMs() {
-  return Date.now() + (app.dailyModal.serverOffsetMs || 0);
-}
-
-function syncDailyCallsignUI(forceInput = false) {
-  const nick = getOrCreateDailyNickname(platform);
-  $('daily-callsign-val').textContent = nick;
-  const nickInput = $('inp-daily-nick');
-  if (forceInput || !nickInput.value) {
-    nickInput.value = nick;
-  }
-}
-
-function getDailyModalDayKey() {
-  const nowMs = getDailyNowMs();
-  return app.dailyModal.dayMode === 'yesterday' ? prevUtcDateKey(nowMs) : utcDateKey(nowMs);
-}
-
-function syncDailyModalChrome() {
-  const nowMs = getDailyNowMs();
-  const dayKey = getDailyModalDayKey();
-  const isYesterday = app.dailyModal.dayMode === 'yesterday';
-  const isAllTime = app.dailyModal.dayMode === 'alltime';
-
-  const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
-  $('t-daily-sub').textContent = isAllTime ? t.t('dailyAllTimeSub')
-    : isYesterday ? t.t('arenaPractice') : t.t('dailyModalSub', { t: countdown });
-  const side = app.dailyModal.side;
-  for (const name of ['droplet', 'fleet']) {
-    $('btn-daily-tab-' + name).setAttribute('aria-pressed', String(side === name));
-  }
-  for (const mode of ['today', 'yesterday', 'alltime']) {
-    $('btn-daily-day-' + mode).setAttribute('aria-pressed', String(app.dailyModal.dayMode === mode));
-  }
-  const faction = side === 'droplet' ? 'Droplet' : 'Fleet';
-  $('btn-daily-play').textContent = t.t((isYesterday ? 'dailyPlayArchive' : 'dailyPlay') + faction);
-  $('arena-day').textContent = isAllTime ? '' : dayKey + ' UTC';
-  $('daily-seed-pill').textContent = isAllTime ? DAILY_ENGINE_VER : '#' + dailySeedCode(dayKey);
-}
-
-function renderCurrentDailyBoard() {
-  renderDailyBoardModal({
-    data: app.dailyModal.data,
-    side: app.dailyModal.side,
-    dayMode: app.dailyModal.dayMode,
-    onRetry: refreshDailyModal,
-    loading: app.dailyModal.loading,
-    errorMsg: app.dailyModal.errorMsg,
-    offline: !isDailyOnlineEnabled(),
-    t,
-    onWatchReplay: watchDailyLeaderboardReplay,
-    onShareLink: (code) => copyShareShortUrl(code),
-  });
-}
-
-async function refreshDailyModal() {
-  app.dailyModal.day = getDailyModalDayKey();
-  $('daily-board-wrap').scrollTop = 0;
-  syncDailyCallsignUI();
-  syncDailyModalChrome();
-  if (!isDailyOnlineEnabled()) {
-    app.dailyModal.loading = false;
-    app.dailyModal.data = null;
-    app.dailyModal.errorMsg = '';
-    renderCurrentDailyBoard();
-    return;
-  }
-  const reqSeq = ++app.dailyModal.reqSeq;
-  app.dailyModal.loading = true;
-  app.dailyModal.errorMsg = '';
-  renderCurrentDailyBoard();
-  try {
-    const data = await fetchDailyBoard(platform, {
-      day: getDailyModalDayKey(),
-      side: app.dailyModal.side,
-      mode: app.dailyModal.dayMode === 'alltime' ? 'alltime' : 'day',
-    });
-    if (reqSeq !== app.dailyModal.reqSeq) return;
-    if (data && Number.isFinite(Number(data.serverUtcNow))) {
-      app.dailyModal.serverOffsetMs = Number(data.serverUtcNow) - Date.now();
-      if (data.mode === 'day' && app.dailyModal.day !== getDailyModalDayKey()) return refreshDailyModal();
-    }
-    syncArenaHonor(data.arenaHonorAt);
-    app.dailyModal.data = data;
-    app.dailyModal.loading = false;
-    syncDailyModalChrome();
-    renderCurrentDailyBoard();
-  } catch (err) {
-    if (reqSeq !== app.dailyModal.reqSeq) return;
-    app.dailyModal.loading = false;
-    app.dailyModal.errorMsg = String(err?.message || 'load_failed');
-    renderCurrentDailyBoard();
-  }
-}
-
-function openDailyModal(returnScreen = app.screen, initialSide = null) {
-  trackUiAction('daily_modal_open');
-  app.dailyModal.open = true;
-  app.dailyModal.returnScreen = returnScreen;
-  if (initialSide === 'droplet' || initialSide === 'fleet') {
-    app.dailyModal.side = initialSide;
-  }
-  $('daily-overlay').classList.remove('hidden');
-  paintArenaScene($('arena-scene'), renderer.shipSprites);
-  clearInterval(app.dailyModal.timer);
-  app.dailyModal.timer = setInterval(() => {
-    if (!app.dailyModal.open) return;
-    if (app.dailyModal.day !== getDailyModalDayKey()) refreshDailyModal();
-    else syncDailyModalChrome();
-  }, 1000);
-  refreshDailyModal();
-}
-
-function closeDailyModal() {
-  app.dailyModal.reqSeq++;
-  app.dailyModal.open = false;
-  clearInterval(app.dailyModal.timer);
-  app.dailyModal.timer = null;
-  $('daily-overlay').classList.add('hidden');
-}
-
-function startDailyMatch(side) {
-  const isYesterday = app.dailyModal.dayMode === 'yesterday';
-  const dayKey = isYesterday ? prevUtcDateKey(getDailyNowMs()) : utcDateKey(getDailyNowMs());
-  app.challengeInfo = null;
-  app.dailyMatchKey = isYesterday ? null : dayKey;
-  app.seed = dailySeedCode(dayKey);
-  closeDailyModal();
-  startNewMatch(side, false, false);
-}
-
-async function watchDailyLeaderboardReplay(entryId, btn) {
-  const request = app.dailyModal.reqSeq;
-  if (btn) btn.disabled = true;
-  try {
-    const res = await fetchDailyReplay(entryId);
-    if (request !== app.dailyModal.reqSeq) return;
-    const rec = decodeReplayInput(res.replayDdr1);
-    if (!rec) throw new Error('decode_failed');
-    const rankTag = rec.summary?.rank || res.rank || '';
-    const suffix = rankTag ? ` (${rankTag})` : '';
-    rec.title = `${res.nickname} · ${res.dailyKey}${suffix}`;
-    rec.titleEn = `${res.nickname} · ${res.dailyKey}${suffix}`;
-    if (res.shareCode) rec.shareCode = res.shareCode;
-    rec._source = 'daily';
-    const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
-    closeDailyModal();
-    app.battlesReturnScreen = ret;
-    startReplayPlayback(rec);
-  } catch {
-    if (request === app.dailyModal.reqSeq) showToast(t.t('dailyReplayErr'));
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-function createTurnstileController(slotId, action, { removeOnReset = false, onInteractiveChange = null } = {}) {
-  const st = {
-    widgetId: null,
-    token: '',
-    interactive: false,
-    waiters: [],
-    pollTimer: null,
-  };
-
-  const setInteractive = (flag) => {
-    const next = Boolean(flag);
-    if (st.interactive === next) return;
-    st.interactive = next;
-    if (onInteractiveChange) onInteractiveChange(next, st.waiters.length > 0);
-  };
-
-  const resolveWaiters = (result) => {
-    const list = st.waiters.splice(0);
-    for (const w of list) {
-      clearTimeout(w.timer);
-      w.resolve(result);
-    }
-  };
-
-  const extendWaiters = (ms) => {
-    for (const w of st.waiters) {
-      clearTimeout(w.timer);
-      w.timer = setTimeout(() => {
-        const idx = st.waiters.indexOf(w);
-        if (idx >= 0) st.waiters.splice(idx, 1);
-        w.resolve({ token: '', cancelled: false });
-      }, ms);
-    }
-  };
-
-  const destroyWidget = () => {
-    if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
-      try {
-        window.turnstile.remove(st.widgetId);
-      } catch {
-        // ignore removal errors
-      }
-    }
-    st.widgetId = null;
-    const slot = $(slotId);
-    if (slot) slot.innerHTML = '';
-  };
-
-  const ensureRendered = () => {
-    const sitekey = getTurnstileSitekey();
-    if (!sitekey || !isDailyOnlineEnabled()) return;
-    const slot = $(slotId);
-    if (!slot) return;
-
-    if (st.widgetId !== null) {
-      if (typeof window !== 'undefined' && window.turnstile && !st.token) {
-        const existing = window.turnstile.getResponse(st.widgetId);
-        if (existing) st.token = existing;
-      }
-      return;
-    }
-
-    const tryRender = () => {
-      if (st.widgetId !== null) return true;
-      if (typeof window === 'undefined' || !window.turnstile || typeof window.turnstile.render !== 'function') {
-        return false;
-      }
-      st.widgetId = window.turnstile.render(slot, {
-        sitekey,
-        action,
-        theme: 'dark',
-        appearance: 'interaction-only',
-        callback(tok) {
-          st.token = String(tok || '');
-          setInteractive(false);
-          resolveWaiters({ token: st.token, cancelled: false });
-        },
-        'before-interactive-callback'() {
-          setInteractive(true);
-          extendWaiters(90000);
-        },
-        'after-interactive-callback'() {
-          setInteractive(false);
-        },
-        'expired-callback'() {
-          st.token = '';
-        },
-        'timeout-callback'() {
-          st.token = '';
-          setInteractive(false);
-          resolveWaiters({ token: '', cancelled: false });
-        },
-        'error-callback'() {
-          st.token = '';
-          setInteractive(false);
-          resolveWaiters({ token: '', cancelled: false });
-        },
-      });
-      return true;
-    };
-
-    if (tryRender()) return;
-    if (st.pollTimer) return;
-    let attempts = 0;
-    st.pollTimer = setInterval(() => {
-      attempts++;
-      if (tryRender() || attempts >= 60) {
-        clearInterval(st.pollTimer);
-        st.pollTimer = null;
-        if (st.widgetId === null) resolveWaiters({ token: '', cancelled: false });
-      }
-    }, 150);
-  };
-
-  const consumeCleanup = () => {
-    st.token = '';
-    setInteractive(false);
-    if (removeOnReset) {
-      destroyWidget();
-      return;
-    }
-    if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
-      try {
-        window.turnstile.reset(st.widgetId);
-      } catch {
-        // ignore widget reset errors if DOM was detached
-      }
-    }
-  };
-
-  const cancel = () => {
-    const hadWaiters = st.waiters.length > 0;
-    const wasInteractive = st.interactive;
-    st.token = '';
-    setInteractive(false);
-    if (hadWaiters) resolveWaiters({ token: '', cancelled: true });
-    if (removeOnReset && (hadWaiters || wasInteractive)) {
-      destroyWidget();
-    }
-  };
-
-  const acquireToken = () => {
-    const sitekey = getTurnstileSitekey();
-    if (!sitekey || !isDailyOnlineEnabled()) return Promise.resolve({ token: '', cancelled: false });
-    ensureRendered();
-    if (st.widgetId !== null && typeof window !== 'undefined' && window.turnstile) {
-      const current = window.turnstile.getResponse(st.widgetId) || st.token;
-      if (current) return Promise.resolve({ token: current, cancelled: false });
-    }
-    if (st.token) return Promise.resolve({ token: st.token, cancelled: false });
-    if (st.interactive && onInteractiveChange) onInteractiveChange(true, true);
-    return new Promise((resolve) => {
-      const waitMs = st.interactive ? 90000 : 15000;
-      const waiter = { resolve, timer: null };
-      waiter.timer = setTimeout(() => {
-        const idx = st.waiters.indexOf(waiter);
-        if (idx >= 0) st.waiters.splice(idx, 1);
-        resolve({ token: '', cancelled: false });
-      }, waitMs);
-      st.waiters.push(waiter);
-    });
-  };
-
-  return { ensureRendered, consumeCleanup, cancel, acquireToken };
-}
-
-const dailyTurnstile = createTurnstileController('daily-turnstile-slot', 'daily_submit', {
-  removeOnReset: false,
-  onInteractiveChange(isInteractive, waiting) {
-    if (isInteractive && waiting) {
-      const statusEl = $('daily-submit-status');
-      statusEl.textContent = t.t('dailySubmitVerifyPrompt');
-      statusEl.classList.remove('hidden', 'err', 'ok');
-    }
-  },
-});
-
-function ensureDailyTurnstileRendered() {
-  dailyTurnstile.ensureRendered();
-}
-
 async function openSharedReplayByCode(code, importing = false) {
   if (!code || !isDailyOnlineEnabled()) return;
   showToast(t.t('sharedReplayLoading'));
@@ -3229,124 +2027,6 @@ async function openSharedReplayByCode(code, importing = false) {
   }
 }
 
-async function handleDailyScoreSubmit() {
-  if (app.archivedReport || !app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
-  const record = app.lastSavedRecord;
-  const nickInput = $('inp-daily-nick');
-  const statusEl = $('daily-submit-status');
-  const subBtn = $('btn-daily-submit');
-  const nickname = sanitizeClientCallsign(nickInput.value);
-
-  if (!nickname) {
-    statusEl.textContent = t.t('dailySubmitNickErr');
-    statusEl.classList.remove('hidden', 'ok');
-    statusEl.classList.add('err');
-    nickInput.focus();
-    return;
-  }
-  nickInput.value = nickname;
-
-  const autoNickname =
-    isAutoDailyNickname(platform) && nickname === getOrCreateDailyNickname(platform);
-
-  subBtn.disabled = true;
-  subBtn.textContent = t.t('dailySubmitting');
-  statusEl.classList.add('hidden');
-
-  let tokenConsumed = false;
-  try {
-    const { token: turnstileToken, cancelled } = await dailyTurnstile.acquireToken();
-    if (app.lastSavedRecord !== record) return;
-    if (cancelled) {
-      subBtn.disabled = false;
-      subBtn.textContent = t.t('dailySubmitBtn');
-      return;
-    }
-    if (getTurnstileSitekey() && !turnstileToken) {
-      const err = new Error('turnstile_timeout');
-      err.code = 'TURNSTILE_FAILED';
-      err.status = 403;
-      throw err;
-    }
-    tokenConsumed = Boolean(turnstileToken);
-    const replayDdr1 = encodeReplayToShareCode(app.lastSavedRecord);
-    const res = await submitDailyScore(platform, {
-      dailyKey: app.dailyMatchKey,
-      playerSide: app.summary.playerSide,
-      nickname,
-      autoNickname,
-      replayDdr1,
-      turnstileToken,
-    });
-    if (res.entry?.shareCode) {
-      record.shareCode = res.entry.shareCode;
-      saveBattleRecord(platform, record);
-    }
-    if (app.lastSavedRecord !== record) return;
-    app.dailySubmitted = true;
-    const finalName = res.claimedNickname || res.entry?.nickname || nickname;
-    syncDailyCallsignUI(true);
-    $('daily-submit-form').classList.add('hidden');
-    const pos = res.entry?.position ?? res.position ?? 1;
-    statusEl.textContent = res.improved
-      ? t.t('dailySubmitOkNew', { name: finalName, pos, total: res.totalEntries })
-      : t.t('dailySubmitOkSame', { name: finalName, pos, total: res.totalEntries });
-    statusEl.classList.remove('hidden', 'err');
-    statusEl.classList.add('ok');
-    $('btn-daily-open-board').classList.remove('hidden');
-  } catch (err) {
-    if (app.lastSavedRecord !== record) return;
-    subBtn.disabled = false;
-    subBtn.textContent = t.t('dailySubmitBtn');
-    const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
-    const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
-    if (isTurnstile) tokenConsumed = true;
-    statusEl.textContent = isTaken
-      ? t.t('dailySubmitTakenErr')
-      : isTurnstile
-        ? t.t('dailySubmitTurnstileErr')
-        : t.t('dailySubmitFail', { err: err?.message || 'error' });
-    statusEl.classList.remove('hidden', 'ok');
-    statusEl.classList.add('err');
-    if (isTaken) nickInput.focus();
-  } finally {
-    if (tokenConsumed) dailyTurnstile.consumeCleanup();
-  }
-}
-
-$('btn-daily-battle').addEventListener('click', () => openDailyModal('title'));
-$('btn-close-daily').addEventListener('click', closeDailyModal);
-$('daily-overlay').addEventListener('click', (e) => {
-  if (e.target === $('daily-overlay')) closeDailyModal();
-});
-for (const button of document.querySelectorAll('.daily-factions button, .daily-tab')) {
-  button.addEventListener('click', () => {
-    if (button.getAttribute('aria-pressed') === 'true') return;
-    if (button.dataset.side) app.dailyModal.side = button.dataset.side;
-    else {
-      app.dailyModal.dayMode = button.dataset.dayMode;
-      if (button.dataset.dayMode === 'alltime') trackUiAction('daily_alltime_tab');
-    }
-    refreshDailyModal();
-  });
-}
-$('btn-daily-roll-modal').addEventListener('click', () => {
-  rollNewDailyNickname(platform);
-  syncDailyCallsignUI(true);
-});
-$('btn-daily-roll-nick').addEventListener('click', () => {
-  rollNewDailyNickname(platform);
-  syncDailyCallsignUI(true);
-});
-$('btn-daily-play').addEventListener('click', () => startDailyMatch(app.dailyModal.side));
-$('btn-daily-submit').addEventListener('click', handleDailyScoreSubmit);
-$('inp-daily-nick').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') handleDailyScoreSubmit();
-});
-$('btn-daily-open-board').addEventListener('click', () => {
-  app.dailyModal.dayMode = 'today';
-  openDailyModal('settlement', app.summary ? app.summary.playerSide : 'droplet');
-});
 $('btn-watch-this-replay').addEventListener('click', () => {
   if (currentReport().lastSavedRecord) {
     app.battlesReturnScreen = 'settlement';
@@ -3390,43 +2070,6 @@ $('replay-import').addEventListener('submit', e => {
   $('inp-import-code').value = '';
 });
 
-$('btn-rep-play').addEventListener('click', () => {
-  const rp = app.replayPlayer;
-  if (!rp.active) return;
-  if (rp.clip && (app.world.finished || app.world.tick >= rp.clip.end)) return playMoment(rp.clip);
-  if (app.world && app.world.finished) {
-    if (rp.liveCoach) {
-      startLiveAiCoachDemo({
-        seed: rp.record.seed,
-        playerSide: rp.record.playerSide,
-        difficulty: rp.record.difficulty,
-        returnScreen: app.battlesReturnScreen,
-      });
-      return;
-    }
-    seekReplayToTick(0);
-    rp.paused = false;
-  } else {
-    rp.paused = !rp.paused;
-  }
-  updateReplayDockDom();
-});
-document.querySelectorAll('.rep-spd-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    app.replayPlayer.speed = Number(btn.dataset.spd) || 1;
-    updateReplayDockDom();
-  });
-});
-$('rep-scrubber').addEventListener('change', (e) => {
-  if (!app.replayPlayer.active || app.replayPlayer.liveCoach || !app.replayPlayer.record) return;
-  const totalTicks = app.replayPlayer.record.exactTicks || app.replayPlayer.record.totalTicks || 18000;
-  const frac = Number(e.target.value) / 1000;
-  seekReplayToTick(frac * totalTicks);
-});
-$('btn-rep-follow').addEventListener('click', () => {
-  app.replayPlayer.followDroplet = !app.replayPlayer.followDroplet;
-  updateReplayDockDom();
-});
 $('btn-rep-exit').addEventListener('click', exitReplayPlayback);
 
 // =========================================================================
@@ -3741,6 +2384,26 @@ function frame(now) {
 }
 
 const acquisition = createAcquisition(platform);
+const { buildActionDock, updateHudDom, formatTelemetryText } = createBattleHud({
+  app, t, camera, audio, settings, updateArrivalClock, trySkill,
+});
+const { copyShareShortUrl, shareReplayRecord, exportReplayFile } = createReplaySharing({
+  t, showToast, announceMilestone, acquisition,
+});
+const {
+  getReplayActionLabel, inferReplayCoachTip, startReplayPlayback, startLiveAiCoachDemo,
+  playMoment, prepareMoment, focusMoment, updateReplayDockDom,
+} = createReplayControls({
+  app, t, camera, fx, renderer, audio, setFirstGuide, syncPipControlsUI, updateHudDom,
+  currentReport, cancelReportLoad, acquisition, resetClock: () => { accumulator = 0; },
+});
+const {
+  getDailyNowMs, syncDailyModalChrome, renderCurrentDailyBoard,
+  openDailyModal, closeDailyModal, ensureDailyTurnstileRendered,
+} = createDailyArena({
+  app, t, renderer, trackUiAction, showToast, startNewMatch, syncArenaHonor,
+  copyShareShortUrl, startReplayPlayback,
+});
 const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
 const mixer = createMixer(audio, platform, t, toggleAudioMute);

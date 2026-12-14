@@ -1,0 +1,242 @@
+import { evaluateKillBox, evaluateBreakoutBox } from '../core/world.js';
+import { snapTrainingDrag } from './training.js';
+
+// Mouse and touch share the same camera, minimap and command gestures.
+export function bindBattlePointer({
+  app,
+  canvas,
+  camera,
+  renderer,
+  audio,
+  onLessonCameraMove,
+  guideFeedback,
+  tapSelection,
+  dragBox,
+}) {
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  canvas.addEventListener('pointerdown', (e) => {
+    audio.unlock();
+    if (app.screen !== 'playing' || !app.world) return;
+
+    if (e.pointerType === 'touch') {
+      app.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (app.activeTouches.size >= 2) {
+        // Switch smoothly into 2-finger pinch zoom & map pan (cancel any in-progress box drag)
+        app.pointer.down = false;
+        app.uiState.previewBox = null;
+        app.uiState.fleetDrag = null;
+        app.uiState.fleetBreakoutPreview = null;
+        const pts = [...app.activeTouches.values()];
+        app.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        app.lastPinchCenter = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+        return;
+      }
+    }
+
+    // Warcraft III-Style RTS Minimap Interaction (Left-Click/Drag Pan Camera; Right-Click Direct Strike/Scatter!)
+    if (renderer.hitTestMinimap(e.clientX, e.clientY, camera, app.uiState)) {
+      const mWorld = renderer.minimapScreenToWorld(e.clientX, e.clientY, camera, app.world);
+      if (app.obActive && e.button === 2) return;
+      if (e.button === 2 && !app.replayPlayer.active) {
+        if (app.playerSide === 'droplet') {
+          tapSelection('Q', mWorld.x, mWorld.y);
+          renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
+        } else if (app.world.fleetState.phase > 0) {
+          tapSelection('O', mWorld.x - 135, mWorld.y - 115, mWorld.x + 135, mWorld.y + 115);
+          renderer.addMinimapPing(mWorld.x, mWorld.y, '#e8e5de');
+        }
+        return;
+      }
+      app.pointer.down = true;
+      app.pointer.minimapPan = true;
+      if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
+      onLessonCameraMove();
+      app.pointer.button = e.button;
+      app.pointer.isTouch = e.pointerType === 'touch';
+      camera.panToWorld(mWorld.x, mWorld.y, true);
+      if (app.replayPlayer.active) app.replayPlayer.followDroplet = false;
+      canvas.style.cursor = 'crosshair';
+      return;
+    }
+
+    const wPos = camera.screenToWorld(e.clientX, e.clientY);
+    const isTouch = e.pointerType === 'touch';
+    // Camera controls remain live when the simulation is waiting for a lesson action.
+    const pan = !isTouch && (e.button === 0 || e.button === 1);
+    if (app.obActive && !pan && (app.obMode !== 'practice' || !app.obStep.box)) return;
+    if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
+    app.pointer.down = true;
+    app.pointer.minimapPan = false;
+    app.pointer.button = e.button;
+    app.pointer.isTouch = isTouch;
+    app.pointer.startX = e.clientX;
+    app.pointer.startY = e.clientY;
+    app.pointer.lastX = e.clientX;
+    app.pointer.lastY = e.clientY;
+    app.pointer.worldStart = wPos;
+    app.pointer.worldCurr = wPos;
+    app.pointer.panning = false;
+    app.pointer.shiftKey = Boolean(e.shiftKey);
+
+    // During War Replay, dragging freely pans the cinema camera without altering recorded commands!
+    if (app.replayPlayer.active) {
+      app.pointer.panning = true;
+      app.replayPlayer.followDroplet = false;
+      canvas.style.cursor = 'grabbing';
+      return;
+    }
+
+    if (app.playerSide === 'droplet') {
+      const isAttackAction = isTouch || e.button === 2;
+      if (isAttackAction) {
+        app.uiState.previewIsQueue = Boolean(e.shiftKey);
+        app.uiState.previewBox = evaluateKillBox(app.world, wPos.x - 40, wPos.y - 40, wPos.x + 40, wPos.y + 40, 26);
+      } else if (e.button === 0 || e.button === 1) {
+        app.pointer.panning = true;
+        canvas.style.cursor = 'grabbing';
+      }
+    } else {
+      // V4.5 Unified 3A Controls (100% identical to Droplet!): Right-Drag / 1-Finger Drag = Deep-Sea Breakout Box; Left-Drag / Middle-Drag = Pan Map!
+      const isBoxAction = isTouch || e.button === 2;
+      if (isBoxAction) {
+        if (app.world.fleetState.phase > 0) {
+          app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, wPos.x - 45, wPos.y - 45, wPos.x + 45, wPos.y + 45);
+        }
+      } else if (e.button === 0 || e.button === 1) {
+        app.pointer.panning = true;
+        canvas.style.cursor = 'grabbing';
+      }
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (app.screen !== 'playing' || !app.world) return;
+
+    if (e.pointerType === 'touch' && app.activeTouches.has(e.pointerId)) {
+      app.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (app.activeTouches.size >= 2) {
+        const pts = [...app.activeTouches.values()];
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const center = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+        if (app.lastPinchDist > 10 && dist > 10) {
+          const previous = camera.targetZoom;
+          camera.zoomBy(dist / app.lastPinchDist);
+          if (camera.targetZoom !== previous) onLessonCameraMove('zoom');
+        }
+        if (app.lastPinchCenter) {
+          if (center.x !== app.lastPinchCenter.x || center.y !== app.lastPinchCenter.y) onLessonCameraMove('pan');
+          camera.panByScreenDelta(center.x - app.lastPinchCenter.x, center.y - app.lastPinchCenter.y);
+        }
+        app.lastPinchDist = dist;
+        app.lastPinchCenter = center;
+        return;
+      }
+    }
+
+    if (!app.pointer.down) return;
+    if (app.pointer.minimapPan) {
+      const mWorld = renderer.minimapScreenToWorld(e.clientX, e.clientY, camera, app.world);
+      camera.panToWorld(mWorld.x, mWorld.y, true);
+      return;
+    }
+    const dx = e.clientX - app.pointer.lastX;
+    const dy = e.clientY - app.pointer.lastY;
+    app.pointer.lastX = e.clientX;
+    app.pointer.lastY = e.clientY;
+
+    if (app.pointer.panning) {
+      if (dx || dy) onLessonCameraMove('pan');
+      camera.panByScreenDelta(dx, dy);
+      return;
+    }
+
+    const wPos = camera.screenToWorld(e.clientX, e.clientY);
+    app.pointer.worldCurr = wPos;
+
+    if (app.playerSide === 'droplet' && (app.pointer.isTouch || app.pointer.button === 2)) {
+      const ws = app.pointer.worldStart;
+      app.pointer.shiftKey = Boolean(e.shiftKey);
+      app.uiState.previewIsQueue = app.pointer.shiftKey;
+      app.uiState.previewBox = evaluateKillBox(app.world, ws.x, ws.y, wPos.x, wPos.y, 28);
+    } else if (app.playerSide === 'fleet' && app.uiState.fleetBreakoutPreview) {
+      const ws = app.pointer.worldStart;
+      const coords = [ws.x, ws.y, wPos.x, wPos.y];
+      const drag = app.obActive ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords.map(Math.round)) : coords;
+      app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, ...drag);
+    }
+  });
+
+  function handlePointerEnd(e) {
+    if (e.pointerType === 'touch') {
+      app.activeTouches.delete(e.pointerId);
+      if (app.activeTouches.size < 2) {
+        app.lastPinchDist = 0;
+        app.lastPinchCenter = null;
+      }
+    }
+    if (!app.pointer.down) return;
+    if (app.pointer.minimapPan) {
+      app.pointer.down = false;
+      app.pointer.minimapPan = false;
+      canvas.style.cursor = 'default';
+      return;
+    }
+    const screenDrag = Math.hypot(e.clientX - app.pointer.startX, e.clientY - app.pointer.startY);
+    const ws = app.pointer.worldStart;
+    const we = camera.screenToWorld(e.clientX, e.clientY);
+    const btn = app.pointer.button;
+    const isTouch = app.pointer.isTouch;
+    const wasPanning = app.pointer.panning;
+    const isQueue = Boolean(e.shiftKey || app.pointer.shiftKey);
+    app.pointer.down = false;
+    app.pointer.panning = false;
+    app.pointer.shiftKey = false;
+    canvas.style.cursor = 'default';
+
+    if (e.type === 'pointercancel' || app.screen !== 'playing' || !app.world || app.replayPlayer.active) {
+      app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+      return;
+    }
+    if (app.obActive && !wasPanning && screenDrag < 18) {
+      app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+      guideFeedback({ key: 'trainDrag' });
+      return;
+    }
+    if (wasPanning) {
+      const guide = app.guide;
+      if (guide && !guide.boxed && (guide.side === 'droplet' || app.world.fleetState.phase) && btn === 0 && screenDrag >= 18 && ++guide.pans === 2) {
+        guide.touch = false;
+        guide.hint('guidePan', app.world.tick);
+      }
+      return;
+    }
+
+    if (app.playerSide === 'droplet') {
+      app.uiState.previewBox = null;
+      app.uiState.previewIsQueue = false;
+      if (isTouch || btn === 2) {
+        if (screenDrag < 18) {
+          // Right-click / tap -> surgical intercept attack command (or Shift+Click queue!)
+          if (isQueue) tapSelection('N', we.x - 145, we.y - 145, we.x + 145, we.y + 145);
+          else tapSelection('Q', we.x, we.y);
+        } else {
+          dragBox(isQueue ? 'N' : 'B', ws, we);
+        }
+      }
+    } else if (app.uiState.fleetBreakoutPreview) {
+      app.uiState.fleetBreakoutPreview = null;
+      if (isTouch || btn === 2) {
+        if (screenDrag < 18) {
+          // Quick Right-Click / Tap = instant compact S-grade Breakout Box around cursor!
+          tapSelection('O', we.x - 135, we.y - 115, we.x + 135, we.y + 115);
+        } else {
+          dragBox('O', ws, we);
+        }
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerup', handlePointerEnd);
+  canvas.addEventListener('pointercancel', handlePointerEnd);
+}
