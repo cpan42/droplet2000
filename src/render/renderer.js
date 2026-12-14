@@ -18,6 +18,7 @@ const READY = '247, 202, 79';
 const READY_LABEL = '#ffe494';
 const ALERT = '255, 90, 67';
 const ALERT_LABEL = '#ff9685';
+const LAUNCH = '222, 240, 255';
 const VIOLET = '169, 148, 200';
 
 export const GRADE_COLORS = {
@@ -578,6 +579,38 @@ export class BattleRenderer {
         ctx.stroke();
         ctx.restore();
 
+        // F1 Ice-white ignition ripple when a living Human Fleet ship launches into Ahead Four (fades out cleanly before full 120G lance at 2.0s)
+        if (playerSide === 'fleet' && !isOverG && s.aheadFourTimer < 2.0) {
+          const age = Math.max(0, s.aheadFourTimer || 0);
+          const launchShipW = s.heroId ? baseShipLen * 1.32 : baseShipLen;
+          const launchBaseR = Math.max(launchShipW * 0.72, 13.5 / Math.max(0.28, camera.zoom));
+          const reducedFx = Boolean(uiState && uiState.reducedFx);
+          ctx.save();
+          if (!reducedFx && age < 1.45) {
+            const p = age / 1.45;
+            const ease = 1 - (1 - p) * (1 - p);
+            const rippleR = launchBaseR * (0.7 + ease * 1.85);
+            const alpha = (1 - p) * (1 - p) * 0.85;
+            ctx.strokeStyle = `rgba(${LAUNCH}, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = (2.2 * (1 - p * 0.55)) / camera.zoom;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, rippleR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          const fade = Math.max(0, 1 - age / 2.0);
+          const pulse = reducedFx ? 1 : 1 + 0.08 * Math.sin(timeSec * 14 + i);
+          const haloR = launchBaseR * pulse;
+          ctx.fillStyle = `rgba(${LAUNCH}, ${(0.1 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${LAUNCH}, ${(0.68 * fade).toFixed(3)})`;
+          ctx.lineWidth = 1.5 / camera.zoom;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, haloR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         // Golden turbo escape ring when Human Fleet Ahead-Four triggers Clutch Escape Crit (+85%)!
         if (playerSide === 'fleet' && s.escapeCritTimer > 0) {
           ctx.save();
