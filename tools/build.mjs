@@ -41,6 +41,13 @@ collectDeps(path.join(srcDir, 'core/reportWorker.js'));
 const workerEnd = orderedFiles.length;
 collectDeps(path.join(srcDir, 'main.js'));
 
+// Standalone mockups belong outside src. Reuse the real module graph here.
+for (const file of fs.readdirSync(srcDir, { recursive: true })) {
+  if (file.endsWith('.js') && !visited.has(path.resolve(srcDir, file))) {
+    throw new Error('Unreachable game module: src/' + file);
+  }
+}
+
 const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);
   let code = fs.readFileSync(abs, 'utf8');
