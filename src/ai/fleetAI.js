@@ -20,7 +20,6 @@ export function updateFleetAI(world) {
   const L = rng.logic;
   const isHard = world.difficulty === 'hard';
   const isEasy = world.difficulty === 'easy';
-  const diffMult = isHard ? 1.45 : isEasy ? 0.55 : 1.0;
 
   if (fleetState.phase === 0) return;
 

@@ -8825,7 +8825,6 @@ function updateFleetAI(world) {
   const L = rng.logic;
   const isHard = world.difficulty === 'hard';
   const isEasy = world.difficulty === 'easy';
-  const diffMult = isHard ? 1.45 : isEasy ? 0.55 : 1.0;
 
   if (fleetState.phase === 0) return;
 
@@ -20287,19 +20286,6 @@ function enterPlayingState() {
   syncPipControlsUI();
   updateHudDom();
   updateLiveGuideDom();
-}
-
-function getTargetSquadIds() {
-  const sel = app.world.fleetState.selectedSquadIds.filter((id) => app.world.squads[id]?.aliveCount > 0);
-  if (sel.length > 0) return sel;
-  let bestId = -1;
-  let maxD = -1;
-  for (const sq of app.world.squads) {
-    if (sq.aliveCount === 0 || sq.deepSeaSyncing || sq.readyCount > 0) continue;
-    const d = Math.hypot(sq.cx - app.world.droplet.x, sq.cy - app.world.droplet.y);
-    if (d > maxD) { maxD = d; bestId = sq.id; }
-  }
-  return bestId >= 0 ? [bestId] : [];
 }
 
 function buildActionDock() {

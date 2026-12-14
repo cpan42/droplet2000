@@ -995,19 +995,6 @@ function enterPlayingState() {
   updateLiveGuideDom();
 }
 
-function getTargetSquadIds() {
-  const sel = app.world.fleetState.selectedSquadIds.filter((id) => app.world.squads[id]?.aliveCount > 0);
-  if (sel.length > 0) return sel;
-  let bestId = -1;
-  let maxD = -1;
-  for (const sq of app.world.squads) {
-    if (sq.aliveCount === 0 || sq.deepSeaSyncing || sq.readyCount > 0) continue;
-    const d = Math.hypot(sq.cx - app.world.droplet.x, sq.cy - app.world.droplet.y);
-    if (d > maxD) { maxD = d; bestId = sq.id; }
-  }
-  return bestId >= 0 ? [bestId] : [];
-}
-
 function buildActionDock() {
   const dock = $('action-dock');
   dock.innerHTML = '';
