@@ -3,7 +3,7 @@ import { GRADE_COLORS } from '../render/renderer.js';
 // Diagrams use the battle's own ship silhouettes, selection brackets and grade palette.
 export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail = false) {
   const g = canvas.getContext('2d');
-  const white = GRADE_COLORS.S, gold = '#d6b874', blue = '#92badf', gray = '#979ca3';
+  const white = GRADE_COLORS.S, gold = '#d6b874', blue = '#4fd8ff', signalGold = '#f7ca4f', signalRed = '#ff5a43', fleetBlue = '#8fa8c0', gray = '#979ca3';
   const tau = 2 * Math.PI;
   g.save();
   g.scale(canvas.width / 420, canvas.height / 180);
@@ -71,10 +71,14 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
     ring(x, y, 2.5, white, 1, 5);
   }
   function launch(x, y, progress, ready = false) {
-    const color = ready ? gold : blue;
-    glow(x, y, color + '24', 70);
-    ring(x, y, 36, color + '40', 1, 2);
-    ring(x, y, 36, color, progress, 2.5);
+    const color = ready ? signalGold : blue;
+    glow(x, y, color + '28', 70);
+    g.fillStyle = color + (ready ? '21' : '1c');
+    g.beginPath();
+    g.arc(x, y, 36, 0, tau);
+    g.fill();
+    ring(x, y, 36, color + '57', 1, 2);
+    ring(x, y, 36, color, progress, 3);
     ship(x, y, 56, ready ? 'deepSeaReady' : 'deepSeaPrep', 2);
   }
   function arrow(x, y) {
@@ -228,7 +232,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
       droplet(342, 87);
       break;
     case 'fleetStatus':
-      [gold, blue, '#92bcad'].forEach((color, i) => {
+      ['#c9b48c', fleetBlue, '#8fb5a6'].forEach((color, i) => {
         const x = 84 + i * 126;
         label([t('亚洲', 'Asia'), t('北美', 'N. America'), t('欧洲', 'Europe')][i], x, 47, color, 16);
         line(x - 56, 72, x + 56, 72, '#ffffff30', 6);
@@ -297,12 +301,12 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
     case 'states': {
       const [a, pa, left, b, pb, right, key] = data;
       function signal(x, type, value, text) {
-        const shade = { violet: '#b498cf', red: '#f07d55', flight: white, gold, blue, stall: gold }[type];
+        const shade = { violet: '#b498cf', red: signalRed, flight: white, gold: signalGold, blue, stall: signalGold }[type];
         if (type === 'gold' || type === 'blue' || type === 'stall') {
           launch(x, 75, value, type === 'gold');
           if (type === 'stall') {
             g.setLineDash([4, 5]);
-            ring(x, 75, 43, gold, 1, 2);
+            ring(x, 75, 43, signalGold, 1, 2.2);
             g.setLineDash([]);
           }
         } else {
@@ -457,7 +461,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
       for (const [x, fleet, name, n] of [[80, 0, t('亚洲','Asia'), 800], [210, 2, t('北美','N. America'), 650], [340, 1, t('欧洲','Europe'), 550]]) {
         ship(x, 80, 108, 'normal', fleet);
         label(name, x, 32, white, 15);
-        label(n, x, 137, [gold, '#8fb5a6', blue][fleet], 17);
+        label(n, x, 137, ['#c9b48c', '#8fb5a6', fleetBlue][fleet], 17);
       }
       break;
     case 'heroes':
@@ -495,7 +499,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
       launch(312, 77, filling ? .73 : .87, !filling);
       if (filling) label('E', 210, 50, gold, 18);
       label(filling ? '45%' : t('深海注液', 'Filling'), 108, 141, blue, 16);
-      label(filling ? '73%' : t('即将点火', 'Ignition'), 312, 141, filling ? blue : gold, 16);
+      label(filling ? '73%' : t('即将点火', 'Ignition'), 312, 141, filling ? blue : signalGold, 16);
       break;
     }
     case 'chase':

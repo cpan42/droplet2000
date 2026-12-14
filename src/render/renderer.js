@@ -10,7 +10,14 @@ const INK = '232, 229, 222';
 const EMBER = '212, 87, 60';
 const BRASS = '214, 184, 116';
 const FROST = '159, 185, 204';
-const PREP = '127, 163, 196';
+// Option A ("Cold Silence Crisp Instrument") three-stage escape signal palette:
+// Ice-cyan prep -> amber-gold 3s ignition -> vivid crimson-orange Ahead-Four alert.
+const PREP = '79, 216, 255';
+const PREP_LABEL = '#a8ecff';
+const READY = '247, 202, 79';
+const READY_LABEL = '#ffe494';
+const ALERT = '255, 90, 67';
+const ALERT_LABEL = '#ff9685';
 const VIOLET = '169, 148, 200';
 
 export const GRADE_COLORS = {
@@ -99,8 +106,8 @@ export class BattleRenderer {
     const stateOverrides = {
       normal: null,
       hero: { lit: '#e8dcbc', mid: '#a6915f', dark: '#52442a', accent: '#f4eddc', eng: '#ecd8a4', rim: '#f6efdb' },
-      deepSeaPrep: { lit: '#a2bbd3', mid: '#566f8a', dark: '#243246', accent: '#7fa3c4', eng: '#bcd3e8', rim: '#d8e5f0' },
-      deepSeaReady: { lit: '#ece0b8', mid: '#b09a62', dark: '#56482a', accent: '#d6b874', eng: '#f1dfab', rim: '#f6efd9' },
+      deepSeaPrep: { lit: '#b8e6f8', mid: '#5694b4', dark: '#1e394a', accent: '#4fd8ff', eng: '#b4ecff', rim: '#dcf5ff' },
+      deepSeaReady: { lit: '#f6e8b8', mid: '#c4a44e', dark: '#59471e', accent: '#f7ca4f', eng: '#fae29a', rim: '#fbf3d6' },
       aheadFour: { lit: '#ffffff', mid: '#d6dee5', dark: '#7d8b97', accent: '#ffffff', eng: '#ffffff', rim: '#ffffff' },
       overGDead: { lit: '#ded5ea', mid: '#83729b', dark: '#372d46', accent: '#a994c8', eng: '#c3b4dc', rim: '#ece6f4' },
       abandoned: { lit: '#4f545b', mid: '#33373d', dark: '#1a1c20', accent: '#5a5f66', eng: '#22252a', rim: '#666b72' },
@@ -581,20 +588,42 @@ export class BattleRenderer {
           ctx.stroke();
           ctx.restore();
         }
-        // Intercept reticle: solid red/orange for LIVING ships vs dashed violet for OVER-G DEAD ghost hulls (player chooses!)
+        // Intercept reticle: compact pulsing crimson-orange ring + expanding sonar ping for LIVING ships vs dashed violet for OVER-G DEAD ghost hulls
         if (playerSide === 'droplet') {
-          const pulse = 1 + 0.22 * Math.sin(timeSec * 12 + i);
+          const a4ShipW = s.heroId ? baseShipLen * 1.32 : baseShipLen;
+          const compactBaseR = Math.max(a4ShipW * 0.78, 15.5 / Math.max(0.28, camera.zoom));
+          const reducedFx = Boolean(uiState && uiState.reducedFx);
+          const pulse = reducedFx ? 1 : 1 + (isOverG ? 0.16 : 0.14) * Math.sin(timeSec * 12 + i);
+          const reticleR = compactBaseR * pulse;
           ctx.save();
           if (isOverG) {
             ctx.strokeStyle = `rgba(${VIOLET}, 0.9)`;
             ctx.setLineDash([5 / camera.zoom, 4 / camera.zoom]);
+            ctx.lineWidth = 1.3 / camera.zoom;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, reticleR, 0, Math.PI * 2);
+            ctx.stroke();
           } else {
-            ctx.strokeStyle = isRedBoost ? '#e07a5e' : `rgb(${EMBER})`;
+            ctx.fillStyle = `rgba(${ALERT}, 0.14)`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, reticleR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = isRedBoost ? '#ff7357' : `rgb(${ALERT})`;
+            ctx.lineWidth = 2.1 / camera.zoom;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, reticleR, 0, Math.PI * 2);
+            ctx.stroke();
+            if (!reducedFx) {
+              const pingPhase = ((timeSec * 1.18) + (i * 0.19)) % 1;
+              const pingR = compactBaseR * (1.05 + pingPhase * 1.05);
+              const pingAlpha = (1 - pingPhase) * (1 - pingPhase) * 0.68;
+              ctx.strokeStyle = `rgba(${ALERT}, ${pingAlpha.toFixed(3)})`;
+              ctx.lineWidth = (1.5 * (1 - pingPhase * 0.5)) / camera.zoom;
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, pingR, 0, Math.PI * 2);
+              ctx.stroke();
+            }
           }
-          ctx.lineWidth = 1.3 / camera.zoom;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, (16 * pulse) / camera.zoom, 0, Math.PI * 2);
-          ctx.stroke();
           ctx.restore();
         }
       }
@@ -678,45 +707,66 @@ export class BattleRenderer {
         ctx.fillRect(s.x - Math.cos(s.angle) * tailOff - gSz * 0.5, s.y - Math.sin(s.angle) * tailOff - gSz * 0.5, gSz, gSz);
       }
 
-      // Stage 1 (Blue Circle Prep) & Stage 2 (Yellow 3s Ignition Countdown Ring)!
+      // Stage 1 (Ice-Cyan Prep) & Stage 2 (Amber-Gold 3s Ignition Countdown Ring)!
       if (uiState && isDeepSea && (highlighted || playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
         const stalled = s.deepSeaStallTimer > 0;
         const isReadyYellow = s.state === ShipState.DEEP_SEA_READY;
-        // The corner column has 36 units between ships. Keep all five arcs distinct.
-        const ringR = highlighted ? Math.min(14.5, 15 / camera.zoom)
-          : Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
+        // The corner column has 36 units between ships. Keep all five training arcs distinct.
+        const baseRingR = Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
+        const ringR = highlighted
+          ? Math.min(14.5, 15 / camera.zoom)
+          : baseRingR * (isReadyYellow ? 1.08 : 1.12);
+        const prog = Math.max(0.08, s.prepProgress);
+        const ringColor = isReadyYellow || stalled ? READY : PREP;
         ctx.save();
-        // Faint guide track so countdown circle reads unmistakably at any zoom
-        const ringColor = isReadyYellow || stalled ? BRASS : PREP;
-        ctx.strokeStyle = `rgba(${ringColor}, ${highlighted ? 0.55 : 0.2})`;
-        ctx.lineWidth = 1 / camera.zoom;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
-        ctx.stroke();
 
-        if (stalled) {
-          ctx.setLineDash([4 / camera.zoom, 4 / camera.zoom]);
-          ctx.strokeStyle = `rgb(${BRASS})`;
-          ctx.lineWidth = 1.4 / camera.zoom;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.12, s.prepProgress));
-          ctx.stroke();
-        } else if (isReadyYellow) {
-          // Stage 2: Pulsing YELLOW shrinking 3-second pre-ignition countdown ring!
+        if (isReadyYellow) {
+          // Stage 2: Pulsing AMBER-GOLD shrinking 3-second pre-ignition countdown ring!
           const frac = Math.max(0.08, (s.readyCountdown || 0) / Math.max(0.1, cfg.deepSeaIgniteTime || 3.0));
-          const pulse = 1 + 0.1 * Math.sin(timeSec * 14 + i);
-          ctx.strokeStyle = `rgb(${BRASS})`;
-          ctx.lineWidth = 1.8 / camera.zoom;
+          const pulse = 1 + 0.09 * Math.sin(timeSec * 14 + i);
+          const pr = ringR * pulse;
+          ctx.fillStyle = `rgba(${READY}, 0.13)`;
           ctx.beginPath();
-          ctx.arc(s.x, s.y, ringR * pulse, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
+          ctx.arc(s.x, s.y, pr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${READY}, ${highlighted ? 0.62 : 0.34})`;
+          ctx.lineWidth = 1.1 / camera.zoom;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, pr, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = `rgb(${READY})`;
+          ctx.lineWidth = 2.1 / camera.zoom;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, pr, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
           ctx.stroke();
         } else {
-          // Stage 1: Crisp BLUE circular fluid-injection progress ring!
-          ctx.strokeStyle = highlighted ? '#82caff' : `rgb(${PREP})`;
-          ctx.lineWidth = (droplet.flareTimer > 0 ? 1.8 : 1.3) / camera.zoom;
+          // Subtle translucent disc separates prep/stalled rings cleanly from slate-blue & sage warships
+          ctx.fillStyle = stalled ? `rgba(${READY}, 0.08)` : `rgba(${PREP}, ${(0.09 + prog * 0.06).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.08, s.prepProgress));
+          ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
+          ctx.fill();
+          // Crisp guide track so countdown circle reads unmistakably at any zoom
+          ctx.strokeStyle = `rgba(${ringColor}, ${highlighted ? 0.62 : 0.34})`;
+          ctx.lineWidth = 1.1 / camera.zoom;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, ringR, 0, Math.PI * 2);
           ctx.stroke();
+
+          if (stalled) {
+            ctx.setLineDash([4 / camera.zoom, 4 / camera.zoom]);
+            ctx.strokeStyle = `rgb(${READY})`;
+            ctx.lineWidth = 1.7 / camera.zoom;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.12, s.prepProgress));
+            ctx.stroke();
+          } else {
+            // Stage 1: Crisp ICE-CYAN circular fluid-injection progress ring!
+            ctx.strokeStyle = highlighted ? '#8ce4ff' : `rgb(${PREP})`;
+            ctx.lineWidth = (droplet.flareTimer > 0 ? 2.2 : 1.9) / camera.zoom;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * prog);
+            ctx.stroke();
+          }
         }
         ctx.restore();
       }
@@ -1170,6 +1220,9 @@ export class BattleRenderer {
         let maxStall = 0;
         let minReadyCd = Infinity;
         let hasReady = sq.readyCount > 0;
+        let sumSx = 0;
+        let minSy = Infinity;
+        let sxCount = 0;
         for (let j = 0; j < sq.shipIds.length; j++) {
           const s = ships[sq.shipIds[j]];
           if (!s) continue;
@@ -1178,9 +1231,17 @@ export class BattleRenderer {
             maxPrep = 1.0;
             const rcd = s.readyCountdown || 0;
             if (rcd < minReadyCd) minReadyCd = rcd;
+            const spShip = camera.worldToScreen(s.x, s.y);
+            sumSx += spShip.x;
+            if (spShip.y < minSy) minSy = spShip.y;
+            sxCount++;
           } else if (s.state === ShipState.DEEP_SEA_PREP) {
             if (s.prepProgress > maxPrep) maxPrep = s.prepProgress;
             if (s.deepSeaStallTimer > maxStall) maxStall = s.deepSeaStallTimer;
+            const spShip = camera.worldToScreen(s.x, s.y);
+            sumSx += spShip.x;
+            if (spShip.y < minSy) minSy = spShip.y;
+            sxCount++;
           }
         }
         // Show Blue Prep badge from 35% (or anytime during Flare) & Yellow 3s Ignition badge immediately!
@@ -1191,6 +1252,8 @@ export class BattleRenderer {
           markers.push({
             x: sq.cx,
             y: sq.cy,
+            anchorSx: sxCount > 0 ? sumSx / sxCount : null,
+            anchorTopSy: sxCount > 0 ? minSy : null,
             kind: hasReady ? 'ready' : maxStall > 0.2 ? 'stalled' : 'prep',
             count: dsCount,
             remSec,
@@ -1236,30 +1299,44 @@ export class BattleRenderer {
       const cx = W * 0.5;
       const cy = H * 0.5;
       const ang = Math.atan2(sp.y - cy, sp.x - cx);
-      const px = offScreen ? Math.max(padX, Math.min(W - padX, sp.x)) : sp.x;
-      const py = offScreen ? Math.max(padTop, Math.min(H - padBot, sp.y)) : sp.y - 22;
+      const px = offScreen
+        ? Math.max(padX, Math.min(W - padX, sp.x))
+        : (m.anchorSx !== null && m.anchorSx !== undefined ? m.anchorSx : sp.x);
+      const py = offScreen
+        ? Math.max(padTop, Math.min(H - padBot, sp.y))
+        : (m.anchorTopSy !== null && m.anchorTopSy !== undefined
+            ? Math.max(padTop + 16, m.anchorTopSy - 18)
+            : sp.y - 22);
 
-      const color =
-        m.kind === 'a4'
-          ? `rgb(${EMBER})`
-          : m.kind === 'boost'
-            ? '#e07a5e'
-            : m.kind === 'overg'
-              ? `rgb(${VIOLET})`
-              : m.kind === 'ready' || m.kind === 'stalled'
-                ? `rgb(${BRASS})`
-                : m.kind === 'abandoned'
-                  ? `rgba(${INK}, 0.4)`
-                  : `rgb(${PREP})`;
-      const pulse = m.kind === 'abandoned' ? 0.7 : 0.78 + 0.22 * Math.sin(timeSec * 7 + i);
+      const arrowColor =
+        m.kind === 'a4' || m.kind === 'boost'
+          ? `rgb(${ALERT})`
+          : m.kind === 'overg'
+            ? `rgb(${VIOLET})`
+            : m.kind === 'ready' || m.kind === 'stalled'
+              ? `rgb(${READY})`
+              : m.kind === 'abandoned'
+                ? `rgba(${INK}, 0.4)`
+                : `rgb(${PREP})`;
+      const labelColor =
+        m.kind === 'a4' || m.kind === 'boost'
+          ? ALERT_LABEL
+          : m.kind === 'overg'
+            ? `rgb(${VIOLET})`
+            : m.kind === 'ready' || m.kind === 'stalled'
+              ? READY_LABEL
+              : m.kind === 'abandoned'
+                ? `rgba(${INK}, 0.4)`
+                : PREP_LABEL;
+      const pulse = m.kind === 'abandoned' ? 0.7 : 0.88 + 0.12 * Math.sin(timeSec * 6.5 + i);
       ctx.globalAlpha = pulse;
 
       if (offScreen) {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(ang);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = arrowColor;
+        ctx.lineWidth = 1.7;
         ctx.beginPath();
         ctx.moveTo(-6, -6);
         ctx.lineTo(4, 0);
@@ -1267,11 +1344,11 @@ export class BattleRenderer {
         ctx.stroke();
         ctx.restore();
       } else if (m.kind !== 'a4') {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = labelColor;
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(px, py + 6);
-        ctx.lineTo(px, py - 4);
+        ctx.moveTo(px, py + 7);
+        ctx.lineTo(px, py - 2);
         ctx.stroke();
 
         let tag = '';
@@ -1288,13 +1365,13 @@ export class BattleRenderer {
         } else {
           tag = t.lang === 'en' ? `DEEP-SEA ×${m.count}  ${m.remSec}s` : `深海注液 ×${m.count}  ${m.remSec}s`;
         }
-        ctx.font = `500 10px ${MONO}`;
-        setSpacing(ctx, 1.2);
+        ctx.font = `600 10.5px ${MONO}`;
+        setSpacing(ctx, 1.1);
         ctx.textAlign = 'center';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-        ctx.shadowBlur = 6;
-        ctx.fillStyle = color;
-        ctx.fillText(tag, px, py - 9);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = labelColor;
+        ctx.fillText(tag, px, py - 7);
         ctx.shadowBlur = 0;
       }
     }
@@ -1414,7 +1491,7 @@ export class BattleRenderer {
       ? `rgba(${EMBER}, 0.06)`
       : isPreview
         ? (box.grade === 'C' ? `rgba(${EMBER}, 0.05)` : `rgba(${INK}, 0.035)`)
-        : box.readyCount > 0 ? `rgba(${BRASS}, 0.045)` : `rgba(${PREP}, 0.03)`;
+        : box.readyCount > 0 ? `rgba(${READY}, 0.05)` : `rgba(${PREP}, 0.04)`;
     ctx.fillRect(box.minX, box.minY, box.w, box.h);
 
     if (box.isAuto) {
@@ -1433,7 +1510,7 @@ export class BattleRenderer {
       const barH = 2 / z;
       ctx.fillStyle = `rgba(${INK}, 0.08)`;
       ctx.fillRect(box.minX, box.maxY + 4 / z, box.w, barH);
-      ctx.fillStyle = box.readyCount > 0 ? `rgb(${BRASS})` : `rgb(${PREP})`;
+      ctx.fillStyle = box.readyCount > 0 ? `rgb(${READY})` : `rgb(${PREP})`;
       ctx.fillRect(box.minX, box.maxY + 4 / z, box.w * prog, barH);
 
       if (!box.isAuto && (box.aggro || 0) >= 1.8) {
@@ -1725,11 +1802,26 @@ export class BattleRenderer {
       ctx.restore();
 
       if (isDS) {
-        ctx.strokeStyle = s.deepSeaStallTimer > 0 || s.state === ShipState.DEEP_SEA_READY ? `rgb(${BRASS})` : `rgb(${PREP})`;
-        ctx.lineWidth = 1.4 / Math.sqrt(pipZoom);
+        const isReadyOrStalled = s.deepSeaStallTimer > 0 || s.state === ShipState.DEEP_SEA_READY;
+        const pipCol = isReadyOrStalled ? READY : PREP;
+        const pipR = shipW * 0.68;
+        ctx.save();
+        ctx.fillStyle = `rgba(${pipCol}, ${s.state === ShipState.DEEP_SEA_READY ? 0.13 : 0.1})`;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, shipW * 0.62, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.1, s.prepProgress));
+        ctx.arc(s.x, s.y, pipR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${pipCol}, 0.34)`;
+        ctx.lineWidth = 1.0 / Math.sqrt(pipZoom);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, pipR, 0, Math.PI * 2);
         ctx.stroke();
+        if (s.deepSeaStallTimer > 0) ctx.setLineDash([4 / Math.sqrt(pipZoom), 4 / Math.sqrt(pipZoom)]);
+        ctx.strokeStyle = `rgb(${pipCol})`;
+        ctx.lineWidth = 1.8 / Math.sqrt(pipZoom);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, pipR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.1, s.prepProgress));
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -2150,12 +2242,18 @@ export class BattleRenderer {
     }
 
     if (deepSeaList.length > 0) {
-      const blink = (Math.floor(timeSec * 4) & 1) === 0;
+      const blink = 0.78 + 0.22 * Math.sin(timeSec * 8);
       for (let i = 0; i < deepSeaList.length; i++) {
         const s = deepSeaList[i];
-        const base = s.state === ShipState.DEEP_SEA_READY ? BRASS : PREP;
-        ctx.fillStyle = `rgba(${base}, ${blink ? 1 : 0.55})`;
-        ctx.fillRect(toMx(s.x) - 1.4, toMy(s.y) - 1.4, 2.8, 2.8);
+        const mx = toMx(s.x);
+        const my = toMy(s.y);
+        const base = s.state === ShipState.DEEP_SEA_READY ? READY : PREP;
+        ctx.fillStyle = `rgba(${base}, ${(0.34 * blink).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(${base}, ${blink.toFixed(2)})`;
+        ctx.fillRect(mx - 1.6, my - 1.6, 3.2, 3.2);
       }
     }
 
@@ -2164,11 +2262,17 @@ export class BattleRenderer {
       const mx = toMx(s.x);
       const my = toMy(s.y);
       const isK = s.kamikazeTimer > 0;
-      ctx.strokeStyle = isK ? `rgb(${BRASS})` : s.overGDead ? `rgb(${VIOLET})` : `rgb(${EMBER})`;
-      ctx.lineWidth = 1.2;
+      if (!isK && !s.overGDead) {
+        ctx.fillStyle = `rgba(${ALERT}, 0.4)`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = isK ? `rgb(${READY})` : s.overGDead ? `rgb(${VIOLET})` : `rgb(${ALERT})`;
+      ctx.lineWidth = isK || s.overGDead ? 1.2 : 1.6;
       ctx.beginPath();
       ctx.moveTo(mx, my);
-      ctx.lineTo(mx - Math.cos(s.angle) * (isK ? 9 : 7), my - Math.sin(s.angle) * (isK ? 9 : 7));
+      ctx.lineTo(mx - Math.cos(s.angle) * (isK ? 9 : 8), my - Math.sin(s.angle) * (isK ? 9 : 8));
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(mx - 1.3, my - 1.3, 2.6, 2.6);
