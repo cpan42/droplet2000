@@ -426,8 +426,15 @@ async function runDesktopPlaytest() {
       const opener = await read('pause-tip-title');
       const label = await read('pause-tip-label');
       if (!(side === 'fleet' ? /舰队|fleet/i : /水滴|droplet/i).test(label)) throw new Error('Wrong tips for ' + side);
-      await sleep(3400);
+      // The game caps frame deltas at 50 ms. On slow runners three seconds
+      // of animation can take longer than three seconds of wall time.
+      const deadline = Date.now() + 16000;
+      while (await read('pause-tip-title') === opener) {
+        if (Date.now() >= deadline) throw new Error('Pause tips did not advance for ' + side);
+        await sleep(100);
+      }
       await cdp.clickSelector('#pause-tip-toggle');
+      await cdp.waitForVisible('#pause-tip-toggle.is-stopped');
       const first = await read('pause-tip-title');
       if (first === opener) throw new Error('Pause tips did not advance');
       const count = Number((await read('pause-tip-count')).split('/')[1]);
