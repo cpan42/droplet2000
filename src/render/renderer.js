@@ -816,7 +816,12 @@ export class BattleRenderer {
     // so stray white dots are never confused with active warships.
 
     // Layer 4: Active Kill Box + Optional Queued Next Kill Box (Shift + Right-Drag!)
-    if (droplet.activeBox && playerSide === 'droplet' && !uiState?.trainingOverview && !(uiState?.trainingTargets && droplet.activeBox.isAuto)) {
+    if (
+      droplet.activeBox &&
+      playerSide === 'droplet' &&
+      !uiState?.trainingOverview &&
+      !((uiState?.trainingTargets || uiState?.trainingHideAutoBox) && droplet.activeBox.isAuto)
+    ) {
       this._drawKillBox(ctx, droplet.activeBox, camera, timeSec, t, false, false, uiState?.trainingTargets && camera.portraitRotated);
     }
     if (droplet.queuedBox && playerSide === 'droplet') {
