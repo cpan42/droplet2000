@@ -440,7 +440,9 @@ export async function handleSharePageRoute(request, env, url, code, ctx = null) 
   if (!assetRes.ok) return assetRes;
 
   let html = await assetRes.text();
+  // Preserve the asset's CSP and script hashes. Only metadata varies by replay.
   const headers = new Headers(assetRes.headers);
+  headers.delete('ETag');
   headers.set('Content-Type', 'text/html; charset=utf-8');
   headers.set('Cache-Control', 'public, max-age=300, must-revalidate');
 
@@ -454,7 +456,7 @@ export async function handleSharePageRoute(request, env, url, code, ctx = null) 
       country,
       detail: bot ? 'bot' : 'human',
     });
-    html = html.replace('</head>', '  <script>window.__DROPLET_SHARED_REPLAY_NOT_FOUND__ = true;</script>\n</head>');
+    html = html.replace('</head>', '  <meta name="droplet-replay" content="" />\n</head>');
     return new Response(html, { status: 404, headers });
   }
 
@@ -469,7 +471,7 @@ export async function handleSharePageRoute(request, env, url, code, ctx = null) 
       country,
       detail: `${bot ? 'bot' : 'human'}:${code}`,
     });
-    html = html.replace('</head>', '  <script>window.__DROPLET_SHARED_REPLAY_NOT_FOUND__ = true;</script>\n</head>');
+    html = html.replace('</head>', '  <meta name="droplet-replay" content="" />\n</head>');
     return new Response(html, { status: 404, headers });
   }
 
@@ -512,7 +514,7 @@ export async function handleSharePageRoute(request, env, url, code, ctx = null) 
     .replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/i, `$1${escDesc}$2`)
     .replace(
       '</head>',
-      `  <script>window.__DROPLET_SHARED_REPLAY_CODE__ = ${JSON.stringify(meta.shareCode)};</script>\n</head>`
+      `  <meta name="droplet-replay" content="${escapeHtmlAttr(meta.shareCode)}" />\n</head>`
     );
 
   return new Response(html, { status: 200, headers });

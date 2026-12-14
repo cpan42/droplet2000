@@ -103,6 +103,8 @@ try {
   // 1. Static asset served cleanly
   const htmlRes = await fetch(`${BASE}/`);
   assert.equal(htmlRes.status, 200);
+  const policy = htmlRes.headers.get('content-security-policy');
+  assert.ok(policy?.includes("script-src 'sha256-"), 'Missing static script policy');
   const htmlText = await htmlRes.text();
   assert.ok(htmlText.includes('window.__DROPLET_ONLINE__ = true'));
 
@@ -265,8 +267,9 @@ try {
 
   const dailyShortPage = await fetch(`${BASE}/r/${verifiedEntry.shareCode}`);
   assert.equal(dailyShortPage.status, 200);
+  assert.equal(dailyShortPage.headers.get('content-security-policy'), policy);
   const dailyShortHtml = await dailyShortPage.text();
-  assert.ok(dailyShortHtml.includes(`window.__DROPLET_SHARED_REPLAY_CODE__ = "${verifiedEntry.shareCode}"`));
+  assert.ok(dailyShortHtml.includes(`<meta name="droplet-replay" content="${verifiedEntry.shareCode}"`));
   assert.ok(dailyShortHtml.includes(verifiedEntry.nickname));
 
   const customSeed = `DF-E2E${Math.floor(Math.random() * 90) + 10}`;
@@ -292,9 +295,20 @@ try {
 
   const shareHtmlRes = await fetch(`${BASE}/r/${shareData.shareCode}`);
   assert.equal(shareHtmlRes.status, 200);
+  assert.equal(shareHtmlRes.headers.get('content-security-policy'), policy);
   const shareHtml = await shareHtmlRes.text();
   assert.ok(shareHtml.includes(`#${customSeed}`));
-  assert.ok(shareHtml.includes(`window.__DROPLET_SHARED_REPLAY_CODE__ = "${shareData.shareCode}"`));
+  assert.ok(shareHtml.includes(`<meta name="droplet-replay" content="${shareData.shareCode}"`));
+
+  const missing = await fetch(`${BASE}/r/missing-replay`);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('content-security-policy'), policy);
+  const missingHtml = await missing.text();
+  assert.ok(missingHtml.includes('<meta name="droplet-replay" content=""'));
+  const scripts = page => page.match(/<script\b[^>]*>[\s\S]*?<\/script>/g);
+  for (const page of [dailyShortHtml, shareHtml, missingHtml]) {
+    assert.deepEqual(scripts(page), scripts(htmlText), 'The share page changed trusted scripts');
+  }
 
   // 11. Gameplay telemetry beacon (POST /api/metrics -> 204)
   const metRes = await fetch(`${BASE}/api/metrics`, {

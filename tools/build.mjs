@@ -1,6 +1,7 @@
 // Flatten the game and its offline worker into one self-contained page.
 // --site additionally emits the production metadata and static assets.
 import { transformSync } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,6 +86,7 @@ new Function(source);
 const jsBundle = compact(source, 'js');
 new Function(jsBundle);
 const css = compact(fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8'), 'css');
+const gameScript = '\n' + jsBundle + '\n';
 let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
 
 html = html.replace(
@@ -93,7 +95,7 @@ html = html.replace(
 );
 html = html.replace(
   /<script\s+type="module"\s+src="\.\/main\.js"><\/script>/,
-  () => `<script>\n${jsBundle}\n</script>`
+  () => `<script>${gameScript}</script>`
 );
 
 if (!isSiteMode) {
@@ -109,6 +111,12 @@ if (!isSiteMode) {
   reportSize(html);
   console.log('Self-contained zero-external-asset verification PASSED!');
 } else {
+  const configScript = `window.__DROPLET_ONLINE__ = true; window.__DROPLET_REPO_URL__ = "https://github.com/cpan42/droplet2000"; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};`;
+  // Hash the two known scripts including their exact wrapper whitespace.
+  // Unexpected inline code must never become trusted by scanning the page.
+  const scriptHashes = [configScript, gameScript].map(script =>
+    "'sha256-" + createHash('sha256').update(script).digest('base64') + "'"
+  ).join(' ');
   const metaTags = [
     '  <meta name="description" content="末日之战：水滴（DOOMSDAY: THE DROPLET）——一枚水滴，面对两千艘战舰。改编自刘慈欣《三体II：黑暗森林》，60Hz 确定性 2,000 舰实时模拟网页策略游戏。" />',
     `  <link rel="canonical" href="${siteOrigin}/" />`,
@@ -124,7 +132,7 @@ if (!isSiteMode) {
     '  <meta name="twitter:title" content="末日之战：水滴 | DOOMSDAY: THE DROPLET" />',
     '  <meta name="twitter:description" content="一枚水滴，面对两千艘战舰。One probe against 2,000 warships." />',
     `  <meta name="twitter:image" content="${siteOrigin}/og-card.png" />`,
-    `  <script>window.__DROPLET_ONLINE__ = true; window.__DROPLET_REPO_URL__ = "https://github.com/cpan42/droplet2000"; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};</script>`,
+    `  <script>${configScript}</script>`,
     ...(turnstileSitekey
       ? ['  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>']
       : []),
@@ -144,7 +152,11 @@ if (!isSiteMode) {
   for (const entry of fs.readdirSync(siteSrcDir)) {
     const src = path.join(siteSrcDir, entry);
     const dst = path.join(siteDistDir, entry);
-    if (fs.statSync(src).isFile()) {
+    if (entry === '_headers') {
+      const template = fs.readFileSync(src, 'utf8');
+      if (!template.includes('__SCRIPT_HASHES__')) throw new Error('Missing CSP script hashes');
+      fs.writeFileSync(dst, template.replace('__SCRIPT_HASHES__', scriptHashes));
+    } else if (fs.statSync(src).isFile()) {
       fs.copyFileSync(src, dst);
     }
   }
@@ -164,6 +176,14 @@ if (!isSiteMode) {
       console.error(`ERROR: Missing required production file: site-dist/${reqFile}`);
       process.exit(1);
     }
+  }
+  const headers = fs.readFileSync(path.join(siteDistDir, '_headers'), 'utf8');
+  const policy = headers.split(/\r?\n/).find(line => line.trimStart().startsWith('Content-Security-Policy:'));
+  const scripts = [...siteHtmlNoTurnstile.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  if (!policy?.includes(`script-src ${scriptHashes} https://challenges.cloudflare.com;`) ||
+      policy.length > 2000 || scripts.length !== 2 ||
+      scripts[0][1] !== configScript || scripts[1][1] !== gameScript) {
+    throw new Error('Site scripts and Content-Security-Policy are out of sync');
   }
   reportSize(siteHtml);
   console.log('Production static site verification PASSED!');
