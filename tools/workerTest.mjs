@@ -1140,7 +1140,7 @@ async function runTests() {
     assert.equal(sharedBody.escaped, 152);
     assert.equal(sharedBody.replayDdr1, customDdr1);
 
-    // (d) GET /r/:code rewrites <title> & OG meta tags dynamically and injects __DROPLET_SHARED_REPLAY_CODE__
+    // (d) GET /r/:code rewrites <title> & OG meta tags dynamically and carries the replay code as data
     const pageRes = await worker.fetch(
       new Request(`https://droplet2000.com/r/${shareData1.shareCode}`),
       env,
@@ -1150,7 +1150,8 @@ async function runTests() {
     const pageHtml = await pageRes.text();
     assert.ok(pageHtml.includes('SSS · 人类联合舰队 · Joint Fleet (15,638)'));
     assert.ok(pageHtml.includes('Dongfang-101 · #DF-U6S7 · 152 escaped'));
-    assert.ok(pageHtml.includes(`window.__DROPLET_SHARED_REPLAY_CODE__ = "${shareData1.shareCode}"`));
+    assert.doesNotMatch(pageHtml, /<script\b/i, 'Share metadata must not add scripts');
+    assert.ok(pageHtml.includes(`<meta name="droplet-replay" content="${shareData1.shareCode}"`));
 
     // (e) Unknown /r/:code returns 404 HTML with NOT_FOUND flag
     const missPage = await worker.fetch(
@@ -1159,7 +1160,9 @@ async function runTests() {
       dummyCtx
     );
     assert.equal(missPage.status, 404);
-    assert.ok((await missPage.text()).includes('window.__DROPLET_SHARED_REPLAY_NOT_FOUND__ = true'));
+    const missingHtml = await missPage.text();
+    assert.doesNotMatch(missingHtml, /<script\b/i);
+    assert.ok(missingHtml.includes('<meta name="droplet-replay" content=""'));
 
     // (f) POST /api/replays/share stays frictionless without Turnstile even when TURNSTILE_SECRET is set,
     //     while enforcing per-IP daily share allocation cap (50/day) on fresh replays

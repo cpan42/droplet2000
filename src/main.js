@@ -2413,15 +2413,14 @@ window.addEventListener('resize', resizeCanvas);
 hydrateFromUrl();
 resizeCanvas();
 applyI18n();
-const bootSharedCode =
-  (typeof window !== 'undefined' && typeof window.__DROPLET_SHARED_REPLAY_CODE__ === 'string' && window.__DROPLET_SHARED_REPLAY_CODE__) ||
-  (typeof window !== 'undefined' && window.location && /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(window.location.pathname)?.[1]) ||
-  '';
-
-if (!bootSharedCode && !app.pendingSharedReplay && !window.__DROPLET_SHARED_REPLAY_NOT_FOUND__) {
+// An empty replay tag marks a missing share. Plain static hosts can still use the URL.
+const sharedReplay = document.querySelector('meta[name="droplet-replay"]');
+const bootSharedCode = sharedReplay?.content ?? /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(location.pathname)?.[1];
+const missingReplay = sharedReplay?.content === '';
+if (!bootSharedCode && !app.pendingSharedReplay && !missingReplay) {
   acquisition.open(t.lang, window.innerWidth <= 680);
 }
-if (typeof window !== 'undefined' && window.__DROPLET_SHARED_REPLAY_NOT_FOUND__) {
+if (missingReplay) {
   showToast(t.t('sharedReplayNotFound'));
   if (window.location && /^\/r\//.test(window.location.pathname)) {
     window.history.replaceState(null, '', '/');
