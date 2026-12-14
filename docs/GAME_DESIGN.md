@@ -8,7 +8,7 @@ Choose the Droplet to contain the fleet or command the Joint Fleet to save crews
 
 The 100 × 20 grid contains 40 squadrons of 50 ships. The Asian, North American and European fleets start with 800, 650 and 550 ships respectively. The dashed circle is the 3,600 km escape boundary. A crew must survive an Ahead Four breakout to count as a living escape.
 
-Live fleet matches start at 1.5× speed. Fleet orders unlock after 15 simulation seconds (about 10 real seconds) or when more than 18% of the fleet has been destroyed, whichever comes first. When the AI commands the fleet the thresholds are 13 seconds and 5%. The [simulation](../src/core/world.js) advances at 60 ticks per second. Battles normally end when all 2,000 ships are accounted for. There is a 900-second safety limit.
+Live fleet matches start at 1.5× speed. The countdown and skill buttons show the actual wait in seconds, starting at 10. Fleet orders unlock after 15 simulation seconds (about 10 real seconds) or when more than 18% of the fleet has been destroyed, whichever comes first. When the AI commands the fleet the thresholds are 13 seconds and 5%. The [simulation](../src/core/world.js) advances at 60 ticks per second. Battles normally end when all 2,000 ships are accounted for. There is a 900-second safety limit.
 
 ## Controls and feedback
 

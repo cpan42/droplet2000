@@ -1,5 +1,14 @@
-// All times here are simulation ticks. The display stays in sync with the
-// fleet HUD, including when the loss threshold ends the opening early.
+// Only live fleet matches accelerate the opening. Training and replay HUDs
+// keep their battle clock. Deriving the display from ticks also respects pause.
+export const FLEET_OPENING_RATE = 1.5;
+const openingTicksPerSecond = 60 * FLEET_OPENING_RATE;
+
+export function fleetLockSeconds(world, opening) {
+  if (world.fleetState.phase !== 0) return 0;
+  const ticks = world.fleetState.awakeTick - world.tick;
+  return Math.max(0, ticks) / (opening ? openingTicksPerSecond : 60);
+}
+
 export const FLEET_HANDOFF_SECONDS = 2.75;
 const openingFaces = new Map();
 
@@ -46,11 +55,12 @@ function openingFace(seconds) {
 export function drawFleetOpening(ctx, camera, world, opening, t) {
   const unlocked = opening.unlockedAt !== null;
   const elapsed = unlocked ? (world.tick - opening.unlockedAt) / 60 : 0;
-  const remaining = unlocked ? 0 : (world.fleetState.awakeTick - world.tick) / 60;
+  const remaining = fleetLockSeconds(world, opening);
   const seconds = Math.ceil(remaining);
   const command = elapsed >= 1.1;
+  const stage = Math.floor(3 * world.tick / world.fleetState.awakeTick);
   const caption = command ? t.t('fleetCommandReceived') : unlocked ? t.t('fleetContact')
-    : seconds > 10 ? t.t('fleetUnderAttack') : seconds > 5 ? t.t('fleetNoEcho') : t.t('fleetOpticalSearch');
+    : stage === 0 ? t.t('fleetUnderAttack') : stage === 1 ? t.t('fleetNoEcho') : t.t('fleetOpticalSearch');
 
   const width = camera.width;
   const room = camera.centerY - camera.hudTopPad;
@@ -58,7 +68,7 @@ export function drawFleetOpening(ctx, camera, world, opening, t) {
   const y = camera.hudTopPad + Math.max(26, Math.min(room * .35, clear * .45));
   const size = Math.max(20, Math.min(width * (width < 700 ? .147 : .111), room * .245, clear * .38, 99));
   const label = Math.max(10, Math.min(15, size * .185));
-  const secondsIn = world.tick / 60;
+  const secondsIn = world.tick / openingTicksPerSecond;
   const alpha = Math.min(1, .34 + secondsIn * 3) * Math.max(0, 1 - elapsed * 1.95);
   ctx.save();
   ctx.translate(width / 2, y);
@@ -86,7 +96,7 @@ export function drawFleetOpening(ctx, camera, world, opening, t) {
       ctx.shadowBlur = blur * blurScale;
       ctx.fill(path);
     }
-    if (beat && world.tick >= 60) glow(after, 7, .36 * beat, '#ef4922');
+    if (beat && secondsIn >= 1) glow(after, 7, .36 * beat, '#ef4922');
     glow(face, 34, .29 + danger * .44 + beat * .11, '#fe170a');
     glow(face, 10, .37 + danger * .15, '#ee2411');
     glow(face, 3, .27, '#ff6233');
