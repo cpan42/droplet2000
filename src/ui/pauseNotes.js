@@ -86,8 +86,8 @@ export function pauseNotes(side, t, touch) {
       'Time the cloud', 'Space sacrifices 2–8 ships to form a cloud. A hit breaks pursuit and usually traps the Droplet for 4.5 s.');
     add('endgame', 'last', '绝境中，单舰也能突围', '进入绝境后，紧框 1–8 艘也能拿到 S 级，注液倍率可达 1.34。',
       'A lone ship can escape', 'In Last Stand, even 1–8 ships in a tight box can earn an S grade with a 1.34× fill multiplier.');
-    add('basics', 'keys', '开场先看哪边受创', '开场舰队尚未发现水滴，最长 15 秒无法指挥。观察受创方向，解锁后从另一侧突围。',
-      'Watch the opening hits', 'Command is locked for up to 15 s. Watch where ships are lost and start on the other side.', ['00:00', '···', '00:15']);
+    add('basics', 'keys', '开场先看哪边受创', '开场约 10 秒内，舰队尚未发现水滴。观察受创方向，解锁后从另一侧突围。',
+      'Watch the opening hits', 'Orders unlock in about 10 seconds. Watch where ships are lost and start on the other side.', ['00:00', '···', '00:15']);
     add('basics', 'quick', '来不及拖动时点选', '指挥解锁后，' + tap + '一小群战舰，就能在落点附近快速开框。',
       'Give a quick order', 'Once command unlocks, ' + tap.toLowerCase() + ' a group to place a compact breakout box.', true);
     add('basics', 'bars', '太小的框也有代价', '常规阶段只框 1–3 艘会判为 T 级。附近有余舰时，尽量凑到 4 艘。',

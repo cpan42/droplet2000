@@ -23,7 +23,7 @@ export function lessonCopy(step, side, lang, skipped = false) {
   const scenes = {
     intro: fleet ? {
       title: pick('带领舰队突围', 'Lead the fleet out'),
-      body: pick('舰队起初无法发现水滴，盲视期最长 15 秒。指挥权解锁后，框选一支小队，掩护它们完成深海注液、点火进入前进四。', 'The fleet cannot detect the Droplet or take orders for up to 15 seconds. Once command unlocks, box a squad and protect it through Deep Sea preparation and launch into Ahead Four.'),
+      body: pick('舰队起初无法发现水滴，盲视期最长 15 秒战局时间，实战中约等 10 秒。指挥权解锁后，框选一支小队，掩护它们完成深海注液、点火进入前进四。', 'The fleet cannot detect the Droplet or take orders for up to 15 battle seconds (about 10 seconds in a regular match). Once command unlocks, box a squad and protect it through Deep Sea preparation and launch into Ahead Four.'),
     } : {
       title: pick('认识水滴', 'Meet the Droplet'),
       body: pick('由你框选目标，水滴会自动规划穿刺路线。优先拦截正在深海注液的战舰，阻止它们进入前进四逃逸。', 'Box your targets. The Droplet flies the route. Intercept ships preparing for Deep Sea before they launch into Ahead Four.'),

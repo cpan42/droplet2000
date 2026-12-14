@@ -31,8 +31,8 @@ export function glossaryNotes(t) {
     'Read the numeral at the top left. I marks the initial formation, II the scatter, III widespread launch preparation and IV the final phase among metal clouds.',
     null, '傲慢 惊恐 识破 死亡直线 萤火四散 深海暗涌 金属云 终局 phase');
   add('blind', '盲视期', 'Opening blind spot',
-    '舰队尚未察觉水滴，只看得见战舰接连消失。舰队玩家暂时无法下令。开局满 15 秒或战损超过 18% 时，水滴显形，指挥权解锁。',
-    'Ships vanish from the formation before the fleet can see the Droplet. Fleet orders unlock and the probe appears after 15 seconds or once losses exceed 18%.',
+    '舰队尚未察觉水滴，只看得见战舰接连消失。舰队玩家暂时无法下令。开场以 1.5 倍速推进。战局计时满 15 秒（实际约 10 秒）或战损超过 18% 时，水滴显形，指挥权解锁。',
+    'Ships vanish from the formation before the fleet can see the Droplet. Fleet orders unlock and the probe appears after 15 battle seconds (about 10 seconds at 1.5×) or once losses exceed 18%.',
     null, '傲慢 僵直 隐匿 死亡直线 盲视窗口 hubris lock');
   add('scatter', '前进三', 'Ahead Three',
     '舰阵解散后的常规航速。战舰向不同方向疏散，即使飞到大圆边缘也会转回。要带着船员逃逸，还需要完成深海注液。',

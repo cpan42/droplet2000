@@ -2,6 +2,7 @@
 // The void is near-black; the Droplet is the only pure mirror-white; destruction is the only warmth.
 // Escape signals keep their blue -> brass -> white progression, desaturated so they read as instruments.
 
+import { drawFleetOpening } from './fleetOpening.js';
 import { ShipState } from '../core/world.js';
 
 const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
@@ -1144,7 +1145,7 @@ export class BattleRenderer {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, W, H);
 
-    // Fleet-side banners: a single quiet line of text between two hairlines.
+    // Replays retain the compact fleet banner. Live matches use the opening clock.
     const compactBanner = W < 680;
     const drawBanner = (msg, color, alpha, y) => {
       if (compactBanner) y = camera.hudTopPad + 20;
@@ -1169,7 +1170,9 @@ export class BattleRenderer {
       ctx.restore();
     };
 
-    if (playerSide === 'fleet' && fleetState.phase === 0 && !isHighlight && !uiState?.guideCountdown) {
+    if (uiState?.fleetOpening && !uiState.guideCountdown) {
+      drawFleetOpening(ctx, camera, world, uiState.fleetOpening, t);
+    } else if (playerSide === 'fleet' && fleetState.phase === 0 && !isHighlight && !uiState?.guideCountdown) {
       const remSec = Math.max(1, Math.ceil((fleetState.awakeTick - world.tick) / 60));
       const pulse = 0.7 + 0.3 * Math.sin(timeSec * 4);
       drawBanner(t.t(compactBanner ? 'fleetHubrisShort' : 'fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);
