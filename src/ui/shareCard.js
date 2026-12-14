@@ -39,7 +39,8 @@ export function drawCalligraphyArt(ctx, replay, rect, progress = 1.0, snapshot =
       ctx.fillStyle = st === ShipState.DESTROYED ? 'rgba(212, 87, 60, 0.4)'
         : st === ShipState.AHEAD_FOUR ? '#ffffff'
         : st === ShipState.ESCAPED ? '#9fb9cc'
-        : (st === ShipState.DEEP_SEA_PREP || st === ShipState.DEEP_SEA_READY) ? '#7fa3c4'
+        : st === ShipState.DEEP_SEA_READY ? '#f7ca4f'
+        : st === ShipState.DEEP_SEA_PREP ? '#4fd8ff'
         : 'rgba(232, 229, 222, 0.5)';
       ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
     }
