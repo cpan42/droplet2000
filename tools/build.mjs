@@ -180,7 +180,7 @@ if (!isSiteMode) {
   const headers = fs.readFileSync(path.join(siteDistDir, '_headers'), 'utf8');
   const policy = headers.split(/\r?\n/).find(line => line.trimStart().startsWith('Content-Security-Policy:'));
   const scripts = [...siteHtmlNoTurnstile.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
-  if (!policy?.includes(`script-src ${scriptHashes} https://challenges.cloudflare.com;`) ||
+  if (!policy?.includes(`script-src ${scriptHashes} https://challenges.cloudflare.com https://static.cloudflareinsights.com;`) ||
       policy.length > 2000 || scripts.length !== 2 ||
       scripts[0][1] !== configScript || scripts[1][1] !== gameScript) {
     throw new Error('Site scripts and Content-Security-Policy are out of sync');

@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src __SCRIPT_HASHES__ https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; script-src __SCRIPT_HASHES__ https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN

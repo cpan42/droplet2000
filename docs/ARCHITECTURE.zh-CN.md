@@ -52,7 +52,7 @@ flowchart TD
 
 `docs/` 中的截图仅用于文档。线上站点允许加载 Turnstile，离线版没有这个脚本。站点构建使用 `SITE_ORIGIN` 和 `TURNSTILE_SITEKEY` 两个公开配置值。
 
-[站点响应头模板](../site/_headers)用 SHA-256 哈希允许两个内联脚本。HTML 和响应头应一起构建，脚本空白或站点配置变化都会改变哈希。[录像分享页](../worker/replays.js)通过 meta 标签传递分享码并保留静态页策略。策略允许 Turnstile 脚本与框架、同源 API、战报所需的 Blob Worker 和战斗面板需要的内联样式。运行 `make test-worker-local` 可检查首页、有效及失效分享页的策略。
+[站点响应头模板](../site/_headers)用 SHA-256 哈希允许两个内联脚本。HTML 和响应头应一起构建，脚本空白或站点配置变化都会改变哈希。[录像分享页](../worker/replays.js)通过 meta 标签传递分享码并保留静态页策略。策略允许 Turnstile 脚本与框架、Cloudflare 在边缘注入的访问统计脚本、同源 API、战报所需的 Blob Worker 和战斗面板需要的内联样式。运行 `make test-worker-local` 可检查首页、有效及失效分享页的策略。
 
 ## 在线服务
 
