@@ -2504,6 +2504,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   if (fleetState.phase === 0 && (world.tick >= fleetState.awakeTick || lossRatio > (world.playerSide === 'fleet' ? 0.18 : 0.05))) {
     fleetState.phase = 1;
     if (prevPhase === 0 && world.playerSide === 'fleet') {
+      pushEvent(world, 'fleet_awake', { x: droplet.x, y: droplet.y });
       pushTelemetry(world, 'evFleetAwake', null, 'danger');
     }
   }
@@ -2996,7 +2997,13 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             pushTelemetry(world, 'evEscaped', { name: s.nameZh, nameEn: s.nameEn }, 'good');
           }
         }
-        pushEvent(world, 'ship_escaped', { x: s.x, y: s.y, angle: s.aheadFourAngle, overGDead: Boolean(s.overGDead) });
+        pushEvent(world, 'ship_escaped', {
+          x: s.x,
+          y: s.y,
+          angle: s.aheadFourAngle,
+          overGDead: Boolean(s.overGDead),
+          isHero: Boolean(s.heroId),
+        });
       }
       continue;
     }
