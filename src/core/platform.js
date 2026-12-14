@@ -101,7 +101,8 @@ export const platform = {
   gameShareBase() {
     const loc = isBrowser && window.location;
     if (!loc || loc.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(loc.hostname)) {
-      return 'https:' + '//droplet2000.com/';
+      // Avoid folding the share-only URL into an apparent offline asset.
+      return ['https:', '//droplet2000.com/'].join('');
     }
     // A challenge issued from a shared replay must not reopen that replay.
     return loc.origin + (loc.pathname.startsWith('/r/') ? '/' : loc.pathname);
