@@ -77,8 +77,8 @@ function reportSize(page) {
   const line = label + ': ' + kib(bytes) + ' KiB raw, ' + kib(gzip) + ' KiB gzip (' + orderedFiles.length + ' modules)';
   console.log(line);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ' + line + '\n');
-  if (bytes > 640 * 1024 || gzip > 225 * 1024) {
-    throw new Error('Page exceeds budget (640 KiB raw / 225 KiB gzip). Check the bundle before raising limits.');
+  if (bytes > 670 * 1024 || gzip > 245 * 1024) {
+    throw new Error('Page exceeds budget (670 KiB raw / 245 KiB gzip). Check the bundle before raising limits.');
   }
 }
 

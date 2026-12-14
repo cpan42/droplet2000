@@ -25,7 +25,7 @@ export function glossaryNotes(t) {
   add('heroes', '名舰', 'Named ships',
     '六艘名舰中，量子号和青铜时代号的注液速度提高 18%，青铜时代号进入前进四后还会快 22%。每艘名舰载人逃逸加 600 分。',
     'Of the six named ships, Quantum and Bronze Age fill 18% faster. Bronze Age also flies 22% faster in Ahead Four. Each named ship that escapes with its crew earns 600 points.',
-    null, '量子号 青铜时代号 方舟号 北方号 万年昆鹏号 爱因斯坦号 quantum bronze age ark northern eternal roc einstein hero');
+    null, '量子号 青铜时代号 方舟号 北方号 万年鲲鹏号 爱因斯坦号 quantum bronze age ark northern eternal roc einstein hero');
   add('phases', '战局阶段', 'Battle phases',
     '左上角的罗马数字标出战况。Ⅰ 舰阵保持队列，Ⅱ 舰队四散，Ⅲ 更多战舰准备深海突围，Ⅳ 战场进入金属云密布的终局。',
     'Read the numeral at the top left. I marks the initial formation, II the scatter, III widespread launch preparation and IV the final phase among metal clouds.',

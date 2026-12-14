@@ -37,6 +37,7 @@ import { CREDITS } from '../src/config/credits.js';
 import { openingQuotes, closingQuotes, quoteSource } from '../src/config/quotes.js';
 import { createQuotePicker } from '../src/ui/openingQuote.js';
 import { I18N, createTranslator } from '../src/core/i18n.js';
+import { CANONICAL_SHIPS, HERO_SHIP_DEFS } from '../src/core/names.js';
 import { reportComparison, reportEvents, reportStats } from '../src/ui/settlement.js';
 import { buildShareCopy } from '../src/ui/shareCard.js';
 
@@ -337,6 +338,44 @@ for (const k of zhKeys) {
 }
 for (const k of enKeys) {
   if (!zhKeys.has(k)) fail(`I18N key '${k}' exists in en but missing in zh`);
+}
+for (const [k, v] of Object.entries(I18N.zh)) {
+  if (typeof v === 'string' && v.includes('」号')) {
+    fail(`I18N.zh.${k} contains duplicate '」号' suffix (ship.nameZh already ends with '号')`);
+  }
+}
+
+// Verify 2,000-ship roster uniqueness, zero digits, hero presence, and canonical fleet dispersion across seeds
+for (const testSeed of ['DF-2208', 'REG-D-PRO', 'REG-F-PRO', 'SEED-FLIP-A', 'SEED-FLIP-B']) {
+  const w = createWorld({ seed: testSeed, playerSide: 'droplet', difficulty: 'normal' });
+  const zhSet = new Set();
+  const enSet = new Set();
+  const shipByZh = new Map();
+  for (const s of w.ships) {
+    if (!s.nameZh || !s.nameEn) fail(`ship-names(${testSeed}): empty name on ship #${s.id}`);
+    if (/\d/.test(s.nameZh) || /\d/.test(s.nameEn)) {
+      fail(`ship-names(${testSeed}): digit found in '${s.nameZh}' / '${s.nameEn}'`);
+    }
+    if (zhSet.has(s.nameZh)) fail(`ship-names(${testSeed}): duplicate nameZh '${s.nameZh}'`);
+    zhSet.add(s.nameZh);
+    const enKey = s.nameEn.toLowerCase();
+    if (enSet.has(enKey)) fail(`ship-names(${testSeed}): duplicate nameEn '${s.nameEn}'`);
+    enSet.add(enKey);
+    shipByZh.set(s.nameZh, s);
+  }
+  if (zhSet.size !== w.ships.length || enSet.size !== w.ships.length) {
+    fail(`ship-names(${testSeed}): expected ${w.ships.length} unique names, got zh=${zhSet.size} en=${enSet.size}`);
+  }
+  for (const h of HERO_SHIP_DEFS) {
+    if (!shipByZh.has(`${h.zh}号`)) fail(`ship-names(${testSeed}): missing hero ship '${h.zh}号'`);
+  }
+  for (const c of CANONICAL_SHIPS) {
+    const found = shipByZh.get(`${c.zh}号`);
+    if (!found) fail(`ship-names(${testSeed}): missing canonical ship '${c.zh}号'`);
+    else if (found.fleet !== c.fleet) {
+      fail(`ship-names(${testSeed}): canonical ship '${c.zh}号' in fleet ${found.fleet}, expected ${c.fleet}`);
+    }
+  }
 }
 function checkCredit(value, field) {
   for (const lang of ['zh', 'en']) {

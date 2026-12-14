@@ -53,7 +53,7 @@ export const openingQuotes = {
       en: 'Even then, Joint Fleet Command had yet to react.',
     },
     {
-      id: 'F07', by: { zh: '李维 · 万年昆鹏号', en: 'Li Wei · Eternal Roc' },
+      id: 'F07', by: { zh: '李维 · 万年鲲鹏号', en: 'Li Wei · Eternal Roc' },
       zh: '还是看看外边吧，又有一百艘战舰爆炸了。',
       en: 'Take a look outside. Another hundred ships just blew up.',
     },
