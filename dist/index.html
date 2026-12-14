@@ -1686,6 +1686,11 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
   box-shadow: none;
 }
 
+/* A saved report opens on its completed map without the end-of-match reveal. */
+#settlement-overlay.archived :is(.settle-summary, .settle-map, .settle-event-panel, #settle-silence) {
+  animation: none;
+}
+
 .settle-head {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -2111,7 +2116,8 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
    My battles
    ========================================================================= */
 .battles-card {
-  max-width: 820px;
+  max-width: 840px;
+  container-type: inline-size;
   max-height: 88vh;
   display: flex;
   flex-direction: column;
@@ -2142,7 +2148,7 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   gap: 6px;
   flex-wrap: wrap;
   align-items: center;
-  padding: 0 0 14px;
+  padding: 12px 0 14px;
   border-bottom: 1px solid var(--hair);
 }
 
@@ -2167,93 +2173,129 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
 }
 
 .battle-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px 2px;
-  border-bottom: 1px solid var(--hair);
-}
-
-.battle-left {
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 252px;
   align-items: center;
   gap: 16px;
-  min-width: 0;
-  flex: 1;
+  padding: 18px 6px 18px 4px;
+  border-bottom: 1px solid var(--hair);
 }
-
+.battle-item:is(:hover, :focus-within) { background: #fffaf008; }
 .battle-rank {
-  width: 44px;
-  flex-shrink: 0;
-  font-family: var(--serif);
-  font-size: 28px;
+  font: 27px var(--serif);
+  letter-spacing: -.035em;
   text-align: center;
-  color: var(--ink);
-}
-
-.battle-item.featured .battle-rank {
   color: var(--mirror);
 }
-
-.battle-info {
-  min-width: 0;
+.battle-name, .battle-side {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 10px;
 }
-
-.battle-name {
-  font-size: 13.5px;
-  color: var(--ink);
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
+.battle-name { flex-wrap: wrap; row-gap: 5px; }
+.battle-side { font-size: 14px; font-weight: 500; gap: 6px; color: var(--ink); }
+.battle-side svg { width: 18px; height: 16px; fill: var(--brass); }
+.battle-side.fleet svg { fill: var(--frost); }
+.battle-seed, .battle-name time {
+  font: 11px var(--mono);
+  color: var(--ink-3);
+  white-space: nowrap;
 }
-
 .battle-tag {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
-  color: var(--ink-3);
-}
-
-.battle-tag.gold {
   color: var(--brass);
-}
-
-.battle-meta {
   font-size: 10.5px;
-  color: var(--ink-3);
+  letter-spacing: .04em;
+  padding: 1px 5px;
+  background: #d6b87410;
+  border: 1px solid #d6b87440;
 }
-
-.battle-note {
-  font-size: 11px;
-  color: var(--ink-2);
+.battle-name time { margin-left: auto; font-size: 10.5px; }
+.battle-stats {
+  display: grid;
+  grid-template-columns: 1.18fr 1.1fr 1fr auto;
+  margin: 10px 0 0;
+  gap: 8px;
 }
-
+.battle-stats div { display: flex; align-items: baseline; gap: 7px; }
+.battle-stats dt { font-size: 11px; color: var(--ink-3); }
+.battle-stats dd { margin: 0; font: 13px var(--mono); color: var(--ink); }
+.battle-stats div:first-child dd { color: var(--brass); }
 .battle-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1.28fr 1.08fr 1fr 1fr 28px;
+  align-items: center;
   gap: 4px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  flex-shrink: 0;
 }
-
 .battle-actions .pill-btn {
   font-size: 11.5px;
-  min-height: 30px;
-  padding: 4px 11px;
+  letter-spacing: .02em;
+  min-height: 31px;
+  padding: 4px 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
 }
-
-.battle-actions .btn-rep-del {
-  border-color: transparent;
-  color: var(--ink-3);
+.battle-actions .btn-rep-watch {
+  color: var(--brass);
+  border-color: #d6b87470;
+  background: #d6b87410;
 }
-
-.battle-actions .btn-rep-del:hover {
-  color: var(--ember);
+.btn-rep-watch svg { width: 9px; height: 11px; fill: currentColor; }
+.battle-actions .btn-rep-watch:hover { background: var(--brass); color: var(--void); }
+.battle-actions .btn-rep-details { color: var(--ink); font-variant-numeric: tabular-nums; }
+.battle-actions .btn-rep-details[aria-busy] { color: var(--brass); cursor: progress; }
+.battle-actions .pill-btn:nth-child(n+3) { border-color: transparent; }
+.battle-actions .pill-btn:nth-child(n+3):hover { background: #ffffff0c; }
+.battle-actions .btn-rep-share:disabled { overflow: hidden; font-size: 0; }
+.battle-actions .btn-rep-share:disabled::after { content: '…'; font-size: 14px; }
+.battle-actions .btn-rep-del:hover { color: var(--ember); }
+.btn-rep-del svg, #btn-toggle-import svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  fill: none;
+}
+#btn-toggle-import {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+}
+#btn-toggle-import[aria-expanded=true] { color: var(--brass); }
+.battles-card:has(#tab-replays[aria-pressed=true]) .archive-tabs { margin-bottom: 0; }
+@container (max-width: 710px) {
+  .battle-item { grid-template-columns: 46px minmax(0, 1fr); gap: 12px; }
+  .battle-actions { grid-column: 2; grid-template-columns: repeat(4, minmax(0, 1fr)) 34px; }
+  .battle-actions .pill-btn { min-height: 35px; }
+}
+@container (max-width: 490px) {
+  .battle-item { gap: 10px; padding: 14px 6px 14px 0; }
+  .battle-actions { grid-column: 1 / -1; }
+  .battle-name { gap: 5px 8px; }
+  .battle-name time { margin: 0; flex-basis: 100%; }
+  .battle-stats { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+  .battle-stats div { flex-direction: column; gap: 3px; }
+  .battle-stats dt { font-size: 10px; }
+  .battle-stats dd { font-size: 12px; }
+  .battle-rank { font-size: 23px; }
+  .battles-card .archive-tabs { gap: 6px; }
+  .import-bar .pill-btn { flex: 1; }
+  #inp-import-code { flex-basis: 100%; order: -1; }
+}
+@container (max-width: 350px) {
+  #btn-toggle-import { font-size: 11px; gap: 3px; }
+  #btn-toggle-import svg { display: none; }
+  .battle-item { grid-template-columns: 36px minmax(0, 1fr); gap: 9px; }
+  .battle-name { column-gap: 5px; }
+  .battle-tag { padding-inline: 3px; letter-spacing: 0; }
+  .battle-stats { gap: 3px; }
+  .battle-stats dd { font-size: 11px; }
+  .battle-rank { font-size: 21px; }
+  .battle-side svg, .btn-rep-watch svg { display: none; }
+  .battle-actions .pill-btn { font-size: 11px; letter-spacing: 0; }
 }
 
 .battle-empty {
@@ -2929,8 +2971,7 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   .coach-card { order: 5; }
   .settle-event-panel { order: 6; margin-top: 22px; height: 320px; }
 
-  .battle-item { flex-direction: column; align-items: stretch; }
-  .battle-actions { justify-content: flex-start; padding-left: 60px; }
+
 }
 
 /* =========================================================================
@@ -4022,14 +4063,18 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
       <div class="archive-tabs">
         <button id="tab-replays" class="pill-btn"></button>
         <button id="tab-career" class="pill-btn"></button>
+        <button id="btn-toggle-import" class="pill-btn" aria-expanded="false" aria-controls="replay-import">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 11v6h14v-6"/></svg>
+          <span></span>
+        </button>
       </div>
       <div id="career-archive" class="hidden"></div>
-      <div class="import-bar">
-        <button id="btn-import-file" class="pill-btn">导入录像文件</button>
+      <form id="replay-import" class="import-bar hidden">
+        <button id="btn-import-file" type="button" class="pill-btn">导入录像文件</button>
         <input id="inp-import-file" type="file" accept=".json,.txt" class="hidden" />
         <input id="inp-import-code" class="pill-input mono" placeholder="粘贴 DDR1:... 分享码或录像链接..." />
-        <button id="btn-import-code" class="pill-btn">导入并播放</button>
-      </div>
+        <button id="btn-import-code" type="submit" class="pill-btn">导入并播放</button>
+      </form>
 
       <div id="battles-list" class="battles-list"></div>
     </div>
@@ -4299,1196 +4344,8 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   <div id="toast" role="status" class="toast hidden"></div>
 
   <script>
-(function() {
+(function dropletBundle() {
 'use strict';
-
-// === core/platform.js ===
-// Thin cross-platform adapter (Web / iOS & Android WebView / WeChat Mini Game ready)
-
-const isWeChatMiniGame = typeof wx !== 'undefined' && typeof wx.getSystemInfoSync === 'function';
-const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
-const platform = {
-  isWeChatMiniGame,
-  isBrowser,
-
-  getStorage(key, fallback = null) {
-    try {
-      if (isWeChatMiniGame) {
-        const v = wx.getStorageSync(key);
-        return v === '' || v === undefined ? fallback : JSON.parse(v);
-      }
-      if (isBrowser && window.localStorage) {
-        const raw = window.localStorage.getItem(key);
-        return raw === null ? fallback : JSON.parse(raw);
-      }
-    } catch (_) {
-      // ignore storage errors in private mode
-    }
-    return fallback;
-  },
-
-  setStorage(key, value) {
-    try {
-      const str = JSON.stringify(value);
-      if (isWeChatMiniGame) {
-        wx.setStorageSync(key, str);
-      } else if (isBrowser && window.localStorage) {
-        window.localStorage.setItem(key, str);
-      } else return false;
-      return true;
-    } catch (_) {
-      return false;
-    }
-  },
-
-  detectLanguage() {
-    const saved = this.getStorage('dd_lang', null);
-    if (saved === 'zh' || saved === 'en') return saved;
-    if (isWeChatMiniGame) {
-      const lang = (wx.getSystemInfoSync().language || 'zh').toLowerCase();
-      return lang.startsWith('zh') ? 'zh' : 'en';
-    }
-    if (isBrowser && navigator.language) {
-      return navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
-    }
-    return 'zh';
-  },
-
-  createAudioContext() {
-    if (isWeChatMiniGame && typeof wx.createWebAudioContext === 'function') {
-      return wx.createWebAudioContext();
-    }
-    if (isBrowser) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) return new Ctx();
-    }
-    return null;
-  },
-
-  getViewport() {
-    if (isWeChatMiniGame) {
-      const info = wx.getSystemInfoSync();
-      return {
-        width: info.windowWidth,
-        height: info.windowHeight,
-        dpr: Math.min(info.pixelRatio || 1, 2),
-        isTouch: true,
-      };
-    }
-    if (isBrowser) {
-      const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-      return {
-        width: window.innerWidth,
-        height: window.innerHeight,
-        dpr: Math.min(window.devicePixelRatio || 1, 2),
-        isTouch,
-      };
-    }
-    return { width: 1280, height: 720, dpr: 1, isTouch: false };
-  },
-
-  parseUrlHash() {
-    if (!isBrowser || !window.location) return {};
-    const raw = (window.location.hash || window.location.search || '').replace(/^[#?]/, '');
-    const out = {};
-    if (!raw) return out;
-    for (const part of raw.split('&')) {
-      const [k, v] = part.split('=');
-      if (k && v !== undefined) {
-        out[decodeURIComponent(k)] = decodeURIComponent(v);
-      }
-    }
-    return out;
-  },
-
-  // Only construct a link. Offline exports never request the public site.
-  gameShareBase() {
-    const loc = isBrowser && window.location;
-    if (!loc || loc.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(loc.hostname)) {
-      return 'https:' + '//droplet2000.com/';
-    }
-    // A challenge issued from a shared replay must not reopen that replay.
-    return loc.origin + (loc.pathname.startsWith('/r/') ? '/' : loc.pathname);
-  },
-
-  buildChallengeUrl(params) {
-    const base = this.gameShareBase();
-    const query = Object.entries(params)
-      .filter(([, v]) => v !== undefined && v !== null && v !== '')
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
-      .join('&');
-    return `${base}#${query}`;
-  },
-
-  async copyText(text) {
-    if (!isBrowser) return false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (_) {
-      // fallback below
-    }
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      return ok;
-    } catch (_) {
-      return false;
-    }
-  },
-
-  downloadBlob(blob, filename) {
-    if (!isBrowser || !blob) return false;
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    try {
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      return true;
-    } finally {
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
-    }
-  },
-
-  async shareOrDownloadImage(canvas, filename, title) {
-    if (isWeChatMiniGame) {
-      return new Promise((resolve) => {
-        canvas.toTempFilePath({
-          success: (res) => {
-            if (typeof wx.shareAppMessage === 'function') {
-              wx.shareAppMessage({ title, imageUrl: res.tempFilePath });
-            }
-            resolve(true);
-          },
-          fail: () => resolve(false),
-        });
-      });
-    }
-    if (!isBrowser) return false;
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    return this.downloadBlob(blob, filename);
-  },
-};
-
-// === config/quotes.js ===
-// 刘慈欣《三体Ⅱ：黑暗森林》· 覆灭。中文为原文短摘，英文为游戏译写。
-// 每个阵营第一条用于首次开场。保留已有 id，便于浏览器记录已读进度。
-const mantisDing = { zh: '丁仪 · 螳螂号考察队', en: 'Ding Yi · Mantis expedition' };
-const quoteSource = { zh: '刘慈欣《三体Ⅱ：黑暗森林》· 覆灭', en: 'Liu Cixin · The Dark Forest' };
-const openingQuotes = {
-  droplet: [
-    {
-      id: 'D01', by: mantisDing,
-      zh: '毁灭你，与你有何相干？',
-      en: 'If I destroy you, what business is it of yours?',
-    },
-    {
-      id: 'D02',
-      zh: '水滴就像一枚死神的绣花针，灵巧地上下翻飞',
-      en: 'The Droplet darted deftly up and down like Death’s embroidery needle.',
-    },
-    {
-      id: 'D03',
-      zh: '在一定的区域内，它完美地解决了邮差问题',
-      en: 'Within a given region, it solved the postman problem perfectly.',
-    },
-    {
-      id: 'D04',
-      zh: '水滴的每一次转向都是一个尖锐的折角',
-      en: 'Every turn the Droplet made was a sharp angle.',
-    },
-    {
-      id: 'D09',
-      zh: '尾迹最初像一颗怒发冲冠的彗星，但很快拉长，变成一条上万公里长的银光巨龙。',
-      en: 'At first the wake bristled like a furious comet. Then it stretched into a silver dragon over ten thousand kilometers long.',
-    },
-  ],
-  fleet: [
-    {
-      id: 'F01', by: mantisDing,
-      zh: '傻孩子们，快跑——啊！',
-      en: 'Stupid children, run!',
-    },
-    {
-      id: 'F02', by: { zh: '西子 · 螳螂号考察队', en: 'Xizi · Mantis expedition' },
-      zh: '向哪儿跑？',
-      en: 'Run where?',
-    },
-    {
-      id: 'F03', by: { zh: '中校 · 螳螂号考察队', en: 'Lieutenant Colonel · Mantis expedition' },
-      zh: '舰队！舰队疏散！',
-      en: 'The fleet! Disperse the fleet!',
-    },
-    {
-      id: 'F05',
-      zh: '直到这时，联合舰队的指挥系统还没有做出任何反应。',
-      en: 'Even then, Joint Fleet Command had yet to react.',
-    },
-    {
-      id: 'F07', by: { zh: '李维 · 万年昆鹏号', en: 'Li Wei · Eternal Roc' },
-      zh: '还是看看外边吧，又有一百艘战舰爆炸了。',
-      en: 'Take a look outside. Another hundred ships just blew up.',
-    },
-    {
-      id: 'F10',
-      zh: '唯一的敌人就是一个小小的探测器',
-      en: 'Their only enemy was one tiny probe.',
-    },
-    {
-      id: 'F11',
-      zh: '但另外两艘进入“前进四”的战舰却成功地逃脱了水滴的攻击',
-      en: 'But two other warships went to Ahead Four and escaped the Droplet.',
-    },
-  ],
-};
-const closingQuotes = {
-  departure: { // D12
-    zh: '水滴离开了它的杀戮战场，掉头向太阳方向飞去。',
-    en: 'The Droplet left the scene of the slaughter, turned, and flew toward the Sun.',
-  },
-  fleetLost: { // E01
-    zh: '至此，人类的太空武装力量全军覆没。',
-    en: 'And so humanity’s entire space force was lost.',
-  },
-  silence: { // E02
-    zh: '那片太空沉寂下来',
-    en: 'That stretch of space fell silent.',
-  },
-  dropletSSS: { // E03
-    zh: '毁灭人类全部太空力量的，只是三体世界的一粒探测器',
-    en: 'A single Trisolaran probe had destroyed humanity’s entire space force.',
-  },
-  about: { // E04
-    zh: '就像那百万个不能安息的灵魂一样，永远飘浮在太阳系冷寂的外围空间。',
-    en: 'Like those million restless souls, it would drift forever in the cold silence at the edge of the Solar System.',
-  },
-};
-
-// === core/i18n.js ===
-// Bilingual zh/en dictionary (V2.0 Focused Single-Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape)
-const I18N = {
-  zh: {
-    title: '末日之战：水滴',
-    titlePre: '末日之战  /  DOOMSDAY',
-    chooseSide: '选择阵营',
-    titleMain: '水滴',
-    kickerDroplet: '猎杀  /  HUNT',
-    kickerFleet: '突围  /  ESCAPE',
-    subtitle: '一枚水滴，面对两千艘战舰。',
-    quoteTeardrop: '“像一滴圣母的眼泪。”',
-    disclaimer: '致敬刘慈欣《三体II：黑暗森林》',
-    privacyNote: '无 Cookie 匿名聚合统计 · 无广告追踪',
-    siteLike: '喜欢这个网站',
-    siteLiked: '已点赞',
-    siteLikeThanks: '谢谢点赞，祝你玩得开心！',
-    siteLikeError: '未能确认点赞，请重试。',
-    siteLikeStorage: '请允许网站存储后再点赞。',
-    feedbackLabel: '意见与建议',
-    feedbackPlaceholder: '哪里玩得不顺手？你希望我们改进什么？',
-    feedbackEmail: '邮箱（选填）',
-    feedbackEmailError: '请检查邮箱格式，或留空发送。',
-    feedbackHint: '仅管理员可见。邮箱仅用于回复本条反馈。',
-    feedbackSend: '发送反馈',
-    feedbackSending: '发送中…',
-    feedbackThanks: '已收到，谢谢你的反馈！',
-    feedbackLimit: '已保留前 300 个字。',
-    feedbackError: '发送失败，请重试。',
-    feedbackSlow: '发送太频繁，请稍后重试。',
-    btnAbout: '关于',
-    aboutEpilogue: closingQuotes.about.zh,
-    aboutTrack: '余烬',
-    aboutMuted: '已静音',
-    aboutCredits: '制作名单',
-    aboutInfo: '项目资料',
-    aboutPause: '暂停画面',
-    aboutPlay: '继续播放',
-    aboutMute: '《余烬》正在播放，点击关闭游戏声音',
-    aboutUnmute: '开启游戏声音并播放《余烬》',
-    aboutSub: '水滴 2000 · 非商业开源同人作品',
-    aboutIntroTitle: '项目简介',
-    aboutIntroBody: '本作是一款非商业性质的开源科幻同人策略网页游戏，灵感致敬刘慈欣《三体II：黑暗森林》中的末日之战。全部 2,000 艘战舰物理模拟、程序化视觉渲染与五声音阶音效均由原生 HTML / Canvas 2D / Web Audio API 实时生成，零外部素材与框架依赖。',
-    aboutLinksTitle: '开源仓库与作者联系',
-    aboutRepoLbl: 'GitHub 开源项目',
-    aboutContactLbl: '作者联系邮箱',
-    aboutCopyrightTitle: '版权与侵权联系声明',
-    aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利。游戏中部分短句摘自刘慈欣《三体Ⅱ：黑暗森林》〈覆灭〉，英文由本项目译写。如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
-    aboutPrivacyTitle: '隐私说明',
-    aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点的匿名统计不使用 Cookie，尊重 DNT / GPC 隐私设置。我们按访问统计推广渠道、来源类别和游戏互动。直接访问与未知来源合并统计，统计数据不含完整来源网址。战绩、成就及是否开过局的标记保存在本机。竞技场使用玩家令牌的哈希记录首次入围历史 20 强的时间。点赞时浏览器会保存点赞状态，服务器只保存随机标识的哈希用于去重。',
-    playDroplet: '三体水滴',
-    playDropletDesc: '框选目标，截断人类舰队逃逸航线。',
-    playFleet: '人类联合舰队',
-    playFleetDesc: '调度两千艘战舰，掩护队友进入前进四逃逸。',
-    difficulty: '电脑难度',
-    diffEasy: '简单·探测器',
-    diffNormal: '标准·牧羊犬',
-    diffHard: '困难·智子之眼',
-    seedOptions: '战局设置',
-    closeDialog: '关闭',
-    lossDetails: '战损明细',
-    shareOptions: '分享与导出',
-    seedLabel: '战役种子',
-    dailySeed: '每日同局',
-    randomSeed: '随机',
-    soundOn: '声音：开',
-    soundOff: '已静音',
-    mixTitle: '声音设置',
-    mixMusic: '关于页配乐《余烬》',
-    mixEffects: '战斗与操作音效',
-    mixReset: '恢复默认音量',
-    mixSilence: '全部静音',
-    mixEnable: '取消静音',
-    reduceFlash: '减弱闪烁',
-    reduceShake: '减弱震动',
-    viewReport: '查看战报  ›',
-    skipIntro: '按空格或点击开始',
-    tapIntro: '轻触屏幕开始',
-    btnTutorial: '战术手册',
-    btnOnboarding: '实战教学',
-    btnPauseTutorial: '战术手册',
-    btnPauseOnboarding: '实战教学',
-    guideWatch: '先观察外圈，解锁后框选一小队突围。',
-    guideHold: '按住鼠标右键',
-    guideFinger: '单指按住',
-    guideRelease: '松开出击',
-    guideDrag: '按住鼠标右键，沿一列战舰拖动，松开出击。',
-    guideDragTouch: '用一根手指划过一列战舰，松开出击。',
-    guideFleet: '按住鼠标右键框选外圈的一小队，松开突围。',
-    guideFleetTouch: '用一根手指框选外圈的一小队，松开突围。',
-    guidePan: '左键移动视野，按住鼠标右键拉框。',
-    guideEmpty: '试着把战舰的亮点框进去。',
-    guideBusy: '突围通道已满，等一队起飞后再试。',
-    guideLaunch: '蓝圈内的战舰正在准备，就绪后会自动前进四。',
-    guideBoost: '试试下方的「超压注液」E，加快深海注液。',
-    guideBlue: '蓝圈表示战舰正在准备逃逸。',
-    guideYellow: '黄圈即将点火，优先拦截。',
-    guideRed: '红色航迹是前进四，用「锐角穿刺」Q 截击。',
-    guideCooldown: '技能冷却中，还需 {s} 秒。',
-    guideEnergy: '能量不足，还差 {n} ϟ。',
-    guideLocked: '指令尚未解锁，请留意倒计时。',
-    guideActive: '正在穿刺，等本次结束后再试。',
-    guideNoBox: '先框选一队战舰，再用超压注液。',
-    guideNoTarget: '暂时没有可用目标。',
-    guideSkip: '跳过提示',
-    trainSkill: '请使用下方高亮的技能，或按对应快捷键。',
-    trainSmall: '请沿示范框拖动，只框住角落的 5 艘战舰。',
-    trainTargets: '深海注液 ×5',
-    trainSlow: '慢动作',
-    trainWaiting: '等待操作',
-    trainDrag: '请拖出一个框，单击不会完成这步练习。',
-    trainRelease: '松开突围',
-    guideAgain: '重看操作引导',
-    guideNext: '看演示',
-    challengeBanner: '好友挑战 #{seed} · 好友得分 {score} · 试试{side}',
-
-    // Kill-Box ratings
-    gradeS_strip: '效率 S · 队列串烧 (极速)',
-    gradeS_tight: '效率 S · 精准斩首 (极速)',
-    gradeA: '效率 A · 高效邮差',
-    gradeB: '效率 B · 常规清扫',
-    gradeC: '效率 C · 宽域清扫',
-    boxAuto: '自动续航区',
-    boxActive: '猎杀区',
-    boxQueued: '下一顺位',
-    breakoutGradeS: '效率 S · 隐蔽极速 1.24×',
-    breakoutGradeA: '效率 A · 标准突围 1.04×',
-    breakoutGradeB: '效率 B · 偏大易引水滴 0.86×',
-    breakoutGradeC: '效率 C · 巨框高热·极易招致团灭! 0.70×',
-    breakoutGradeT: '偏小 · 浪费席位且难引敌 0.88×',
-    sacrificePinPreview: '死士围阻圈 · {n} 舰合围拖延并造云 (+8ϟ)',
-    breakoutBoxAuto: '自主突围',
-    breakoutBoxActive: '深海突围框',
-    fleetHubrisShort: '{s}s 后解锁指挥',
-    fleetClimaxShort: '绝境超频 · 第 4 突围槽开放',
-    fleetHubrisBanner: '未知物体正在贯穿第一队列　·　{s}s 后解锁指挥',
-    slowMoBadge: '战术缓时 0.28×',
-    boxShips: '{n} 舰',
-    boxEmpty: '空域',
-    escapeRingLabel: '深空逃逸线　3,600 KM',
-
-    // HUD
-    fleetAsian: '亚洲舰队',
-    fleetAmerican: '北美舰队',
-    fleetEuropean: '欧洲舰队',
-    fleetAsianShort: '亚洲',
-    fleetAmericanShort: '北美',
-    fleetEuropeanShort: '欧洲',
-    fleetEscTag: '逃{n}',
-    timeLeft: '用时',
-    destroyed: '已歼灭',
-    escaped: '已逃逸',
-    speed: '航速',
-    energy: '推进能量',
-    commandPower: '指挥算力',
-    deepSeaSlots: '突围席位',
-    selectedShips: '已选战舰',
-    phase0: 'Ⅰ　傲慢 · 死亡直线',
-    phase1: 'Ⅱ　惊恐 · 萤火四散',
-    phase2: 'Ⅲ　识破 · 深海暗涌',
-    phase3: 'Ⅳ　金属云 · 终局',
-    paused: '暂停',
-    resume: '继续战斗',
-    restart: '重开新局 (R)',
-    backTitle: '返回主界面',
-
-    // Macro Skills & Fleet Actions
-    btnSnap: '锐角穿刺 (Q)',
-    btnDragon: '银光巨龙 (Space)',
-    btnFlare: '强光扫深海 (E)',
-    pipSync: '联动缩放 (V)',
-    pipBoost: '超微距 2× (V)',
-    pipHide: '收起',
-    pipShow: '光学镜',
-    minimapTitle: '全域',
-    minimapHintDroplet: '左键定位 · 右键直击',
-    minimapHintFleet: '左键定位 · 右键突围框',
-    minimapHide: '收起 (M)',
-    minimapShow: '全域图 (M)',
-    btnFleetFocusPin: '电磁急停 (Q)',
-    btnFleetOverpress: '超压注液 (E)',
-    btnFleetFeint: '超压注液 (E)',
-    btnFleetCloudCage: '舍身铸云 (Space)',
-    btnFleetEvade: '紧急疏散 (Q)',
-    btnFleetBarrage: '火力阻击 (E)',
-    btnFleetForceA4: '强行前进四 (Space)',
-    btnScatterMode: '单步推离',
-    btnSelectMode: '点选深海',
-    btnGlobalRadial: '全军散开 (1)',
-    btnGlobalSplit: '垂直分流 (2)',
-    btnDeepSea: '深海注液 (D)',
-    btnAheadFour: '齐射前进四 (F)',
-    btnIntercept: '电磁卡位 (E)',
-    btnAutoLaunchOn: '起飞: 自动 (Space)',
-    btnAutoLaunchOff: '起飞: 蓄力 (Space)',
-    btnWingStd: '编队: 12舰 (Q)',
-    btnWingFast: '编队: 5舰快攻 (Q)',
-    btnDecoy: '弃舰求生 (X)',
-
-    // Telemetry events
-    evHistory1: 'T+01:18 · 历史上，第一队列一百艘战舰于此刻全灭',
-    evHistory2: 'T+02:39 · 历史上，第二队列排成死亡直线覆灭',
-    evHistory3: 'T+05:14 · 历史上，水滴以死神绣花针贯穿第三队列',
-    evHistory4: 'T+13:00 · 历史上，统帅部此刻才查明敌人只是水滴',
-    evHistory5: 'T+20:00 · 历史上，联合舰队毁灭过半，金属云彻底成形',
-    evDeepSeaAlert: '警报：外围发现战舰正在注入深海加速液！快拉框截杀！',
-    evAheadFourAlert: '紧急：「{name}」号等战舰点燃 120G 前进四！',
-    evSpearCut: '斩矛！拦腰截断「{name}」号前进四光矛（+20 推进能量）！',
-    evOverGSpearCut: '斩矛！无差别击毁过载死舰「{name}」号（+20 推进能量）！',
-    evOverGAheadFour: '[过载惨剧] 「{name}」号等 {count} 舰未毕深海强推前进四！120G 过载致全舰 {crew} 人瞬间阵亡，死舰失控狂飙！',
-    evOverGEscaped: '[死舰脱逃] 「{name}」号（全员已死于 120G 过载）失控冲出深空边界！',
-    evBoxCleared: '区域清剿完毕！水滴自动转入邻近高密舰群继续狩猎',
-    evBoxQueued: '已预排下一目标框（{g} 级 · {n} 舰），当前区清完自动无缝转入！',
-    evSnapOn: '锐角穿刺！极速直线贯通切入目标空域！',
-    evCritSweep: '[暴击超频] 清剿 {grade} 级猎杀框触发强互作用力共振！航速暴增 +50%（持续 3.0s）！',
-    evCritClutch: '[极限追击暴击] 锁死前进四「{name}」号触发奇点加速！航速瞬间暴增 +100% 极限追猎！',
-    evCritFusion: '[聚变暴击] {chain} 连穿引发链式过热暴击！周边战舰瞬时殉爆、提速 +50% 并回能 +8ϟ！',
-    evDragonOn: '银光巨龙激活！撞击引发燃料舱过热殉爆，穿云引燃金属火海！',
-    evFlareOn: '强光扫深海！全图标亮并迟滞 {ds} 艘深海舰（-20% · 停滞2.6s）！',
-    evEscaped: '「{name}」号以 120G 前进四成功冲入深空！',
-    evRailgunHit: '人类电磁动能弹幕命中！水滴航速短暂受阻！',
-    evFleetAwake: '[紧急警报] 第一队列遭不明强互作用力目标贯穿！全舰指挥权解锁，立即拉框深海突围！',
-    evFleetEvade: '[紧急疏散] 周边 {n} 支编队紧急开启加速机动，横向拉散阵型躲避穿刺！',
-    evFleetBarrage: '[火力阻击] 就近 {n} 支编队齐射电磁弹幕，成功压制水滴航速至 45%！',
-    evFleetForceLaunch: '[强行前进四] {count} 艘深海舰强行提前点火突围（未满注液致约 {loss} 名官兵承受过载伤亡）！',
-    evFleetCritBarrage: '[电磁急停暴击] {n} 艘战舰齐射电磁弹，水滴大幅减速。',
-    evFleetCritEscape: '[极限逃生暴击] 「{name}」号遭水滴贴脸追击时引擎超频暴击！前进四航速骤增 +85% 极限脱险！',
-    evFleetCritDeepSea: '[深海共振暴击] {grade} 级突围框（{count} 舰）触发液压共振，注液进度瞬间跃升 +35%！',
-    evFleetSacrificePin: '[死士围阻] {count} 艘战舰放弃逃生向水滴合围筑云拖延（+8ϟ 指挥算力）！',
-    evFleetFocusPin: '[电磁急停] 附近 {n} 艘战舰齐射电磁弹，水滴减速。',
-    evFleetOverpress: '[超压注液] {count} 艘战舰加快突围准备，蓝圈注液进度提高 {pct} 个百分点。',
-    evFleetCritOverpress: '[超压注液暴击] {count} 艘战舰加快突围准备，蓝圈注液进度提高 44 个百分点。',
-    evFleetCloudCage: '[舍身铸云] {count} 艘战舰挂起 120G 前进四齐撞水滴自爆！强断锁定并令水滴陷入金属云致盲迷航 {dur}s！',
-    evFleetCritCage: '[烈士星云暴击] {count} 舰前进四齐撞水滴连锁殉爆！强断锁定铸出 {r}km 迷航黑障（5.5s）并回能 +20ϟ！',
-    evFleetEndgameClimax: '[末日绝境超频] 残舰不足 18%！开放第 4 突围槽、孤舟亦享 S 级极速注液、指挥算力与技能冷却全面飙升，全力抢逃最后生机！',
-    fleetClimaxBanner: '末日绝境超频　·　第 4 突围槽开放　·　孤舟极速',
-    fleetClimaxBadge: '绝境超频',
-    evFleetRadial: '[总令] 全军离心散开！{n} 支编队背离水滴加速扩张阵型，破坏敌方猎杀密度！',
-    evFleetSplit: '[总令] 垂直分流避刃！水滴航线前方 {n} 支编队左右 90° 切向散开！',
-    evDecoyLaunched: '[弃舰熄火] 「{name}」号等 {count} 艘战舰弹射救生艇弃舰，空壳原地失能漂浮（无法逃逸）！',
-    evZhaoLi: '[TR317→EM986] 赵鑫&李维发现穿透阻力，光学锁定水滴！',
-    evCollision: '[疏散事故] 喜马拉雅号与雷神号恐慌迎头相撞殉爆！',
-    evShipCollide: '[恐慌碰撞] 「{a}」与「{b}」密集规避不及，迎头相撞殉爆！',
-    evShipCollideCloud: '[盲飞碰撞] 「{a}」与「{b}」在金属残骸云中失明相撞殉爆！',
-
-    // Settlement
-    settlementTitle: '末日之战 · 终局战报',
-    pivotalFirstEscape: '首次突围',
-    pivotalMaxKill: '最高连穿',
-    pivotalFull: '全局航迹',
-    historyCompareMore: '原著中有 2 艘战舰逃脱，本局多救出 {n} 艘。',
-    historyCompareEqual: '与原著相同，2 艘战舰成功突围。',
-    historyCompareFewer: '原著中有 2 艘战舰逃脱，本局少救出 {n} 艘。',
-    historyCompareDroplet: '用时 {time}，歼灭 {k} / {total} 艘。原著中有 2 艘逃脱。',
-    casualtyNoteDroplet: '本局约 {n} 名太空军官兵随舰队化作环绕太阳的暗红金属带。',
-    casualtyNoteFleet: '你从死神手中抢回了约 {n} 条人类生命（含穿梭艇幸存者）。',
-    overGSettlementNote: '另有 {n} 艘过载死舰越界，舰上 {crew} 人全部阵亡，不计入突围。',
-    distLineDroplet: '水滴总航程：{d} km ｜ 均舰航程：{avg} km/舰 ｜ 邮差效率加分：+{bonus}',
-    distLineFleet: '水滴总追击航程：{d} km（均舰 {avg} km）',
-    statScore: '战术总分',
-    statKills: '歼灭战舰',
-    statBreakouts: '成功突围',
-    statRescued: '获救人数（估算）',
-    statBreakoutRate: '战舰突围率',
-    statHeroEscaped: '突围名舰',
-    statLosses: '战舰损毁',
-    statTime: '战局用时',
-    statDistance: '平均每舰航程',
-    statEnemy: '水滴最高连穿 ×{chain}，斩矛截杀 {cuts} 次。',
-    statEscapes: '成功逃逸',
-    statMaxChain: '最高连穿',
-    statSBoxes: 'S 级猎杀框',
-    statSpearCuts: '斩矛截杀',
-    btnReplaySame: '再来一局 (R)',
-    btnSwapSide: '换边挑战',
-    btnExportPng: '下载星图战报 PNG',
-    btnCopyText: '复制挑战电文与链接',
-    scoreUnit: '分',
-    challengeFleetResult: '我指挥人类舰队，{n} 艘战舰成功突围。',
-    challengeDropletResult: '我操控水滴，用时 {time}，歼灭 {n} 艘战舰。',
-    challengeAsDroplet: '换你操控水滴，能封住所有退路吗？',
-    challengeAsFleet: '换你指挥舰队，能带多少艘战舰逃出生天？',
-    btnMyBattles: '我的战局',
-    btnEventLog: '事件日志',
-    eventLogTitle: '战局回顾',
-    eventLogFilterAll: '全部',
-    eventLogFilterCollide: '事故',
-    eventLogFilterBreakout: '突围',
-    eventLogFilterCombat: '交战',
-    eventLogEmpty: '该分类下本局暂无事件记录。',
-    btnCopyEventLog: '复制全部',
-    btnClose: '关闭',
-    eventLogCopiedToast: '已复制全部战局记录',
-    btnWatchAiDemo: 'AI 示范',
-    btnCoachSameSeed: '看 AI 怎么打这一局',
-    btnRepChallenge: '我来挑战此局',
-    coachTitleHelp: '下一局建议',
-    coachTitlePro: '战术复盘',
-    coachDiagDropletLowS: '本局拉出了 {s} 个 S 级框。试着顺着一排战舰拉细长框，减少水滴折返。',
-    coachDiagDropletLowSpear: '本局截杀了 {sp} 艘前进四战舰。留出 30 点能量，框住正在突围的目标，再按 Q 追击。',
-    coachDiagDropletLowDS: '本局有 {e} 艘战舰逃脱。看到蓝圈时先按 E 延缓注液，再框选这些战舰。',
-    coachDiagDropletPro: '看看 AI 如何用水滴切入同一支舰队，对比选框顺序和追击路线。',
-    coachDiagFleetLow: '把突围框分散在舰队两侧。按 E 加快注液，水滴靠近时按 Q 齐射电磁弹，让它减速。',
-    coachDiagFleetPro: '看看 AI 在相同开局下如何指挥舰队，比较突围框的位置和点火时机。',
-    coachLiveBanner: 'AI 现场同种子示范',
-    coachLiveDone: 'AI 同种子示范结束：歼灭 {k}/2000 · 逃逸 {e} 艘（评级 {r}），已存入「我的战局」！',
-    coachTipSStrip: '[S级窄条框] 扁长框触发 1.34× 极速弓字扫列，清框立刻返还 +14ϟ 推进能量',
-    coachTipMopUp: '[紧凑清剿框] 精准框定局部高密残舰，避免挂机吃 0.78× 自动补框降速',
-    coachTipFlare: '[强光扫深海 E] 主动照亮全图深海预备舰、显示倒计时并回退 -20% 进度暂停 2.6s',
-    coachTipSpearBox: '[预判拦截框] 提前拉在前进四光矛飞行路径正前方，准备跨图拦腰斩断',
-    coachTipSnap: '[锐角穿刺 Q] 耗能 30ϟ 极速直线贯通截杀前进四！命中立刻返还 +20ϟ',
-    coachTipDeepSeaSnipe: '[深海优先狙杀] 抢在前进四点火前框杀深海舰，框内自动优先击毁且每舰回能 +3ϟ',
-    coachTipDragon: '[银光巨龙 Space] 能量充裕(>80ϟ)且身处密集残骸区才开大，引燃金属火海连锁殉爆',
-    coachTipFleetScatter: '[死士围阻圈] 直接框住水滴令周边战舰合围拖延、就地造云并赚取 +8ϟ 指挥算力',
-    coachTipFleetDeepSea: '[深海突围框] 在大外环对角拉紧凑 S 框（1.24× 隐蔽极速），满后自动前进四！大框则可声东击西引敌！',
-    coachTipFleetAheadFour: '[舍身铸云 Space] 耗 50ϟ（CD 14s）令 8 舰挂前进四齐撞水滴自爆，强断锁定并困在 600km 金属云内致盲迷航 4.5s！',
-    coachTipFleetRailgun: '[电磁急停 Q] 消耗 30ϟ，附近最多 16 艘战舰齐射电磁弹，让水滴减速，掩护小队点火。',
-    coachTipFleetFeint: '[超压注液 E] 消耗 35ϟ，所有蓝圈注液进度提高 28 个百分点，暴击时提高 44 个百分点。',
-    coachTipFleetDecoy: '[弃舰求生 X] 必死编队果断弹射救生艇保底救人（水滴无视救生艇，空舰原地熄火）',
-    btnWatchReplay: '回放本局录像',
-    noMatchReplay: '本局未录制，无法回放',
-    btnShareReplay: '复制录像链接',
-    btnCopyReplayCode: '复制录像码',
-    btnExportReplay: '导出录像 JSON',
-    battlesTitle: '我的战局',
-    battlesSub: '录像自动保存在此设备。',
-    battlesEmpty: '暂无战局录像',
-    btnImportFile: '导入录像文件',
-    importPlaceholder: '粘贴 DDR1:... 分享码或录像链接...',
-    btnImportPlay: '导入并播放',
-    badgeFeatured: 'AI 示范局',
-    btnPlay: '播放',
-    btnShare: '分享',
-    btnExport: '导出',
-    btnDelete: '删除',
-    repFollow: '跟随水滴',
-    repExit: '退出回放',
-    repBanner: '战局回放中',
-    repActBox: '指令：拉框猎杀',
-    repActQueue: '指令：预排下一框',
-    repActQuick: '指令：快速斩首',
-    repActSnap: '技能：锐角穿刺 (Q)',
-    repActDragon: '技能：银光巨龙 (Space)',
-    repActFlare: '技能：强光扫深海 (E)',
-    repActBreakoutBox: '指令：深海突围框',
-    repActFleetPin: '技能：电磁急停 (Q)',
-    repActFleetFeint: '技能：超压注液 (E)',
-    repActFleetCage: '技能：舍身铸云 (Space)',
-    repActFleetEvade: '技能：紧急疏散 (Q)',
-    repActFleetBarrage: '技能：火力阻击 (E)',
-    repActFleetForceA4: '技能：强行前进四 (Space)',
-    repActFleet: '舰队指令',
-    replaySharedToast: '已复制录像链接，打开即可回放。',
-    replayCodeCopied: '已复制录像码，可在「我的战局」中导入。',
-    shortReplayOffline: '离线版无法读取短链接。请在浏览器中打开链接，或导入录像码或 JSON 文件。',
-    replayExportedToast: '已导出战局录像文件 (.json)！',
-    replaySavedToast: '已自动保存至「我的战局」',
-    replayImportErr: '录像格式无效，请检查分享码或 .json 文件',
-    replayImportOk: '录像导入成功，正在回放！',
-    copiedToast: '战报电文与同局挑战链接已复制！',
-    savedToast: '已开始下载星图战报（1080 × 1440 PNG）',
-    exportFailed: '导出失败，请重试。',
-    copyFailed: '复制失败，请检查剪贴板权限。',
-    btnDailyBattle: '每日竞技场',
-    dailyModalTitle: '每日竞技场',
-    arenaGoalDroplet: '击杀越多，排名越高',
-    arenaGoalFleet: '突围越多，排名越高',
-    arenaPractice: '昨日战局已封榜 · 仅供练习，成绩不上榜',
-    arenaEmptyToday: '今日首席，虚位以待',
-    arenaEmptyYesterday: '昨日无人上榜',
-    arenaYesterdayHint: '可以用昨日的种子练习，再挑战今天的榜单。',
-    arenaEmptyAll: '暂无认证战绩',
-    arenaRetry: '重新加载',
-    arenaMine: '我的排名 #{n}',
-    dailyModalSub: '全球同局 · UTC 零点刷新 · 剩余 {t}',
-    dailyTabToday: '今日',
-    dailyTabYesterday: '昨日',
-    dailyTabAllTime: '历史 20 强',
-    dailyAllTimeSub: '仅限认证战绩 · 入围前 20 解锁「星海留名」',
-    dailyAllTimeStats: '{n} 局已认证 · 共 {d} 天 · 平均逃逸 {avg} 艘',
-    dailyAllTimeEmpty: '今日对局提交后，系统会回放验算，认证通过才参与历史排名。',
-    dailyMyAllTimeLabel: '我的历史最佳认证战局',
-    dailyCallsignLbl: '当前代号',
-    dailyRollNickTip: '随机更换三体英文代号',
-    dailyPlayDroplet: '出战今日水滴',
-    dailyPlayFleet: '出战今日舰队',
-    dailyPlayArchiveDroplet: '昨日练习 · 水滴',
-    dailyPlayArchiveFleet: '昨日练习 · 舰队',
-    dailyStatsLine: '{n} 位指挥官 · 提交 {s} 次 · 平均逃逸 {avg} 艘',
-    dailyStatsEmpty: '完成对局后，在战报提交成绩。多次挑战只保留最佳战绩。',
-    dailyColRank: '#',
-    dailyColName: '指挥官',
-    dailyColGrade: '评级',
-    dailyColResult: '核心战绩',
-    dailyColScore: '得分',
-    arenaSubmitted: '首次提交',
-    arenaPerShip: '舰',
-    arenaOrder: '逃逸的活舰越少，排名越高。过载死舰不计入逃逸。',
-    dailyColAction: '录像',
-    dailyVerifiedTip: '已通过 60Hz 确定性重演认证',
-    dailyPendingTip: '等待后台确定性重演认证',
-    dailyMeTag: '我',
-    dailyMyBestLabel: '我的当日最佳',
-    dailyLoading: '正在读取每日榜单…',
-    dailyOfflineNote: '离线版可使用同一枚种子练习。全球榜单与成绩提交请前往 droplet2000.com。',
-    dailyLoadErr: '榜单暂时无法加载，仍可开始对局。',
-    dailyReplayBtn: '回放',
-    dailyReplayErr: '无法加载该录像。',
-    dailySubmitTitle: '竞技场战绩',
-    dailyNickPlaceholder: '英文代号 (2–16位 A-Z / 0-9 / -)',
-    dailySubmitBtn: '提交今日成绩',
-    dailySubmitting: '提交中…',
-    dailySubmitOkNew: '已以 {name} 上榜 · 今日第 {pos} / {total} 名（后台验算后点亮 ✓）',
-    dailySubmitOkSame: '已记录本次挑战 · 仍保留 {name} 的更佳成绩（今日第 {pos} / {total} 名）',
-    dailyViewBoardBtn: '查看今日榜单',
-    dailySubmitNickErr: '请输入 2–16 位英文代号（支持 A-Z、0-9、-、_）。',
-    dailySubmitTakenErr: '该英文代号已被其他指挥官占用，请换一个或加上数字后缀。',
-    dailySubmitTurnstileErr: '安全验证未完成，请稍候片刻重试。',
-    dailySubmitFail: '提交失败：{err}',
-    dailyBadgePrefix: '每日竞技场',
-    dailyResDroplet: '击杀 {k} · 逃逸 {e}',
-    dailyResFleet: '{e} 艘突围',
-    dailyShareLinkTip: '复制战局短链',
-    dailyShareLinkCopied: '已复制战局链接：{url}',
-    dailyShareLinkReady: '战局短链已生成：{url}（再点一次「分享」即可复制）',
-    dailySharingLink: '生成链接中…',
-    dailyShareErr: '生成分享链接失败：{err}',
-    dailySubmitVerifyPrompt: '请勾选下方人机验证框以完成提交…',
-    btnRepShare: '分享链接',
-    sharedReplayNotFound: '该分享战局链接不存在或已失效。',
-    sharedReplayLoading: '正在加载分享战局…',
-
-    ranksDroplet: {
-      SSS: { title: '毁灭你，与你有何相干', quote: '“' + closingQuotes.dropletSSS.zh + '”' },
-      S: { title: '死神的绣花针', quote: '“它在每个区域完美解决了邮差问题，用毁灭折线贯穿了星海。”' },
-      A: { title: '万里银光巨龙', quote: '“银光巨龙在金属云中上下翻飞，唯有极少数幸运儿逃向深空。”' },
-      B: { title: '迅猛的牧羊犬', quote: '“联合舰队主力已毁，但外围仍有部分战舰抓住空档冲出封锁。”' },
-      C: { title: '加速的残片', quote: '“过多战舰逃离了杀戮场，星舰人类的火种远超三体预期。”' },
-      D: { title: '圣母的眼泪', quote: '“它看上去如此精致脆弱，人类几乎以为它真是一枚和平使者。”' },
-    },
-    ranksFleet: {
-      SSS: { title: '星舰地球·改写末日', quote: '“密集编队的错误已被你彻底修正，庞大的新人类文明驶向银河！”' },
-      S: { title: '章北海的继承者', quote: '“没关系的，都一样——不，这一次你为人类保住了整支深空舰队！”' },
-      A: { title: '黑暗森林中的微光', quote: '“你救下的战舰是历史的数倍，火种正以‘前进四’刺入黑暗森林。”' },
-      B: { title: '量子与青铜的守望', quote: '“历史在灰烬中重演，至少人类没有在这一天彻底断绝希望。”' },
-      C: { title: '漂流瓶中的六万人', quote: '“主力舰尽毁，但那些渺小的救生艇在天王星外等到了救援。”' },
-      D: { title: '傻孩子们，快跑啊', quote: '“密集编队是个不可原谅的错误，其他的，都在预料之中。”' },
-    },
-  },
-
-  en: {
-    title: 'DOOMSDAY: THE DROPLET',
-    titlePre: 'DOOMSDAY BATTLE',
-    chooseSide: 'Choose your side',
-    titleMain: 'The Droplet',
-    kickerDroplet: 'HUNT',
-    kickerFleet: 'ESCAPE',
-    subtitle: 'One probe against 2,000 warships.',
-    quoteTeardrop: '"Like a teardrop of the Virgin Mary."',
-    disclaimer: "A Fan Tribute to Cixin Liu's The Dark Forest",
-    privacyNote: 'Cookie-free anonymous stats · No ads or tracking',
-    siteLike: 'Like this site',
-    siteLiked: 'Already liked',
-    siteLikeThanks: 'Thanks for the like! Enjoy the game.',
-    siteLikeError: 'Couldn’t confirm your like. Please retry.',
-    siteLikeStorage: 'Allow site storage to like this site.',
-    feedbackLabel: 'Feedback',
-    feedbackPlaceholder: 'What could we improve? Tell us about your experience.',
-    feedbackEmail: 'Email (optional)',
-    feedbackEmailError: 'Check your email address or leave it blank.',
-    feedbackHint: 'Only admins can see this. Your email is used only to reply.',
-    feedbackSend: 'Send feedback',
-    feedbackSending: 'Sending…',
-    feedbackThanks: 'Thanks for your feedback!',
-    feedbackLimit: 'Only the first 300 characters were kept.',
-    feedbackError: 'Couldn’t send. Please try again.',
-    feedbackSlow: 'Too many submissions. Please try again later.',
-    btnAbout: 'About',
-    aboutEpilogue: closingQuotes.about.en,
-    aboutTrack: 'Afterglow',
-    aboutMuted: 'Muted',
-    aboutCredits: 'Credits',
-    aboutInfo: 'Project info',
-    aboutPause: 'Pause motion',
-    aboutPlay: 'Resume',
-    aboutMute: 'Playing Afterglow. Mute game audio',
-    aboutUnmute: 'Unmute game audio and play Afterglow',
-    aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
-    aboutIntroTitle: 'About This Project',
-    aboutIntroBody: 'A non-commercial, open-source sci-fi fan strategy game inspired by the Doomsday Battle in Cixin Liu\'s The Dark Forest. All 2,000-ship 60Hz deterministic simulation, procedural Canvas 2D visuals, and Web Audio sound synthesis are generated purely in Vanilla JavaScript with zero external assets.',
-    aboutLinksTitle: 'Open Source & Contact',
-    aboutRepoLbl: 'GitHub Repository',
-    aboutContactLbl: 'Author Contact',
-    aboutCopyrightTitle: 'Copyright & Takedown Notice',
-    aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This non-commercial project includes short quotations from Liu Cixin’s The Dark Forest, translated into English for the game. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
-    aboutPrivacyTitle: 'Privacy',
-    aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. Anonymous online stats are cookie-free and honor DNT / GPC. We count visits and game actions by campaign and referral category, grouping direct and unknown visits together. Analytics exclude full referring URLs. This browser stores your records, achievements and a first-game flag. The arena stores the time you first reached the All-Time Top 20 with a hash of your player token. When you like the site, your browser saves the like and the server stores only a hash of a random token to prevent duplicates.',
-    playDroplet: 'The Droplet',
-    playDropletDesc: "Mark targets and cut off the fleet's escape routes.",
-    playFleet: 'Joint Fleet',
-    playFleetDesc: 'Command 2,000 warships to cover Ahead-Four escapes.',
-    difficulty: 'AI Level',
-    diffEasy: 'Easy · Probe',
-    diffNormal: 'Normal · Shepherd',
-    diffHard: 'Hard · Sophon Eye',
-    seedOptions: 'Match settings',
-    closeDialog: 'Close',
-    lossDetails: 'Battle details',
-    shareOptions: 'Share and export',
-    seedLabel: 'Seed',
-    dailySeed: 'Daily Seed',
-    randomSeed: 'Random',
-    soundOn: 'Audio: ON',
-    soundOff: 'Audio: MUTE',
-    mixTitle: 'Sound settings',
-    mixMusic: 'About · Afterglow',
-    mixEffects: 'Battle & controls',
-    mixReset: 'Reset levels',
-    mixSilence: 'Mute all',
-    mixEnable: 'Unmute',
-    reduceFlash: 'Reduce Flash',
-    reduceShake: 'Reduce Shake',
-    viewReport: 'View report  ›',
-    skipIntro: 'Press Space or click to start',
-    tapIntro: 'Tap to start',
-    btnTutorial: 'Field manual',
-    btnOnboarding: 'Training',
-    btnPauseTutorial: 'Field manual',
-    btnPauseOnboarding: 'Training',
-    guideWatch: 'Watch the edges. When orders unlock, box a small group.',
-    guideHold: 'Hold right button',
-    guideFinger: 'One finger',
-    guideRelease: 'Release',
-    guideDrag: 'Hold the right mouse button and drag across ships. Release to attack.',
-    guideDragTouch: 'Drag one finger across a row of ships. Lift to attack.',
-    guideFleet: 'Hold the right mouse button and drag around a small group to break out.',
-    guideFleetTouch: 'Drag one finger around a small group on the edge. Lift to break out.',
-    guidePan: 'Left-drag to pan. Hold the right button to draw a box.',
-    guideEmpty: 'Try drawing a box around the bright dots.',
-    guideBusy: 'All breakout slots are busy. Try again after launch.',
-    guideLaunch: 'Ships in blue rings will launch into Ahead Four automatically.',
-    guideBoost: 'Use Overpressure (E) to fill the blue rings faster.',
-    guideBlue: 'Blue rings mark ships preparing to escape.',
-    guideYellow: 'Yellow rings mean ignition is near. Intercept these ships first.',
-    guideRed: 'Red trails mean Ahead Four. Use Apex Snap (Q) to intercept.',
-    guideCooldown: 'Skill cooling down. Wait {s}s.',
-    guideEnergy: 'Need {n} more ϟ to activate.',
-    guideLocked: 'Orders are locked. Watch the countdown.',
-    guideActive: 'Already piercing. Wait for the dash to finish.',
-    guideNoBox: 'Start a breakout before using Overpressure.',
-    guideNoTarget: 'No eligible target yet.',
-    guideSkip: 'Skip tips',
-    trainSkill: 'Use the highlighted skill or its shortcut.',
-    trainSmall: 'Follow the guide to box just the five ships in the corner.',
-    trainTargets: 'DEEP SEA ×5',
-    trainSlow: 'Slow motion',
-    trainWaiting: 'Your move',
-    trainDrag: 'Drag a box to complete this step. A tap won’t count.',
-    trainRelease: 'Release',
-    guideAgain: 'Replay hints',
-    guideNext: 'Show me',
-    challengeBanner: 'Challenge #{seed} · Friend’s score {score} · Play as {side}',
-
-    gradeS_strip: 'GRADE S · QUEUE SKEWER (MAX)',
-    gradeS_tight: 'GRADE S · SURGICAL PURGE (MAX)',
-    gradeA: 'GRADE A · OPTIMAL POSTMAN',
-    gradeB: 'GRADE B · STANDARD SWEEP',
-    gradeC: 'GRADE C · WIDE SWEEP',
-    boxAuto: 'AUTO SWEEP',
-    boxActive: 'KILL ZONE',
-    boxQueued: 'NEXT QUEUE',
-    breakoutGradeS: 'GRADE S · STEALTH FAST 1.24×',
-    breakoutGradeA: 'GRADE A · BALANCED 1.04×',
-    breakoutGradeB: 'GRADE B · WIDE · DRAWS DROPLET 0.86×',
-    breakoutGradeC: 'GRADE C · HUGE BEACON · HIGH WIPE RISK! 0.70×',
-    breakoutGradeT: 'TINY · WASTES SLOT & LOW BAIT 0.88×',
-    sacrificePinPreview: 'SACRIFICE PIN · {n} SHIPS CONVERGE & FORGE CLOUD (+8ϟ)',
-    breakoutBoxAuto: 'AUTO BREAKOUT',
-    breakoutBoxActive: 'BREAKOUT BOX',
-    fleetHubrisShort: 'Command unlocks in {s}s',
-    fleetClimaxShort: 'Overdrive · Fourth slot open',
-    fleetHubrisBanner: 'AN UNKNOWN OBJECT IS PIERCING THE FIRST QUEUE　·　COMMAND IN {s}s',
-    slowMoBadge: 'TACTICAL SLOW-MO 0.28×',
-    boxShips: '{n} SHIPS',
-    boxEmpty: 'EMPTY',
-    escapeRingLabel: 'DEEP-SPACE ESCAPE LINE　3,600 KM',
-
-    fleetAsian: 'ASIAN',
-    fleetAmerican: 'N.AMER',
-    fleetEuropean: 'EURO',
-    fleetAsianShort: 'AS',
-    fleetAmericanShort: 'NA',
-    fleetEuropeanShort: 'EU',
-    fleetEscTag: 'E:{n}',
-    timeLeft: 'ELAPSED',
-    destroyed: 'PURGED',
-    escaped: 'ESCAPED',
-    speed: 'SPEED',
-    energy: 'ENERGY',
-    commandPower: 'COMMAND PWR',
-    deepSeaSlots: 'BREAKOUT SLOTS',
-    selectedShips: 'SELECTED',
-    phase0: 'I　HUBRIS · DEAD STRAIGHT',
-    phase1: 'II　PANIC · FIREFLIES',
-    phase2: 'III　DEEP-SEA BREAKOUTS',
-    phase3: 'IV　THE METAL CLOUD',
-    paused: 'PAUSED',
-    resume: 'Resume',
-    restart: 'New Match (R)',
-    backTitle: 'Title Screen',
-
-    btnSnap: 'Apex Snap (Q)',
-    btnDragon: 'Silver Dragon (Space)',
-    btnFlare: 'Deep-Sea Flare (E)',
-    pipSync: 'ZOOM SYNC (V)',
-    pipBoost: 'MACRO 2× (V)',
-    pipHide: 'Hide',
-    pipShow: 'Optical Cam',
-    minimapTitle: 'THEATER',
-    minimapHintDroplet: 'L-PAN · R-STRIKE',
-    minimapHintFleet: 'L-PAN · R-BREAKOUT',
-    minimapHide: 'Hide (M)',
-    minimapShow: 'Minimap (M)',
-    btnFleetFocusPin: 'EM Brake (Q)',
-    btnFleetOverpress: 'Overpressure (E)',
-    btnFleetFeint: 'Overpressure (E)',
-    btnFleetCloudCage: 'Cloud Blackout (Space)',
-    btnFleetEvade: 'Evade Burst (Q)',
-    btnFleetBarrage: 'Fire Barrage (E)',
-    btnFleetForceA4: 'Force Ahead 4 (Space)',
-    btnScatterMode: 'Region Push',
-    btnSelectMode: 'Tap Deep-Sea',
-    btnGlobalRadial: 'Radial Scatter (1)',
-    btnGlobalSplit: 'Split Vector (2)',
-    btnDeepSea: 'Deep-Sea (D)',
-    btnAheadFour: 'Salvo Launch (F)',
-    btnIntercept: 'Auto Railgun (E)',
-    btnAutoLaunchOn: 'Launch: AUTO (Spc)',
-    btnAutoLaunchOff: 'Launch: SYNC (Spc)',
-    btnWingStd: 'Wing: 12 Ships (Q)',
-    btnWingFast: 'Wing: 5 Fast (Q)',
-    btnDecoy: 'Lifeboats (X)',
-
-    evHistory1: 'T+01:18 · Canon: First Queue of 100 warships annihilated',
-    evHistory2: 'T+02:39 · Canon: Second Queue destroyed in a straight line',
-    evHistory3: 'T+05:14 · Canon: Third Queue stitched by Death\'s embroidery needle',
-    evHistory4: 'T+13:00 · Canon: High Command finally identifies the Droplet',
-    evHistory5: 'T+20:00 · Canon: Over half the Joint Fleet lost inside the metallic cloud',
-    evDeepSeaAlert: 'ALERT: Outer warships injecting Deep-Sea fluid! Box them immediately!',
-    evAheadFourAlert: 'URGENT: {name} & wing ignited 120G Ahead Four!',
-    evSpearCut: 'SPEAR CUT! Intercepted {name} at Ahead Four (+20 Energy)!',
-    evOverGSpearCut: 'SPEAR CUT! Purged Over-G ghost hull {name} (+20 Energy)!',
-    evOverGAheadFour: '[OVER-G TRAGEDY] {name} ({count} ship) slammed Ahead Four without Deep-Sea! 120G killed all {crew} crew — dead hull racing away!',
-    evOverGEscaped: '[DEAD HULL ESCAPED] {name} (entire crew killed by 120G over-G) drifted past the escape line!',
-    evBoxCleared: 'Kill Zone purged! Auto-sweeping nearest dense cluster',
-    evBoxQueued: 'Next Kill Zone queued (Grade {g} · {n} ships) — auto-handoff on clear!',
-    evSnapOn: 'APEX SNAP! Razor straight-line pierce into target sector!',
-    evCritSweep: '[CRIT OVERDRIVE] Clearing Grade {grade} box triggered strong-force resonance: +50% speed for 3.0s!',
-    evCritClutch: '[CLUTCH CRIT] Pursuing {name} at Ahead Four triggered singularity surge: +100% DOUBLE SPEED!',
-    evCritFusion: '[FUSION CRIT] ×{chain} chain triggered overheat crit: nearby ships detonated, +50% speed & +8ϟ!',
-    evDragonOn: 'SILVER DRAGON! Fuel-core overheat chains & molten debris cloud ignition!',
-    evFlareOn: 'DEEP-SEA FLARE! Revealed & stalled {ds} Deep-Sea preps (-20% · 2.6s)!',
-    evEscaped: '{name} escaped into deep space at Ahead Four (120G)!',
-    evRailgunHit: 'Human railgun barrage landed — Droplet temporarily slowed!',
-    evFleetAwake: '[RED ALERT] 1st Queue pierced by unknown strong-interaction probe! Full Fleet Command UNLOCKED — drag Breakout Boxes!',
-    evFleetEvade: '[EVADE BURST] {n} nearby squads boosted sideways across the disc to break Droplet skewer lines!',
-    evFleetBarrage: '[FIRE BARRAGE] {n} nearest wings opened railgun fire — Droplet slowed to 45%!',
-    evFleetForceLaunch: '[FORCED AHEAD FOUR] {count} Deep-Sea ships launched early! Partial over-G cost ~{loss} crew casualties!',
-    evFleetCritBarrage: '[EM BRAKE CRIT] An EM salvo from {n} ships sharply slowed the Droplet.',
-    evFleetCritEscape: '[ESCAPE CRIT] {name} over-clocked under Droplet pursuit — +85% Ahead-Four turbo surge!',
-    evFleetCritDeepSea: '[DEEP-SEA CRIT] Grade {grade} Breakout Box ({count} ships) hit hydraulic resonance: +35% instant prep!',
-    evFleetSacrificePin: '[SACRIFICE PIN] {count} martyrs converged on Droplet to slow & forge molten clouds (+8ϟ)!',
-    evFleetFocusPin: '[EM BRAKE] An EM salvo from {n} nearby ships slowed the Droplet.',
-    evFleetOverpress: '[OVERPRESSURE] {count} ships advanced toward launch. Blue rings gained {pct} percentage points.',
-    evFleetCritOverpress: '[OVERPRESSURE CRIT] {count} ships advanced toward launch. Blue rings gained 44 percentage points.',
-    evFleetCloudCage: '[KAMIKAZE CLOUD] {count} warships ignited 120G Ahead Four & rammed Droplet — lock shattered, trapped in {dur}s blind wander!',
-    evFleetCritCage: '[MARTYR NEBULA CRIT] {count} Ahead-Four martyrs shattered Droplet lock into a {r}km blind-wander storm (5.5s) +20ϟ!',
-    evFleetEndgameClimax: '[LAST-STAND OVERDRIVE] <18% fleet remaining! 4th Breakout Slot unlocked, Lone-Ark S-speed active, Command Power & skill cooldowns surging!',
-    fleetClimaxBanner: 'LAST-STAND OVERDRIVE　·　4TH SLOT OPEN　·　LONE-ARK SPEED',
-    fleetClimaxBadge: 'LAST-STAND OVERDRIVE',
-    evFleetRadial: '[FLEET ORDER] Global Radial Scatter! {n} squads expanding away from Droplet!',
-    evFleetSplit: '[FLEET ORDER] Perpendicular Split! {n} squads parting 90° off Droplet vector!',
-    evDecoyLaunched: '[ABANDONED] {name} & {count} hulls ejected lifeboats — powered down & unable to escape!',
-    evZhaoLi: '[TR317→EM986] Zhao & Li confirmed optical vector — Droplet tracked!',
-    evCollision: '[COLLISION] Himalaya and Thor collided head-on during panic scatter!',
-    evShipCollide: '[PANIC COLLISION] {a} and {b} collided head-on in dense evasion!',
-    evShipCollideCloud: '[BLIND COLLISION] {a} and {b} collided inside the blinding metallic cloud!',
-
-    settlementTitle: 'DOOMSDAY BATTLE · DEBRIEF',
-    pivotalFirstEscape: 'First breakout',
-    pivotalMaxKill: 'Peak chain',
-    pivotalFull: 'Full path',
-    historyCompareMore: 'You saved {n} more ships than the two that escaped in the novel.',
-    historyCompareEqual: 'Two ships escaped, just as in the novel.',
-    historyCompareFewer: 'You saved {n} fewer than the two ships that escaped in the novel.',
-    historyCompareDroplet: '{k} of {total} destroyed in {time}. Two escaped in the novel.',
-    casualtyNoteDroplet: 'Approx. {n} personnel were vaporized into a silent metallic band.',
-    casualtyNoteFleet: 'You rescued approx. {n} human lives (including shuttle survivors).',
-    overGSettlementNote: 'Over-G hulls excluded from escapes · {n} ({crew} lives lost)',
-    distLineDroplet: 'Droplet Path: {d} km | Avg: {avg} km/kill | Postman Efficiency: +{bonus}',
-    distLineFleet: 'Droplet Pursuit Distance: {d} km ({avg} km/kill)',
-    statScore: 'SCORE',
-    statKills: 'Destroyed',
-    statBreakouts: 'Ships saved',
-    statRescued: 'People saved (est.)',
-    statBreakoutRate: 'Escape rate',
-    statHeroEscaped: 'Hero ships saved',
-    statLosses: 'Ships destroyed',
-    statTime: 'Duration',
-    statDistance: 'Distance per kill',
-    statEnemy: 'Droplet peak chain ×{chain} · {cuts} spear cuts',
-    statEscapes: 'Escaped',
-    statMaxChain: 'Peak chain',
-    statSBoxes: 'S-grade zones',
-    statSpearCuts: 'Spear cuts',
-    btnReplaySame: 'Play again (R)',
-    btnSwapSide: 'Switch sides',
-    btnExportPng: 'Download star map (PNG)',
-    btnCopyText: 'Copy challenge & link',
-    scoreUnit: 'pts',
-    challengeFleetResult: 'Under my command, {n} ships escaped the Droplet.',
-    challengeDropletResult: 'I piloted the Droplet and destroyed {n} ships in {time}.',
-    challengeAsDroplet: 'Your turn to pilot the Droplet. Can you stop them all?',
-    challengeAsFleet: 'Your turn to lead the fleet. How many ships can you save?',
-    btnMyBattles: 'My battles',
-    btnEventLog: 'Event log',
-    eventLogTitle: 'Battle log',
-    eventLogFilterAll: 'All',
-    eventLogFilterCollide: 'Accidents',
-    eventLogFilterBreakout: 'Breakouts',
-    eventLogFilterCombat: 'Combat',
-    eventLogEmpty: 'No events recorded in this category.',
-    btnCopyEventLog: 'Copy all',
-    btnClose: 'Close',
-    eventLogCopiedToast: 'Battle log copied',
-    btnWatchAiDemo: 'AI demo',
-    btnCoachSameSeed: 'Watch AI play this battle',
-    btnRepChallenge: 'Challenge Seed',
-    coachTitleHelp: 'For your next match',
-    coachTitlePro: 'Tactical review',
-    coachDiagDropletLowS: 'You drew {s} S-grade zones. Box a single row to cut down on turns.',
-    coachDiagDropletLowSpear: 'You intercepted {sp} ships at Ahead Four. Keep 30 energy, box fleeing ships and press Q to close in.',
-    coachDiagDropletLowDS: '{e} ships escaped. Use E to delay Deep Sea preparation, then box the ships with blue rings.',
-    coachDiagDropletPro: 'Compare your route with the AI on the same map.',
-    coachDiagFleetLow: 'Split your breakout zones across opposite flanks. Use E to speed up filling and Q to slow the approaching Droplet.',
-    coachDiagFleetPro: 'See where and when the AI sends the same fleet into Ahead Four.',
-    coachLiveBanner: 'LIVE AI COACH DEMO',
-    coachLiveDone: 'AI Same-Seed Demo finished: Purged {k}/2000 · Escaped {e} (Rank {r}) — saved to My Battles!',
-    coachTipSStrip: '[S-Grade Strip] Narrow box grants 1.34× top sweep speed + instant +14ϟ energy refund on clear',
-    coachTipMopUp: '[Surgical Box] Tight manual box avoids the 0.78× Auto-Sweep speed drop',
-    coachTipFlare: '[Deep-Sea Flare E] Reveals outer Deep-Sea wings, rewinds prep -20% & stalls 2.6s',
-    coachTipSpearBox: '[Lead Intercept] Box placed ahead of an Ahead-Four spear to cut it down before escape',
-    coachTipSnap: '[Apex Snap Q] 30ϟ razor cross-map pierce — Spear-Cut refunds +20ϟ!',
-    coachTipDeepSeaSnipe: '[Deep-Sea Priority] Snipe charging Deep-Sea ships BEFORE Ahead-Four launches (+3ϟ per kill)',
-    coachTipDragon: '[Silver Dragon] Popped only with >80ϟ reserve inside dense debris clouds for chain detonations',
-    coachTipFleetScatter: '[Sacrifice Pin] Drag over Droplet to turn nearby ships into cloud-forging martyrs (+8ϟ)!',
-    coachTipFleetDeepSea: '[Breakout Box] Drag stealth S-boxes around the outer rim — auto-launches Ahead Four! Big boxes lure Droplet!',
-    coachTipFleetAheadFour: '[Kamikaze Cloud Space] Spend 50ϟ (14s CD) — 8 ships ignite 120G Ahead Four to shatter Droplet lock & trap it in 4.5s blind wander!',
-    coachTipFleetRailgun: '[EM Brake Q] Spend 30ϟ to have up to 16 nearby ships fire an EM salvo and slow the Droplet.',
-    coachTipFleetFeint: '[Overpressure E] Spend 35ϟ to advance all blue rings by 28 percentage points, or 44 on a critical hit.',
-    coachTipFleetDecoy: '[Lifeboats X] Evacuate doomed squads in escape shuttles (Droplet ignores shuttles; hulls drift dark)',
-    btnWatchReplay: 'Watch your replay',
-    noMatchReplay: 'No recording for this battle',
-    btnShareReplay: 'Copy replay link',
-    btnCopyReplayCode: 'Copy replay code',
-    btnExportReplay: 'Export replay (JSON)',
-    battlesTitle: 'My battles',
-    battlesSub: 'Replays are saved on this device.',
-    battlesEmpty: 'No replays yet',
-    btnImportFile: 'Import file',
-    importPlaceholder: 'Paste DDR1:... share code or URL...',
-    btnImportPlay: 'Import & watch',
-    badgeFeatured: 'AI MASTERCLASS',
-    btnPlay: 'Watch',
-    btnShare: 'Share',
-    btnExport: 'Export',
-    btnDelete: 'Delete',
-    repFollow: 'Follow',
-    repExit: 'Exit',
-    repBanner: 'REPLAY',
-    repActBox: 'CMD: Kill Box',
-    repActQueue: 'CMD: Queue Next Box',
-    repActQuick: 'CMD: Quick Strike',
-    repActSnap: 'SKILL: Apex Snap (Q)',
-    repActDragon: 'SKILL: Silver Dragon',
-    repActFlare: 'SKILL: Deep-Sea Flare (E)',
-    repActBreakoutBox: 'CMD: Breakout Box',
-    repActFleetPin: 'SKILL: EM Brake (Q)',
-    repActFleetFeint: 'SKILL: Overpressure (E)',
-    repActFleetCage: 'SKILL: Cloud Blackout (Space)',
-    repActFleetEvade: 'SKILL: Evade Burst (Q)',
-    repActFleetBarrage: 'SKILL: Fire Barrage (E)',
-    repActFleetForceA4: 'SKILL: Force Ahead Four',
-    repActFleet: 'CMD: Fleet Order',
-    replaySharedToast: 'Replay link copied. Open it to watch.',
-    replayCodeCopied: 'Replay code copied. Import it in My Battles.',
-    shortReplayOffline: 'Open this short link in a browser, or import a replay code or JSON file offline.',
-    replayExportedToast: 'Battle replay file (.json) exported!',
-    replaySavedToast: 'Auto-saved to My Battles',
-    replayImportErr: 'Invalid replay code or JSON file',
-    replayImportOk: 'Replay imported — starting playback!',
-    copiedToast: 'Debrief & Challenge URL copied!',
-    savedToast: 'Star map download started (1080 × 1440 PNG)',
-    exportFailed: 'Export failed. Please try again.',
-    copyFailed: 'Could not copy. Check clipboard permissions.',
-    btnDailyBattle: 'Daily Arena',
-    dailyModalTitle: 'Daily Arena',
-    arenaGoalDroplet: 'More kills rank higher',
-    arenaGoalFleet: 'More rescues rank higher',
-    arenaPractice: 'Yesterday’s board is closed · Practice only',
-    arenaEmptyToday: 'Claim the first spot today',
-    arenaEmptyYesterday: 'No entries yesterday',
-    arenaYesterdayHint: 'Try yesterday’s seed before taking on today’s challenge.',
-    arenaEmptyAll: 'No verified runs yet',
-    arenaRetry: 'Retry',
-    arenaMine: 'Your rank #{n}',
-    dailyModalSub: 'Global seed · 00:00 UTC reset in {t}',
-    dailyTabToday: 'Today',
-    dailyTabYesterday: 'Yesterday',
-    dailyTabAllTime: 'All-Time Top 20',
-    dailyAllTimeSub: 'Verified runs only · Reach either Top 20 to unlock Written in the Stars',
-    dailyAllTimeStats: '{n} verified runs · {d} days · {avg} escapes on average',
-    dailyAllTimeEmpty: 'Submit a run today. Verified replays qualify for the all-time rankings.',
-    dailyMyAllTimeLabel: 'Your Best Verified Battle',
-    dailyCallsignLbl: 'Callsign',
-    dailyRollNickTip: 'Roll a new Three-Body callsign',
-    dailyPlayDroplet: 'Play today · Droplet',
-    dailyPlayFleet: 'Play today · Fleet',
-    dailyPlayArchiveDroplet: 'Practice · Droplet',
-    dailyPlayArchiveFleet: 'Practice · Fleet',
-    dailyStatsLine: '{n} ranked · {s} submissions · {avg} escapes on average',
-    dailyStatsEmpty: 'Submit your score from the battle report. Only your best run counts.',
-    dailyColRank: '#',
-    dailyColName: 'Commander',
-    dailyColGrade: 'Rank',
-    dailyColResult: 'Result',
-    dailyColScore: 'Score',
-    arenaSubmitted: 'First entry',
-    arenaPerShip: 'kill',
-    arenaOrder: 'Ranked by fewest live escapes. Overload deaths don’t count.',
-    dailyColAction: 'Replay',
-    dailyVerifiedTip: 'Verified via 60Hz deterministic replay',
-    dailyPendingTip: 'Awaiting background replay verification',
-    dailyMeTag: 'YOU',
-    dailyMyBestLabel: 'Your Best',
-    dailyLoading: 'Loading daily leaderboard…',
-    dailyOfflineNote: 'Practice offline on the same seed. Visit droplet2000.com to compete online.',
-    dailyLoadErr: 'Rankings unavailable. You can still play.',
-    dailyReplayBtn: 'Watch',
-    dailyReplayErr: 'Unable to load replay.',
-    dailySubmitTitle: 'Daily Arena result',
-    dailyNickPlaceholder: 'English callsign (2-16 A-Z/0-9/-)',
-    dailySubmitBtn: 'Submit score',
-    dailySubmitting: 'Submitting…',
-    dailySubmitOkNew: 'Ranked #{pos} of {total} as {name} (✓ lights up after verification)',
-    dailySubmitOkSame: 'Run logged · keeping {name} better PB (#{pos} of {total} today)',
-    dailyViewBoardBtn: 'View Daily Board',
-    dailySubmitNickErr: 'Use 2-16 English characters (A-Z, 0-9, -, _).',
-    dailySubmitTakenErr: 'Callsign already taken — choose another or add a number.',
-    dailySubmitTurnstileErr: 'Verification check did not complete — please try again.',
-    dailySubmitFail: 'Submission failed: {err}',
-    dailyBadgePrefix: 'DAILY ARENA',
-    dailyResDroplet: '{k} kills · {e} escaped',
-    dailyResFleet: '{e} saved',
-    dailyShareLinkTip: 'Copy battle share link',
-    dailyShareLinkCopied: 'Battle link copied: {url}',
-    dailyShareLinkReady: 'Battle link ready: {url} (click Share again to copy)',
-    dailySharingLink: 'Creating link…',
-    dailyShareErr: 'Failed to create share link: {err}',
-    dailySubmitVerifyPrompt: 'Please tick the verification box below to submit…',
-    btnRepShare: 'Share Link',
-    sharedReplayNotFound: 'Shared battle link not found or expired.',
-    sharedReplayLoading: 'Loading shared battle…',
-
-    ranksDroplet: {
-      SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '“' + closingQuotes.dropletSSS.en + '”' },
-      S: { title: "Death's Embroidery Needle", quote: '"It solved the Postman Problem in every zone, stitching the fleet in jagged fire."' },
-      A: { title: 'The Silver Dragon', quote: '"A ten-thousand-kilometer dragon of silver danced through the metallic cloud."' },
-      B: { title: 'Swift Shepherd Dog', quote: '"The main fleet is broken, though outer ships slipped through the perimeter."' },
-      C: { title: 'Accelerating Fragment', quote: '"Too many ships escaped — Starship Earth rises far stronger than canon."' },
-      D: { title: 'Teardrop of the Virgin Mary', quote: '"So delicate and mirror-smooth, humanity almost believed it came in peace."' },
-    },
-    ranksFleet: {
-      SSS: { title: 'Starship Earth · Doomsday Rewritten', quote: '"The unforgivable mistake of dense formation is undone — humanity sails into the stars!"' },
-      S: { title: 'Heir of Zhang Beihai', quote: '"It doesn\'t matter — no, this time you preserved an entire deep-space armada!"' },
-      A: { title: 'Sparks in the Dark Forest', quote: '"Far more ships escaped than in history, piercing the cold void at Ahead Four."' },
-      B: { title: 'Quantum & Bronze Age', quote: '"History echoed in the ashes, yet humanity\'s flame refused to go out."' },
-      C: { title: 'Sixty Thousand in Shuttles', quote: '"The hulls are gone, yet tiny lifeboats drifted beyond Uranus to safety."' },
-      D: { title: 'Stupid Children, Run!', quote: '"A dense formation was an unforgivable mistake. Everything else was to be expected."' },
-    },
-  },
-};
-function createTranslator(lang = 'zh') {
-  let current = lang === 'en' ? 'en' : 'zh';
-  return {
-    get lang() { return current; },
-    setLang(l) { current = l === 'en' ? 'en' : 'zh'; },
-    t(key, vars = null) {
-      const dict = I18N[current] || I18N.zh;
-      let val = dict[key];
-      if (val === undefined) val = I18N.zh[key] || key;
-      if (typeof val === 'string' && vars) {
-        for (const [k, v] of Object.entries(vars)) {
-          val = val.replaceAll(`{${k}}`, String(v));
-        }
-      }
-      return val;
-    },
-    dict() {
-      return I18N[current] || I18N.zh;
-    },
-  };
-}
 
 // === core/rng.js ===
 // Deterministic PRNG (mulberry32) with strict logic vs visual FX stream separation
@@ -5502,12 +4359,14 @@ function hashSeed(str) {
 }
 function mulberry32(seedInt) {
   let a = seedInt >>> 0;
-  return function next() {
+  function next() {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  }
+  next.state = () => a;
+  return next;
 }
 function randomSeedCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -5540,11 +4399,11 @@ function dailySeedCode(dayKey = utcDateKey()) {
   const clean = String(dayKey || utcDateKey()).replace(/[^0-9]/g, '').slice(0, 8);
   return `D-${clean}`;
 }
-function createSeededRNG(seedStr) {
+function createSeededRNG(seedStr, state) {
   const normalized = (seedStr || randomSeedCode()).trim().toUpperCase().slice(0, 16);
   const baseHash = hashSeed(normalized);
-  const logicRaw = mulberry32(baseHash ^ 0x9e3779b9);
-  const fxRaw = mulberry32(baseHash ^ 0x85ebca6b);
+  const logicRaw = mulberry32(state?.logic ?? (baseHash ^ 0x9e3779b9));
+  const fxRaw = mulberry32(state?.fx ?? (baseHash ^ 0x85ebca6b));
 
   const wrap = (fn) => ({
     next: fn,
@@ -9240,6 +8099,365 @@ function computeMatchSummary(world) {
   };
 }
 
+// === core/reportStore.js ===
+// Full trajectories and event logs are large. Keep them out of localStorage,
+// DDR1 links and ranking submissions. The compact replay remains the fallback.
+let reportDatabase;
+// Keep a small working set. A full archive can contain 24 multi-megabyte reports.
+const recentReports = new Map();
+function rememberReport(id, key, report) {
+  recentReports.delete(id);
+  recentReports.set(id, { key, report });
+  if (recentReports.size > 4) recentReports.delete(recentReports.keys().next().value);
+  return report;
+}
+function openReportDatabase() {
+  if (!globalThis.indexedDB) return null;
+  if (!reportDatabase) {
+    reportDatabase = new Promise((resolve, reject) => {
+      const request = indexedDB.open('dd_battle_reports', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('reports');
+      request.onerror = request.onblocked = () => reject(new Error('Report storage unavailable'));
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        db.onclose = () => { reportDatabase = null; };
+        resolve(db);
+      };
+    });
+  }
+  return reportDatabase;
+}
+
+// Imported files can reuse IDs. A report must belong to the same recording.
+function recordingKey(rec) {
+  return JSON.stringify([rec.seed, rec.playerSide, rec.difficulty, rec.exactTicks, rec.actions]);
+}
+async function readBattleReport(rec) {
+  const key = recordingKey(rec);
+  const hit = recentReports.get(rec.id);
+  if (hit?.key === key) return rememberReport(rec.id, key, hit.report);
+  try {
+    const db = await openReportDatabase();
+    if (!db) return null;
+    const request = db.transaction('reports').objectStore('reports').get(rec.id);
+    const saved = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return saved?.key === key ? rememberReport(rec.id, key, saved.report) : null;
+  } catch {
+    return null;
+  }
+}
+async function updateBattleReports(rec, report, removed = []) {
+  if (!report && !removed.length) return;
+  for (const id of removed) recentReports.delete(id);
+  const key = report && recordingKey(rec);
+  if (report) rememberReport(rec.id, key, report);
+  try {
+    const db = await openReportDatabase();
+    if (!db) return;
+    const store = db.transaction('reports', 'readwrite').objectStore('reports');
+    for (const id of removed) store.delete(id);
+    if (report) store.put({ key, report }, rec.id);
+  } catch {
+    // Storage can be disabled, full or cleared. Rebuild on the next open.
+  }
+}
+
+// === core/replay.js ===
+// V2.6 Deterministic War Replay Recorder, Player, Local Vault ("My Battles") & Share Codec
+// Because the 60Hz BattleWorld is 100% seed-deterministic, storing only the sparse command log
+// reproduces the entire 2,000-ship battle bit-for-bit in just ~2-5 KB!
+const REPLAY_STORAGE_KEY = 'dd_my_battles_v1';
+const REPLAY_MAX_SAVED = 24;
+function createReplayRecorder({ seed, playerSide, difficulty }) {
+  return {
+    v: 1,
+    seed,
+    playerSide,
+    difficulty,
+    actions: [],
+  };
+}
+
+// Sanitize arguments to integers/short arrays so live play & replay execute bit-for-bit identically!
+function sanitizeActionArgs(code, args) {
+  switch (code) {
+    case 'B': // setDropletKillBox(x0, y0, x1, y1)
+    case 'N': // queueDropletKillBox(x0, y0, x1, y1)
+    case 'L': // selectFleetByBox(x0, y0, x1, y1)
+      return [Math.round(args[0]), Math.round(args[1]), Math.round(args[2]), Math.round(args[3])];
+    case 'Q': // quickInterceptAt(x, y)
+      return [Math.round(args[0]), Math.round(args[1])];
+    case 'S':
+    case 'D':
+    case 'F':
+      return [];
+    case 'C': // commandFleetScatter(ids, dx, dy)
+      return [Array.isArray(args[0]) ? args[0].slice() : [], Math.round(args[1]), Math.round(args[2])];
+    case 'P':
+    case 'A':
+    case 'I':
+    case 'X':
+      return [Array.isArray(args[0]) ? args[0].slice() : []];
+    case 'G': // commandFleetGlobalScatter(mode: 0 radial, 1 split)
+      return [args[0] ? 1 : 0];
+    case 'K': // commandFleetAutoRailgun()
+      return [];
+    case 'U': // commandFleetQuickDeepSeaAt(wx, wy)
+      return [Math.round(args[0]), Math.round(args[1])];
+    case 'W': // commandFleetRegionPush(wx, wy, dx, dy)
+      return [Math.round(args[0]), Math.round(args[1]), Math.round(args[2]), Math.round(args[3])];
+    case 'T': // commandFleetToggleMode(autoLaunch, wingSize)
+      return [args[0] ? 1 : 0, args[1] === 5 ? 5 : 12];
+    case 'O': // setFleetBreakoutBox(x0, y0, x1, y1)
+      return [Math.round(args[0]), Math.round(args[1]), Math.round(args[2]), Math.round(args[3])];
+    case 'V': // commandFleetEvadeSkill() (legacy)
+    case 'J': // commandFleetForceAheadFour() (legacy)
+    case 'M': // commandFleetBarrageSkill() (legacy)
+    case 'H': // V4.1 commandFleetFocusPin() (Q 电磁急停)
+    case 'R': // V4.1 commandFleetOverpressure() (E 超压注液)
+    case 'Y': // legacy alias
+    case 'Z': // V4.1 commandFleetCloudCage() (Space 舍身铸云)
+      return [];
+    default:
+      return args || [];
+  }
+}
+function applyReplayAction(world, action) {
+  const code = action[1];
+  switch (code) {
+    case 'B':
+      return setDropletKillBox(world, action[2], action[3], action[4], action[5], false);
+    case 'N':
+      return queueDropletKillBox(world, action[2], action[3], action[4], action[5]);
+    case 'Q':
+      return quickInterceptAt(world, action[2], action[3]);
+    case 'S':
+      return commandDropletSnapSkill(world);
+    case 'D':
+      return commandDropletDragonSkill(world);
+    case 'F':
+      return commandDropletFlareSkill(world);
+    case 'L':
+      return selectFleetByBox(world, action[2], action[3], action[4], action[5]);
+    case 'C':
+      return commandFleetScatter(world, action[2], action[3], action[4]);
+    case 'P':
+      return commandFleetDeepSea(world, action[2]);
+    case 'A':
+      return commandFleetAheadFour(world, action[2]);
+    case 'I':
+      return commandFleetIntercept(world, action[2]);
+    case 'X':
+      return commandFleetAbandonDecoy(world, action[2]);
+    case 'G':
+      return commandFleetGlobalScatter(world, action[2]);
+    case 'K':
+      return commandFleetAutoRailgun(world);
+    case 'U':
+      return commandFleetQuickDeepSeaAt(world, action[2], action[3]);
+    case 'W':
+      return commandFleetRegionPush(world, action[2], action[3], action[4], action[5]);
+    case 'T':
+      return commandFleetToggleMode(world, Boolean(action[2]), action[3]);
+    case 'O':
+      return setFleetBreakoutBox(world, action[2], action[3], action[4], action[5], false);
+    case 'V':
+      return commandFleetEvadeSkill(world);
+    case 'M':
+      return commandFleetBarrageSkill(world);
+    case 'J':
+      return commandFleetForceAheadFour(world);
+    case 'H':
+      return commandFleetFocusPin(world);
+    case 'R':
+      return commandFleetOverpressure(world);
+    case 'Y':
+      return commandFleetFeintBeacon(world);
+    case 'Z':
+      return commandFleetCloudCage(world);
+    default:
+      return false;
+  }
+}
+
+// Execute a live player command using identical sanitized args AND record it at world.tick!
+function dispatchPlayerAction(world, recorder, code, ...rawArgs) {
+  const clean = sanitizeActionArgs(code, rawArgs);
+  const entry = [world.tick, code, ...clean];
+  const res = applyReplayAction(world, entry);
+  if (recorder && res !== false) {
+    recorder.actions.push(entry);
+  }
+  return res;
+}
+function finalizeReplayRecord(recorder, summary, meta = {}) {
+  const ts = meta.createdAt || Date.now();
+  const id = meta.id || `rep_${ts.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  return {
+    v: 1,
+    id,
+    featured: Boolean(meta.featured),
+    title: meta.title || '',
+    titleEn: meta.titleEn || '',
+    note: meta.note || '',
+    noteEn: meta.noteEn || '',
+    author: meta.author || '',
+    createdAt: ts,
+    seed: summary.seedCode || recorder.seed,
+    playerSide: summary.playerSide || recorder.playerSide,
+    difficulty: summary.difficulty || recorder.difficulty,
+    totalTicks: Math.max(1, (summary.elapsedSec || 1) * 60),
+    exactTicks: meta.exactTicks || 0,
+    summary: {
+      rank: summary.rank,
+      score: summary.score,
+      destroyed: summary.destroyed,
+      escaped: summary.escaped,
+      overGEscaped: summary.overGEscaped || 0,
+      elapsedSec: summary.elapsedSec,
+      spearCuts: summary.spearCuts || 0,
+      deepSeaKills: summary.deepSeaKills || 0,
+      maxChain: summary.maxChain || 0,
+      totalDistance: summary.totalDistance || 0,
+      avgDistPerKill: summary.avgDistPerKill || 0,
+      distanceBonus: summary.distanceBonus || 0,
+    },
+    actions: recorder.actions.slice(),
+  };
+}
+
+// =========================================================================
+// Compact URL-Safe Share Codec (DDR1:<base64url>) + JSON File Import/Export
+// =========================================================================
+
+function toBase64Url(str) {
+  if (typeof TextEncoder !== 'undefined' && typeof btoa !== 'undefined') {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(str, 'utf8').toString('base64url');
+  }
+  return '';
+}
+
+function fromBase64Url(b64) {
+  const norm = b64.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = norm.length % 4 === 0 ? '' : '='.repeat(4 - (norm.length % 4));
+  if (typeof TextDecoder !== 'undefined' && typeof atob !== 'undefined') {
+    const bin = atob(norm + pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(norm + pad, 'base64').toString('utf8');
+  }
+  return '';
+}
+function encodeReplayToShareCode(rec) {
+  const sm = rec.summary ? { ...rec.summary } : {};
+  if (
+    sm.overGEscaped === undefined &&
+    Number.isInteger(sm.destroyed) &&
+    Number.isInteger(sm.escaped)
+  ) {
+    const rem = 2000 - sm.destroyed - sm.escaped;
+    if (rem >= 0 && rem <= 10) sm.overGEscaped = rem;
+  }
+  const payload = {
+    v: 1,
+    t: rec.title || '',
+    te: rec.titleEn || '',
+    a: rec.author || '',
+    s: rec.seed,
+    p: rec.playerSide === 'fleet' ? 'f' : 'd',
+    d: rec.difficulty === 'easy' ? 'e' : rec.difficulty === 'hard' ? 'h' : 'n',
+    k: rec.exactTicks || rec.totalTicks || 18000,
+    sm,
+    ac: rec.actions || [],
+  };
+  return `DDR1:${toBase64Url(JSON.stringify(payload))}`;
+}
+function decodeReplayInput(rawText) {
+  if (!rawText || typeof rawText !== 'string') return null;
+  let txt = rawText.trim();
+  // Extract from URL hash (#replay=DDR1:...) if user pasted a full URL
+  const hashMatch = txt.match(/[#&?]replay=([A-Za-z0-9:_-]+)/);
+  if (hashMatch) txt = hashMatch[1];
+
+  try {
+    if (txt.startsWith('DDR1:')) {
+      const jsonStr = fromBase64Url(txt.slice(5));
+      const p = JSON.parse(jsonStr);
+      if (!p || !p.s || !Array.isArray(p.ac)) return null;
+      return {
+        v: 1,
+        id: `imp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+        featured: false,
+        title: p.t || '',
+        titleEn: p.te || '',
+        author: p.a || '',
+        createdAt: Date.now(),
+        seed: String(p.s).toUpperCase().slice(0, 12),
+        playerSide: p.p === 'f' ? 'fleet' : 'droplet',
+        difficulty: p.d === 'e' ? 'easy' : p.d === 'h' ? 'hard' : 'normal',
+        totalTicks: Number(p.k) || 18000,
+        exactTicks: Number(p.k) || 18000,
+        summary: p.sm || {},
+        actions: p.ac,
+      };
+    }
+    const obj = JSON.parse(txt);
+    if (!obj || !obj.seed || !Array.isArray(obj.actions)) return null;
+    return {
+      v: 1,
+      id: obj.id || `imp_${Date.now().toString(36)}`,
+      featured: false,
+      title: obj.title || '',
+      titleEn: obj.titleEn || '',
+      note: obj.note || '',
+      noteEn: obj.noteEn || '',
+      author: obj.author || '',
+      createdAt: obj.createdAt || Date.now(),
+      seed: String(obj.seed).toUpperCase().slice(0, 12),
+      playerSide: obj.playerSide === 'fleet' ? 'fleet' : 'droplet',
+      difficulty: obj.difficulty === 'easy' || obj.difficulty === 'hard' ? obj.difficulty : 'normal',
+      totalTicks: Number(obj.totalTicks) || Number(obj.exactTicks) || 18000,
+      exactTicks: Number(obj.exactTicks) || Number(obj.totalTicks) || 18000,
+      summary: obj.summary || {},
+      actions: obj.actions,
+    };
+  } catch {
+    return null;
+  }
+}
+function loadSavedBattles(platform) {
+  const list = platform.getStorage(REPLAY_STORAGE_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+function saveBattleRecord(platform, rec, report = null) {
+  if (!rec || rec.featured) return loadSavedBattles(platform);
+  const existing = loadSavedBattles(platform).filter((r) => r && r.id !== rec.id);
+  const next = [rec, ...existing].slice(0, REPLAY_MAX_SAVED);
+  if (platform.setStorage(REPLAY_STORAGE_KEY, next)) {
+    const evicted = existing.slice(REPLAY_MAX_SAVED - 1).map(r => r.id);
+    updateBattleReports(rec, report, evicted);
+  }
+  return next;
+}
+function deleteBattleRecord(platform, id) {
+  const next = loadSavedBattles(platform).filter((r) => r && r.id !== id);
+  if (platform.setStorage(REPLAY_STORAGE_KEY, next)) updateBattleReports(null, null, [id]);
+  return next;
+}
+
 // === ai/dropletAI.js ===
 // Droplet Macro AI (when player commands Human Fleet or during Title Backdrop)
 // Plays using the EXACT SAME Kill-Box mechanic as a human Droplet player!
@@ -9580,6 +8798,1395 @@ function updateFleetAI(world) {
       fleetState.aiOverGCount += count;
     }
   }
+}
+
+// === core/highlights.js ===
+// Observe the same events consumed by the renderer. Keep only a few candidate
+// ticks, never the simulation objects or a second copy of the battle.
+function collectMoments(m, world) {
+  for (const e of world.events) {
+    if (e.type === 'dragon_overheat') m.dragonBlast = true;
+    if (e.type !== 'nuke_kill' && e.type !== 'graze_kill') continue;
+    if (!e.isChain) {
+      if (!m.first) m.first = { tick: e.tick };
+      const box = world.droplet.activeBox;
+      if (box && !box.isAuto && e.type === 'nuke_kill') {
+        if (box !== m.box || e.combo === 1) m.run = 0;
+        m.box = box;
+        m.run++;
+        if (m.run >= 100) m.postman = true;
+      }
+    }
+    if (e.isSpearCut && !world.ships[e.shipId].overGDead) {
+      const distance = Math.hypot(e.x, e.y);
+      if (!m.intercept || distance > m.intercept.distance) m.intercept = { tick: e.tick, distance };
+    }
+    if (world.droplet.dragonTimer > 0) {
+      const burst = m.recent ??= [];
+      burst.push(e.tick);
+      while (burst[0] <= e.tick - 60) burst.shift();
+      if (!m.dragon || burst.length > m.dragon.count) m.dragon = { tick: e.tick, count: burst.length };
+    }
+  }
+}
+function battleClips(m, summary, duration) {
+  const { pivotalMaxChain: peak, escapeEvents } = summary.replay;
+  const escapes = escapeEvents.filter(e => !e.overGDead);
+  const last = escapes.at(-1);
+  const candidates = [
+    ['first', m.first],
+    ['dragon', m.dragon?.count >= 5 && m.dragon],
+    ['chain', peak && { tick: peak.tick, count: summary.maxChain }],
+    ['cut', m.intercept],
+    ['escape', last && { tick: last.tick, shipId: last.shipId, x: last.x1, y: last.y1 }],
+  ];
+  const clips = [];
+  for (const [kind, event] of candidates) {
+    if (!event || event.tick > duration) continue;
+    const start = Math.max(0, Math.min(event.tick - 420, duration - 660));
+    clips.push({ kind, ...event, start, end: Math.min(duration, start + 660) });
+  }
+  return clips.sort((a, b) => a.tick - b.tick);
+}
+function clipSpeed(clip, tick) {
+  return tick >= clip.tick - 42 && tick < clip.tick + 30 ? 0.4 : 1;
+}
+
+// === core/clipCheckpoints.js ===
+// Only mutable ship fields travel with a checkpoint. Names, formation and
+// random traits are already present on the fresh, same-seed replay world.
+const shipNumbers = [
+  'x', 'y', 'vx', 'vy', 'angle', 'state', 'prepProgress', 'readyCountdown',
+  'microPodBoost', 'breakoutAggro', 'deepSeaStallTimer', 'flareImmuneTimer',
+  'panicTimer', 'aheadFourTimer', 'aheadFourAngle', 'escapeCritTimer',
+  'sacrificeTimer', 'kamikazeTimer', 'burnTimer', 'inCloudDensity', 'fireworkGlow',
+  'destroyedTick', 'sepX', 'sepY', 'scatterStartTick', 'kamikazeWarmup',
+];
+const shipFlags = ['decoyExposed', 'overGDead', 'escapeCritChecked', 'kamikazeCrit', 'hitFuelCore'];
+const checkpointStride = 180;
+
+function captureClipPoint(world, actionIdx) {
+  const { cfg, heroMap, ships, grid, rng, events, telemetryHistory, replay, ...state } = world;
+  const values = new Float64Array(ships.length * (shipNumbers.length + 1));
+  let i = 0;
+  for (const ship of ships) {
+    for (const key of shipNumbers) values[i++] = ship[key];
+    let flags = 0;
+    for (let j = 0; j < shipFlags.length; j++) if (ship[shipFlags[j]]) flags |= 1 << j;
+    values[i++] = flags;
+  }
+  // Grid buckets deliberately lag motion between rebuilds. Preserve their order
+  // and contents rather than re-indexing the ships at their current positions.
+  return {
+    tick: world.tick, actionIdx, values, rng: { logic: rng.logic.next.state(), fx: rng.fx.next.state() },
+    data: structuredClone({ state, cells: grid.cells }),
+  };
+}
+
+// Keep the lead-in to candidate highlights, not a timeline of all 2,000 ships.
+// A near-end event can shift the start back to a full clip before the finish.
+class ClipCheckpoints {
+  recent = [];
+  selected = [];
+
+  observe(world, moments, actionIdx) {
+    if (!world.tick || world.tick % checkpointStride || this.recent[0]?.tick === world.tick ||
+        typeof structuredClone !== 'function') return;
+    this.recent.unshift(captureClipPoint(world, actionIdx));
+    if (this.recent.length > 5) this.recent.pop();
+    this.selected = this.forClips(battleClips(moments, { replay: world.replay, maxChain: world.droplet.maxChainCount }, Infinity));
+  }
+
+  forClips(clips) {
+    const points = [...new Set([...this.recent, ...this.selected])].sort((a, b) => b.tick - a.tick);
+    return points.filter(p => clips.some(clip => points.find(q => q.tick <= clip.start) === p));
+  }
+}
+function restoreClipPoint(world, points, start) {
+  const point = points?.find(p => p.tick <= start);
+  if (!point || typeof structuredClone !== 'function' ||
+      point.values.length !== world.ships.length * (shipNumbers.length + 1)) return 0;
+  const { state, cells } = structuredClone(point.data);
+  Object.assign(world, state);
+  world.rng = createSeededRNG(world.rng.seedCode, point.rng);
+  world.grid.cells = cells;
+  let i = 0;
+  for (const ship of world.ships) {
+    for (const key of shipNumbers) {
+      const value = point.values[i++];
+      if (!Number.isNaN(value)) ship[key] = value;
+    }
+    const flags = point.values[i++];
+    for (let j = 0; j < shipFlags.length; j++) ship[shipFlags[j]] = Boolean(flags & (1 << j));
+  }
+  return point.actionIdx;
+}
+
+// === core/battleReport.js ===
+function createReplayWorldInstance(rec) {
+  const w = createWorld({
+    seed: rec.seed,
+    playerSide: rec.playerSide,
+    difficulty: rec.difficulty,
+  });
+  if (rec.playerSide === 'fleet') {
+    const qId = w.heroMap.quantum;
+    const sqId = qId !== undefined ? w.ships[qId].squadId : 0;
+    w.fleetState.selectedSquadIds = [sqId];
+    w.fleetState.selectedShipCount = w.squads[sqId]?.aliveCount || 50;
+  }
+  return w;
+}
+
+// Old saves and imports only carry inputs. Re-simulate privately, yielding to
+// the UI between batches. Never enter the live game's finish or scoring flow.
+async function rebuildBattleReport(rec, onProgress, signal) {
+  const w = createReplayWorldInstance(rec);
+  const moments = {};
+  const checkpoints = new ClipCheckpoints();
+  let index = 0;
+  while (!w.finished) {
+    if (signal?.aborted) return null;
+    const deadline = performance.now() + 12;
+    do {
+      while (index < rec.actions.length && rec.actions[index][0] <= w.tick) {
+        applyReplayAction(w, rec.actions[index++]);
+      }
+      stepWorld(w, updateDropletAI, updateFleetAI);
+      collectMoments(moments, w);
+      w.events.length = 0;
+      checkpoints.observe(w, moments, index);
+    } while (!w.finished && performance.now() < deadline);
+    if (!w.finished) {
+      onProgress(Math.min(99, Math.floor(100 * w.tick / (rec.exactTicks || rec.totalTicks || 18000))));
+      if (signal) await new Promise(resolve => setTimeout(resolve, 0)); // Only yield on the UI thread.
+    }
+  }
+  const summary = computeMatchSummary(w);
+  for (const key of ['score', 'rank', 'destroyed', 'escaped', 'overGEscaped', 'totalDistance']) {
+    if (rec.summary?.[key] != null && rec.summary[key] !== summary[key]) {
+      throw new Error('Replay result differs from saved battle');
+    }
+  }
+  const clips = battleClips(moments, summary, w.tick);
+  return { summary, clips, checkpoints: checkpoints.forClips(clips) };
+}
+
+// === core/reportWorker.js ===
+// This entry runs both as a development module and in the offline bundle.
+if (typeof document === 'undefined') {
+  self.onmessage = async ({ data: rec }) => {
+    try {
+      const report = await rebuildBattleReport(rec, percent => self.postMessage({ percent }));
+      self.postMessage({ report });
+    } catch {
+      self.postMessage({ unavailable: true });
+    }
+  };
+}
+
+if (typeof document === 'undefined') return;
+
+// === core/platform.js ===
+// Thin cross-platform adapter (Web / iOS & Android WebView / WeChat Mini Game ready)
+
+const isWeChatMiniGame = typeof wx !== 'undefined' && typeof wx.getSystemInfoSync === 'function';
+const isBrowser = typeof window !== 'undefined' && typeof document !== 'undefined';
+const platform = {
+  isWeChatMiniGame,
+  isBrowser,
+
+  getStorage(key, fallback = null) {
+    try {
+      if (isWeChatMiniGame) {
+        const v = wx.getStorageSync(key);
+        return v === '' || v === undefined ? fallback : JSON.parse(v);
+      }
+      if (isBrowser && window.localStorage) {
+        const raw = window.localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      }
+    } catch (_) {
+      // ignore storage errors in private mode
+    }
+    return fallback;
+  },
+
+  setStorage(key, value) {
+    try {
+      const str = JSON.stringify(value);
+      if (isWeChatMiniGame) {
+        wx.setStorageSync(key, str);
+      } else if (isBrowser && window.localStorage) {
+        window.localStorage.setItem(key, str);
+      } else return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  detectLanguage() {
+    const saved = this.getStorage('dd_lang', null);
+    if (saved === 'zh' || saved === 'en') return saved;
+    if (isWeChatMiniGame) {
+      const lang = (wx.getSystemInfoSync().language || 'zh').toLowerCase();
+      return lang.startsWith('zh') ? 'zh' : 'en';
+    }
+    if (isBrowser && navigator.language) {
+      return navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    }
+    return 'zh';
+  },
+
+  createAudioContext() {
+    if (isWeChatMiniGame && typeof wx.createWebAudioContext === 'function') {
+      return wx.createWebAudioContext();
+    }
+    if (isBrowser) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) return new Ctx();
+    }
+    return null;
+  },
+
+  getViewport() {
+    if (isWeChatMiniGame) {
+      const info = wx.getSystemInfoSync();
+      return {
+        width: info.windowWidth,
+        height: info.windowHeight,
+        dpr: Math.min(info.pixelRatio || 1, 2),
+        isTouch: true,
+      };
+    }
+    if (isBrowser) {
+      const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+      return {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        isTouch,
+      };
+    }
+    return { width: 1280, height: 720, dpr: 1, isTouch: false };
+  },
+
+  parseUrlHash() {
+    if (!isBrowser || !window.location) return {};
+    const raw = (window.location.hash || window.location.search || '').replace(/^[#?]/, '');
+    const out = {};
+    if (!raw) return out;
+    for (const part of raw.split('&')) {
+      const [k, v] = part.split('=');
+      if (k && v !== undefined) {
+        out[decodeURIComponent(k)] = decodeURIComponent(v);
+      }
+    }
+    return out;
+  },
+
+  // Only construct a link. Offline exports never request the public site.
+  gameShareBase() {
+    const loc = isBrowser && window.location;
+    if (!loc || loc.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(loc.hostname)) {
+      return 'https:' + '//droplet2000.com/';
+    }
+    // A challenge issued from a shared replay must not reopen that replay.
+    return loc.origin + (loc.pathname.startsWith('/r/') ? '/' : loc.pathname);
+  },
+
+  buildChallengeUrl(params) {
+    const base = this.gameShareBase();
+    const query = Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+      .join('&');
+    return `${base}#${query}`;
+  },
+
+  async copyText(text) {
+    if (!isBrowser) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {
+      // fallback below
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  downloadBlob(blob, filename) {
+    if (!isBrowser || !blob) return false;
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    try {
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      return true;
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+  },
+
+  async shareOrDownloadImage(canvas, filename, title) {
+    if (isWeChatMiniGame) {
+      return new Promise((resolve) => {
+        canvas.toTempFilePath({
+          success: (res) => {
+            if (typeof wx.shareAppMessage === 'function') {
+              wx.shareAppMessage({ title, imageUrl: res.tempFilePath });
+            }
+            resolve(true);
+          },
+          fail: () => resolve(false),
+        });
+      });
+    }
+    if (!isBrowser) return false;
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    return this.downloadBlob(blob, filename);
+  },
+};
+
+// === config/quotes.js ===
+// 刘慈欣《三体Ⅱ：黑暗森林》· 覆灭。中文为原文短摘，英文为游戏译写。
+// 每个阵营第一条用于首次开场。保留已有 id，便于浏览器记录已读进度。
+const mantisDing = { zh: '丁仪 · 螳螂号考察队', en: 'Ding Yi · Mantis expedition' };
+const quoteSource = { zh: '刘慈欣《三体Ⅱ：黑暗森林》· 覆灭', en: 'Liu Cixin · The Dark Forest' };
+const openingQuotes = {
+  droplet: [
+    {
+      id: 'D01', by: mantisDing,
+      zh: '毁灭你，与你有何相干？',
+      en: 'If I destroy you, what business is it of yours?',
+    },
+    {
+      id: 'D02',
+      zh: '水滴就像一枚死神的绣花针，灵巧地上下翻飞',
+      en: 'The Droplet darted deftly up and down like Death’s embroidery needle.',
+    },
+    {
+      id: 'D03',
+      zh: '在一定的区域内，它完美地解决了邮差问题',
+      en: 'Within a given region, it solved the postman problem perfectly.',
+    },
+    {
+      id: 'D04',
+      zh: '水滴的每一次转向都是一个尖锐的折角',
+      en: 'Every turn the Droplet made was a sharp angle.',
+    },
+    {
+      id: 'D09',
+      zh: '尾迹最初像一颗怒发冲冠的彗星，但很快拉长，变成一条上万公里长的银光巨龙。',
+      en: 'At first the wake bristled like a furious comet. Then it stretched into a silver dragon over ten thousand kilometers long.',
+    },
+  ],
+  fleet: [
+    {
+      id: 'F01', by: mantisDing,
+      zh: '傻孩子们，快跑——啊！',
+      en: 'Stupid children, run!',
+    },
+    {
+      id: 'F02', by: { zh: '西子 · 螳螂号考察队', en: 'Xizi · Mantis expedition' },
+      zh: '向哪儿跑？',
+      en: 'Run where?',
+    },
+    {
+      id: 'F03', by: { zh: '中校 · 螳螂号考察队', en: 'Lieutenant Colonel · Mantis expedition' },
+      zh: '舰队！舰队疏散！',
+      en: 'The fleet! Disperse the fleet!',
+    },
+    {
+      id: 'F05',
+      zh: '直到这时，联合舰队的指挥系统还没有做出任何反应。',
+      en: 'Even then, Joint Fleet Command had yet to react.',
+    },
+    {
+      id: 'F07', by: { zh: '李维 · 万年昆鹏号', en: 'Li Wei · Eternal Roc' },
+      zh: '还是看看外边吧，又有一百艘战舰爆炸了。',
+      en: 'Take a look outside. Another hundred ships just blew up.',
+    },
+    {
+      id: 'F10',
+      zh: '唯一的敌人就是一个小小的探测器',
+      en: 'Their only enemy was one tiny probe.',
+    },
+    {
+      id: 'F11',
+      zh: '但另外两艘进入“前进四”的战舰却成功地逃脱了水滴的攻击',
+      en: 'But two other warships went to Ahead Four and escaped the Droplet.',
+    },
+  ],
+};
+const closingQuotes = {
+  departure: { // D12
+    zh: '水滴离开了它的杀戮战场，掉头向太阳方向飞去。',
+    en: 'The Droplet left the scene of the slaughter, turned, and flew toward the Sun.',
+  },
+  fleetLost: { // E01
+    zh: '至此，人类的太空武装力量全军覆没。',
+    en: 'And so humanity’s entire space force was lost.',
+  },
+  silence: { // E02
+    zh: '那片太空沉寂下来',
+    en: 'That stretch of space fell silent.',
+  },
+  dropletSSS: { // E03
+    zh: '毁灭人类全部太空力量的，只是三体世界的一粒探测器',
+    en: 'A single Trisolaran probe had destroyed humanity’s entire space force.',
+  },
+  about: { // E04
+    zh: '就像那百万个不能安息的灵魂一样，永远飘浮在太阳系冷寂的外围空间。',
+    en: 'Like those million restless souls, it would drift forever in the cold silence at the edge of the Solar System.',
+  },
+};
+
+// === core/i18n.js ===
+// Bilingual zh/en dictionary (V2.0 Focused Single-Mode: Kill-Box Postman Hunt vs Deep-Sea Fleet Escape)
+const I18N = {
+  zh: {
+    title: '末日之战：水滴',
+    titlePre: '末日之战  /  DOOMSDAY',
+    chooseSide: '选择阵营',
+    titleMain: '水滴',
+    kickerDroplet: '猎杀  /  HUNT',
+    kickerFleet: '突围  /  ESCAPE',
+    subtitle: '一枚水滴，面对两千艘战舰。',
+    quoteTeardrop: '“像一滴圣母的眼泪。”',
+    disclaimer: '致敬刘慈欣《三体II：黑暗森林》',
+    privacyNote: '无 Cookie 匿名聚合统计 · 无广告追踪',
+    siteLike: '喜欢这个网站',
+    siteLiked: '已点赞',
+    siteLikeThanks: '谢谢点赞，祝你玩得开心！',
+    siteLikeError: '未能确认点赞，请重试。',
+    siteLikeStorage: '请允许网站存储后再点赞。',
+    feedbackLabel: '意见与建议',
+    feedbackPlaceholder: '哪里玩得不顺手？你希望我们改进什么？',
+    feedbackEmail: '邮箱（选填）',
+    feedbackEmailError: '请检查邮箱格式，或留空发送。',
+    feedbackHint: '仅管理员可见。邮箱仅用于回复本条反馈。',
+    feedbackSend: '发送反馈',
+    feedbackSending: '发送中…',
+    feedbackThanks: '已收到，谢谢你的反馈！',
+    feedbackLimit: '已保留前 300 个字。',
+    feedbackError: '发送失败，请重试。',
+    feedbackSlow: '发送太频繁，请稍后重试。',
+    btnAbout: '关于',
+    aboutEpilogue: closingQuotes.about.zh,
+    aboutTrack: '余烬',
+    aboutMuted: '已静音',
+    aboutCredits: '制作名单',
+    aboutInfo: '项目资料',
+    aboutPause: '暂停画面',
+    aboutPlay: '继续播放',
+    aboutMute: '《余烬》正在播放，点击关闭游戏声音',
+    aboutUnmute: '开启游戏声音并播放《余烬》',
+    aboutSub: '水滴 2000 · 非商业开源同人作品',
+    aboutIntroTitle: '项目简介',
+    aboutIntroBody: '本作是一款非商业性质的开源科幻同人策略网页游戏，灵感致敬刘慈欣《三体II：黑暗森林》中的末日之战。全部 2,000 艘战舰物理模拟、程序化视觉渲染与五声音阶音效均由原生 HTML / Canvas 2D / Web Audio API 实时生成，零外部素材与框架依赖。',
+    aboutLinksTitle: '开源仓库与作者联系',
+    aboutRepoLbl: 'GitHub 开源项目',
+    aboutContactLbl: '作者联系邮箱',
+    aboutCopyrightTitle: '版权与侵权联系声明',
+    aboutCopyrightBody: '原著《三体》及《黑暗森林》相关世界观与名称的知识产权均归原作者及版权方所有。本项目不盈利。游戏中部分短句摘自刘慈欣《三体Ⅱ：黑暗森林》〈覆灭〉，英文由本项目译写。如您认为本项目存在任何版权或侵权疑虑，请通过上述邮箱或 GitHub Issue 联系作者，核实后将第一时间配合修改或下架。',
+    aboutPrivacyTitle: '隐私说明',
+    aboutPrivacyBody: '离线单文件版本完全断网运行（0 网络请求）；线上站点的匿名统计不使用 Cookie，尊重 DNT / GPC 隐私设置。我们按访问统计推广渠道、来源类别和游戏互动。直接访问与未知来源合并统计，统计数据不含完整来源网址。战绩、成就及是否开过局的标记保存在本机。竞技场使用玩家令牌的哈希记录首次入围历史 20 强的时间。点赞时浏览器会保存点赞状态，服务器只保存随机标识的哈希用于去重。',
+    playDroplet: '三体水滴',
+    playDropletDesc: '框选目标，截断人类舰队逃逸航线。',
+    playFleet: '人类联合舰队',
+    playFleetDesc: '调度两千艘战舰，掩护队友进入前进四逃逸。',
+    difficulty: '电脑难度',
+    diffEasy: '简单·探测器',
+    diffNormal: '标准·牧羊犬',
+    diffHard: '困难·智子之眼',
+    seedOptions: '战局设置',
+    closeDialog: '关闭',
+    lossDetails: '战损明细',
+    shareOptions: '分享与导出',
+    seedLabel: '战役种子',
+    dailySeed: '每日同局',
+    randomSeed: '随机',
+    soundOn: '声音：开',
+    soundOff: '已静音',
+    mixTitle: '声音设置',
+    mixMusic: '关于页配乐《余烬》',
+    mixEffects: '战斗与操作音效',
+    mixReset: '恢复默认音量',
+    mixSilence: '全部静音',
+    mixEnable: '取消静音',
+    reduceFlash: '减弱闪烁',
+    reduceShake: '减弱震动',
+    viewReport: '查看战报  ›',
+    skipIntro: '按空格或点击开始',
+    tapIntro: '轻触屏幕开始',
+    btnTutorial: '战术手册',
+    btnOnboarding: '实战教学',
+    btnPauseTutorial: '战术手册',
+    btnPauseOnboarding: '实战教学',
+    guideWatch: '先观察外圈，解锁后框选一小队突围。',
+    guideHold: '按住鼠标右键',
+    guideFinger: '单指按住',
+    guideRelease: '松开出击',
+    guideDrag: '按住鼠标右键，沿一列战舰拖动，松开出击。',
+    guideDragTouch: '用一根手指划过一列战舰，松开出击。',
+    guideFleet: '按住鼠标右键框选外圈的一小队，松开突围。',
+    guideFleetTouch: '用一根手指框选外圈的一小队，松开突围。',
+    guidePan: '左键移动视野，按住鼠标右键拉框。',
+    guideEmpty: '试着把战舰的亮点框进去。',
+    guideBusy: '突围通道已满，等一队起飞后再试。',
+    guideLaunch: '蓝圈内的战舰正在准备，就绪后会自动前进四。',
+    guideBoost: '试试下方的「超压注液」E，加快深海注液。',
+    guideBlue: '蓝圈表示战舰正在准备逃逸。',
+    guideYellow: '黄圈即将点火，优先拦截。',
+    guideRed: '红色航迹是前进四，用「锐角穿刺」Q 截击。',
+    guideCooldown: '技能冷却中，还需 {s} 秒。',
+    guideEnergy: '能量不足，还差 {n} ϟ。',
+    guideLocked: '指令尚未解锁，请留意倒计时。',
+    guideActive: '正在穿刺，等本次结束后再试。',
+    guideNoBox: '先框选一队战舰，再用超压注液。',
+    guideNoTarget: '暂时没有可用目标。',
+    guideSkip: '跳过提示',
+    trainSkill: '请使用下方高亮的技能，或按对应快捷键。',
+    trainSmall: '请沿示范框拖动，只框住角落的 5 艘战舰。',
+    trainTargets: '深海注液 ×5',
+    trainSlow: '慢动作',
+    trainWaiting: '等待操作',
+    trainDrag: '请拖出一个框，单击不会完成这步练习。',
+    trainRelease: '松开突围',
+    guideAgain: '开启操作引导',
+    guideNext: '看演示',
+    challengeBanner: '好友挑战 #{seed} · 好友得分 {score} · 试试{side}',
+
+    // Kill-Box ratings
+    gradeS_strip: '效率 S · 队列串烧 (极速)',
+    gradeS_tight: '效率 S · 精准斩首 (极速)',
+    gradeA: '效率 A · 高效邮差',
+    gradeB: '效率 B · 常规清扫',
+    gradeC: '效率 C · 宽域清扫',
+    boxAuto: '自动续航区',
+    boxActive: '猎杀区',
+    boxQueued: '下一顺位',
+    breakoutGradeS: '效率 S · 隐蔽极速 1.24×',
+    breakoutGradeA: '效率 A · 标准突围 1.04×',
+    breakoutGradeB: '效率 B · 偏大易引水滴 0.86×',
+    breakoutGradeC: '效率 C · 巨框高热·极易招致团灭! 0.70×',
+    breakoutGradeT: '偏小 · 浪费席位且难引敌 0.88×',
+    sacrificePinPreview: '死士围阻圈 · {n} 舰合围拖延并造云 (+8ϟ)',
+    breakoutBoxAuto: '自主突围',
+    breakoutBoxActive: '深海突围框',
+    fleetHubrisShort: '{s}s 后解锁指挥',
+    fleetClimaxShort: '绝境超频 · 第 4 突围槽开放',
+    fleetHubrisBanner: '未知物体正在贯穿第一队列　·　{s}s 后解锁指挥',
+    slowMoBadge: '战术缓时 0.28×',
+    boxShips: '{n} 舰',
+    boxEmpty: '空域',
+    escapeRingLabel: '深空逃逸线　3,600 KM',
+
+    // HUD
+    fleetAsian: '亚洲舰队',
+    fleetAmerican: '北美舰队',
+    fleetEuropean: '欧洲舰队',
+    fleetAsianShort: '亚洲',
+    fleetAmericanShort: '北美',
+    fleetEuropeanShort: '欧洲',
+    fleetEscTag: '逃{n}',
+    timeLeft: '用时',
+    destroyed: '已歼灭',
+    escaped: '已逃逸',
+    speed: '航速',
+    energy: '推进能量',
+    commandPower: '指挥算力',
+    deepSeaSlots: '突围席位',
+    selectedShips: '已选战舰',
+    phase0: 'Ⅰ　傲慢 · 死亡直线',
+    phase1: 'Ⅱ　惊恐 · 萤火四散',
+    phase2: 'Ⅲ　识破 · 深海暗涌',
+    phase3: 'Ⅳ　金属云 · 终局',
+    paused: '暂停',
+    resume: '继续战斗',
+    restart: '重开新局 (R)',
+    backTitle: '返回主界面',
+
+    // Macro Skills & Fleet Actions
+    btnSnap: '锐角穿刺 (Q)',
+    btnDragon: '银光巨龙 (Space)',
+    btnFlare: '强光扫深海 (E)',
+    pipSync: '联动缩放 (V)',
+    pipBoost: '超微距 2× (V)',
+    pipHide: '收起',
+    pipShow: '光学镜',
+    minimapTitle: '全域',
+    minimapHintDroplet: '左键定位 · 右键直击',
+    minimapHintFleet: '左键定位 · 右键突围框',
+    minimapHide: '收起 (M)',
+    minimapShow: '全域图 (M)',
+    btnFleetFocusPin: '电磁急停 (Q)',
+    btnFleetOverpress: '超压注液 (E)',
+    btnFleetFeint: '超压注液 (E)',
+    btnFleetCloudCage: '舍身铸云 (Space)',
+    btnFleetEvade: '紧急疏散 (Q)',
+    btnFleetBarrage: '火力阻击 (E)',
+    btnFleetForceA4: '强行前进四 (Space)',
+    btnScatterMode: '单步推离',
+    btnSelectMode: '点选深海',
+    btnGlobalRadial: '全军散开 (1)',
+    btnGlobalSplit: '垂直分流 (2)',
+    btnDeepSea: '深海注液 (D)',
+    btnAheadFour: '齐射前进四 (F)',
+    btnIntercept: '电磁卡位 (E)',
+    btnAutoLaunchOn: '起飞: 自动 (Space)',
+    btnAutoLaunchOff: '起飞: 蓄力 (Space)',
+    btnWingStd: '编队: 12舰 (Q)',
+    btnWingFast: '编队: 5舰快攻 (Q)',
+    btnDecoy: '弃舰求生 (X)',
+
+    // Telemetry events
+    evHistory1: 'T+01:18 · 历史上，第一队列一百艘战舰于此刻全灭',
+    evHistory2: 'T+02:39 · 历史上，第二队列排成死亡直线覆灭',
+    evHistory3: 'T+05:14 · 历史上，水滴以死神绣花针贯穿第三队列',
+    evHistory4: 'T+13:00 · 历史上，统帅部此刻才查明敌人只是水滴',
+    evHistory5: 'T+20:00 · 历史上，联合舰队毁灭过半，金属云彻底成形',
+    evDeepSeaAlert: '警报：外围发现战舰正在注入深海加速液！快拉框截杀！',
+    evAheadFourAlert: '紧急：「{name}」号等战舰点燃 120G 前进四！',
+    evSpearCut: '斩矛！拦腰截断「{name}」号前进四光矛（+20 推进能量）！',
+    evOverGSpearCut: '斩矛！无差别击毁过载死舰「{name}」号（+20 推进能量）！',
+    evOverGAheadFour: '[过载惨剧] 「{name}」号等 {count} 舰未毕深海强推前进四！120G 过载致全舰 {crew} 人瞬间阵亡，死舰失控狂飙！',
+    evOverGEscaped: '[死舰脱逃] 「{name}」号（全员已死于 120G 过载）失控冲出深空边界！',
+    evBoxCleared: '区域清剿完毕！水滴自动转入邻近高密舰群继续狩猎',
+    evBoxQueued: '已预排下一目标框（{g} 级 · {n} 舰），当前区清完自动无缝转入！',
+    evSnapOn: '锐角穿刺！极速直线贯通切入目标空域！',
+    evCritSweep: '[暴击超频] 清剿 {grade} 级猎杀框触发强互作用力共振！航速暴增 +50%（持续 3.0s）！',
+    evCritClutch: '[极限追击暴击] 锁死前进四「{name}」号触发奇点加速！航速瞬间暴增 +100% 极限追猎！',
+    evCritFusion: '[聚变暴击] {chain} 连穿引发链式过热暴击！周边战舰瞬时殉爆、提速 +50% 并回能 +8ϟ！',
+    evDragonOn: '银光巨龙激活！撞击引发燃料舱过热殉爆，穿云引燃金属火海！',
+    evFlareOn: '强光扫深海！全图标亮并迟滞 {ds} 艘深海舰（-20% · 停滞2.6s）！',
+    evEscaped: '「{name}」号以 120G 前进四成功冲入深空！',
+    evRailgunHit: '人类电磁动能弹幕命中！水滴航速短暂受阻！',
+    evFleetAwake: '[紧急警报] 第一队列遭不明强互作用力目标贯穿！全舰指挥权解锁，立即拉框深海突围！',
+    evFleetEvade: '[紧急疏散] 周边 {n} 支编队紧急开启加速机动，横向拉散阵型躲避穿刺！',
+    evFleetBarrage: '[火力阻击] 就近 {n} 支编队齐射电磁弹幕，成功压制水滴航速至 45%！',
+    evFleetForceLaunch: '[强行前进四] {count} 艘深海舰强行提前点火突围（未满注液致约 {loss} 名官兵承受过载伤亡）！',
+    evFleetCritBarrage: '[电磁急停暴击] {n} 艘战舰齐射电磁弹，水滴大幅减速。',
+    evFleetCritEscape: '[极限逃生暴击] 「{name}」号遭水滴贴脸追击时引擎超频暴击！前进四航速骤增 +85% 极限脱险！',
+    evFleetCritDeepSea: '[深海共振暴击] {grade} 级突围框（{count} 舰）触发液压共振，注液进度瞬间跃升 +35%！',
+    evFleetSacrificePin: '[死士围阻] {count} 艘战舰放弃逃生向水滴合围筑云拖延（+8ϟ 指挥算力）！',
+    evFleetFocusPin: '[电磁急停] 附近 {n} 艘战舰齐射电磁弹，水滴减速。',
+    evFleetOverpress: '[超压注液] {count} 艘战舰加快突围准备，蓝圈注液进度提高 {pct} 个百分点。',
+    evFleetCritOverpress: '[超压注液暴击] {count} 艘战舰加快突围准备，蓝圈注液进度提高 44 个百分点。',
+    evFleetCloudCage: '[舍身铸云] {count} 艘战舰挂起 120G 前进四齐撞水滴自爆！强断锁定并令水滴陷入金属云致盲迷航 {dur}s！',
+    evFleetCritCage: '[烈士星云暴击] {count} 舰前进四齐撞水滴连锁殉爆！强断锁定铸出 {r}km 迷航黑障（5.5s）并回能 +20ϟ！',
+    evFleetEndgameClimax: '[末日绝境超频] 残舰不足 18%！开放第 4 突围槽、孤舟亦享 S 级极速注液、指挥算力与技能冷却全面飙升，全力抢逃最后生机！',
+    fleetClimaxBanner: '末日绝境超频　·　第 4 突围槽开放　·　孤舟极速',
+    fleetClimaxBadge: '绝境超频',
+    evFleetRadial: '[总令] 全军离心散开！{n} 支编队背离水滴加速扩张阵型，破坏敌方猎杀密度！',
+    evFleetSplit: '[总令] 垂直分流避刃！水滴航线前方 {n} 支编队左右 90° 切向散开！',
+    evDecoyLaunched: '[弃舰熄火] 「{name}」号等 {count} 艘战舰弹射救生艇弃舰，空壳原地失能漂浮（无法逃逸）！',
+    evZhaoLi: '[TR317→EM986] 赵鑫&李维发现穿透阻力，光学锁定水滴！',
+    evCollision: '[疏散事故] 喜马拉雅号与雷神号恐慌迎头相撞殉爆！',
+    evShipCollide: '[恐慌碰撞] 「{a}」与「{b}」密集规避不及，迎头相撞殉爆！',
+    evShipCollideCloud: '[盲飞碰撞] 「{a}」与「{b}」在金属残骸云中失明相撞殉爆！',
+
+    // Settlement
+    settlementTitle: '末日之战 · 终局战报',
+    pivotalFirstEscape: '首次突围',
+    pivotalMaxKill: '最高连穿',
+    pivotalFull: '全局航迹',
+    historyCompareMore: '原著中有 2 艘战舰逃脱，本局多救出 {n} 艘。',
+    historyCompareEqual: '与原著相同，2 艘战舰成功突围。',
+    historyCompareFewer: '原著中有 2 艘战舰逃脱，本局少救出 {n} 艘。',
+    historyCompareDroplet: '用时 {time}，歼灭 {k} / {total} 艘。原著中有 2 艘逃脱。',
+    casualtyNoteDroplet: '本局约 {n} 名太空军官兵随舰队化作环绕太阳的暗红金属带。',
+    casualtyNoteFleet: '你从死神手中抢回了约 {n} 条人类生命（含穿梭艇幸存者）。',
+    overGSettlementNote: '另有 {n} 艘过载死舰越界，舰上 {crew} 人全部阵亡，不计入突围。',
+    distLineDroplet: '水滴总航程：{d} km ｜ 均舰航程：{avg} km/舰 ｜ 邮差效率加分：+{bonus}',
+    distLineFleet: '水滴总追击航程：{d} km（均舰 {avg} km）',
+    statScore: '战术总分',
+    statKills: '歼灭战舰',
+    statBreakouts: '成功突围',
+    statRescued: '获救人数（估算）',
+    statBreakoutRate: '战舰突围率',
+    statHeroEscaped: '突围名舰',
+    statLosses: '战舰损毁',
+    statTime: '战局用时',
+    statDistance: '平均每舰航程',
+    statEnemy: '水滴最高连穿 ×{chain}，斩矛截杀 {cuts} 次。',
+    statEscapes: '成功逃逸',
+    statMaxChain: '最高连穿',
+    statSBoxes: 'S 级猎杀框',
+    statSpearCuts: '斩矛截杀',
+    btnReplaySame: '再来一局 (R)',
+    btnSwapSide: '换边挑战',
+    btnExportPng: '下载星图战报 PNG',
+    btnCopyText: '复制挑战电文与链接',
+    scoreUnit: '分',
+    challengeFleetResult: '我指挥人类舰队，{n} 艘战舰成功突围。',
+    challengeDropletResult: '我操控水滴，用时 {time}，歼灭 {n} 艘战舰。',
+    challengeAsDroplet: '换你操控水滴，能封住所有退路吗？',
+    challengeAsFleet: '换你指挥舰队，能带多少艘战舰逃出生天？',
+    btnMyBattles: '我的战局',
+    btnEventLog: '事件日志',
+    eventLogTitle: '战局回顾',
+    eventLogFilterAll: '全部',
+    eventLogFilterCollide: '事故',
+    eventLogFilterBreakout: '突围',
+    eventLogFilterCombat: '交战',
+    eventLogEmpty: '该分类下本局暂无事件记录。',
+    btnCopyEventLog: '复制全部',
+    btnClose: '关闭',
+    eventLogCopiedToast: '已复制全部战局记录',
+    btnWatchAiDemo: 'AI 示范',
+    btnCoachSameSeed: '看 AI 怎么打这一局',
+    btnRepChallenge: '我来挑战此局',
+    coachTitleHelp: '下一局建议',
+    coachTitlePro: '战术复盘',
+    coachDiagDropletLowS: '本局拉出了 {s} 个 S 级框。试着顺着一排战舰拉细长框，减少水滴折返。',
+    coachDiagDropletLowSpear: '本局截杀了 {sp} 艘前进四战舰。留出 30 点能量，框住正在突围的目标，再按 Q 追击。',
+    coachDiagDropletLowDS: '本局有 {e} 艘战舰逃脱。看到蓝圈时先按 E 延缓注液，再框选这些战舰。',
+    coachDiagDropletPro: '看看 AI 如何用水滴切入同一支舰队，对比选框顺序和追击路线。',
+    coachDiagFleetLow: '把突围框分散在舰队两侧。按 E 加快注液，水滴靠近时按 Q 齐射电磁弹，让它减速。',
+    coachDiagFleetPro: '看看 AI 在相同开局下如何指挥舰队，比较突围框的位置和点火时机。',
+    coachLiveBanner: 'AI 现场同种子示范',
+    coachLiveDone: 'AI 同种子示范结束：歼灭 {k}/2000 · 逃逸 {e} 艘（评级 {r}），已存入「我的战局」！',
+    coachTipSStrip: '[S级窄条框] 扁长框触发 1.34× 极速弓字扫列，清框立刻返还 +14ϟ 推进能量',
+    coachTipMopUp: '[紧凑清剿框] 精准框定局部高密残舰，避免挂机吃 0.78× 自动补框降速',
+    coachTipFlare: '[强光扫深海 E] 主动照亮全图深海预备舰、显示倒计时并回退 -20% 进度暂停 2.6s',
+    coachTipSpearBox: '[预判拦截框] 提前拉在前进四光矛飞行路径正前方，准备跨图拦腰斩断',
+    coachTipSnap: '[锐角穿刺 Q] 耗能 30ϟ 极速直线贯通截杀前进四！命中立刻返还 +20ϟ',
+    coachTipDeepSeaSnipe: '[深海优先狙杀] 抢在前进四点火前框杀深海舰，框内自动优先击毁且每舰回能 +3ϟ',
+    coachTipDragon: '[银光巨龙 Space] 能量充裕(>80ϟ)且身处密集残骸区才开大，引燃金属火海连锁殉爆',
+    coachTipFleetScatter: '[死士围阻圈] 直接框住水滴令周边战舰合围拖延、就地造云并赚取 +8ϟ 指挥算力',
+    coachTipFleetDeepSea: '[深海突围框] 在大外环对角拉紧凑 S 框（1.24× 隐蔽极速），满后自动前进四！大框则可声东击西引敌！',
+    coachTipFleetAheadFour: '[舍身铸云 Space] 耗 50ϟ（CD 14s）令 8 舰挂前进四齐撞水滴自爆，强断锁定并困在 600km 金属云内致盲迷航 4.5s！',
+    coachTipFleetRailgun: '[电磁急停 Q] 消耗 30ϟ，附近最多 16 艘战舰齐射电磁弹，让水滴减速，掩护小队点火。',
+    coachTipFleetFeint: '[超压注液 E] 消耗 35ϟ，所有蓝圈注液进度提高 28 个百分点，暴击时提高 44 个百分点。',
+    coachTipFleetDecoy: '[弃舰求生 X] 必死编队果断弹射救生艇保底救人（水滴无视救生艇，空舰原地熄火）',
+    btnWatchReplay: '回放本局录像',
+    noMatchReplay: '本局未录制，无法回放',
+    btnShareReplay: '复制录像链接',
+    btnCopyReplayCode: '复制录像码',
+    btnExportReplay: '导出录像 JSON',
+    battlesTitle: '我的战局',
+    battlesSub: '本机最多保存 {n} 局录像与战报。',
+    vaultImport: '导入录像',
+    vaultCoach: 'AI 同种子',
+    vaultImported: '已导入',
+    vaultDaily: '每日种子',
+    btnDetails: '详情',
+    reportHint: '查看终局战报、轨迹与战场日志',
+    reportUnavailable: '无法从这份录像还原原始战报，仍可尝试播放录像。',
+    battlesEmpty: '暂无战局录像',
+    btnImportFile: '选择文件',
+    importPlaceholder: '粘贴录像码或分享链接',
+    btnImportPlay: '导入并播放',
+    badgeFeatured: 'AI 大师示范',
+    btnPlay: '播放',
+    btnShare: '分享',
+    btnExport: '导出',
+    btnDelete: '删除',
+    repFollow: '跟随水滴',
+    repExit: '退出回放',
+    repBanner: '战局回放中',
+    repActBox: '指令：拉框猎杀',
+    repActQueue: '指令：预排下一框',
+    repActQuick: '指令：快速斩首',
+    repActSnap: '技能：锐角穿刺 (Q)',
+    repActDragon: '技能：银光巨龙 (Space)',
+    repActFlare: '技能：强光扫深海 (E)',
+    repActBreakoutBox: '指令：深海突围框',
+    repActFleetPin: '技能：电磁急停 (Q)',
+    repActFleetFeint: '技能：超压注液 (E)',
+    repActFleetCage: '技能：舍身铸云 (Space)',
+    repActFleetEvade: '技能：紧急疏散 (Q)',
+    repActFleetBarrage: '技能：火力阻击 (E)',
+    repActFleetForceA4: '技能：强行前进四 (Space)',
+    repActFleet: '舰队指令',
+    replaySharedToast: '已复制录像链接，打开即可回放。',
+    replayCodeCopied: '已复制录像码，可在「我的战局」中导入。',
+    shortReplayOffline: '离线版无法读取短链接。请在浏览器中打开链接，或导入录像码或 JSON 文件。',
+    replayExportedToast: '已导出战局录像文件 (.json)！',
+    replaySavedToast: '已自动保存至「我的战局」',
+    replayImportErr: '录像格式无效，请检查分享码或 .json 文件',
+    replayImportOk: '录像导入成功，正在回放！',
+    copiedToast: '战报电文与同局挑战链接已复制！',
+    savedToast: '已开始下载星图战报（1080 × 1440 PNG）',
+    exportFailed: '导出失败，请重试。',
+    copyFailed: '复制失败，请检查剪贴板权限。',
+    btnDailyBattle: '每日竞技场',
+    dailyModalTitle: '每日竞技场',
+    arenaGoalDroplet: '击杀越多，排名越高',
+    arenaGoalFleet: '突围越多，排名越高',
+    arenaPractice: '昨日战局已封榜 · 仅供练习，成绩不上榜',
+    arenaEmptyToday: '今日首席，虚位以待',
+    arenaEmptyYesterday: '昨日无人上榜',
+    arenaYesterdayHint: '可以用昨日的种子练习，再挑战今天的榜单。',
+    arenaEmptyAll: '暂无认证战绩',
+    arenaRetry: '重新加载',
+    arenaMine: '我的排名 #{n}',
+    dailyModalSub: '全球同局 · UTC 零点刷新 · 剩余 {t}',
+    dailyTabToday: '今日',
+    dailyTabYesterday: '昨日',
+    dailyTabAllTime: '历史 20 强',
+    dailyAllTimeSub: '仅限认证战绩 · 入围前 20 解锁「星海留名」',
+    dailyAllTimeStats: '{n} 局已认证 · 共 {d} 天 · 平均逃逸 {avg} 艘',
+    dailyAllTimeEmpty: '今日对局提交后，系统会回放验算，认证通过才参与历史排名。',
+    dailyMyAllTimeLabel: '我的历史最佳认证战局',
+    dailyCallsignLbl: '当前代号',
+    dailyRollNickTip: '随机更换三体英文代号',
+    dailyPlayDroplet: '出战今日水滴',
+    dailyPlayFleet: '出战今日舰队',
+    dailyPlayArchiveDroplet: '昨日练习 · 水滴',
+    dailyPlayArchiveFleet: '昨日练习 · 舰队',
+    dailyStatsLine: '{n} 位指挥官 · 提交 {s} 次 · 平均逃逸 {avg} 艘',
+    dailyStatsEmpty: '完成对局后，在战报提交成绩。多次挑战只保留最佳战绩。',
+    dailyColRank: '#',
+    dailyColName: '指挥官',
+    dailyColGrade: '评级',
+    dailyColResult: '核心战绩',
+    dailyColScore: '得分',
+    arenaSubmitted: '首次提交',
+    arenaPerShip: '舰',
+    arenaOrder: '逃逸的活舰越少，排名越高。过载死舰不计入逃逸。',
+    dailyColAction: '录像',
+    dailyVerifiedTip: '已通过 60Hz 确定性重演认证',
+    dailyPendingTip: '等待后台确定性重演认证',
+    dailyMeTag: '我',
+    dailyMyBestLabel: '我的当日最佳',
+    dailyLoading: '正在读取每日榜单…',
+    dailyOfflineNote: '离线版可使用同一枚种子练习。全球榜单与成绩提交请前往 droplet2000.com。',
+    dailyLoadErr: '榜单暂时无法加载，仍可开始对局。',
+    dailyReplayBtn: '回放',
+    dailyReplayErr: '无法加载该录像。',
+    dailySubmitTitle: '竞技场战绩',
+    dailyNickPlaceholder: '英文代号 (2–16位 A-Z / 0-9 / -)',
+    dailySubmitBtn: '提交今日成绩',
+    dailySubmitting: '提交中…',
+    dailySubmitOkNew: '已以 {name} 上榜 · 今日第 {pos} / {total} 名（后台验算后点亮 ✓）',
+    dailySubmitOkSame: '已记录本次挑战 · 仍保留 {name} 的更佳成绩（今日第 {pos} / {total} 名）',
+    dailyViewBoardBtn: '查看今日榜单',
+    dailySubmitNickErr: '请输入 2–16 位英文代号（支持 A-Z、0-9、-、_）。',
+    dailySubmitTakenErr: '该英文代号已被其他指挥官占用，请换一个或加上数字后缀。',
+    dailySubmitTurnstileErr: '安全验证未完成，请稍候片刻重试。',
+    dailySubmitFail: '提交失败：{err}',
+    dailyBadgePrefix: '每日竞技场',
+    dailyResDroplet: '击杀 {k} · 逃逸 {e}',
+    dailyResFleet: '{e} 艘突围',
+    dailyShareLinkTip: '复制战局短链',
+    dailyShareLinkCopied: '已复制战局链接：{url}',
+    dailyShareLinkReady: '战局短链已生成：{url}（再点一次「分享」即可复制）',
+    dailySharingLink: '生成链接中…',
+    dailyShareErr: '生成分享链接失败：{err}',
+    dailySubmitVerifyPrompt: '请勾选下方人机验证框以完成提交…',
+    btnRepShare: '分享链接',
+    sharedReplayNotFound: '该分享战局链接不存在或已失效。',
+    sharedReplayLoading: '正在加载分享战局…',
+
+    ranksDroplet: {
+      SSS: { title: '毁灭你，与你有何相干', quote: '“' + closingQuotes.dropletSSS.zh + '”' },
+      S: { title: '死神的绣花针', quote: '“它在每个区域完美解决了邮差问题，用毁灭折线贯穿了星海。”' },
+      A: { title: '万里银光巨龙', quote: '“银光巨龙在金属云中上下翻飞，唯有极少数幸运儿逃向深空。”' },
+      B: { title: '迅猛的牧羊犬', quote: '“联合舰队主力已毁，但外围仍有部分战舰抓住空档冲出封锁。”' },
+      C: { title: '加速的残片', quote: '“过多战舰逃离了杀戮场，星舰人类的火种远超三体预期。”' },
+      D: { title: '圣母的眼泪', quote: '“它看上去如此精致脆弱，人类几乎以为它真是一枚和平使者。”' },
+    },
+    ranksFleet: {
+      SSS: { title: '星舰地球·改写末日', quote: '“密集编队的错误已被你彻底修正，庞大的新人类文明驶向银河！”' },
+      S: { title: '章北海的继承者', quote: '“没关系的，都一样——不，这一次你为人类保住了整支深空舰队！”' },
+      A: { title: '黑暗森林中的微光', quote: '“你救下的战舰是历史的数倍，火种正以‘前进四’刺入黑暗森林。”' },
+      B: { title: '量子与青铜的守望', quote: '“历史在灰烬中重演，至少人类没有在这一天彻底断绝希望。”' },
+      C: { title: '漂流瓶中的六万人', quote: '“主力舰尽毁，但那些渺小的救生艇在天王星外等到了救援。”' },
+      D: { title: '傻孩子们，快跑啊', quote: '“密集编队是个不可原谅的错误，其他的，都在预料之中。”' },
+    },
+  },
+
+  en: {
+    title: 'DOOMSDAY: THE DROPLET',
+    titlePre: 'DOOMSDAY BATTLE',
+    chooseSide: 'Choose your side',
+    titleMain: 'The Droplet',
+    kickerDroplet: 'HUNT',
+    kickerFleet: 'ESCAPE',
+    subtitle: 'One probe against 2,000 warships.',
+    quoteTeardrop: '"Like a teardrop of the Virgin Mary."',
+    disclaimer: "A Fan Tribute to Cixin Liu's The Dark Forest",
+    privacyNote: 'Cookie-free anonymous stats · No ads or tracking',
+    siteLike: 'Like this site',
+    siteLiked: 'Already liked',
+    siteLikeThanks: 'Thanks for the like! Enjoy the game.',
+    siteLikeError: 'Couldn’t confirm your like. Please retry.',
+    siteLikeStorage: 'Allow site storage to like this site.',
+    feedbackLabel: 'Feedback',
+    feedbackPlaceholder: 'What could we improve? Tell us about your experience.',
+    feedbackEmail: 'Email (optional)',
+    feedbackEmailError: 'Check your email address or leave it blank.',
+    feedbackHint: 'Only admins can see this. Your email is used only to reply.',
+    feedbackSend: 'Send feedback',
+    feedbackSending: 'Sending…',
+    feedbackThanks: 'Thanks for your feedback!',
+    feedbackLimit: 'Only the first 300 characters were kept.',
+    feedbackError: 'Couldn’t send. Please try again.',
+    feedbackSlow: 'Too many submissions. Please try again later.',
+    btnAbout: 'About',
+    aboutEpilogue: closingQuotes.about.en,
+    aboutTrack: 'Afterglow',
+    aboutMuted: 'Muted',
+    aboutCredits: 'Credits',
+    aboutInfo: 'Project info',
+    aboutPause: 'Pause motion',
+    aboutPlay: 'Resume',
+    aboutMute: 'Playing Afterglow. Mute game audio',
+    aboutUnmute: 'Unmute game audio and play Afterglow',
+    aboutSub: 'DROPLET 2000 · NON-COMMERCIAL OPEN-SOURCE FAN TRIBUTE',
+    aboutIntroTitle: 'About This Project',
+    aboutIntroBody: 'A non-commercial, open-source sci-fi fan strategy game inspired by the Doomsday Battle in Cixin Liu\'s The Dark Forest. All 2,000-ship 60Hz deterministic simulation, procedural Canvas 2D visuals, and Web Audio sound synthesis are generated purely in Vanilla JavaScript with zero external assets.',
+    aboutLinksTitle: 'Open Source & Contact',
+    aboutRepoLbl: 'GitHub Repository',
+    aboutContactLbl: 'Author Contact',
+    aboutCopyrightTitle: 'Copyright & Takedown Notice',
+    aboutCopyrightBody: 'All original novel IP and trademarks belong to their respective copyright holders. This non-commercial project includes short quotations from Liu Cixin’s The Dark Forest, translated into English for the game. If you have any copyright or infringement concerns, please contact the author via email or a GitHub issue for prompt resolution or removal.',
+    aboutPrivacyTitle: 'Privacy',
+    aboutPrivacyBody: 'The standalone offline HTML bundle makes zero network requests. Anonymous online stats are cookie-free and honor DNT / GPC. We count visits and game actions by campaign and referral category, grouping direct and unknown visits together. Analytics exclude full referring URLs. This browser stores your records, achievements and a first-game flag. The arena stores the time you first reached the All-Time Top 20 with a hash of your player token. When you like the site, your browser saves the like and the server stores only a hash of a random token to prevent duplicates.',
+    playDroplet: 'The Droplet',
+    playDropletDesc: "Mark targets and cut off the fleet's escape routes.",
+    playFleet: 'Joint Fleet',
+    playFleetDesc: 'Command 2,000 warships to cover Ahead-Four escapes.',
+    difficulty: 'AI Level',
+    diffEasy: 'Easy · Probe',
+    diffNormal: 'Normal · Shepherd',
+    diffHard: 'Hard · Sophon Eye',
+    seedOptions: 'Match settings',
+    closeDialog: 'Close',
+    lossDetails: 'Battle details',
+    shareOptions: 'Share and export',
+    seedLabel: 'Seed',
+    dailySeed: 'Daily Seed',
+    randomSeed: 'Random',
+    soundOn: 'Audio: ON',
+    soundOff: 'Audio: MUTE',
+    mixTitle: 'Sound settings',
+    mixMusic: 'About · Afterglow',
+    mixEffects: 'Battle & controls',
+    mixReset: 'Reset levels',
+    mixSilence: 'Mute all',
+    mixEnable: 'Unmute',
+    reduceFlash: 'Reduce Flash',
+    reduceShake: 'Reduce Shake',
+    viewReport: 'View report  ›',
+    skipIntro: 'Press Space or click to start',
+    tapIntro: 'Tap to start',
+    btnTutorial: 'Field manual',
+    btnOnboarding: 'Training',
+    btnPauseTutorial: 'Field manual',
+    btnPauseOnboarding: 'Training',
+    guideWatch: 'Watch the edges. When orders unlock, box a small group.',
+    guideHold: 'Hold right button',
+    guideFinger: 'One finger',
+    guideRelease: 'Release',
+    guideDrag: 'Hold the right mouse button and drag across ships. Release to attack.',
+    guideDragTouch: 'Drag one finger across a row of ships. Lift to attack.',
+    guideFleet: 'Hold the right mouse button and drag around a small group to break out.',
+    guideFleetTouch: 'Drag one finger around a small group on the edge. Lift to break out.',
+    guidePan: 'Left-drag to pan. Hold the right button to draw a box.',
+    guideEmpty: 'Try drawing a box around the bright dots.',
+    guideBusy: 'All breakout slots are busy. Try again after launch.',
+    guideLaunch: 'Ships in blue rings will launch into Ahead Four automatically.',
+    guideBoost: 'Use Overpressure (E) to fill the blue rings faster.',
+    guideBlue: 'Blue rings mark ships preparing to escape.',
+    guideYellow: 'Yellow rings mean ignition is near. Intercept these ships first.',
+    guideRed: 'Red trails mean Ahead Four. Use Apex Snap (Q) to intercept.',
+    guideCooldown: 'Skill cooling down. Wait {s}s.',
+    guideEnergy: 'Need {n} more ϟ to activate.',
+    guideLocked: 'Orders are locked. Watch the countdown.',
+    guideActive: 'Already piercing. Wait for the dash to finish.',
+    guideNoBox: 'Start a breakout before using Overpressure.',
+    guideNoTarget: 'No eligible target yet.',
+    guideSkip: 'Skip tips',
+    trainSkill: 'Use the highlighted skill or its shortcut.',
+    trainSmall: 'Follow the guide to box just the five ships in the corner.',
+    trainTargets: 'DEEP SEA ×5',
+    trainSlow: 'Slow motion',
+    trainWaiting: 'Your move',
+    trainDrag: 'Drag a box to complete this step. A tap won’t count.',
+    trainRelease: 'Release',
+    guideAgain: 'Show control tips',
+    guideNext: 'Show me',
+    challengeBanner: 'Challenge #{seed} · Friend’s score {score} · Play as {side}',
+
+    gradeS_strip: 'GRADE S · QUEUE SKEWER (MAX)',
+    gradeS_tight: 'GRADE S · SURGICAL PURGE (MAX)',
+    gradeA: 'GRADE A · OPTIMAL POSTMAN',
+    gradeB: 'GRADE B · STANDARD SWEEP',
+    gradeC: 'GRADE C · WIDE SWEEP',
+    boxAuto: 'AUTO SWEEP',
+    boxActive: 'KILL ZONE',
+    boxQueued: 'NEXT QUEUE',
+    breakoutGradeS: 'GRADE S · STEALTH FAST 1.24×',
+    breakoutGradeA: 'GRADE A · BALANCED 1.04×',
+    breakoutGradeB: 'GRADE B · WIDE · DRAWS DROPLET 0.86×',
+    breakoutGradeC: 'GRADE C · HUGE BEACON · HIGH WIPE RISK! 0.70×',
+    breakoutGradeT: 'TINY · WASTES SLOT & LOW BAIT 0.88×',
+    sacrificePinPreview: 'SACRIFICE PIN · {n} SHIPS CONVERGE & FORGE CLOUD (+8ϟ)',
+    breakoutBoxAuto: 'AUTO BREAKOUT',
+    breakoutBoxActive: 'BREAKOUT BOX',
+    fleetHubrisShort: 'Command unlocks in {s}s',
+    fleetClimaxShort: 'Overdrive · Fourth slot open',
+    fleetHubrisBanner: 'AN UNKNOWN OBJECT IS PIERCING THE FIRST QUEUE　·　COMMAND IN {s}s',
+    slowMoBadge: 'TACTICAL SLOW-MO 0.28×',
+    boxShips: '{n} SHIPS',
+    boxEmpty: 'EMPTY',
+    escapeRingLabel: 'DEEP-SPACE ESCAPE LINE　3,600 KM',
+
+    fleetAsian: 'ASIAN',
+    fleetAmerican: 'N.AMER',
+    fleetEuropean: 'EURO',
+    fleetAsianShort: 'AS',
+    fleetAmericanShort: 'NA',
+    fleetEuropeanShort: 'EU',
+    fleetEscTag: 'E:{n}',
+    timeLeft: 'ELAPSED',
+    destroyed: 'PURGED',
+    escaped: 'ESCAPED',
+    speed: 'SPEED',
+    energy: 'ENERGY',
+    commandPower: 'COMMAND PWR',
+    deepSeaSlots: 'BREAKOUT SLOTS',
+    selectedShips: 'SELECTED',
+    phase0: 'I　HUBRIS · DEAD STRAIGHT',
+    phase1: 'II　PANIC · FIREFLIES',
+    phase2: 'III　DEEP-SEA BREAKOUTS',
+    phase3: 'IV　THE METAL CLOUD',
+    paused: 'PAUSED',
+    resume: 'Resume',
+    restart: 'New Match (R)',
+    backTitle: 'Title Screen',
+
+    btnSnap: 'Apex Snap (Q)',
+    btnDragon: 'Silver Dragon (Space)',
+    btnFlare: 'Deep-Sea Flare (E)',
+    pipSync: 'ZOOM SYNC (V)',
+    pipBoost: 'MACRO 2× (V)',
+    pipHide: 'Hide',
+    pipShow: 'Optical Cam',
+    minimapTitle: 'THEATER',
+    minimapHintDroplet: 'L-PAN · R-STRIKE',
+    minimapHintFleet: 'L-PAN · R-BREAKOUT',
+    minimapHide: 'Hide (M)',
+    minimapShow: 'Minimap (M)',
+    btnFleetFocusPin: 'EM Brake (Q)',
+    btnFleetOverpress: 'Overpressure (E)',
+    btnFleetFeint: 'Overpressure (E)',
+    btnFleetCloudCage: 'Cloud Blackout (Space)',
+    btnFleetEvade: 'Evade Burst (Q)',
+    btnFleetBarrage: 'Fire Barrage (E)',
+    btnFleetForceA4: 'Force Ahead 4 (Space)',
+    btnScatterMode: 'Region Push',
+    btnSelectMode: 'Tap Deep-Sea',
+    btnGlobalRadial: 'Radial Scatter (1)',
+    btnGlobalSplit: 'Split Vector (2)',
+    btnDeepSea: 'Deep-Sea (D)',
+    btnAheadFour: 'Salvo Launch (F)',
+    btnIntercept: 'Auto Railgun (E)',
+    btnAutoLaunchOn: 'Launch: AUTO (Spc)',
+    btnAutoLaunchOff: 'Launch: SYNC (Spc)',
+    btnWingStd: 'Wing: 12 Ships (Q)',
+    btnWingFast: 'Wing: 5 Fast (Q)',
+    btnDecoy: 'Lifeboats (X)',
+
+    evHistory1: 'T+01:18 · Canon: First Queue of 100 warships annihilated',
+    evHistory2: 'T+02:39 · Canon: Second Queue destroyed in a straight line',
+    evHistory3: 'T+05:14 · Canon: Third Queue stitched by Death\'s embroidery needle',
+    evHistory4: 'T+13:00 · Canon: High Command finally identifies the Droplet',
+    evHistory5: 'T+20:00 · Canon: Over half the Joint Fleet lost inside the metallic cloud',
+    evDeepSeaAlert: 'ALERT: Outer warships injecting Deep-Sea fluid! Box them immediately!',
+    evAheadFourAlert: 'URGENT: {name} & wing ignited 120G Ahead Four!',
+    evSpearCut: 'SPEAR CUT! Intercepted {name} at Ahead Four (+20 Energy)!',
+    evOverGSpearCut: 'SPEAR CUT! Purged Over-G ghost hull {name} (+20 Energy)!',
+    evOverGAheadFour: '[OVER-G TRAGEDY] {name} ({count} ship) slammed Ahead Four without Deep-Sea! 120G killed all {crew} crew — dead hull racing away!',
+    evOverGEscaped: '[DEAD HULL ESCAPED] {name} (entire crew killed by 120G over-G) drifted past the escape line!',
+    evBoxCleared: 'Kill Zone purged! Auto-sweeping nearest dense cluster',
+    evBoxQueued: 'Next Kill Zone queued (Grade {g} · {n} ships) — auto-handoff on clear!',
+    evSnapOn: 'APEX SNAP! Razor straight-line pierce into target sector!',
+    evCritSweep: '[CRIT OVERDRIVE] Clearing Grade {grade} box triggered strong-force resonance: +50% speed for 3.0s!',
+    evCritClutch: '[CLUTCH CRIT] Pursuing {name} at Ahead Four triggered singularity surge: +100% DOUBLE SPEED!',
+    evCritFusion: '[FUSION CRIT] ×{chain} chain triggered overheat crit: nearby ships detonated, +50% speed & +8ϟ!',
+    evDragonOn: 'SILVER DRAGON! Fuel-core overheat chains & molten debris cloud ignition!',
+    evFlareOn: 'DEEP-SEA FLARE! Revealed & stalled {ds} Deep-Sea preps (-20% · 2.6s)!',
+    evEscaped: '{name} escaped into deep space at Ahead Four (120G)!',
+    evRailgunHit: 'Human railgun barrage landed — Droplet temporarily slowed!',
+    evFleetAwake: '[RED ALERT] 1st Queue pierced by unknown strong-interaction probe! Full Fleet Command UNLOCKED — drag Breakout Boxes!',
+    evFleetEvade: '[EVADE BURST] {n} nearby squads boosted sideways across the disc to break Droplet skewer lines!',
+    evFleetBarrage: '[FIRE BARRAGE] {n} nearest wings opened railgun fire — Droplet slowed to 45%!',
+    evFleetForceLaunch: '[FORCED AHEAD FOUR] {count} Deep-Sea ships launched early! Partial over-G cost ~{loss} crew casualties!',
+    evFleetCritBarrage: '[EM BRAKE CRIT] An EM salvo from {n} ships sharply slowed the Droplet.',
+    evFleetCritEscape: '[ESCAPE CRIT] {name} over-clocked under Droplet pursuit — +85% Ahead-Four turbo surge!',
+    evFleetCritDeepSea: '[DEEP-SEA CRIT] Grade {grade} Breakout Box ({count} ships) hit hydraulic resonance: +35% instant prep!',
+    evFleetSacrificePin: '[SACRIFICE PIN] {count} martyrs converged on Droplet to slow & forge molten clouds (+8ϟ)!',
+    evFleetFocusPin: '[EM BRAKE] An EM salvo from {n} nearby ships slowed the Droplet.',
+    evFleetOverpress: '[OVERPRESSURE] {count} ships advanced toward launch. Blue rings gained {pct} percentage points.',
+    evFleetCritOverpress: '[OVERPRESSURE CRIT] {count} ships advanced toward launch. Blue rings gained 44 percentage points.',
+    evFleetCloudCage: '[KAMIKAZE CLOUD] {count} warships ignited 120G Ahead Four & rammed Droplet — lock shattered, trapped in {dur}s blind wander!',
+    evFleetCritCage: '[MARTYR NEBULA CRIT] {count} Ahead-Four martyrs shattered Droplet lock into a {r}km blind-wander storm (5.5s) +20ϟ!',
+    evFleetEndgameClimax: '[LAST-STAND OVERDRIVE] <18% fleet remaining! 4th Breakout Slot unlocked, Lone-Ark S-speed active, Command Power & skill cooldowns surging!',
+    fleetClimaxBanner: 'LAST-STAND OVERDRIVE　·　4TH SLOT OPEN　·　LONE-ARK SPEED',
+    fleetClimaxBadge: 'LAST-STAND OVERDRIVE',
+    evFleetRadial: '[FLEET ORDER] Global Radial Scatter! {n} squads expanding away from Droplet!',
+    evFleetSplit: '[FLEET ORDER] Perpendicular Split! {n} squads parting 90° off Droplet vector!',
+    evDecoyLaunched: '[ABANDONED] {name} & {count} hulls ejected lifeboats — powered down & unable to escape!',
+    evZhaoLi: '[TR317→EM986] Zhao & Li confirmed optical vector — Droplet tracked!',
+    evCollision: '[COLLISION] Himalaya and Thor collided head-on during panic scatter!',
+    evShipCollide: '[PANIC COLLISION] {a} and {b} collided head-on in dense evasion!',
+    evShipCollideCloud: '[BLIND COLLISION] {a} and {b} collided inside the blinding metallic cloud!',
+
+    settlementTitle: 'DOOMSDAY BATTLE · DEBRIEF',
+    pivotalFirstEscape: 'First breakout',
+    pivotalMaxKill: 'Peak chain',
+    pivotalFull: 'Full path',
+    historyCompareMore: 'You saved {n} more ships than the two that escaped in the novel.',
+    historyCompareEqual: 'Two ships escaped, just as in the novel.',
+    historyCompareFewer: 'You saved {n} fewer than the two ships that escaped in the novel.',
+    historyCompareDroplet: '{k} of {total} destroyed in {time}. Two escaped in the novel.',
+    casualtyNoteDroplet: 'Approx. {n} personnel were vaporized into a silent metallic band.',
+    casualtyNoteFleet: 'You rescued approx. {n} human lives (including shuttle survivors).',
+    overGSettlementNote: 'Over-G hulls excluded from escapes · {n} ({crew} lives lost)',
+    distLineDroplet: 'Droplet Path: {d} km | Avg: {avg} km/kill | Postman Efficiency: +{bonus}',
+    distLineFleet: 'Droplet Pursuit Distance: {d} km ({avg} km/kill)',
+    statScore: 'SCORE',
+    statKills: 'Destroyed',
+    statBreakouts: 'Ships saved',
+    statRescued: 'People saved (est.)',
+    statBreakoutRate: 'Escape rate',
+    statHeroEscaped: 'Hero ships saved',
+    statLosses: 'Ships destroyed',
+    statTime: 'Duration',
+    statDistance: 'Distance per kill',
+    statEnemy: 'Droplet peak chain ×{chain} · {cuts} spear cuts',
+    statEscapes: 'Escaped',
+    statMaxChain: 'Peak chain',
+    statSBoxes: 'S-grade zones',
+    statSpearCuts: 'Spear cuts',
+    btnReplaySame: 'Play again (R)',
+    btnSwapSide: 'Switch sides',
+    btnExportPng: 'Download star map (PNG)',
+    btnCopyText: 'Copy challenge & link',
+    scoreUnit: 'pts',
+    challengeFleetResult: 'Under my command, {n} ships escaped the Droplet.',
+    challengeDropletResult: 'I piloted the Droplet and destroyed {n} ships in {time}.',
+    challengeAsDroplet: 'Your turn to pilot the Droplet. Can you stop them all?',
+    challengeAsFleet: 'Your turn to lead the fleet. How many ships can you save?',
+    btnMyBattles: 'My battles',
+    btnEventLog: 'Event log',
+    eventLogTitle: 'Battle log',
+    eventLogFilterAll: 'All',
+    eventLogFilterCollide: 'Accidents',
+    eventLogFilterBreakout: 'Breakouts',
+    eventLogFilterCombat: 'Combat',
+    eventLogEmpty: 'No events recorded in this category.',
+    btnCopyEventLog: 'Copy all',
+    btnClose: 'Close',
+    eventLogCopiedToast: 'Battle log copied',
+    btnWatchAiDemo: 'AI demo',
+    btnCoachSameSeed: 'Watch AI play this battle',
+    btnRepChallenge: 'Challenge Seed',
+    coachTitleHelp: 'For your next match',
+    coachTitlePro: 'Tactical review',
+    coachDiagDropletLowS: 'You drew {s} S-grade zones. Box a single row to cut down on turns.',
+    coachDiagDropletLowSpear: 'You intercepted {sp} ships at Ahead Four. Keep 30 energy, box fleeing ships and press Q to close in.',
+    coachDiagDropletLowDS: '{e} ships escaped. Use E to delay Deep Sea preparation, then box the ships with blue rings.',
+    coachDiagDropletPro: 'Compare your route with the AI on the same map.',
+    coachDiagFleetLow: 'Split your breakout zones across opposite flanks. Use E to speed up filling and Q to slow the approaching Droplet.',
+    coachDiagFleetPro: 'See where and when the AI sends the same fleet into Ahead Four.',
+    coachLiveBanner: 'LIVE AI COACH DEMO',
+    coachLiveDone: 'AI Same-Seed Demo finished: Purged {k}/2000 · Escaped {e} (Rank {r}) — saved to My Battles!',
+    coachTipSStrip: '[S-Grade Strip] Narrow box grants 1.34× top sweep speed + instant +14ϟ energy refund on clear',
+    coachTipMopUp: '[Surgical Box] Tight manual box avoids the 0.78× Auto-Sweep speed drop',
+    coachTipFlare: '[Deep-Sea Flare E] Reveals outer Deep-Sea wings, rewinds prep -20% & stalls 2.6s',
+    coachTipSpearBox: '[Lead Intercept] Box placed ahead of an Ahead-Four spear to cut it down before escape',
+    coachTipSnap: '[Apex Snap Q] 30ϟ razor cross-map pierce — Spear-Cut refunds +20ϟ!',
+    coachTipDeepSeaSnipe: '[Deep-Sea Priority] Snipe charging Deep-Sea ships BEFORE Ahead-Four launches (+3ϟ per kill)',
+    coachTipDragon: '[Silver Dragon] Popped only with >80ϟ reserve inside dense debris clouds for chain detonations',
+    coachTipFleetScatter: '[Sacrifice Pin] Drag over Droplet to turn nearby ships into cloud-forging martyrs (+8ϟ)!',
+    coachTipFleetDeepSea: '[Breakout Box] Drag stealth S-boxes around the outer rim — auto-launches Ahead Four! Big boxes lure Droplet!',
+    coachTipFleetAheadFour: '[Kamikaze Cloud Space] Spend 50ϟ (14s CD) — 8 ships ignite 120G Ahead Four to shatter Droplet lock & trap it in 4.5s blind wander!',
+    coachTipFleetRailgun: '[EM Brake Q] Spend 30ϟ to have up to 16 nearby ships fire an EM salvo and slow the Droplet.',
+    coachTipFleetFeint: '[Overpressure E] Spend 35ϟ to advance all blue rings by 28 percentage points, or 44 on a critical hit.',
+    coachTipFleetDecoy: '[Lifeboats X] Evacuate doomed squads in escape shuttles (Droplet ignores shuttles; hulls drift dark)',
+    btnWatchReplay: 'Watch your replay',
+    noMatchReplay: 'No recording for this battle',
+    btnShareReplay: 'Copy replay link',
+    btnCopyReplayCode: 'Copy replay code',
+    btnExportReplay: 'Export replay (JSON)',
+    battlesTitle: 'My battles',
+    battlesSub: 'Up to {n} replays and reports are stored on this device.',
+    vaultImport: 'Import',
+    vaultCoach: 'AI coach',
+    vaultImported: 'Imported',
+    vaultDaily: 'Daily seed',
+    btnDetails: 'Details',
+    reportHint: 'View the battle report, flight path and event log',
+    reportUnavailable: 'Could not restore this report. You can still try playing the replay.',
+    battlesEmpty: 'No replays yet',
+    btnImportFile: 'Import file',
+    importPlaceholder: 'Paste a replay code or link',
+    btnImportPlay: 'Import & watch',
+    badgeFeatured: 'Masterclass',
+    btnPlay: 'Watch',
+    btnShare: 'Share',
+    btnExport: 'Export',
+    btnDelete: 'Delete',
+    repFollow: 'Follow',
+    repExit: 'Exit',
+    repBanner: 'REPLAY',
+    repActBox: 'CMD: Kill Box',
+    repActQueue: 'CMD: Queue Next Box',
+    repActQuick: 'CMD: Quick Strike',
+    repActSnap: 'SKILL: Apex Snap (Q)',
+    repActDragon: 'SKILL: Silver Dragon',
+    repActFlare: 'SKILL: Deep-Sea Flare (E)',
+    repActBreakoutBox: 'CMD: Breakout Box',
+    repActFleetPin: 'SKILL: EM Brake (Q)',
+    repActFleetFeint: 'SKILL: Overpressure (E)',
+    repActFleetCage: 'SKILL: Cloud Blackout (Space)',
+    repActFleetEvade: 'SKILL: Evade Burst (Q)',
+    repActFleetBarrage: 'SKILL: Fire Barrage (E)',
+    repActFleetForceA4: 'SKILL: Force Ahead Four',
+    repActFleet: 'CMD: Fleet Order',
+    replaySharedToast: 'Replay link copied. Open it to watch.',
+    replayCodeCopied: 'Replay code copied. Import it in My Battles.',
+    shortReplayOffline: 'Open this short link in a browser, or import a replay code or JSON file offline.',
+    replayExportedToast: 'Battle replay file (.json) exported!',
+    replaySavedToast: 'Auto-saved to My Battles',
+    replayImportErr: 'Invalid replay code or JSON file',
+    replayImportOk: 'Replay imported — starting playback!',
+    copiedToast: 'Debrief & Challenge URL copied!',
+    savedToast: 'Star map download started (1080 × 1440 PNG)',
+    exportFailed: 'Export failed. Please try again.',
+    copyFailed: 'Could not copy. Check clipboard permissions.',
+    btnDailyBattle: 'Daily Arena',
+    dailyModalTitle: 'Daily Arena',
+    arenaGoalDroplet: 'More kills rank higher',
+    arenaGoalFleet: 'More rescues rank higher',
+    arenaPractice: 'Yesterday’s board is closed · Practice only',
+    arenaEmptyToday: 'Claim the first spot today',
+    arenaEmptyYesterday: 'No entries yesterday',
+    arenaYesterdayHint: 'Try yesterday’s seed before taking on today’s challenge.',
+    arenaEmptyAll: 'No verified runs yet',
+    arenaRetry: 'Retry',
+    arenaMine: 'Your rank #{n}',
+    dailyModalSub: 'Global seed · 00:00 UTC reset in {t}',
+    dailyTabToday: 'Today',
+    dailyTabYesterday: 'Yesterday',
+    dailyTabAllTime: 'All-Time Top 20',
+    dailyAllTimeSub: 'Verified runs only · Reach either Top 20 to unlock Written in the Stars',
+    dailyAllTimeStats: '{n} verified runs · {d} days · {avg} escapes on average',
+    dailyAllTimeEmpty: 'Submit a run today. Verified replays qualify for the all-time rankings.',
+    dailyMyAllTimeLabel: 'Your Best Verified Battle',
+    dailyCallsignLbl: 'Callsign',
+    dailyRollNickTip: 'Roll a new Three-Body callsign',
+    dailyPlayDroplet: 'Play today · Droplet',
+    dailyPlayFleet: 'Play today · Fleet',
+    dailyPlayArchiveDroplet: 'Practice · Droplet',
+    dailyPlayArchiveFleet: 'Practice · Fleet',
+    dailyStatsLine: '{n} ranked · {s} submissions · {avg} escapes on average',
+    dailyStatsEmpty: 'Submit your score from the battle report. Only your best run counts.',
+    dailyColRank: '#',
+    dailyColName: 'Commander',
+    dailyColGrade: 'Rank',
+    dailyColResult: 'Result',
+    dailyColScore: 'Score',
+    arenaSubmitted: 'First entry',
+    arenaPerShip: 'kill',
+    arenaOrder: 'Ranked by fewest live escapes. Overload deaths don’t count.',
+    dailyColAction: 'Replay',
+    dailyVerifiedTip: 'Verified via 60Hz deterministic replay',
+    dailyPendingTip: 'Awaiting background replay verification',
+    dailyMeTag: 'YOU',
+    dailyMyBestLabel: 'Your Best',
+    dailyLoading: 'Loading daily leaderboard…',
+    dailyOfflineNote: 'Practice offline on the same seed. Visit droplet2000.com to compete online.',
+    dailyLoadErr: 'Rankings unavailable. You can still play.',
+    dailyReplayBtn: 'Watch',
+    dailyReplayErr: 'Unable to load replay.',
+    dailySubmitTitle: 'Daily Arena result',
+    dailyNickPlaceholder: 'English callsign (2-16 A-Z/0-9/-)',
+    dailySubmitBtn: 'Submit score',
+    dailySubmitting: 'Submitting…',
+    dailySubmitOkNew: 'Ranked #{pos} of {total} as {name} (✓ lights up after verification)',
+    dailySubmitOkSame: 'Run logged · keeping {name} better PB (#{pos} of {total} today)',
+    dailyViewBoardBtn: 'View Daily Board',
+    dailySubmitNickErr: 'Use 2-16 English characters (A-Z, 0-9, -, _).',
+    dailySubmitTakenErr: 'Callsign already taken — choose another or add a number.',
+    dailySubmitTurnstileErr: 'Verification check did not complete — please try again.',
+    dailySubmitFail: 'Submission failed: {err}',
+    dailyBadgePrefix: 'DAILY ARENA',
+    dailyResDroplet: '{k} kills · {e} escaped',
+    dailyResFleet: '{e} saved',
+    dailyShareLinkTip: 'Copy battle share link',
+    dailyShareLinkCopied: 'Battle link copied: {url}',
+    dailyShareLinkReady: 'Battle link ready: {url} (click Share again to copy)',
+    dailySharingLink: 'Creating link…',
+    dailyShareErr: 'Failed to create share link: {err}',
+    dailySubmitVerifyPrompt: 'Please tick the verification box below to submit…',
+    btnRepShare: 'Share Link',
+    sharedReplayNotFound: 'Shared battle link not found or expired.',
+    sharedReplayLoading: 'Loading shared battle…',
+
+    ranksDroplet: {
+      SSS: { title: 'If I Destroy You, What Business Is It of Yours?', quote: '“' + closingQuotes.dropletSSS.en + '”' },
+      S: { title: "Death's Embroidery Needle", quote: '"It solved the Postman Problem in every zone, stitching the fleet in jagged fire."' },
+      A: { title: 'The Silver Dragon', quote: '"A ten-thousand-kilometer dragon of silver danced through the metallic cloud."' },
+      B: { title: 'Swift Shepherd Dog', quote: '"The main fleet is broken, though outer ships slipped through the perimeter."' },
+      C: { title: 'Accelerating Fragment', quote: '"Too many ships escaped — Starship Earth rises far stronger than canon."' },
+      D: { title: 'Teardrop of the Virgin Mary', quote: '"So delicate and mirror-smooth, humanity almost believed it came in peace."' },
+    },
+    ranksFleet: {
+      SSS: { title: 'Starship Earth · Doomsday Rewritten', quote: '"The unforgivable mistake of dense formation is undone — humanity sails into the stars!"' },
+      S: { title: 'Heir of Zhang Beihai', quote: '"It doesn\'t matter — no, this time you preserved an entire deep-space armada!"' },
+      A: { title: 'Sparks in the Dark Forest', quote: '"Far more ships escaped than in history, piercing the cold void at Ahead Four."' },
+      B: { title: 'Quantum & Bronze Age', quote: '"History echoed in the ashes, yet humanity\'s flame refused to go out."' },
+      C: { title: 'Sixty Thousand in Shuttles', quote: '"The hulls are gone, yet tiny lifeboats drifted beyond Uranus to safety."' },
+      D: { title: 'Stupid Children, Run!', quote: '"A dense formation was an unforgivable mistake. Everything else was to be expected."' },
+    },
+  },
+};
+function createTranslator(lang = 'zh') {
+  let current = lang === 'en' ? 'en' : 'zh';
+  return {
+    get lang() { return current; },
+    setLang(l) { current = l === 'en' ? 'en' : 'zh'; },
+    t(key, vars = null) {
+      const dict = I18N[current] || I18N.zh;
+      let val = dict[key];
+      if (val === undefined) val = I18N.zh[key] || key;
+      if (typeof val === 'string' && vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          val = val.replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return val;
+    },
+    dict() {
+      return I18N[current] || I18N.zh;
+    },
+  };
 }
 
 // === ai/masterCoach.js ===
@@ -14084,58 +14691,6 @@ function recordCareer(store, summary, record, mode, moments) {
   return { status, earned, delta, best: profile[side] };
 }
 
-// === core/highlights.js ===
-// Observe the same events consumed by the renderer. Keep only a few candidate
-// ticks, never the simulation objects or a second copy of the battle.
-function collectMoments(m, world) {
-  for (const e of world.events) {
-    if (e.type === 'dragon_overheat') m.dragonBlast = true;
-    if (e.type !== 'nuke_kill' && e.type !== 'graze_kill') continue;
-    if (!e.isChain) {
-      if (!m.first) m.first = { tick: e.tick };
-      const box = world.droplet.activeBox;
-      if (box && !box.isAuto && e.type === 'nuke_kill') {
-        if (box !== m.box || e.combo === 1) m.run = 0;
-        m.box = box;
-        m.run++;
-        if (m.run >= 100) m.postman = true;
-      }
-    }
-    if (e.isSpearCut && !world.ships[e.shipId].overGDead) {
-      const distance = Math.hypot(e.x, e.y);
-      if (!m.intercept || distance > m.intercept.distance) m.intercept = { tick: e.tick, distance };
-    }
-    if (world.droplet.dragonTimer > 0) {
-      const burst = m.recent ??= [];
-      burst.push(e.tick);
-      while (burst[0] <= e.tick - 60) burst.shift();
-      if (!m.dragon || burst.length > m.dragon.count) m.dragon = { tick: e.tick, count: burst.length };
-    }
-  }
-}
-function battleClips(m, summary, duration) {
-  const { pivotalMaxChain: peak, escapeEvents } = summary.replay;
-  const escapes = escapeEvents.filter(e => !e.overGDead);
-  const last = escapes.at(-1);
-  const candidates = [
-    ['first', m.first],
-    ['dragon', m.dragon?.count >= 5 && m.dragon],
-    ['chain', peak && { tick: peak.tick, count: summary.maxChain }],
-    ['cut', m.intercept],
-    ['escape', last && { tick: last.tick, shipId: last.shipId, x: last.x1, y: last.y1 }],
-  ];
-  const clips = [];
-  for (const [kind, event] of candidates) {
-    if (!event || event.tick > duration) continue;
-    const start = Math.max(0, Math.min(event.tick - 420, duration - 660));
-    clips.push({ kind, ...event, start, end: Math.min(duration, start + 660) });
-  }
-  return clips.sort((a, b) => a.tick - b.tick);
-}
-function clipSpeed(clip, tick) {
-  return tick >= clip.tick - 42 && tick < clip.tick + 30 ? 0.4 : 1;
-}
-
 // === ui/settlement.js ===
 // The poster uses the first four figures from the same report as the game.
 function reportStats(s, t) {
@@ -14254,7 +14809,6 @@ function renderArchive(store, t, recent = []) {
   const root = document.getElementById('career-archive');
   const tab = document.getElementById('tab-career');
   tab.textContent = (en ? 'Achievements' : '成就档案') + '  ' + total + ' / ' + medals.length;
-  document.getElementById('tab-replays').textContent = en ? 'Replays' : '战局录像';
   const records = careerNode('div', 'career-bests');
   for (const side of ['droplet', 'fleet']) {
     const best = profile[side];
@@ -16244,295 +16798,6 @@ function renderTutorialModalContent(tabId, lang, renderer, side, onSideChange, t
   body.scrollTop = 0;
 }
 
-// === core/replay.js ===
-// V2.6 Deterministic War Replay Recorder, Player, Local Vault ("My Battles") & Share Codec
-// Because the 60Hz BattleWorld is 100% seed-deterministic, storing only the sparse command log
-// reproduces the entire 2,000-ship battle bit-for-bit in just ~2-5 KB!
-const REPLAY_STORAGE_KEY = 'dd_my_battles_v1';
-const REPLAY_MAX_SAVED = 24;
-function createReplayRecorder({ seed, playerSide, difficulty }) {
-  return {
-    v: 1,
-    seed,
-    playerSide,
-    difficulty,
-    actions: [],
-  };
-}
-
-// Sanitize arguments to integers/short arrays so live play & replay execute bit-for-bit identically!
-function sanitizeActionArgs(code, args) {
-  switch (code) {
-    case 'B': // setDropletKillBox(x0, y0, x1, y1)
-    case 'N': // queueDropletKillBox(x0, y0, x1, y1)
-    case 'L': // selectFleetByBox(x0, y0, x1, y1)
-      return [Math.round(args[0]), Math.round(args[1]), Math.round(args[2]), Math.round(args[3])];
-    case 'Q': // quickInterceptAt(x, y)
-      return [Math.round(args[0]), Math.round(args[1])];
-    case 'S':
-    case 'D':
-    case 'F':
-      return [];
-    case 'C': // commandFleetScatter(ids, dx, dy)
-      return [Array.isArray(args[0]) ? args[0].slice() : [], Math.round(args[1]), Math.round(args[2])];
-    case 'P':
-    case 'A':
-    case 'I':
-    case 'X':
-      return [Array.isArray(args[0]) ? args[0].slice() : []];
-    case 'G': // commandFleetGlobalScatter(mode: 0 radial, 1 split)
-      return [args[0] ? 1 : 0];
-    case 'K': // commandFleetAutoRailgun()
-      return [];
-    case 'U': // commandFleetQuickDeepSeaAt(wx, wy)
-      return [Math.round(args[0]), Math.round(args[1])];
-    case 'W': // commandFleetRegionPush(wx, wy, dx, dy)
-      return [Math.round(args[0]), Math.round(args[1]), Math.round(args[2]), Math.round(args[3])];
-    case 'T': // commandFleetToggleMode(autoLaunch, wingSize)
-      return [args[0] ? 1 : 0, args[1] === 5 ? 5 : 12];
-    case 'O': // setFleetBreakoutBox(x0, y0, x1, y1)
-      return [Math.round(args[0]), Math.round(args[1]), Math.round(args[2]), Math.round(args[3])];
-    case 'V': // commandFleetEvadeSkill() (legacy)
-    case 'J': // commandFleetForceAheadFour() (legacy)
-    case 'M': // commandFleetBarrageSkill() (legacy)
-    case 'H': // V4.1 commandFleetFocusPin() (Q 电磁急停)
-    case 'R': // V4.1 commandFleetOverpressure() (E 超压注液)
-    case 'Y': // legacy alias
-    case 'Z': // V4.1 commandFleetCloudCage() (Space 舍身铸云)
-      return [];
-    default:
-      return args || [];
-  }
-}
-function applyReplayAction(world, action) {
-  const code = action[1];
-  switch (code) {
-    case 'B':
-      return setDropletKillBox(world, action[2], action[3], action[4], action[5], false);
-    case 'N':
-      return queueDropletKillBox(world, action[2], action[3], action[4], action[5]);
-    case 'Q':
-      return quickInterceptAt(world, action[2], action[3]);
-    case 'S':
-      return commandDropletSnapSkill(world);
-    case 'D':
-      return commandDropletDragonSkill(world);
-    case 'F':
-      return commandDropletFlareSkill(world);
-    case 'L':
-      return selectFleetByBox(world, action[2], action[3], action[4], action[5]);
-    case 'C':
-      return commandFleetScatter(world, action[2], action[3], action[4]);
-    case 'P':
-      return commandFleetDeepSea(world, action[2]);
-    case 'A':
-      return commandFleetAheadFour(world, action[2]);
-    case 'I':
-      return commandFleetIntercept(world, action[2]);
-    case 'X':
-      return commandFleetAbandonDecoy(world, action[2]);
-    case 'G':
-      return commandFleetGlobalScatter(world, action[2]);
-    case 'K':
-      return commandFleetAutoRailgun(world);
-    case 'U':
-      return commandFleetQuickDeepSeaAt(world, action[2], action[3]);
-    case 'W':
-      return commandFleetRegionPush(world, action[2], action[3], action[4], action[5]);
-    case 'T':
-      return commandFleetToggleMode(world, Boolean(action[2]), action[3]);
-    case 'O':
-      return setFleetBreakoutBox(world, action[2], action[3], action[4], action[5], false);
-    case 'V':
-      return commandFleetEvadeSkill(world);
-    case 'M':
-      return commandFleetBarrageSkill(world);
-    case 'J':
-      return commandFleetForceAheadFour(world);
-    case 'H':
-      return commandFleetFocusPin(world);
-    case 'R':
-      return commandFleetOverpressure(world);
-    case 'Y':
-      return commandFleetFeintBeacon(world);
-    case 'Z':
-      return commandFleetCloudCage(world);
-    default:
-      return false;
-  }
-}
-
-// Execute a live player command using identical sanitized args AND record it at world.tick!
-function dispatchPlayerAction(world, recorder, code, ...rawArgs) {
-  const clean = sanitizeActionArgs(code, rawArgs);
-  const entry = [world.tick, code, ...clean];
-  const res = applyReplayAction(world, entry);
-  if (recorder && res !== false) {
-    recorder.actions.push(entry);
-  }
-  return res;
-}
-function finalizeReplayRecord(recorder, summary, meta = {}) {
-  const ts = meta.createdAt || Date.now();
-  const id = meta.id || `rep_${ts.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-  return {
-    v: 1,
-    id,
-    featured: Boolean(meta.featured),
-    title: meta.title || '',
-    titleEn: meta.titleEn || '',
-    note: meta.note || '',
-    noteEn: meta.noteEn || '',
-    author: meta.author || '',
-    createdAt: ts,
-    seed: summary.seedCode || recorder.seed,
-    playerSide: summary.playerSide || recorder.playerSide,
-    difficulty: summary.difficulty || recorder.difficulty,
-    totalTicks: Math.max(1, (summary.elapsedSec || 1) * 60),
-    exactTicks: meta.exactTicks || 0,
-    summary: {
-      rank: summary.rank,
-      score: summary.score,
-      destroyed: summary.destroyed,
-      escaped: summary.escaped,
-      overGEscaped: summary.overGEscaped || 0,
-      elapsedSec: summary.elapsedSec,
-      spearCuts: summary.spearCuts || 0,
-      deepSeaKills: summary.deepSeaKills || 0,
-      maxChain: summary.maxChain || 0,
-      totalDistance: summary.totalDistance || 0,
-      avgDistPerKill: summary.avgDistPerKill || 0,
-      distanceBonus: summary.distanceBonus || 0,
-    },
-    actions: recorder.actions.slice(),
-  };
-}
-
-// =========================================================================
-// Compact URL-Safe Share Codec (DDR1:<base64url>) + JSON File Import/Export
-// =========================================================================
-
-function toBase64Url(str) {
-  if (typeof TextEncoder !== 'undefined' && typeof btoa !== 'undefined') {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-  if (typeof Buffer !== 'undefined') {
-    return Buffer.from(str, 'utf8').toString('base64url');
-  }
-  return '';
-}
-
-function fromBase64Url(b64) {
-  const norm = b64.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = norm.length % 4 === 0 ? '' : '='.repeat(4 - (norm.length % 4));
-  if (typeof TextDecoder !== 'undefined' && typeof atob !== 'undefined') {
-    const bin = atob(norm + pad);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
-  }
-  if (typeof Buffer !== 'undefined') {
-    return Buffer.from(norm + pad, 'base64').toString('utf8');
-  }
-  return '';
-}
-function encodeReplayToShareCode(rec) {
-  const sm = rec.summary ? { ...rec.summary } : {};
-  if (
-    sm.overGEscaped === undefined &&
-    Number.isInteger(sm.destroyed) &&
-    Number.isInteger(sm.escaped)
-  ) {
-    const rem = 2000 - sm.destroyed - sm.escaped;
-    if (rem >= 0 && rem <= 10) sm.overGEscaped = rem;
-  }
-  const payload = {
-    v: 1,
-    t: rec.title || '',
-    te: rec.titleEn || '',
-    a: rec.author || '',
-    s: rec.seed,
-    p: rec.playerSide === 'fleet' ? 'f' : 'd',
-    d: rec.difficulty === 'easy' ? 'e' : rec.difficulty === 'hard' ? 'h' : 'n',
-    k: rec.exactTicks || rec.totalTicks || 18000,
-    sm,
-    ac: rec.actions || [],
-  };
-  return `DDR1:${toBase64Url(JSON.stringify(payload))}`;
-}
-function decodeReplayInput(rawText) {
-  if (!rawText || typeof rawText !== 'string') return null;
-  let txt = rawText.trim();
-  // Extract from URL hash (#replay=DDR1:...) if user pasted a full URL
-  const hashMatch = txt.match(/[#&?]replay=([A-Za-z0-9:_-]+)/);
-  if (hashMatch) txt = hashMatch[1];
-
-  try {
-    if (txt.startsWith('DDR1:')) {
-      const jsonStr = fromBase64Url(txt.slice(5));
-      const p = JSON.parse(jsonStr);
-      if (!p || !p.s || !Array.isArray(p.ac)) return null;
-      return {
-        v: 1,
-        id: `imp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
-        featured: false,
-        title: p.t || '',
-        titleEn: p.te || '',
-        author: p.a || '',
-        createdAt: Date.now(),
-        seed: String(p.s).toUpperCase().slice(0, 12),
-        playerSide: p.p === 'f' ? 'fleet' : 'droplet',
-        difficulty: p.d === 'e' ? 'easy' : p.d === 'h' ? 'hard' : 'normal',
-        totalTicks: Number(p.k) || 18000,
-        exactTicks: Number(p.k) || 18000,
-        summary: p.sm || {},
-        actions: p.ac,
-      };
-    }
-    const obj = JSON.parse(txt);
-    if (!obj || !obj.seed || !Array.isArray(obj.actions)) return null;
-    return {
-      v: 1,
-      id: obj.id || `imp_${Date.now().toString(36)}`,
-      featured: false,
-      title: obj.title || '',
-      titleEn: obj.titleEn || '',
-      note: obj.note || '',
-      noteEn: obj.noteEn || '',
-      author: obj.author || '',
-      createdAt: obj.createdAt || Date.now(),
-      seed: String(obj.seed).toUpperCase().slice(0, 12),
-      playerSide: obj.playerSide === 'fleet' ? 'fleet' : 'droplet',
-      difficulty: obj.difficulty === 'easy' || obj.difficulty === 'hard' ? obj.difficulty : 'normal',
-      totalTicks: Number(obj.totalTicks) || Number(obj.exactTicks) || 18000,
-      exactTicks: Number(obj.exactTicks) || Number(obj.totalTicks) || 18000,
-      summary: obj.summary || {},
-      actions: obj.actions,
-    };
-  } catch {
-    return null;
-  }
-}
-function loadSavedBattles(platform) {
-  const list = platform.getStorage(REPLAY_STORAGE_KEY, []);
-  return Array.isArray(list) ? list : [];
-}
-function saveBattleRecord(platform, rec) {
-  if (!rec || rec.featured) return loadSavedBattles(platform);
-  const existing = loadSavedBattles(platform).filter((r) => r && r.id !== rec.id);
-  const next = [rec, ...existing].slice(0, REPLAY_MAX_SAVED);
-  platform.setStorage(REPLAY_STORAGE_KEY, next);
-  return next;
-}
-function deleteBattleRecord(platform, id) {
-  const next = loadSavedBattles(platform).filter((r) => r && r.id !== id);
-  platform.setStorage(REPLAY_STORAGE_KEY, next);
-  return next;
-}
-
 // === ui/training.js ===
 // A training run owns one disposable world. The director only issues orders
 // after setup, so ships, movement, damage, cooldowns and trails carry through.
@@ -16929,6 +17194,122 @@ function renderLiveOnboardingBeat(step, scene, lang, skipped) {
   }
 }
 
+// === core/reportLoader.js ===
+let activeJob;
+let workerURL;
+let workerUnavailable = false;
+const pendingReports = new Map();
+const visibleReports = new Map();
+
+function startWorker() {
+  if (typeof dropletBundle === 'undefined') {
+    return new Worker(new URL('./core/reportWorker.js', document.baseURI), { type: 'module' });
+  }
+  workerURL ??= URL.createObjectURL(new Blob(['(', dropletBundle.toString(), ')();'], { type: 'text/javascript' }));
+  return new Worker(workerURL);
+}
+
+async function simulateReport(job) {
+  const { rec, controller } = job;
+  const progress = value => job.onProgress?.(value);
+  if (!workerUnavailable) {
+    try {
+      return await new Promise((resolve, reject) => {
+        const worker = startWorker();
+        controller.signal.onabort = () => resolve(null);
+        job.worker = worker;
+        worker.onerror = e => { e.preventDefault(); reject(new Error('Report worker unavailable')); };
+        worker.onmessage = ({ data }) => {
+          if (data.unavailable) resolve(null);
+          else if (data.report) resolve(data.report);
+          else progress(data.percent);
+        };
+        worker.postMessage(rec);
+      });
+    } catch {
+      workerUnavailable = true;
+    } finally {
+      job.worker?.terminate();
+    }
+  }
+  // If workers are blocked, only run explicit requests on the main thread.
+  if (!job.onProgress || controller.signal.aborted) return null;
+  return rebuildBattleReport(rec, progress, controller.signal);
+}
+
+function runReportJob(rec, previous, onProgress) {
+  const key = recordingKey(rec);
+  if (activeJob?.rec.id === rec.id && activeJob.key === key && !activeJob.controller.signal.aborted) {
+    if (onProgress) activeJob.onProgress = onProgress;
+    return activeJob;
+  }
+  activeJob?.controller.abort();
+  const job = { rec, key, onProgress, controller: new AbortController() };
+  activeJob = job;
+  job.done = simulateReport(job).then(result => {
+    if (!result || job.controller.signal.aborted) return null;
+    // An earlier report already has the original career and daily context.
+    const report = previous || result;
+    if (previous) report.checkpoints = result.checkpoints;
+    updateBattleReports(rec, report);
+    return report;
+  }).finally(() => {
+    if (activeJob === job) activeJob = null;
+  });
+  return job;
+}
+async function loadBattleReport(rec, onProgress, signal) {
+  const report = await readBattleReport(rec);
+  if (signal.aborted) return null;
+  pendingReports.delete(rec.id);
+  visibleReports.delete(rec.id);
+  if (report?.checkpoints) return report;
+  const job = runReportJob(rec, report, report ? null : onProgress);
+  if (report) return report; // Never wait for an upgrade to an existing report.
+  signal.addEventListener('abort', () => job.controller.abort(), { once: true });
+  const result = await job.done;
+  if (!result && !signal.aborted) throw new Error('Cannot restore report');
+  return result;
+}
+
+// One simulation at a time. A click on the current item joins its work, and
+// a different selection immediately takes precedence over speculative work.
+function queueReports(records, visible = false) {
+  if (visible) visibleReports.clear();
+  const queue = visible ? visibleReports : pendingReports;
+  for (const rec of records) if (rec?.id) queue.set(rec.id, rec);
+}
+function forgetQueuedReport(id) {
+  pendingReports.delete(id);
+  visibleReports.delete(id);
+  if (activeJob?.rec.id === id) activeJob.controller.abort();
+}
+
+let reading = false;
+async function warmNextReport(idle) {
+  if (!idle) {
+    if (!activeJob?.onProgress) activeJob?.controller.abort();
+    return;
+  }
+  const queue = visibleReports.size ? visibleReports : pendingReports;
+  if (reading || activeJob || !queue.size) return;
+  reading = true;
+  const rec = queue.values().next().value;
+  try {
+    const report = await readBattleReport(rec);
+    if (activeJob || queue.get(rec.id) !== rec) return;
+    if (!report?.checkpoints && !workerUnavailable) {
+      const job = runReportJob(rec, report);
+      await job.done;
+      if (job.controller.signal.aborted) return;
+    }
+    pendingReports.delete(rec.id);
+    visibleReports.delete(rec.id);
+  } finally {
+    reading = false;
+  }
+}
+
 // === core/featuredReplays.js ===
 // Built-in Verified Dual-Faction Masterclass Replays (100% deterministic command recordings, zero cheats!)
 // Generated & bit-exact verified by tools/recordMasterReplay.mjs
@@ -17202,13 +17583,6 @@ function sendGameplayMetric(payload) {
 
 // === ui/firstGuide.js ===
 // Presentation only. No commands, simulation timers, RNG or changes to the fleet.
-
-
-const seenSides = new Set();
-const guideKey = (side) => 'dd_first_guide_' + side;
-function needsFirstGuide(side) {
-  return !seenSides.has(side) && !platform.getStorage(guideKey(side));
-}
 function skillFailure(world, code) {
   const { droplet: d, cfg, fleetState: f } = world;
   const fleet = world.playerSide === 'fleet';
@@ -17279,12 +17653,6 @@ class FirstGuide {
     this.nextScan = 0;
     this.until = 0;
     this.tip = null;
-    seenSides.add(side);
-    if (!platform.getStorage(guideKey(side))) platform.setStorage(guideKey(side), 'seen');
-  }
-
-  skip() {
-    if (!this.boxed) platform.setStorage(guideKey(this.side), 'skipped');
   }
 
   hint(key, tick, vars, duration = 150) {
@@ -17296,7 +17664,6 @@ class FirstGuide {
   onBox(tick) {
     if (this.boxed) return;
     this.boxed = true;
-    platform.setStorage(guideKey(this.side), 'completed');
     if (this.side === 'fleet') this.hint('guideLaunch', tick, null, 240);
     else {
       this.tip = null;
@@ -18810,6 +19177,9 @@ function renderDailyBoardModal({ data, side, dayMode, onRetry, loading, errorMsg
 
 
 
+
+
+
 const $ = (id) => document.getElementById(id);
 
 const canvas = $('game-canvas');
@@ -18842,6 +19212,7 @@ const app = {
   challengeInfo: null,
   world: null,
   summary: null,
+  archivedReport: null,
   recorder: null,
   lastSavedRecord: null,
   careerResult: null,
@@ -18986,6 +19357,7 @@ function closeTutorialModal(keepPaused = false) {
 }
 
 function startLiveOnboarding(side = 'droplet') {
+  app.archivedReport = null;
   acquisition.first.quit();
   if (app.obActive && app.obStep.id !== 'intro') exitTraining();
   if (!app.obActive) {
@@ -19550,17 +19922,17 @@ function applyI18n() {
   $('t-reduce-shake').textContent = t.t('reduceShake');
 
   $('t-settle-title').textContent = t.t('settlementTitle');
-  $('btn-settle-title').textContent = '← ' + t.t('backTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
   $('btn-settle-swap').textContent = t.t('btnSwapSide');
   $('btn-export-png').textContent = t.t('btnExportPng');
   $('btn-copy-text').textContent = t.t('btnCopyText');
   $('btn-share-replay').textContent = t.t(location.protocol === 'file:' ? 'btnCopyReplayCode' : 'btnShareReplay');
   $('btn-export-replay').textContent = t.t('btnExportReplay');
-  $('btn-settle-battles').textContent = t.t('btnMyBattles');
   $('btn-copy-event-log').textContent = t.t('btnCopyEventLog');
   $('t-battles-title').textContent = t.t('battlesTitle');
-  $('t-battles-sub').textContent = t.t('battlesSub');
+  $('t-battles-sub').textContent = t.t('battlesSub', { n: REPLAY_MAX_SAVED });
+  $('btn-toggle-import').querySelector('span').textContent = t.t('vaultImport');
+  $('inp-import-code').setAttribute('aria-label', t.t('importPlaceholder'));
   $('btn-import-file').textContent = t.t('btnImportFile');
   $('inp-import-code').placeholder = t.t('importPlaceholder');
   $('btn-import-code').textContent = t.t('btnImportPlay');
@@ -19594,7 +19966,7 @@ function applyI18n() {
     b.classList.remove('hidden');
   }
   if (app.screen === 'playing') buildActionDock();
-  if (app.screen === 'settlement' && app.summary) populateSettlementUI();
+  if (app.screen === 'settlement' && currentReport().summary) populateSettlementUI();
   if (app.dailyModal.open) {
     syncDailyModalChrome();
     renderCurrentDailyBoard();
@@ -19604,6 +19976,8 @@ function applyI18n() {
 
 function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false, fromTitle = false) {
   if (app.obActive) return startLiveOnboarding(app.playerSide);
+  if (app.archivedReport) app.dailyMatchKey = null;
+  app.archivedReport = null;
   audio.unlock();
   closeDailyModal();
   app.replayPlayer.active = false;
@@ -19627,7 +20001,7 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   }
   const ordinary = !app.dailyMatchKey && !app.challengeInfo && app.seed !== 'TUT-01' && (!fromTitle || rollFreshSeed);
   $('btn-guide-again').classList.toggle('hidden', !ordinary);
-  setFirstGuide(ordinary && fromTitle && needsFirstGuide(side) ? new FirstGuide(side, platform.getViewport().isTouch) : null);
+  setFirstGuide(null);
   app.difficulty = 'normal'; // V2.9 One True Standard Mode (unified global leaderboard & comparison scale!)
   app.fleetMobileMode = 'select';
   app.uiState.previewBox = null;
@@ -19636,6 +20010,8 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   app.summary = null;
   app.careerResult = null;
   app.moments = {};
+  app.clipRecorder = new ClipCheckpoints();
+  app.checkpoints = [];
   app.clips = [];
   app.lastSavedRecord = null;
   app.activeSnapshot = null;
@@ -19955,8 +20331,6 @@ function finishMatch(showDeparture) {
       author: t.lang === 'en' ? 'You' : '我',
     });
     app.lastSavedRecord = rec;
-    saveBattleRecord(platform, rec);
-    updateMyBattlesBadge();
 
     if (app.summary.seedCode !== 'TUT-01') {
       app.clips = battleClips(app.moments, app.summary, rec.exactTicks);
@@ -19982,6 +20356,12 @@ function finishMatch(showDeparture) {
         mobile: window.innerWidth <= 680,
       });
     }
+    app.checkpoints = app.clipRecorder.forClips(app.clips);
+    app.clipRecorder = null;
+    saveBattleRecord(platform, rec, {
+      summary: app.summary, clips: app.clips, checkpoints: app.checkpoints, careerResult: app.careerResult, dailyMatchKey: app.dailyMatchKey,
+    });
+    updateMyBattlesBadge();
   }
 
   $('hud').classList.add('hidden');
@@ -20019,7 +20399,7 @@ function finishDeparture() {
 
 function enterSettlement() {
   app.screen = 'settlement';
-  if (app.lastSavedRecord && !app.lastSavedRecord.featured) {
+  if (!app.archivedReport && app.lastSavedRecord && !app.lastSavedRecord.featured) {
     const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
     showToast(saved ? t.t('replaySavedToast') : t.lang === 'en' ? 'Replay not saved. Export it before leaving.' : '录像未能保存，离开前可手动导出。');
   }
@@ -20035,11 +20415,14 @@ function enterSettlement() {
 }
 
 function populateSettlementUI() {
-  const s = app.summary;
+  const { summary: s, lastSavedRecord, careerResult, clips, dailyMatchKey } = currentReport();
+  $('settlement-overlay').classList.toggle('archived', Boolean(app.archivedReport));
+  $('btn-settle-title').textContent = '← ' + t.t(app.archivedReport ? 'btnMyBattles' : 'backTitle');
+  $('btn-settle-battles').textContent = t.t(app.archivedReport ? 'backTitle' : 'btnMyBattles');
   const rankMap = s.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
   const rankInfo = rankMap[s.rank] || rankMap.D;
 
-  const isDailyMatch = Boolean(app.dailyMatchKey && s.seedCode === dailySeedCode(app.dailyMatchKey));
+  const isDailyMatch = Boolean(dailyMatchKey && s.seedCode === dailySeedCode(dailyMatchKey));
   $('settle-seed-badge').textContent = isDailyMatch
     ? `${t.t('dailyBadgePrefix')} · #${s.seedCode}`
     : `#${s.seedCode}`;
@@ -20050,8 +20433,8 @@ function populateSettlementUI() {
   $('settle-rank-title').textContent = rankInfo.title;
   $('settle-score-label').textContent = t.t('statScore');
   $('settle-score').textContent = s.score.toLocaleString();
-  renderCareerResult(app.careerResult, s.playerSide, t, () => openBattlesModal('settlement', true));
-  renderMoments(app.clips, t, playMoment);
+  renderCareerResult(careerResult, s.playerSide, t, () => app.archivedReport ? returnToBattles(true) : openBattlesModal('settlement', true));
+  renderMoments(clips, t, playMoment);
   $('settle-quote').textContent = rankInfo.quote;
   // Empty hulls that crossed the ring cannot carry on the fleet.
   const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
@@ -20097,7 +20480,7 @@ function populateSettlementUI() {
     const na = s.fleetBreakdown[2];
     flEl.textContent = `${t.t('fleetAsian')} ${a.destroyed}/${a.total}(${t.t('fleetEscTag', { n: a.escaped })}) · ${t.t('fleetAmerican')} ${na.destroyed}/${na.total}(${t.t('fleetEscTag', { n: na.escaped })}) · ${t.t('fleetEuropean')} ${e.destroyed}/${e.total}(${t.t('fleetEscTag', { n: e.escaped })})`;
   }
-  const hasRec = Boolean(app.lastSavedRecord);
+  const hasRec = Boolean(lastSavedRecord);
   const replayButton = $('btn-watch-this-replay');
   replayButton.disabled = !hasRec;
   replayButton.textContent = t.t(hasRec ? 'btnWatchReplay' : 'noMatchReplay');
@@ -20133,15 +20516,16 @@ function populateSettlementUI() {
 
   const dailyBar = $('daily-submit-bar');
   const canSubmitDaily =
+    !app.archivedReport &&
     isDailyOnlineEnabled() &&
-    Boolean(app.dailyMatchKey) &&
-    Boolean(app.lastSavedRecord) &&
+    Boolean(dailyMatchKey) &&
+    Boolean(lastSavedRecord) &&
     !app.replayPlayer.active &&
-    s.seedCode === dailySeedCode(app.dailyMatchKey) &&
-    (app.lastSavedRecord.actions?.length || 0) > 0;
+    s.seedCode === dailySeedCode(dailyMatchKey) &&
+    (lastSavedRecord.actions?.length || 0) > 0;
   dailyBar.classList.toggle('hidden', !canSubmitDaily);
   if (canSubmitDaily) {
-    $('daily-submit-seed').textContent = `${app.dailyMatchKey} UTC · #${s.seedCode}`;
+    $('daily-submit-seed').textContent = `${dailyMatchKey} UTC · #${s.seedCode}`;
     if (!app.dailySubmitted) {
       $('daily-submit-form').classList.remove('hidden');
       const statusEl = $('daily-submit-status');
@@ -20422,6 +20806,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.target?.tagName === 'TEXTAREA' && (e.code !== 'Escape' || e.isComposing)) return;
+  if (e.target === $('inp-import-code') && e.code === 'Escape' && !e.isComposing) {
+    setImportOpen(false);
+    $('btn-toggle-import').focus();
+    return;
+  }
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (app.screen === 'departure') {
     if (['Space', 'Enter', 'Escape', 'KeyR'].includes(e.code)) {
@@ -20457,7 +20846,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (app.screen === 'settlement') {
     if (e.isComposing || e.repeat) return;
-    if (e.code === 'Escape') leaveSettlement();
+    if (e.code === 'Escape') backFromReport();
     else if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
     return;
   }
@@ -20589,10 +20978,7 @@ function openPausedManual(tab) {
 }
 $('btn-pause-tutorial').addEventListener('click', () => openPausedManual('overview'));
 $('btn-pause-tips').addEventListener('click', () => openPausedManual('tips'));
-$('btn-guide-skip').addEventListener('click', () => {
-  app.guide?.skip();
-  setFirstGuide(null);
-});
+$('btn-guide-skip').addEventListener('click', () => setFirstGuide(null));
 $('btn-guide-again').addEventListener('click', () => {
   setFirstGuide(new FirstGuide(app.playerSide, platform.getViewport().isTouch));
   $('btn-resume').click();
@@ -20660,6 +21046,8 @@ $('btn-minimap-toggle').addEventListener('pointerdown', (e) => {
 $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); });
 $('btn-pause-restart').addEventListener('click', () => { trackUiAction('match_restart'); startNewMatch(app.playerSide, true, true); });
 function quitToTitle() {
+  app.archivedReport = null;
+  app.clipRecorder = null;
   setFirstGuide(null);
   if (app.obActive) { exitTraining(); return; }
   trackUiAction('match_quit');
@@ -20679,6 +21067,8 @@ $('chk-flash').addEventListener('change', (e) => { settings.reduceFlash = e.targ
 $('chk-shake').addEventListener('change', (e) => { settings.reduceShake = e.target.checked; platform.setStorage('dd_shake', settings.reduceShake); });
 
 function leaveSettlement() {
+  app.archivedReport = null;
+  app.checkpoints = [];
   app.screen = 'title';
   app.dailyMatchKey = null;
   app.battlesReturnScreen = 'title';
@@ -20718,13 +21108,13 @@ $('btn-daily-title').addEventListener('click', () => {
   returnPageToTitle('btn-daily-battle');
 });
 
-$('btn-settle-title').addEventListener('click', leaveSettlement);
+$('btn-settle-title').addEventListener('click', backFromReport);
 $('btn-settle-replay').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
 $('btn-settle-swap').addEventListener('click', () => startNewMatch(app.playerSide === 'droplet' ? 'fleet' : 'droplet', true, false));
 $('btn-copy-event-log').addEventListener('click', async () => {
-  const logs = reportEvents(app.summary);
+  const logs = reportEvents(currentReport().summary);
   if (logs.length === 0) return;
-  const header = `${t.t('eventLogTitle')} #${app.summary.seedCode}`;
+  const header = `${t.t('eventLogTitle')} #${currentReport().summary.seedCode}`;
   const lines = logs.map((item) => `[${formatClock(item.tick / 60)}] ${formatTelemetryText(item)}`);
   const ok = await platform.copyText(`${header}\n${lines.join('\n')}`);
   showToast(ok ? t.t('eventLogCopiedToast') : t.t('copyFailed'));
@@ -20751,7 +21141,7 @@ function getEventLogCategory(key) {
 }
 
 function renderEventLogPanel() {
-  const logs = reportEvents(app.summary);
+  const logs = reportEvents(currentReport().summary);
   $('t-event-log-title').textContent = `${t.t('eventLogTitle')} (${logs.length})`;
   const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0 };
   for (let i = 0; i < logs.length; i++) {
@@ -20810,25 +21200,25 @@ function setActiveSnapBtn(activeId) {
 }
 
 $('btn-snap-full').addEventListener('click', () => { app.activeSnapshot = null; app.replayAnimTime = 0; setActiveSnapBtn('btn-snap-full'); });
-$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalFirstEscape; setActiveSnapBtn('btn-snap-esc'); });
-$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalMaxChain; setActiveSnapBtn('btn-snap-chain'); });
+$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = currentReport().summary.replay.pivotalFirstEscape; setActiveSnapBtn('btn-snap-esc'); });
+$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = currentReport().summary.replay.pivotalMaxChain; setActiveSnapBtn('btn-snap-chain'); });
 
 $('btn-export-png').addEventListener('click', async () => {
-  if (!app.summary) return;
+  if (!currentReport().summary) return;
   trackUiAction('export_png');
   try {
-    const poster = buildSharePosterCanvas(app.summary, t);
-    const ok = await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'));
+    const poster = buildSharePosterCanvas(currentReport().summary, t);
+    const ok = await platform.shareOrDownloadImage(poster, `doomsday-${currentReport().summary.seedCode}.png`, t.t('title'));
     showToast(t.t(ok ? 'savedToast' : 'exportFailed'));
   } catch {
     showToast(t.t('exportFailed'));
   }
 });
 $('btn-copy-text').addEventListener('click', async () => {
-  if (!app.summary) return;
+  if (!currentReport().summary) return;
   trackUiAction('copy_summary');
-  const copied = acquisition.first.shareAttempt();
-  const ok = await platform.copyText(buildShareCopy(app.summary, t));
+  const copied = app.archivedReport ? null : acquisition.first.shareAttempt();
+  const ok = await platform.copyText(buildShareCopy(currentReport().summary, t));
   if (ok) { acquisition.share(); copied?.(); }
   showToast(ok ? t.t('copiedToast') : t.t('copyFailed'));
 });
@@ -20837,7 +21227,9 @@ $('btn-copy-text').addEventListener('click', async () => {
 // My Battles Vault ("我的战局") & Live Deterministic Cinema Replay Player
 // =========================================================================
 function getAllBattles() {
-  return [...FEATURED_REPLAYS, ...loadSavedBattles(platform)];
+  // Sharing a recording can change its storage order, not its battle date.
+  const saved = loadSavedBattles(platform).sort((a, b) => b.createdAt - a.createdAt);
+  return [...saved, ...FEATURED_REPLAYS];
 }
 
 function updateMyBattlesBadge() {
@@ -20850,6 +21242,7 @@ function updateMyBattlesBadge() {
 function formatDateShort(ts) {
   if (!ts) return '';
   const d = new Date(ts);
+  if (!Number.isFinite(d.getTime())) return '';
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -20954,7 +21347,86 @@ function exportReplayFile(rec) {
   }
 }
 
+// The live result stays intact behind the vault, including any pending daily submission.
+function currentReport() {
+  return app.archivedReport || app;
+}
+
+let reportLoad = null;
+function cancelReportLoad() {
+  reportLoad?.abort();
+  reportLoad = null;
+}
+
+async function showBattleDetails(rec, button) {
+  cancelReportLoad();
+  const load = new AbortController();
+  reportLoad = load;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try {
+    const report = await loadBattleReport(rec, percent => {
+      button.textContent = percent + '%';
+    }, load.signal);
+    if (!report || load.signal.aborted) return;
+    const previous = {
+      screen: app.screen, seed: app.seed, playerSide: app.playerSide, difficulty: app.difficulty,
+      battlesReturnScreen: app.battlesReturnScreen, activeSnapshot: app.activeSnapshot,
+      replayAnimTime: app.replayAnimTime, challengeInfo: app.challengeInfo,
+    };
+    app.archivedReport = {
+      ...report, lastSavedRecord: rec, previous, filter: activeEventLogFilter,
+      get checkpoints() { return report.checkpoints; }, // May arrive after an older report opens.
+      scroll: $('battles-list').scrollTop, opener: button,
+    };
+    app.playerSide = rec.playerSide;
+    app.seed = rec.seed;
+    app.difficulty = rec.difficulty;
+    app.challengeInfo = null;
+    app.activeSnapshot = null;
+    app.replayAnimTime = 3;
+    $('title-overlay').classList.add('hidden');
+    $('battles-overlay').classList.add('hidden');
+    enterSettlement();
+    $('btn-settle-title').focus({ preventScroll: true });
+  } catch {
+    if (app.archivedReport) returnToBattles();
+    showToast(t.t('reportUnavailable'));
+  } finally {
+    button.textContent = t.t('btnDetails');
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    if (reportLoad === load) reportLoad = null;
+  }
+}
+
+function returnToBattles(archive = false) {
+  const { previous, filter, scroll, opener } = app.archivedReport;
+  app.archivedReport = null;
+  Object.assign(app, previous);
+  activeEventLogFilter = filter;
+  const live = app.screen === 'settlement';
+  $('title-overlay').classList.toggle('hidden', live);
+  $('settlement-overlay').classList.toggle('hidden', !live);
+  if (live) {
+    populateSettlementUI();
+    setActiveSnapBtn(!app.activeSnapshot ? 'btn-snap-full' :
+      app.activeSnapshot === app.summary.replay.pivotalFirstEscape ? 'btn-snap-esc' : 'btn-snap-chain');
+  }
+  if (archive) return openBattlesModal(app.screen, true);
+  $('battles-overlay').classList.remove('hidden');
+  $('battles-list').scrollTop = scroll;
+  opener.focus({ preventScroll: true });
+  drawVaultBackdrop($('vault-backdrop'), renderer.shipSprites);
+}
+
+function backFromReport() {
+  if (app.archivedReport) returnToBattles();
+  else leaveSettlement();
+}
+
 function selectVaultPage(archive) {
+  cancelReportLoad();
   if (archive && !readCareer(platform).awards.hall) {
     fetchArenaHonor(platform).then(syncArenaHonor).catch(() => {}); // Retry on the next archive or arena visit.
   }
@@ -20963,7 +21435,8 @@ function selectVaultPage(archive) {
   $('career-archive').classList.toggle('hidden', !archive);
   $('t-battles-sub').classList.toggle('hidden', archive);
   $('battles-list').classList.toggle('hidden', archive);
-  document.querySelector('#battles-overlay .import-bar').classList.toggle('hidden', archive);
+  $('btn-toggle-import').classList.toggle('hidden', archive);
+  setImportOpen(false);
 }
 $('tab-career').onclick = () => selectVaultPage(true);
 $('tab-replays').onclick = () => selectVaultPage(false);
@@ -20980,13 +21453,31 @@ function openBattlesModal(returnScreen = app.screen, archive = false) {
 }
 
 function closeBattlesModal() {
+  cancelReportLoad();
   $('battles-overlay').classList.add('hidden');
 }
 
+let vaultScrollTimer;
 function renderBattlesList() {
+  cancelReportLoad();
   const listEl = $('battles-list');
   if (!listEl) return;
   const items = getAllBattles();
+  $('tab-replays').textContent = (t.lang === 'en' ? 'Replays' : '战局录像') + ' ' + items.length;
+  // Wait for scrolling to settle. Don't enqueue every row passed on a fast swipe.
+  listEl.onscroll = () => {
+    clearTimeout(vaultScrollTimer);
+    vaultScrollTimer = setTimeout(() => {
+      if (!listEl.offsetHeight) return;
+      const bounds = listEl.getBoundingClientRect();
+      const visible = items.filter((rec, i) => {
+        const row = listEl.children[i]?.getBoundingClientRect();
+        return row && row.bottom > bounds.top && row.top < bounds.bottom;
+      });
+      queueReports(visible, true);
+    }, 250);
+  };
+  listEl.onscroll();
   if (items.length === 0) {
     listEl.innerHTML = `<div class="battle-empty">${escapeHtml(t.t('battlesEmpty'))}</div>`;
     return;
@@ -20995,42 +21486,68 @@ function renderBattlesList() {
   listEl.innerHTML = '';
   for (const rec of items) {
     const sm = rec.summary || {};
-    const sideTxt = rec.playerSide === 'fleet'
-      ? (t.lang === 'en' ? 'Fleet' : '人类舰队')
-      : (t.lang === 'en' ? 'Droplet' : '三体水滴');
-    const title = t.lang === 'en'
-      ? (rec.titleEn || rec.title || `${sideTxt} (#${rec.seed})`)
-      : (rec.title || `${sideTxt}（#${rec.seed}）`);
-    const note = t.lang === 'en' ? (rec.noteEn || rec.note || '') : (rec.note || '');
-    const distPart = sm.totalDistance
-      ? (t.lang === 'en' ? ` · Path ${(sm.totalDistance / 1000).toFixed(1)}k km (${sm.avgDistPerKill}km/k)` : ` · 航程 ${(sm.totalDistance / 10000).toFixed(1)}万km(${sm.avgDistPerKill}km/舰)`)
-      : '';
-    const meta = t.lang === 'en'
-      ? `Kills ${sm.destroyed ?? '-'}/2000 · Escaped ${sm.escaped ?? '-'} · ${formatClock(sm.elapsedSec)}${distPart} · ${formatDateShort(rec.createdAt)}`
-      : `歼灭 ${sm.destroyed ?? '-'}/2000 · 逃逸 ${sm.escaped ?? '-'} · 用时 ${formatClock(sm.elapsedSec)}${distPart} · ${formatDateShort(rec.createdAt)}`;
-
+    const en = t.lang === 'en';
+    const fleet = rec.playerSide === 'fleet';
+    const side = fleet ? (en ? 'Fleet' : '人类舰队') : (en ? 'Droplet' : '三体水滴');
+    const title = `${side} #${rec.seed}`;
+    const tag = rec.featured ? 'badgeFeatured'
+      : rec.author === 'AI Coach' ? 'vaultCoach'
+      : rec._source === 'shared' || rec._source === 'import' || String(rec.id).startsWith('imp_') ? 'vaultImported'
+      : /^D-\d{8}$/.test(rec.seed) ? 'vaultDaily' : '';
+    const date = formatDateShort(rec.createdAt);
+    const count = n => Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
+    const stats = [
+      [en ? 'Score' : '战术总分', count(sm.score)],
+      [en ? 'Destroyed' : '歼灭', count(sm.destroyed)],
+      [en ? 'Escaped' : '逃逸', count(sm.escaped)],
+      [en ? 'Time' : '用时', Number.isFinite(sm.elapsedSec) ? formatClock(sm.elapsedSec) : '—'],
+    ];
+    const rank = /^(SSS|SS|[SABCD])$/.test(sm.rank) ? sm.rank : '—';
     const row = document.createElement('div');
     row.className = `battle-item${rec.featured ? ' featured' : ''}`;
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', title + ' · ' + date);
     row.innerHTML = `
-      <div class="battle-left">
-        <div class="battle-rank">${escapeHtml(sm.rank || 'S')}</div>
-        <div class="battle-info">
-          <div class="battle-name">
-            ${rec.featured ? `<span class="battle-tag gold">${escapeHtml(t.t('badgeFeatured'))}</span>` : ''}
-            <span class="battle-tag">${escapeHtml(sideTxt)}</span>
-            <span>${escapeHtml(title)}</span>
-          </div>
-          <div class="battle-meta mono">${escapeHtml(meta)}</div>
-          ${note ? `<div class="battle-note">${escapeHtml(note)}</div>` : ''}
+      <div class="battle-rank">${escapeHtml(rank)}</div>
+      <div class="battle-info">
+        <div class="battle-name">
+          <strong class="battle-side ${fleet ? 'fleet' : 'droplet'}">
+            <svg viewBox="0 0 24 20" aria-hidden="true">${fleet
+              ? '<path d="M5 6 16 9 23 10 16 11 5 14 8 10Z M1 1 13 4 1 6 3 4Z M1 14 13 16 1 19 3 16Z"/>'
+              : '<path d="M22 2C18 6 12 15 8 17A5.5 5.5 0 0 1 3 7C7 5 17 4 22 2ZM4 11Q3 14 7 15Q5 14 4 11Z" fill-rule="evenodd"/>'}</svg>
+            ${side}
+          </strong>
+          <span class="battle-seed">#${escapeHtml(rec.seed)}</span>
+          ${tag ? `<span class="battle-tag">${t.t(tag)}</span>` : ''}
+          <time>${date}</time>
         </div>
+        <dl class="battle-stats">${stats.map(([label, value]) =>
+          `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
       </div>
       <div class="battle-actions">
-        <button class="pill-btn primary btn-rep-watch">${escapeHtml(t.t('btnPlay'))}</button>
-        <button class="pill-btn btn-rep-share">${escapeHtml(t.t('btnShare'))}</button>
-        <button class="pill-btn btn-rep-exp">${escapeHtml(t.t('btnExport'))}</button>
-        ${rec.featured ? '' : `<button class="pill-btn btn-rep-del" title="${escapeHtml(t.t('btnDelete'))}">✕</button>`}
+        <button class="pill-btn btn-rep-watch"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg>${t.t('btnPlay')}</button>
+        <button class="pill-btn btn-rep-details" title="${t.t('reportHint')}">${t.t('btnDetails')}</button>
+        <button class="pill-btn btn-rep-share">${t.t('btnShare')}</button>
+        <button class="pill-btn btn-rep-exp">${t.t('btnExport')}</button>
+        ${rec.featured ? '' : `<button class="pill-btn btn-rep-del" title="${t.t('btnDelete')}" aria-label="${t.t('btnDelete')}">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M7 5V2h6v3M5 5l1 13h8l1-13M9 8v7m2-7v7"/></svg>
+        </button>`}
       </div>
     `;
+    const original = en ? rec.titleEn || rec.title : rec.title;
+    if (original && tag === 'vaultImported') row.querySelector('.battle-seed').title = original;
+    if (Number.isFinite(sm.totalDistance) && sm.totalDistance > 0) {
+      const path = (en ? 'Flight path ' : '航程 ') + count(sm.totalDistance) + ' km';
+      const avg = sm.destroyed && Number.isFinite(sm.avgDistPerKill)
+        ? ' · ' + sm.avgDistPerKill + (en ? ' km per kill' : ' km/舰') : '';
+      row.querySelector('.battle-stats').title = path + avg;
+    }
+    const details = row.querySelector('.btn-rep-details');
+    const warm = () => queueReports([rec]);
+    details.addEventListener('pointerenter', warm);
+    details.addEventListener('focus', warm);
+    details.setAttribute('aria-label', t.t('btnDetails') + ' · ' + title);
+    details.onclick = () => showBattleDetails(rec, details);
     const shareBtn = row.querySelector('.btn-rep-share');
     row.querySelector('.btn-rep-watch').addEventListener('click', () => startReplayPlayback(rec));
     shareBtn.addEventListener('click', () => shareReplayRecord(rec, shareBtn));
@@ -21038,6 +21555,7 @@ function renderBattlesList() {
     const delBtn = row.querySelector('.btn-rep-del');
     if (delBtn) {
       delBtn.addEventListener('click', () => {
+        forgetQueuedReport(rec.id);
         deleteBattleRecord(platform, rec.id);
         updateMyBattlesBadge();
         renderBattlesList();
@@ -21045,21 +21563,6 @@ function renderBattlesList() {
     }
     listEl.appendChild(row);
   }
-}
-
-function createReplayWorldInstance(rec) {
-  const w = createWorld({
-    seed: rec.seed,
-    playerSide: rec.playerSide,
-    difficulty: rec.difficulty,
-  });
-  if (rec.playerSide === 'fleet') {
-    const qId = w.heroMap.quantum;
-    const sqId = qId !== undefined ? w.ships[qId].squadId : 0;
-    w.fleetState.selectedSquadIds = [sqId];
-    w.fleetState.selectedShipCount = w.squads[sqId]?.aliveCount || 50;
-  }
-  return w;
 }
 
 function inferReplayCoachTip(act, side) {
@@ -21087,6 +21590,7 @@ function inferReplayCoachTip(act, side) {
 }
 
 function enterReplayVisualChrome(titleText, isLiveCoach) {
+  cancelReportLoad();
   setFirstGuide(null);
   $('btn-guide-again').classList.add('hidden');
   app.screen = 'playing';
@@ -21114,7 +21618,7 @@ function enterReplayVisualChrome(titleText, isLiveCoach) {
 
 function startReplayPlayback(rec) {
   if (!rec || !rec.seed) return;
-  if (rec === app.lastSavedRecord) acquisition.first.watch();
+  if (!app.archivedReport && rec === app.lastSavedRecord) acquisition.first.watch();
   audio.unlock();
   app.playerSide = rec.playerSide || 'droplet';
   app.difficulty = rec.difficulty || 'normal';
@@ -21196,6 +21700,8 @@ function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'se
     lastActionAge: 0,
     coachState: createCoachState(),
     coachRecorder: createReplayRecorder(stub),
+    moments: {},
+    clipRecorder: new ClipCheckpoints(),
     coachTipKey: app.playerSide === 'droplet' ? 'coachTipSStrip' : 'coachTipFleetDeepSea',
     coachTipAge: 6.0,
     coachSaved: false,
@@ -21213,15 +21719,18 @@ function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'se
 }
 
 function playMoment(clip) {
-  const record = app.lastSavedRecord;
+  const record = currentReport().lastSavedRecord;
   if (!record) return;
   app.battlesReturnScreen = 'settlement';
   startReplayPlayback(record);
   const rp = app.replayPlayer;
   rp.clip = clip;
+  rp.actionIdx = restoreClipPoint(app.world, currentReport().checkpoints, clip.start);
   $('clip-progress').style.setProperty('--cue', 100 * (clip.tick - clip.start) / Math.max(1, clip.end - clip.start) + '%');
   rp.seeking = true;
+  rp.seekStarted = performance.now();
   rp.paused = true;
+  prepareMoment(rp);
   updateReplayDockDom();
   $('rep-title').textContent = momentTitle(clip, t);
   $('btn-rep-full').textContent = t.lang === 'en' ? 'Full replay' : '完整回放';
@@ -21287,10 +21796,11 @@ function exitReplayPlayback() {
   $('hud').classList.add('hidden');
 
   // A demo or a saved replay may belong to a different map or side.
-  if (app.summary && ['settlement', 'daily-settlement'].includes(app.battlesReturnScreen)) {
-    app.seed = app.summary.seedCode;
-    app.playerSide = app.summary.playerSide;
-    app.difficulty = app.summary.difficulty;
+  const { summary } = currentReport();
+  if (summary && ['settlement', 'daily-settlement'].includes(app.battlesReturnScreen)) {
+    app.seed = summary.seedCode;
+    app.playerSide = summary.playerSide;
+    app.difficulty = summary.difficulty;
     app.world = null;
     app.screen = 'settlement';
     $('settlement-overlay').classList.remove('hidden');
@@ -21318,13 +21828,14 @@ function updateReplayDockDom() {
   if (rp.clip) {
     const { start, end } = rp.clip;
     const done = app.world.tick >= end || app.world.finished;
-    const progress = rp.seeking ? app.world.tick / Math.max(1, start) : (app.world.tick - start) / Math.max(1, end - start);
+    const showSeek = rp.seeking && performance.now() - rp.seekStarted > 150;
+    const progress = showSeek ? app.world.tick / Math.max(1, start) : Math.max(0, app.world.tick - start) / Math.max(1, end - start);
     $('clip-progress').style.setProperty('--progress', (100 * progress).toFixed(2) + '%');
     $('clip-progress').classList.toggle('seeking', rp.seeking);
     $('btn-rep-play').disabled = rp.seeking;
     $('btn-rep-play').textContent = done ? (t.lang === 'en' ? 'Replay' : '重看') : rp.paused ? '▶' : 'II';
-    $('rep-time-txt').textContent = rp.seeking ? (t.lang === 'en' ? 'Seeking ' : '定位中 ') + Math.floor(100 * app.world.tick / Math.max(1, start)) + '%'
-      : formatClock(app.world.tick / 60) + ' / ' + formatClock(end / 60);
+    $('rep-time-txt').textContent = showSeek ? (t.lang === 'en' ? 'Seeking ' : '定位中 ') + Math.floor(100 * app.world.tick / Math.max(1, start)) + '%'
+      : formatClock(Math.max(start, app.world.tick) / 60) + ' / ' + formatClock(end / 60);
     $('rep-action-badge').textContent = done ? (t.lang === 'en' ? 'End of clip' : '片段结束')
       : rp.seeking ? '' : clipSpeed(rp.clip, app.world.tick) + '×';
     return;
@@ -21365,6 +21876,7 @@ function importReplayFromText(raw) {
     showToast(t.t('replayImportErr'));
     return;
   }
+  rec._source = 'import';
   saveBattleRecord(platform, rec);
   updateMyBattlesBadge();
   showToast(t.t('replayImportOk'));
@@ -21372,12 +21884,13 @@ function importReplayFromText(raw) {
 }
 
 $('btn-coach-same-seed').addEventListener('click', () => {
-  if (!app.summary) return;
+  const { summary } = currentReport();
+  if (!summary) return;
   trackUiAction('ai_coach_same_seed');
   startLiveAiCoachDemo({
-    seed: app.summary.seedCode,
-    playerSide: app.summary.playerSide,
-    difficulty: app.summary.difficulty,
+    seed: summary.seedCode,
+    playerSide: summary.playerSide,
+    difficulty: summary.difficulty,
     returnScreen: 'settlement',
   });
 });
@@ -21396,7 +21909,7 @@ $('btn-rep-challenge').addEventListener('click', () => {
 });
 
 $('btn-my-battles').addEventListener('click', () => openBattlesModal('title'));
-$('btn-settle-battles').addEventListener('click', () => openBattlesModal('settlement'));
+$('btn-settle-battles').addEventListener('click', () => app.archivedReport ? leaveSettlement() : openBattlesModal('settlement'));
 $('btn-close-battles').addEventListener('click', closeBattlesModal);
 
 // =========================================================================
@@ -21771,7 +22284,7 @@ async function openSharedReplayByCode(code, importing = false) {
 }
 
 async function handleDailyScoreSubmit() {
-  if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
+  if (app.archivedReport || !app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
   const record = app.lastSavedRecord;
   const nickInput = $('inp-daily-nick');
   const statusEl = $('daily-submit-status');
@@ -21889,15 +22402,15 @@ $('btn-daily-open-board').addEventListener('click', () => {
   openDailyModal('settlement', app.summary ? app.summary.playerSide : 'droplet');
 });
 $('btn-watch-this-replay').addEventListener('click', () => {
-  if (app.lastSavedRecord) {
+  if (currentReport().lastSavedRecord) {
     app.battlesReturnScreen = 'settlement';
-    startReplayPlayback(app.lastSavedRecord);
+    startReplayPlayback(currentReport().lastSavedRecord);
   }
 });
 $('btn-share-replay').addEventListener('click', () => {
-  if (!app.lastSavedRecord) return;
-  const copied = acquisition.first.shareAttempt();
-  shareReplayRecord(app.lastSavedRecord, $('btn-share-replay')).then(ok => { if (ok) copied?.(); });
+  if (!currentReport().lastSavedRecord) return;
+  const copied = app.archivedReport ? null : acquisition.first.shareAttempt();
+  shareReplayRecord(currentReport().lastSavedRecord, $('btn-share-replay')).then(ok => { if (ok) copied?.(); });
 });
 $('btn-rep-share').addEventListener('click', () => {
   const rp = app.replayPlayer;
@@ -21906,9 +22419,14 @@ $('btn-rep-share').addEventListener('click', () => {
   }
 });
 $('btn-export-replay').addEventListener('click', () => {
-  if (app.lastSavedRecord) exportReplayFile(app.lastSavedRecord);
+  if (currentReport().lastSavedRecord) exportReplayFile(currentReport().lastSavedRecord);
 });
 
+function setImportOpen(open) {
+  $('replay-import').classList.toggle('hidden', !open);
+  $('btn-toggle-import').setAttribute('aria-expanded', String(open));
+}
+$('btn-toggle-import').onclick = () => setImportOpen($('replay-import').classList.contains('hidden'));
 $('btn-import-file').addEventListener('click', () => $('inp-import-file').click());
 $('inp-import-file').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
@@ -21918,7 +22436,8 @@ $('inp-import-file').addEventListener('change', (e) => {
   reader.readAsText(file);
   e.target.value = '';
 });
-$('btn-import-code').addEventListener('click', () => {
+$('replay-import').addEventListener('submit', e => {
+  e.preventDefault();
   const val = $('inp-import-code').value;
   if (val && val.trim()) trackUiAction('replay_import');
   importReplayFromText(val);
@@ -22025,12 +22544,23 @@ function soundScene() {
   return app.screen;
 }
 
+let nextReportWarmup = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) warmNextReport(false);
+});
+
 function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
   audio.update(soundScene(), app.world);
   const isTitle = app.screen === 'title';
+  if (now >= nextReportWarmup) {
+    nextReportWarmup = now + 250;
+    const vaultOpen = !$('battles-overlay').classList.contains('hidden');
+    const titleIdle = isTitle && !aboutPage.opened && !app.dailyModal.open;
+    warmNextReport(!document.hidden && (vaultOpen || titleIdle || (app.archivedReport && app.screen === 'settlement')));
+  }
   document.body.classList.toggle('is-title', isTitle);
   if (isTitle) {
     if (aboutPage.opened) aboutPage.frame(now);
@@ -22061,8 +22591,7 @@ function frame(now) {
       if (rp.coachTipAge > 0) rp.coachTipAge = Math.max(0, rp.coachTipAge - rawDt);
       if (rp.seeking) {
         prepareMoment(rp);
-        // Do not render the intermediate world states while seeking.
-        return;
+        if (rp.seeking) return;
       }
       if (!rp.paused && !app.world.finished) {
         accumulator += rawDt * (rp.clip ? clipSpeed(rp.clip, app.world.tick) : rp.speed);
@@ -22103,6 +22632,10 @@ function frame(now) {
             }
           }
           stepWorld(app.world, updateDropletAI, updateFleetAI);
+          if (rp.liveCoach) {
+            collectMoments(rp.moments, app.world);
+            rp.clipRecorder.observe(app.world, rp.moments, rp.coachRecorder.actions.length);
+          }
           fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
           if (rp.speed <= 2) audio.consumeWorldEvents(app.world);
           app.world.events.length = 0;
@@ -22120,7 +22653,8 @@ function frame(now) {
               title: `AI 同种子示范（#${aiSum.seedCode} · 逃逸 ${aiSum.escaped}）`,
               titleEn: `AI Same-Seed Demo (#${aiSum.seedCode} · Escaped ${aiSum.escaped})`,
             });
-            saveBattleRecord(platform, savedAi);
+            const clips = battleClips(rp.moments, aiSum, app.world.tick);
+            saveBattleRecord(platform, savedAi, { summary: aiSum, clips, checkpoints: rp.clipRecorder.forClips(clips) });
             updateMyBattlesBadge();
             showToast(t.t('coachLiveDone', { k: aiSum.destroyed, e: aiSum.escaped, r: aiSum.rank }));
           }
@@ -22186,6 +22720,7 @@ function frame(now) {
         const wasFinished = app.world.finished;
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         collectMoments(app.moments, app.world);
+        app.clipRecorder.observe(app.world, app.moments, app.recorder.actions.length);
         acquisition.first.advance(app.world.tick);
         fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
         audio.consumeWorldEvents(app.world);
@@ -22246,11 +22781,11 @@ function frame(now) {
     renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip);
   }
 
-  if (app.screen === 'settlement' && app.summary) {
+  if (app.screen === 'settlement' && currentReport().summary) {
     app.replayAnimTime = Math.min(3.0, app.replayAnimTime + rawDt);
     drawCalligraphyArt(
       replayCtx,
-      app.summary.replay,
+      currentReport().summary.replay,
       { x: 0, y: 0, w: replayCanvas.width, h: replayCanvas.height },
       app.replayAnimTime / 3.0,
       app.activeSnapshot,
@@ -22297,6 +22832,8 @@ if (typeof window !== 'undefined' && window.__DROPLET_SHARED_REPLAY_NOT_FOUND__)
   app.pendingDailyHash = null;
   openDailyModal('title', app.playerSide);
 }
+// Start with the two recent personal battles and the two pinned demos.
+queueReports([...loadSavedBattles(platform).slice(0, 2), ...FEATURED_REPLAYS]);
 drawTitleProbe($('title-art'));
 requestAnimationFrame(frame);
 

@@ -4,6 +4,10 @@
 //   node tools/regressionTest.mjs              # Strict verification against tools/balance-baseline.json
 //   UPDATE_BASELINE=1 node tools/regressionTest.mjs  # Explicitly update baseline after intentional balance tuning
 
+import { isDeepStrictEqual } from 'node:util';
+import { ClipCheckpoints, restoreClipPoint } from '../src/core/clipCheckpoints.js';
+import { battleClips, collectMoments } from '../src/core/highlights.js';
+import { createReplayWorldInstance } from '../src/core/battleReport.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,17 +135,39 @@ for (const rec of FEATURED_REPLAYS) {
 
   let idx = 0;
   const actions = rec.actions;
+  const moments = {};
+  const recorder = new ClipCheckpoints();
   while (!w.finished && w.tick < MATCH_TICKS + 10) {
     while (idx < actions.length && actions[idx][0] <= w.tick) {
       applyReplayAction(w, actions[idx]);
       idx++;
     }
     stepWorld(w, updateDropletAI, updateFleetAI);
+    collectMoments(moments, w);
+    recorder.observe(w, moments, idx);
     w.events.length = 0;
   }
 
   const s = computeMatchSummary(w);
   verifyWorldInvariants(`featured:${rec.id}`, w, s);
+
+  const clips = battleClips(moments, s, w.tick);
+  const points = recorder.forClips(clips);
+  for (const clip of clips) {
+    const start = points.find(p => p.tick <= clip.start)?.tick || 0;
+    if (clip.start - start >= 180) fail(`Missing checkpoint for ${rec.id}/${clip.kind}`);
+  }
+  const resumed = createReplayWorldInstance(rec);
+  let cursor = restoreClipPoint(resumed, points, clips.at(-1).start);
+  while (!resumed.finished && resumed.tick <= MATCH_TICKS) {
+    while (cursor < actions.length && actions[cursor][0] <= resumed.tick) applyReplayAction(resumed, actions[cursor++]);
+    stepWorld(resumed, updateDropletAI, updateFleetAI);
+    resumed.events.length = 0;
+  }
+  for (const field of ['tick', 'ships', 'droplet', 'stats', 'fleetState', 'squads', 'telemetryLog']) {
+    if (!isDeepStrictEqual(resumed[field], w[field])) fail(`Restored ${rec.id} differs in ${field}`);
+  }
+  if (resumed.rng.logic.next.state() !== w.rng.logic.next.state()) fail('Restored RNG diverged');
 
   const events = reportEvents(s);
   const actualEvents = w.telemetryHistory.filter(e => !e.key.startsWith('evHistory'));

@@ -2,6 +2,8 @@
 // Launches isolated Chrome, opens dist/index.html, plays both Droplet & Fleet with real mouse drags & keys,
 // checks for ZERO runtime/console errors, and captures desktop + mobile screenshots for visual inspection!
 
+import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
+import { encodeReplayToShareCode } from '../src/core/replay.js';
 import { CREDITS } from '../src/config/credits.js';
 import { spawn } from 'child_process';
 import fs from 'fs';
@@ -161,6 +163,13 @@ class PipeCDP {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function assertNoBattleGuide(cdp) {
+  if (await cdp.evalJS(`document.querySelector('#first-guide').offsetWidth ||
+    document.querySelector('#first-guide-demo').offsetWidth || document.querySelector('#hud.guiding') !== null`)) {
+    throw new Error('Control tips appeared without a player request');
+  }
+}
 
 async function runDesktopPlaytest() {
   const cdp = new PipeCDP(1440, 900);
@@ -365,6 +374,7 @@ async function runDesktopPlaytest() {
     if (await read('h-time-val') !== '00:00') throw new Error('Battle time advanced during intro');
     await sleep(600);
 
+    await assertNoBattleGuide(cdp);
     // 3. Play as Droplet (Scheme 3A): RIGHT-DRAG an S-grade narrow Kill-Box + LEFT-DRAG pan map + Q / E!
     await cdp.drag(520, 350, 960, 410, 'right', 10);
     await sleep(500);
@@ -462,6 +472,12 @@ async function runDesktopPlaytest() {
     // 5. Return to Title, switch to Fleet Side, play real box-select + scatter + Deep-Sea (D)!
     await cdp.pressKey('Escape', 'Escape');
     await checkPauseTips('droplet');
+    await cdp.clickSelector('#btn-guide-again');
+    await cdp.waitForVisible('#btn-guide-skip');
+    await cdp.clickSelector('#btn-guide-skip');
+    await assertNoBattleGuide(cdp);
+    await cdp.pressKey('Escape', 'Escape');
+    await cdp.waitForVisible('#btn-pause-title');
     await cdp.clickSelector('#btn-pause-title');
     await sleep(400);
     await cdp.clickSelector('#btn-start-fleet');
@@ -471,6 +487,7 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('#btn-skip-intro');
     await cdp.waitForVisible('#btn-hud-pause');
     await sleep(600);
+    await assertNoBattleGuide(cdp);
     await cdp.drag(480, 320, 760, 520, 'right', 8); // Unified V4.5 Right-Drag Breakout Box!
     await sleep(250);
     await cdp.drag(620, 420, 520, 340, 'left', 6); // Unified V4.5 Left-Drag Pan!
@@ -485,8 +502,33 @@ async function runDesktopPlaytest() {
     await sleep(350);
     await cdp.clickSelector('#btn-my-battles');
     await sleep(350);
+    const rowsOk = await cdp.evalJS(`[...document.querySelectorAll('.battle-item.featured')].every(row =>
+      row.querySelector('.battle-seed').textContent.startsWith('#') &&
+      row.querySelectorAll('.battle-stats dd').length === 4 &&
+      !row.querySelector('.battle-name').textContent.includes('km'))`);
+    if (!rowsOk) throw new Error('Inconsistent masterclass listing');
     const s6 = await cdp.screenshot('06-my-battles-modal.png');
     console.log('Shot:', s6);
+    // An old recording has no saved report. Reconstruct it without launching the player.
+    await cdp.clickSelector('.btn-rep-details');
+    await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
+    const reportOk = await cdp.evalJS(`document.querySelector('#settle-seed-badge').textContent.includes('CEIL-01') &&
+      document.querySelectorAll('#event-log-list > *').length > 0 &&
+      document.querySelector('#btn-snap-chain').offsetWidth > 0 &&
+      document.querySelector('#daily-submit-bar').offsetWidth === 0 &&
+      document.querySelector('#hud').offsetWidth === 0`);
+    if (!reportOk) throw new Error('Incomplete saved battle report');
+    const lead = await cdp.evalJS(`(() => {
+      [...document.querySelectorAll('.moment')].at(-1).click();
+      return document.querySelector('#rep-time-txt').innerText;
+    })()`);
+    if (!lead?.startsWith('04:37')) throw new Error('Late highlight did not open at its cue: ' + lead);
+    await cdp.waitForVisible('#clip-progress:not(.seeking)');
+    await cdp.pressKey('Escape', 'Escape');
+    await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
+    await cdp.pressKey('Escape', 'Escape');
+    await cdp.waitForVisible('.btn-rep-details');
+    if (!await cdp.evalJS("document.activeElement.matches('.btn-rep-details')")) throw new Error('Lost the selected replay');
     await cdp.clickSelector('.btn-rep-watch');
     await sleep(400);
     await cdp.clickSelector('.rep-spd-btn[data-spd="4"]');
@@ -502,6 +544,28 @@ async function runDesktopPlaytest() {
     console.log('Masterclass Replay Live:', JSON.stringify(repSnap));
     const s7 = await cdp.screenshot('07-replay-masterclass.png');
     console.log('Shot:', s7);
+
+    // Import an existing recording with its original long title. It should be
+    // listed above the built-in demos and retain its own replay controls.
+    await cdp.clickSelector('#btn-rep-exit');
+    await cdp.waitForVisible('#btn-my-battles');
+    await cdp.clickSelector('#btn-my-battles');
+    await cdp.waitForVisible('#btn-toggle-import');
+    await cdp.clickSelector('#btn-toggle-import');
+    await cdp.waitForVisible('#inp-import-code');
+    const code = encodeReplayToShareCode(FEATURED_REPLAYS[1]);
+    await cdp.evalJS(`document.getElementById('inp-import-code').value = ${JSON.stringify(code)}`);
+    await cdp.clickSelector('#btn-import-code');
+    await cdp.waitForVisible('#btn-rep-exit');
+    await cdp.clickSelector('#btn-rep-exit');
+    await cdp.waitForVisible('#btn-my-battles');
+    await cdp.clickSelector('#btn-my-battles');
+    await cdp.waitForVisible('.btn-rep-del');
+    if (!await cdp.evalJS(`document.querySelector('.battle-item .battle-seed').textContent === '#AI-F03' &&
+        document.querySelector('.battle-stats dd').textContent === '25,798' &&
+        !document.getElementById('replay-import').offsetWidth`)) throw new Error('Imported recording misplaced');
+    await cdp.clickSelector('.btn-rep-del');
+    if (await cdp.evalJS("!!document.querySelector('.btn-rep-del')")) throw new Error('Delete failed');
 
     if (cdp.errors.length > 0) {
       throw new Error('Desktop browser errors:\n' + cdp.errors.join('\n'));
@@ -524,6 +588,7 @@ async function runMobilePlaytest() {
     await sleep(300);
     await cdp.clickSelector('#btn-skip-intro');
     await sleep(700);
+    await assertNoBattleGuide(cdp);
     await cdp.drag(110, 320, 290, 480, 'left', 8);
     await sleep(700);
     const s5 = await cdp.screenshot('05-mobile-iphone-en.png');

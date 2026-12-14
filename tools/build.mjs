@@ -35,6 +35,10 @@ function collectDeps(filePath) {
   orderedFiles.push(abs);
 }
 
+// Put the DOM-free simulator first. The offline worker can reuse this bundle
+// without embedding a second copy of the engine or fetching any resources.
+collectDeps(path.join(srcDir, 'core/reportWorker.js'));
+const workerEnd = orderedFiles.length;
 collectDeps(path.join(srcDir, 'main.js'));
 
 const bundledChunks = orderedFiles.map((abs) => {
@@ -47,7 +51,8 @@ const bundledChunks = orderedFiles.map((abs) => {
   return `// === ${rel} ===\n${code.trim()}`;
 });
 
-const jsBundle = `(function() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;
+bundledChunks.splice(workerEnd, 0, "if (typeof document === 'undefined') return;");
+const jsBundle = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;
 // Validate syntax & zero top-level duplicate declaration collisions in bundled IIFE!
 new Function(jsBundle);
 const css = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');

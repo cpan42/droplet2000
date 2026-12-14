@@ -81,7 +81,6 @@ export function renderArchive(store, t, recent = []) {
   const root = document.getElementById('career-archive');
   const tab = document.getElementById('tab-career');
   tab.textContent = (en ? 'Achievements' : '成就档案') + '  ' + total + ' / ' + medals.length;
-  document.getElementById('tab-replays').textContent = en ? 'Replays' : '战局录像';
   const records = careerNode('div', 'career-bests');
   for (const side of ['droplet', 'fleet']) {
     const best = profile[side];

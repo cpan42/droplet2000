@@ -2,6 +2,7 @@
 // Because the 60Hz BattleWorld is 100% seed-deterministic, storing only the sparse command log
 // reproduces the entire 2,000-ship battle bit-for-bit in just ~2-5 KB!
 
+import { updateBattleReports } from './reportStore.js';
 import {
   setDropletKillBox,
   queueDropletKillBox,
@@ -309,16 +310,19 @@ export function loadSavedBattles(platform) {
   return Array.isArray(list) ? list : [];
 }
 
-export function saveBattleRecord(platform, rec) {
+export function saveBattleRecord(platform, rec, report = null) {
   if (!rec || rec.featured) return loadSavedBattles(platform);
   const existing = loadSavedBattles(platform).filter((r) => r && r.id !== rec.id);
   const next = [rec, ...existing].slice(0, REPLAY_MAX_SAVED);
-  platform.setStorage(REPLAY_STORAGE_KEY, next);
+  if (platform.setStorage(REPLAY_STORAGE_KEY, next)) {
+    const evicted = existing.slice(REPLAY_MAX_SAVED - 1).map(r => r.id);
+    updateBattleReports(rec, report, evicted);
+  }
   return next;
 }
 
 export function deleteBattleRecord(platform, id) {
   const next = loadSavedBattles(platform).filter((r) => r && r.id !== id);
-  platform.setStorage(REPLAY_STORAGE_KEY, next);
+  if (platform.setStorage(REPLAY_STORAGE_KEY, next)) updateBattleReports(null, null, [id]);
   return next;
 }
