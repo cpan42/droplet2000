@@ -52,7 +52,7 @@ Run `npm ci` for the pinned build-time esbuild binary. Native class fields must 
 
 Screenshots in `docs/` only appear in documentation. The production page permits the Turnstile loader. The offline game has no loader. The site build uses `SITE_ORIGIN` and `TURNSTILE_SITEKEY` for public values.
 
-The [site header template](../site/_headers) allows the two inline scripts by their SHA-256 hashes. Build the HTML and headers together. Changes to either script, including whitespace and site configuration, change the hashes. [Replay links](../worker/replays.js) pass the code in a meta tag and preserve the asset policy. The page allows Turnstile scripts and frames, same-origin API calls, Blob workers for reports and inline styles for the HUD. Use `make test-worker-local` to check the policy on the home page, valid shares and missing shares.
+The [site header template](../site/_headers) allows the two inline scripts by their SHA-256 hashes. Build the HTML and headers together. Changes to either script, including whitespace and site configuration, change the hashes. [Replay links](../worker/replays.js) pass the code in a meta tag and preserve the asset policy. The page allows Turnstile scripts and frames, the Cloudflare Web Analytics script injected at the edge, same-origin API calls, Blob workers for reports and inline styles for the HUD. Use `make test-worker-local` to check the policy on the home page, valid shares and missing shares.
 
 ## Online boundary
 
