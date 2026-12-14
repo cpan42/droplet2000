@@ -4,9 +4,11 @@ import { reportStats, reportComparison, formatClock } from './settlement.js';
 import { ShipState } from '../core/world.js';
 import { platform } from '../core/platform.js';
 
-const CARD_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
-const CARD_SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
-const CARD_SANS = '"PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+const CARD_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
+const CARD_SERIF_ZH = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
+const CARD_SERIF_EN = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif';
+const CARD_SANS_ZH = '"PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+const CARD_SANS_EN = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", "Noto Sans", sans-serif';
 
 export function drawCalligraphyArt(ctx, replay, rect, progress = 1.0, snapshot = null, lang = 'zh') {
   const { x, y, w, h } = rect;
@@ -160,10 +162,14 @@ export function buildSharePosterCanvas(summary, t) {
   ctx.fillStyle = '#050506';
   ctx.fillRect(0, 0, W, H);
 
+  const isEn = t.lang === 'en';
+  const cardSerif = isEn ? CARD_SERIF_EN : CARD_SERIF_ZH;
+  const cardSans = isEn ? CARD_SANS_EN : CARD_SANS_ZH;
+
   const sideTag = summary.playerSide === 'droplet' ? t.t('playDroplet') : t.t('playFleet');
   ctx.fillStyle = 'rgba(232, 229, 222, 0.42)';
   ctx.font = `400 22px ${CARD_MONO}`;
-  spacing(6);
+  spacing(isEn ? 2 : 6);
   ctx.fillText(t.t('title'), M, 112);
   ctx.textAlign = 'right';
   ctx.fillText(`${sideTag}  #${summary.seedCode}`, W - M, 112);
@@ -180,7 +186,7 @@ export function buildSharePosterCanvas(summary, t) {
   const rankInfo = rankMap[summary.rank] || rankMap.D;
 
   ctx.fillStyle = '#f5f8fb';
-  ctx.font = `400 150px ${CARD_SERIF}`;
+  ctx.font = `400 150px ${cardSerif}`;
   spacing(0);
   ctx.fillText(summary.rank, M - 6, 312);
   const rankW = ctx.measureText(summary.rank).width;
@@ -188,12 +194,12 @@ export function buildSharePosterCanvas(summary, t) {
   const textX = M + rankW + 40;
   const textWidth = W - M - textX;
   ctx.fillStyle = '#e8e5de';
-  ctx.font = `400 ${t.lang === 'en' ? 32 : 40}px ${CARD_SERIF}`;
-  spacing(t.lang === 'en' ? 0 : 4);
+  ctx.font = `400 ${isEn ? 32 : 40}px ${cardSerif}`;
+  spacing(isEn ? 0 : 4);
   wrapText(ctx, rankInfo.title, textX, 212, textWidth, 39);
   ctx.fillStyle = 'rgba(232, 229, 222, 0.72)';
-  ctx.font = `400 23px ${CARD_SANS}`;
-  spacing(3);
+  ctx.font = `400 23px ${cardSans}`;
+  spacing(isEn ? 1 : 3);
   const scoreLabel = t.t('statScore');
   ctx.fillText(scoreLabel, textX, 312);
   const scoreX = textX + ctx.measureText(scoreLabel).width + 24;
@@ -214,8 +220,8 @@ export function buildSharePosterCanvas(summary, t) {
   cols.forEach((c, idx) => {
     const cx = M + idx * colW;
     ctx.fillStyle = 'rgba(232, 229, 222, 0.4)';
-    ctx.font = `400 19px ${CARD_SANS}`;
-    spacing(t.lang === 'en' ? 1 : 4);
+    ctx.font = `400 19px ${cardSans}`;
+    spacing(isEn ? 1 : 4);
     ctx.fillText(c.label, cx, yStats, colW - 12);
     ctx.fillStyle = '#e8e5de';
     ctx.font = `300 46px ${CARD_MONO}`;
@@ -228,26 +234,26 @@ export function buildSharePosterCanvas(summary, t) {
   ctx.fillStyle = 'rgba(212, 87, 60, 0.7)';
   ctx.fillRect(M, 1182, 2, 30);
   ctx.fillStyle = 'rgba(232, 229, 222, 0.7)';
-  ctx.font = `400 23px ${CARD_SANS}`;
-  spacing(1);
+  ctx.font = `400 23px ${cardSans}`;
+  spacing(isEn ? 0 : 1);
   ctx.fillText(histLine, M + 22, 1206, W - 2 * M - 22);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.82)';
-  ctx.font = `400 27px ${CARD_SERIF}`;
-  spacing(2);
+  ctx.font = `400 27px ${cardSerif}`;
+  spacing(isEn ? 0.5 : 2);
   wrapText(ctx, rankInfo.quote, M, 1266, W - M * 2, 42);
 
   const footnote = summary.playerSide === 'droplet'
     ? t.t('casualtyNoteDroplet', { n: summary.vaporizedCrew.toLocaleString() })
     : t.t('casualtyNoteFleet', { n: summary.rescuedCrew.toLocaleString() });
   ctx.fillStyle = 'rgba(217, 179, 168, 0.75)';
-  ctx.font = `400 20px ${CARD_SERIF}`;
-  spacing(1);
+  ctx.font = `400 20px ${cardSerif}`;
+  spacing(isEn ? 0 : 1);
   ctx.fillText(footnote, M, 1366, W - M * 2);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.3)';
   ctx.font = `400 17px ${CARD_MONO}`;
-  spacing(4);
+  spacing(isEn ? 1.5 : 4);
   ctx.fillText(t.t('disclaimer'), M, H - 40);
   ctx.textAlign = 'right';
   ctx.fillText('DROPLET2000.COM', W - M, H - 40);

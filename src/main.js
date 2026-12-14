@@ -878,7 +878,7 @@ function applyI18n() {
     b.textContent = t.t('challengeBanner', { seed, score, side: t.t(side === 'fleet' ? 'playFleet' : 'playDroplet') });
     b.classList.remove('hidden');
   }
-  if (app.screen === 'playing') buildActionDock();
+  if (app.screen === 'playing' || app.screen === 'paused') buildActionDock();
   if (app.screen === 'settlement' && currentReport().summary) populateSettlementUI();
   if (app.dailyModal.open) {
     syncDailyModalChrome();
@@ -1021,7 +1021,9 @@ function buildActionDock() {
     const keyMatch = /\s*\(([^)]+)\)\s*$/.exec(text);
     const key = keyMatch ? keyMatch[1] : '';
     const name = keyMatch ? text.slice(0, keyMatch.index) : text;
-    b.innerHTML = `<span class="k">${escapeHtml(key === 'Space' ? '␣' : key)}</span><span class="n">${escapeHtml(name)}</span><span class="sub">${sub}</span>`;
+    const isSpace = key === 'Space';
+    const keyLabel = isSpace ? (t.lang === 'en' ? 'SPACE' : '空格') : key;
+    b.innerHTML = `<span class="${isSpace ? 'k k-space' : 'k'}">${escapeHtml(keyLabel)}</span><span class="n">${escapeHtml(name)}</span><span class="sub">${sub}</span>`;
     b.title = text;
     b.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -1046,7 +1048,39 @@ function buildActionDock() {
     tickCosts = [30, 35, 50];
   }
   document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick, i) => {
-    tick.style.left = `${tickCosts[i] ?? 0}%`;
+    const cost = tickCosts[i] ?? 0;
+    tick.style.left = `${cost}%`;
+    tick.dataset.cost = String(cost);
+  });
+}
+
+function setSkillBtnState(el, state, subText, meterPct = 0, barPct = 0) {
+  if (!el) return;
+  const isReady = state === 'ready';
+  const prevReady = el._prevSkillReady;
+  el.classList.toggle('active', state === 'active');
+  el.classList.toggle('ready', isReady);
+  el.classList.toggle('cooling', state === 'cooling');
+  el.classList.toggle('no-energy', state === 'no-energy');
+  el.classList.toggle('blocked', state === 'blocked');
+  el.classList.toggle('insufficient', state !== 'ready' && state !== 'active');
+  el.style.setProperty('--meter', `${Math.max(0, Math.min(100, meterPct)).toFixed(1)}%`);
+  el.style.setProperty('--bar', `${Math.max(0, Math.min(100, barPct)).toFixed(1)}%`);
+  const subEl = el.querySelector('.sub');
+  if (subEl && subEl.textContent !== subText) subEl.textContent = subText;
+  if (prevReady === false && isReady && !settings.reducedFx) {
+    el.classList.remove('ready-flash');
+    void el.offsetWidth;
+    el.classList.add('ready-flash');
+  } else if (!isReady) {
+    el.classList.remove('ready-flash');
+  }
+  el._prevSkillReady = isReady;
+}
+
+function updateEnergyTicks(currentEnergy) {
+  document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick) => {
+    tick.classList.toggle('reached', currentEnergy >= Number(tick.dataset.cost || 0));
   });
 }
 
@@ -1078,40 +1112,43 @@ function updateHudDom() {
     $('energy-bar-lbl').textContent = t.t('energy');
     $('energy-bar-val').textContent = `${eNow} / ${cfg.energyMax} ϟ`;
     $('energy-bar-fill').style.width = `${Math.min(100, (droplet.energy / cfg.energyMax) * 100).toFixed(1)}%`;
+    updateEnergyTicks(droplet.energy);
 
     const bSnap = $('act-snap');
     if (bSnap) {
-      const canSnap = droplet.energy >= cfg.skillCostSnap && !isSnapping;
-      bSnap.classList.toggle('active', isSnapping);
-      bSnap.classList.toggle('ready', canSnap);
-      bSnap.classList.toggle('insufficient', !canSnap && !isSnapping);
-      bSnap.querySelector('.sub').textContent = isSnapping ? (t.lang === 'en' ? 'PIERCING' : '贯穿中') : `${cfg.skillCostSnap} ϟ`;
+      if (isSnapping) {
+        setSkillBtnState(bSnap, 'active', t.lang === 'en' ? 'PIERCING' : '贯穿中', 0, 100);
+      } else if (droplet.energy < cfg.skillCostSnap) {
+        setSkillBtnState(bSnap, 'no-energy', `${cfg.skillCostSnap} ϟ`, 0, (droplet.energy / cfg.skillCostSnap) * 100);
+      } else {
+        setSkillBtnState(bSnap, 'ready', `${cfg.skillCostSnap} ϟ`, 0, 100);
+      }
     }
     const bDragon = $('act-dragon');
     if (bDragon) {
-      const canDragon = droplet.energy >= cfg.skillCostDragon && droplet.dragonTimer <= 0 && droplet.dragonCd <= 0;
-      bDragon.classList.toggle('active', droplet.dragonTimer > 0);
-      bDragon.classList.toggle('ready', canDragon);
-      bDragon.classList.toggle('insufficient', !canDragon && droplet.dragonTimer <= 0);
-      bDragon.querySelector('.sub').textContent =
-        droplet.dragonTimer > 0
-          ? `${droplet.dragonTimer.toFixed(1)}s`
-          : droplet.dragonCd > 0
-            ? `${Math.ceil(droplet.dragonCd)}s · ${cfg.skillCostDragon}ϟ`
-            : `${cfg.skillCostDragon} ϟ`;
+      if (droplet.dragonTimer > 0) {
+        setSkillBtnState(bDragon, 'active', `${droplet.dragonTimer.toFixed(1)}s`, 0, (droplet.dragonTimer / cfg.dragonDuration) * 100);
+      } else if (droplet.dragonCd > 0) {
+        const pct = (1 - droplet.dragonCd / cfg.dragonCd) * 100;
+        setSkillBtnState(bDragon, 'cooling', `CD ${Math.ceil(droplet.dragonCd)}s`, pct, pct);
+      } else if (droplet.energy < cfg.skillCostDragon) {
+        setSkillBtnState(bDragon, 'no-energy', `${cfg.skillCostDragon} ϟ`, 0, (droplet.energy / cfg.skillCostDragon) * 100);
+      } else {
+        setSkillBtnState(bDragon, 'ready', `${cfg.skillCostDragon} ϟ`, 0, 100);
+      }
     }
     const bFlare = $('act-flare');
     if (bFlare) {
-      const canFlare = droplet.energy >= cfg.skillCostFlare && droplet.flareCd <= 0;
-      bFlare.classList.toggle('active', droplet.flareTimer > 0);
-      bFlare.classList.toggle('ready', canFlare);
-      bFlare.classList.toggle('insufficient', !canFlare && droplet.flareTimer <= 0);
-      bFlare.querySelector('.sub').textContent =
-        droplet.flareTimer > 0
-          ? `${droplet.flareTimer.toFixed(1)}s`
-          : droplet.flareCd > 0
-            ? `${Math.ceil(droplet.flareCd)}s · ${cfg.skillCostFlare}ϟ`
-            : `${cfg.skillCostFlare} ϟ`;
+      if (droplet.flareTimer > 0) {
+        setSkillBtnState(bFlare, 'active', `${droplet.flareTimer.toFixed(1)}s`, 0, (droplet.flareTimer / cfg.flareDuration) * 100);
+      } else if (droplet.flareCd > 0) {
+        const pct = (1 - droplet.flareCd / cfg.flareCd) * 100;
+        setSkillBtnState(bFlare, 'cooling', `CD ${Math.ceil(droplet.flareCd)}s`, pct, pct);
+      } else if (droplet.energy < cfg.skillCostFlare) {
+        setSkillBtnState(bFlare, 'no-energy', `${cfg.skillCostFlare} ϟ`, 0, (droplet.energy / cfg.skillCostFlare) * 100);
+      } else {
+        setSkillBtnState(bFlare, 'ready', `${cfg.skillCostFlare} ϟ`, 0, 100);
+      }
     }
   } else {
     const activeBoxes = getActiveBreakoutBoxes(w);
@@ -1119,6 +1156,8 @@ function updateHudDom() {
     const freeSlots = Math.max(0, maxSlots - activeBoxes.length);
     const locked = fleetState.phase === 0;
     const lockRem = Math.max(1, Math.ceil((fleetState.awakeTick - w.tick) / 60));
+    const lockPct = locked ? (w.tick / Math.max(1, fleetState.awakeTick)) * 100 : 100;
+    const lockTxt = t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`;
     const eNow = Math.floor(fleetState.energy || 0);
     const eMax = fleetState.energyMax || 100;
 
@@ -1132,48 +1171,55 @@ function updateHudDom() {
       : t.t('commandPower');
     $('energy-bar-val').textContent = `${eNow} / ${eMax} ϟ`;
     $('energy-bar-fill').style.width = `${Math.min(100, (eNow / eMax) * 100).toFixed(1)}%`;
+    updateEnergyTicks(fleetState.energy || 0);
 
     const bPin = $('act-fleet-pin');
     if (bPin) {
-      const canPin = !locked && fleetState.pinSkillCd <= 0 && fleetState.energy >= 30;
-      bPin.classList.toggle('active', droplet.slowTimer > 0.2);
-      bPin.classList.toggle('ready', canPin);
-      bPin.classList.toggle('insufficient', !canPin && droplet.slowTimer <= 0.2);
-      bPin.querySelector('.sub').textContent = locked
-        ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
-        : fleetState.pinSkillCd > 0
-          ? `${Math.ceil(fleetState.pinSkillCd)}s · 30ϟ`
-          : '30 ϟ';
+      if (locked) {
+        setSkillBtnState(bPin, 'blocked', lockTxt, lockPct, 0);
+      } else if (droplet.slowTimer > 0.2) {
+        setSkillBtnState(bPin, 'active', `${droplet.slowTimer.toFixed(1)}s`, 0, Math.min(100, (droplet.slowTimer / 2.6) * 100));
+      } else if (fleetState.pinSkillCd > 0) {
+        const pct = (1 - fleetState.pinSkillCd / 8.0) * 100;
+        setSkillBtnState(bPin, 'cooling', `CD ${Math.ceil(fleetState.pinSkillCd)}s`, pct, pct);
+      } else if (fleetState.energy < 30) {
+        setSkillBtnState(bPin, 'no-energy', '30 ϟ', 0, (fleetState.energy / 30) * 100);
+      } else {
+        setSkillBtnState(bPin, 'ready', '30 ϟ', 0, 100);
+      }
     }
     const bOver = $('act-fleet-overpress');
     if (bOver) {
       const hasDS = activeBoxes.length > 0;
-      const canOver = !locked && fleetState.overpressSkillCd <= 0 && fleetState.energy >= 35 && hasDS;
-      bOver.classList.toggle('active', false);
-      bOver.classList.toggle('ready', canOver);
-      bOver.classList.toggle('insufficient', !canOver);
-      bOver.querySelector('.sub').textContent = locked
-        ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
-        : fleetState.overpressSkillCd > 0
-          ? `${Math.ceil(fleetState.overpressSkillCd)}s · 35ϟ`
-          : !hasDS
-            ? (t.lang === 'en' ? 'NEED BOX' : '需先拉突围框')
-            : '35 ϟ';
+      if (locked) {
+        setSkillBtnState(bOver, 'blocked', lockTxt, lockPct, 0);
+      } else if (fleetState.overpressSkillCd > 0) {
+        const pct = (1 - fleetState.overpressSkillCd / 10.0) * 100;
+        setSkillBtnState(bOver, 'cooling', `CD ${Math.ceil(fleetState.overpressSkillCd)}s`, pct, pct);
+      } else if (fleetState.energy < 35) {
+        setSkillBtnState(bOver, 'no-energy', '35 ϟ', 0, (fleetState.energy / 35) * 100);
+      } else if (!hasDS) {
+        setSkillBtnState(bOver, 'blocked', t.lang === 'en' ? 'NEED BOX' : '需先拉突围框', 0, 0);
+      } else {
+        setSkillBtnState(bOver, 'ready', '35 ϟ', 0, 100);
+      }
     }
     const bCage = $('act-fleet-cage');
     if (bCage) {
       const isActive = Boolean(fleetState.cloudCage);
-      const canCage = !locked && fleetState.cageSkillCd <= 0 && fleetState.energy >= 50;
-      bCage.classList.toggle('active', isActive);
-      bCage.classList.toggle('ready', canCage);
-      bCage.classList.toggle('insufficient', !canCage && !isActive);
-      bCage.querySelector('.sub').textContent = locked
-        ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
-        : isActive
-          ? `${fleetState.cloudCage.timer.toFixed(1)}s`
-          : fleetState.cageSkillCd > 0
-            ? `${Math.ceil(fleetState.cageSkillCd)}s · 50ϟ`
-            : '50 ϟ';
+      if (locked) {
+        setSkillBtnState(bCage, 'blocked', lockTxt, lockPct, 0);
+      } else if (isActive) {
+        const maxT = fleetState.cloudCage.maxTimer || 4.5;
+        setSkillBtnState(bCage, 'active', `${fleetState.cloudCage.timer.toFixed(1)}s`, 0, (fleetState.cloudCage.timer / maxT) * 100);
+      } else if (fleetState.cageSkillCd > 0) {
+        const pct = (1 - fleetState.cageSkillCd / 14.0) * 100;
+        setSkillBtnState(bCage, 'cooling', `CD ${Math.ceil(fleetState.cageSkillCd)}s`, pct, pct);
+      } else if (fleetState.energy < 50) {
+        setSkillBtnState(bCage, 'no-energy', '50 ϟ', 0, (fleetState.energy / 50) * 100);
+      } else {
+        setSkillBtnState(bCage, 'ready', '50 ϟ', 0, 100);
+      }
     }
   }
 
