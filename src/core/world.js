@@ -3,7 +3,7 @@
 
 import { createSeededRNG } from './rng.js';
 import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
-import { generateShipName, HERO_SHIP_DEFS } from './names.js';
+import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
 export const DT = 1 / 60;
@@ -792,7 +792,6 @@ export function createWorld({
       // Contiguous Three-Fleet Theater Deployment (non-uniform): Asian 800 | North American 650 | European 550
       const fleetId = sc <= 3 ? 0 : (sc <= 6 || (sc === 7 && sr === 0)) ? 2 : 1;
       fleetTotals[fleetId]++;
-      const nameObj = generateShipName(shipId, L);
 
       ships.push({
         id: shipId,
@@ -823,8 +822,8 @@ export function createWorld({
         kamikazeCrit: false,
         burnTimer: 0,
         hitFuelCore: false,
-        nameZh: nameObj.zh,
-        nameEn: nameObj.en,
+        nameZh: '',
+        nameEn: '',
         fleet: fleetId,
         heroId: null,
         inCloudDensity: 0,
@@ -866,6 +865,7 @@ export function createWorld({
       heroMap[hc.def.id] = s.id;
     }
   }
+  assignFleetShipNames(ships);
 
   // Randomized 360° Mantis origin & incoming attack ray into the fleet matrix
   const mantisX = entryCos * (halfW + 460);
