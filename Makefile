@@ -6,7 +6,7 @@ PORT ?= 8080
 build:
 	node tools/build.mjs
 
-## Build Cloudflare Pages production site directory (site-dist/)
+## Build Cloudflare Workers production site directory (site-dist/)
 build-site:
 	node tools/build.mjs --site
 
@@ -53,6 +53,7 @@ test-update:
 
 ## Build bundle and run full regression test suite
 check: build test
+	node tools/bundleTest.mjs
 
 ## Run headless Chrome playtest & visual verification
 playtest: build
@@ -62,7 +63,7 @@ playtest: build
 help:
 	@echo "Available targets:"
 	@echo "  make build        Build single-file dist/index.html"
-	@echo "  make build-site   Build Cloudflare Pages production site (site-dist/)"
+	@echo "  make build-site   Build Cloudflare Workers production site (site-dist/)"
 	@echo "  make play         Build and open dist/index.html in browser"
 	@echo "  make dev          Serve src/ via HTTP (PORT=$(PORT))"
 	@echo "  make test         Run smoke + balance/replay/UI regression guard"

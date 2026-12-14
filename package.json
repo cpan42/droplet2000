@@ -1,0 +1,12 @@
+{
+  "name": "droplet2000",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:site": "node tools/build.mjs --site"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

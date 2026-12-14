@@ -29,12 +29,14 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run smoke & balance regression tests
-        run: make test
+      - name: Install pinned build tools
+        run: npm ci
+
+      - name: Check simulation, balance and packaged replays
+        run: make check
 
       - name: Build bundle & verify dist/index.html is up to date
         run: |
-          make build
           make build-site
           if ! git diff --exit-code -- dist/index.html; then
             echo "::error::dist/index.html is out of date with src/. Run 'make build' and commit the updated dist/index.html."

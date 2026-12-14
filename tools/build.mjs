@@ -1,7 +1,7 @@
-// Zero-dependency Node bundler: recursively resolves src/ ES modules into single self-contained dist/index.html
-// Also supports `--site` mode to build the Cloudflare Pages production directory (`site-dist/`)
-// with canonical/OpenGraph metadata, favicon, OG preview image, security headers, and www->apex redirects,
-// while keeping the standalone offline `dist/index.html` 100% zero-external-asset.
+// Flatten the game and its offline worker into one self-contained page.
+// --site additionally emits the production metadata and static assets.
+import { transformSync } from 'esbuild';
+import { gzipSync } from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,19 +52,41 @@ const bundledChunks = orderedFiles.map((abs) => {
 });
 
 bundledChunks.splice(workerEnd, 0, "if (typeof document === 'undefined') return;");
-const jsBundle = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;
-// Validate syntax & zero top-level duplicate declaration collisions in bundled IIFE!
+const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;
+// reportLoader serializes this function into a Blob. Lowering class fields can
+// hoist helpers outside it, leaving the worker without those definitions.
+function compact(code, loader) {
+  return transformSync(code, {
+    loader, target: 'esnext', minify: true, charset: 'utf8', legalComments: 'inline',
+  }).code.trim();
+}
+
+function reportSize(page) {
+  const bytes = Buffer.byteLength(page);
+  const gzip = gzipSync(page, { level: 9 }).length;
+  const kib = n => (n / 1024).toFixed(1);
+  const label = isSiteMode ? 'Site' : 'Offline';
+  const line = label + ': ' + kib(bytes) + ' KiB raw, ' + kib(gzip) + ' KiB gzip (' + orderedFiles.length + ' modules)';
+  console.log(line);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ' + line + '\n');
+  if (bytes > 640 * 1024 || gzip > 225 * 1024) {
+    throw new Error('Page exceeds budget (640 KiB raw / 225 KiB gzip). Check the bundle before raising limits.');
+  }
+}
+
+new Function(source);
+const jsBundle = compact(source, 'js');
 new Function(jsBundle);
-const css = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
+const css = compact(fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8'), 'css');
 let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
 
 html = html.replace(
   /<link\s+rel="stylesheet"\s+href="\.\/style\.css"\s*\/>/,
-  `<style>\n${css}\n</style>`
+  () => `<style>\n${css}\n</style>`
 );
 html = html.replace(
   /<script\s+type="module"\s+src="\.\/main\.js"><\/script>/,
-  `<script>\n${jsBundle}\n</script>`
+  () => `<script>\n${jsBundle}\n</script>`
 );
 
 if (!isSiteMode) {
@@ -72,17 +94,12 @@ if (!isSiteMode) {
   const outPath = path.join(distDir, 'index.html');
   fs.writeFileSync(outPath, html, 'utf8');
 
-  const sizeKb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
-  console.log(`Built single-file bundle: ${outPath} (${sizeKb} KB, ${orderedFiles.length} modules)`);
-
   // Self-contained hygiene check
   if (/<script[^>]+src=|<link[^>]+href=|https?:\/\//i.test(html)) {
     console.error('ERROR: External asset/link reference detected in dist/index.html!');
     process.exit(1);
   }
-  if (Number(sizeKb) > 300) {
-    console.warn(`WARNING: Bundle size ${sizeKb} KB exceeds 300 KB target!`);
-  }
+  reportSize(html);
   console.log('Self-contained zero-external-asset verification PASSED!');
 } else {
   const metaTags = [
@@ -106,7 +123,7 @@ if (!isSiteMode) {
       : []),
   ].join('\n');
 
-  const siteHtml = html.replace('</head>', `${metaTags}\n</head>`);
+  const siteHtml = html.replace('</head>', () => `${metaTags}\n</head>`);
   fs.rmSync(siteDistDir, { recursive: true, force: true });
   fs.mkdirSync(siteDistDir, { recursive: true });
   const outPath = path.join(siteDistDir, 'index.html');
@@ -117,13 +134,11 @@ if (!isSiteMode) {
     console.error('ERROR: Missing site/ directory for --site build!');
     process.exit(1);
   }
-  const copied = [];
   for (const entry of fs.readdirSync(siteSrcDir)) {
     const src = path.join(siteSrcDir, entry);
     const dst = path.join(siteDistDir, entry);
     if (fs.statSync(src).isFile()) {
       fs.copyFileSync(src, dst);
-      copied.push(entry);
     }
   }
 
@@ -143,7 +158,6 @@ if (!isSiteMode) {
       process.exit(1);
     }
   }
-  const sizeKb = (Buffer.byteLength(siteHtml, 'utf8') / 1024).toFixed(1);
-  console.log(`Built production site bundle: ${siteDistDir} (index.html ${sizeKb} KB + [${copied.join(', ')}])`);
+  reportSize(siteHtml);
   console.log('Production static site verification PASSED!');
 }

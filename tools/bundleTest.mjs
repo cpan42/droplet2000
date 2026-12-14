@@ -1,0 +1,35 @@
+// Exercise the actual minified script, including the isolated Blob worker path.
+// Source-only simulations cannot detect helpers hoisted out of dropletBundle.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
+
+const page = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert.equal(scripts.length, 1);
+const script = scripts[0][1].trim();
+assert.match(script, /^\(function \w+\(\)\{[\s\S]*\}\)\(\);$/, 'Worker must be a self-contained function');
+
+// Load only what reportLoader sends to the worker, without the browser DOM.
+const bootstrap = new Function('self', script);
+for (const replay of FEATURED_REPLAYS) {
+  let report;
+  const self = {
+    postMessage(message) {
+      assert.ok(!message.unavailable, 'Packaged worker could not reproduce ' + replay.seed);
+      if (message.report) report = message.report;
+    },
+  };
+  bootstrap(self);
+  await self.onmessage({ data: structuredClone(replay) });
+  assert.ok(report, 'Missing report for ' + replay.seed);
+  const { destroyed, escaped, overGEscaped } = report.summary;
+  assert.equal(destroyed + escaped + overGEscaped, 2000);
+  for (const key of ['destroyed', 'escaped', 'totalDistance', 'rank', 'score', 'maxChain', 'deepSeaKills', 'spearCuts']) {
+    assert.equal(report.summary[key], replay.summary[key], replay.seed + ': ' + key);
+  }
+  const last = report.clips.at(-1);
+  assert.ok(last && report.checkpoints.some(p => p.tick <= last.start && last.start - p.tick < 180),
+    'Missing checkpoint for final highlight: ' + replay.seed);
+  console.log('PASS packaged worker:', replay.seed, report.summary.score, report.clips.length, 'highlights');
+}
