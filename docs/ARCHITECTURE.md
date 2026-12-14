@@ -1,92 +1,64 @@
-# Engineering Architecture & Module Guide
+# Architecture
 
-**English** | [简体中文](./ARCHITECTURE.zh-CN.md)
+**English** · [简体中文](ARCHITECTURE.zh-CN.md) · [Start playing](../README.md)
 
-> Applies to **V4.8** · Zero External Images / Audio / Runtime Dependencies · Pure Vanilla JS (ES Modules) + HTML5 Canvas 2D + Web Audio API
+## One simulation, three ways to run it
 
----
+The browser runs a game, an isolated worker reconstructs a saved report, and a scheduled Node.js job checks Daily Arena submissions. All three import [world.js](../src/core/world.js) and the same AI. Changes to tick order, command rounding or random draws can affect all three.
 
-## 1. Module Layout
-
-```text
-droplet-vs-human-battleship/
-├── src/                           # 18 pure ES modules (runnable directly via any static server)
-│   ├── index.html                 # Page shell, HUD, settlement modal, My Battles vault & tutorial overlay
-│   ├── style.css                  # Deep-space HUD, responsive layout & mobile safe-area styles
-│   ├── main.js                    # Fixed 60Hz loop, unified input state machine, replay & onboarding orchestrator
-│   ├── core/
-│   │   ├── rng.js                 # FNV-1a + mulberry32 dual-stream PRNG (strict logic / fx isolation)
-│   │   ├── spatial.js             # Uniform spatial hash grid (fast 2,000-ship queries, raycasts & collisions)
-│   │   ├── names.js               # 35 bilingual canon flagships + procedural three-fleet roster generator
-│   │   ├── world.js               # Deterministic simulation kernel (physics, Postman routing, skills & scoring)
-│   │   ├── replay.js              # Integer action sanitizer, 24-match vault, DDR1: Base64URL & .json I/O
-│   │   ├── featuredReplays.js     # Built-in 100% Bit-Exact AI Masterclass replays (CEIL-01 & AI-F03)
-│   │   ├── i18n.js                # Full EN / 中文 dictionary (aligned with The Dark Forest English translation)
-│   │   └── platform.js            # Lightweight cross-platform adapter (Web / mobile WebView / mini-game hooks)
-│   ├── ai/
-│   │   ├── fleetAI.js             # Joint Fleet AI (4-phase awakening, readable waves & 3-lane endgame split)
-│   │   ├── dropletAI.js           # Full-kit Droplet AI (all 3 skills, thermal aggro & blind-wander blackout)
-│   │   └── masterCoach.js         # Legal-input dual-faction Grandmaster Coach (live seed coaching & subtitles)
-│   ├── render/
-│   │   ├── camera.js              # 2D camera (zoom, pan, screen shake & 90° portrait coordinate rotation)
-│   │   ├── renderer.js            # Main Canvas 2D viewport, optical macro scope, RTS minimap & offscreen sprites
-│   │   └── fx.js                  # Fixed-capacity particle ring buffers (nukes, molten trails, crits & callouts)
-│   ├── audio/
-│   │   └── audio.js               # Procedural Web Audio synth (pentatonic jade chimes, blasts & dynamic BGM)
-│   ├── ui/
-│   │   ├── shareCard.js           # Vertical star-map trajectory PNG battle-report card renderer
-│   │   └── tutorial.js            # 4-tab inline-SVG Illustrated Field Manual + 5-beat Live In-Battle Onboarding
-│   └── variants/
-│       └── config.js              # Base configuration metadata
-├── tools/                         # Zero-dependency Node.js build, test & multi-core balance audit toolchain
-│   ├── build.mjs                  # Recursive ES-module bundler producing single-file dist/index.html
-│   ├── smokeTest.mjs              # Natural-finish, 2,000-ship conservation & dual-run determinism smoke tests
-│   ├── audit800.mjs               # Multi-core worker_threads 800-match (8 profiles × 100 seeds) statistical audit
-│   ├── recordMasterReplay.mjs     # Records dual-faction Masterclass replays & verifies 100% bit-exactness
-│   ├── ceilingBench.mjs           # Fast 4-tier dual-faction benchmark runner
-│   ├── balanceLab.mjs             # Early parameter sensitivity & balance sweep utility
-│   └── chromePlaytest.mjs         # Zero-package headless Chrome CDP desktop + iPhone playtest & screenshot check
-└── dist/
-    └── index.html                 # Self-contained single-file production bundle (~545 KB, double-click ready)
+```mermaid
+flowchart TD
+  Input[Mouse, touch and keyboard] --> Main[main.js]
+  Main --> Actions[Validated commands and replay log]
+  Actions --> Sim[60 Hz simulation and AI]
+  Sim --> View[Canvas, HUD and Web Audio]
+  Sim --> History[Local recording and report]
+  History --> Rebuild[Report worker]
+  Rebuild --> Sim
+  Main -->|Online requests| Edge[Cloudflare Worker]
+  Edge --> DB[(D1)]
+  Check[Scheduled replay verifier] -->|Pending logs and verdicts| Edge
+  Check --> Sim
 ```
 
----
+## Where to change things
 
-## 2. Key Architectural Highlights
+| Responsibility | Entry points |
+| --- | --- |
+| Screen transitions, input, fixed-step accumulator | [main.js](../src/main.js), [DOM](../src/index.html), [styles](../src/style.css) |
+| State transitions, energy, scoring | [world.js](../src/core/world.js), [spatial index](../src/core/spatial.js), [deterministic math](../src/core/detMath.js) |
+| Opponents and same-seed demonstrations | [Droplet AI](../src/ai/dropletAI.js), [Fleet AI](../src/ai/fleetAI.js), [coach](../src/ai/masterCoach.js) |
+| Rendering and camera | [renderer](../src/render/renderer.js), [camera](../src/render/camera.js), [effects](../src/render/fx.js) |
+| Training, manual and pause tips | [training](../src/ui/training.js), [manual](../src/ui/fieldManual.js), [tips](../src/ui/pauseNotes.js) |
+| Language and attribution | [dictionary](../src/core/i18n.js), [quotes](../src/config/quotes.js), [credits](../src/config/credits.js) |
+| Career, persistence and reports | [career](../src/core/career.js), [platform](../src/core/platform.js), [report store](../src/core/reportStore.js) |
 
-### 2.1 Fixed 60Hz Deterministic Simulation Kernel
-- **Strict Logic / FX RNG Isolation (`src/core/rng.js`)**: Every campaign seed derives two orthogonal `mulberry32` streams (`rng.logic` and `rng.fx`) via FNV-1a. Toggling reduced FX, panning the camera, or scrubbing replays never touches `rng.logic`.
-- **Fixed Timestep `DT = 1/60`**: Completely decoupled from 60Hz / 120Hz displays. The `0.28×` Tactical Slow-Mo while dragging boxes scales only the frame `accumulator`, never `DT` — guaranteeing 100% bit-exact replay parity.
-- **Unified Sanitized Command Pipe (`dispatchPlayerAction`)**: Live inputs and replay playback share one integer-quantized action tuple format, keeping complete 5-minute 2,000-ship battle logs at **`2–10 KB`**. See [REPLAY_SYSTEM.md](./REPLAY_SYSTEM.md).
+The simulation advances by 1/60 second per tick. Rendering can sample multiple steps. Camera movement and particles must stay outside logic randomness. The existing low-performance path reduces visual effects when frame rates drop. Read [game design](GAME_DESIGN.md) before changing simulation parameters and [replay internals](REPLAY_SYSTEM.md) before changing serialization.
 
-### 2.2 High-Throughput 2,000-Ship Rendering & Hybrid Postman Routing
-- **Offscreen Procedural Warship Sprites**: At startup, 3 fleet hull designs × 7 ship states (`21` supersampled `160×68` textures with baked hull/engine glow) are rendered once to offscreen canvases, keeping per-frame draw calls ultra-light on both desktop and mobile.
-- **Uniform Spatial Hash Grid (`src/core/spatial.js`)**: Powers real-time penetration raycasts, box queries, outer-ring anti-stacking separation, and ship-to-ship panic collisions at only **`~0.11–0.13 ms/tick`** pure simulation time.
-- **Hybrid Postman Solver (`buildPostmanRoute`)**: Automatically switches between **boustrophedon S-strip sweeps** for intact columns and **2-Opt crossing-free TSP** for scattered clusters, layered strictly under `P0 Ahead Four → P1 Deep-Sea → P2 Regular → P3 Abandoned Hulks`.
+## Build outputs
 
-### 2.3 Procedural Web Audio Soundscape & Zero-Dep Single-File Bundler
-- **Zero Audio Files**: All sound effects (pentatonic jade-chime kill chains, Droplet halo pulses, distance-attenuated fusion blasts, Ahead-Four shrieks, EM brakes, and crit chords) are synthesized in real time via `OscillatorNode`, `BiquadFilterNode`, noise buffers, and a master compressor.
-- **Zero-Dependency Bundler (`tools/build.mjs`)**: Topologically inlines all 18 ES modules, CSS, and HTML using pure Node.js into a single offline-playable `dist/index.html`, then runs self-containment and syntax checks.
+[The build script](../tools/build.mjs) traverses the static relative imports of `core/reportWorker.js` first, then `main.js`, visiting shared modules once. Keep imports in the supported named, relative form. Top-level declarations share one function scope after flattening. A worker exits before any DOM initialization. The browser can serialize that function into a Blob without a second copy of the engine.
 
----
+Run `npm ci` for the pinned build-time esbuild binary. Native class fields must stay inside the serialized function. The packaged replay test catches missing helpers and mismatched scores. The raw and gzip limits for each HTML page are 640 and 225 KiB. CI reports both sizes and the offline byte change.
 
-## 3. Development & Verification Commands
+| Command | Output | Contract |
+| --- | --- | --- |
+| `make dev` | HTTP server for `src/` | Uncompressed modules, no production bindings |
+| `make build` | Tracked `dist/index.html` | Inline CSS and JS, no network dependency |
+| `make build-site` | Ignored `site-dist/` | Online configuration, metadata, headers, favicon and social image |
 
-Requires **Node.js ≥ 18** (zero `npm install` needed):
+Screenshots in `docs/` only appear in documentation. The production page permits the Turnstile loader. The offline game has no loader. The site build uses `SITE_ORIGIN` and `TURNSTILE_SITEKEY` for public values.
 
-```bash
-# 1. Build single-file bundle dist/index.html
-node tools/build.mjs
+## Online boundary
 
-# 2. Run natural-finish, conservation & dual-run determinism smoke tests
-node tools/smokeTest.mjs
+[worker/index.js](../worker/index.js) routes requests using [wrangler.jsonc](../wrangler.jsonc). Static files are served through `ASSETS`. D1 uses `DB` and the ordered [SQL migrations](../migrations). Use `make dev-worker` with Wrangler for local integration. The local configuration and D1 state are separate from production.
 
-# 3. Run multi-core 800-match (8 profiles × 100 seeds) balance audit (pass N for seeds/profile)
-node tools/audit800.mjs 100
+| Route | Role |
+| --- | --- |
+| `/api/daily`, `/api/daily/submit`, `/api/daily/replay/:id` | Daily boards, submissions and public recordings |
+| `/api/replays/share`, `/api/replays/:code`, `/r/:code` | Replay uploads, retrieval and HTML with per-replay Open Graph metadata |
+| `/api/likes`, `/api/metrics`, `/api/feedback` | Site interactions, aggregate analytics and feedback |
+| `/api/internal/pending`, `/api/internal/verify-results` | Authenticated queue used by the [scheduled verifier](../tools/verifyDailyReplays.mjs) |
+| `/api/health` | Service readiness |
 
-# 4. Re-record and 100% bit-exact verify built-in Masterclass replays
-node tools/recordMasterReplay.mjs
-
-# 5. Run headless Chrome desktop + iPhone playtest & screenshot verification (macOS Chrome)
-node tools/chromePlaytest.mjs
-```
+The scheduled workflow runs every 15 minutes and skips verification when its admin secret is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.

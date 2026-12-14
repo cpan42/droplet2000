@@ -1,100 +1,49 @@
-# DOOMSDAY: THE DROPLET (《末日之战：水滴》)
+# Doomsday: The Droplet
 
-**English** | [简体中文](./README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Play in your browser](https://droplet2000.com/) · [Download the offline game](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
 
-> **1 Invincible Strong-Interaction Probe vs. 2,000 Human Stellar-Class Warships**  
-> A **zero-external-asset, zero-dependency, single-file** asymmetric space tactics game inspired by the Doomsday Battle in Cixin Liu's ***The Dark Forest*** (*Remembrance of Earth's Past*, Book II).
+One probe faces 2,000 ships. In Liu Cixin’s *The Dark Forest*, only two ships escape the battle. Can you bring more of them home? Or can you catch them all?
 
----
+[![The Droplet and Joint Fleet at the faction selection screen](docs/screenshots/title-en.jpg)](https://droplet2000.com/)
 
-## Highlights
+## Your first battle
 
-- **100% Self-Contained & Zero External Assets**: Zero external images, audio files, fonts, or third-party runtime libraries. Built purely with Vanilla JavaScript ES Modules, HTML5 Canvas 2D procedural warship sprites/FX, and a Web Audio API pentatonic jade-chime synthesizer. Compiles into a single offline-playable [`dist/index.html`](./dist/index.html) (~545 KB) — double-click to play locally or drop straight onto GitHub Pages.
-- **Asymmetric Dual-Faction Mirror Gameplay (One Deterministic Engine, Two Seats)**:
-  - **💧 Play as The Droplet (Postman Hunter)**: Right-drag Kill Boxes and watch The Droplet carve optimal Postman routes (S-strip skewers for intact columns / 2-Opt TSP for scattered clusters). Combine **`Q` Apex Snap**, **`E` Deep-Sea Flare**, **`Space` Silver Dragon**, and manual crit surges to chase the canon ceiling (**≤2 escaped ships = SSS**).
-  - **🛡️ Command the Human Joint Fleet (Desperate Breakout)**: Endure the opening **15-second Canon Hubris Lock** (The Droplet is invisible while Queue 1 burns), then unleash the exact same Right-Drag gesture to draw **Deep-Sea Breakout Boxes** (compact **S** boxes stay stealthy & fast; wide **B/C** boxes spike thermal aggro to lure The Droplet as decoys; launching a manual box refunds **`+6⚡`**). Master **`Q` EM Brake**, **`E` Overpressure**, **`Space` Kamikaze Cloud** (8 warships ignite 120G Ahead Four to shatter Droplet's lock & trap it in 4.5s blind wander), and the **`<18%` Last-Stand Overdrive** climax to rewrite humanity's fate.
-- **2,000 Warships Across Three Stellar Fleets + RTS Multi-View HUD**: Asian Fleet (`800` · pale brass), North American Fleet (`650` · slate blue), and European Fleet (`550` · sage), complete with a **synchronized optical macro scope (`V`)**, **Warcraft-style RTS tactical minimap (`M`)**, automatic **`0.28×` Tactical Slow-Mo** while dragging boxes, an **immersive 5-beat Live In-Battle Onboarding**, and a **five-tab Illustrated Field Manual with a searchable 60-term glossary and 40 tactical tips per side**.
-- **60Hz Deterministic War Replays, AI Masterclasses & Shareable Star-Map Cards**: Full 2,000-ship battles compress into **`2–10 KB`** input logs supporting `1×–8×` playback, `<0.5s` timeline scrubbing, `DDR1:` share codes/URLs, two built-in **100% Bit-Exact AI Masterclass replays** (Droplet `0` escapes / Fleet `248` escapes), live **"Watch AI Play Your Exact Seed"** coaching, and vertical PNG trajectory battle reports.
-- **Bilingual (`EN / 中文`) & Mobile-First Portrait Adaptation**: Instant in-game language switching (using official *The Dark Forest* English terminology) and automatic `90°` world rotation on iOS/Android portrait screens with one-finger box-drag controls.
+**The Droplet** · Right-drag along a single row and release. A narrow box gives the probe a short path through the formation. Hold Shift while drawing another box to queue it. Save a burst of speed for ships about to cross the outer ring.
 
----
+**Joint Fleet** · Watch the probe enter. Once command unlocks, right-drag around a small group near the edge. Start another breakout on the opposite side. Ships must finish Deep-Sea preparation and ignite before they can escape.
 
-## Quick Start
+On a touchscreen, drag with one finger to give orders and use two fingers to pan and zoom. On desktop, pan with the left or middle button and zoom with the wheel. Press **Esc** to pause. **Training** walks you through either side. The **Field manual** includes illustrated tactics and a searchable glossary.
 
-### Option 1: Play Immediately (Zero Setup)
-Download and open [`dist/index.html`](./dist/index.html) directly in any modern browser.
+| Follow the probe | Review the battle |
+| --- | --- |
+| [![Silver trails through the fleet in a recorded battle](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A battle report with the trajectory, event log and highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
 
-### Option 2: Local Development & Verification (Node.js ≥ 18, Zero `npm install`)
+## Play again
 
-```bash
-# 1. Serve the repository locally to run modular src/ directly
-npx serve .
-# Open http://localhost:3000/src/index.html
+- **Daily Arena** gives both sides a shared seed that resets at midnight UTC. Yesterday’s map remains available for practice. Online results are replayed on the server for verification.
+- **My battles** keeps up to 24 local recordings alongside two master demonstrations. Open Details for the map and log, jump to a highlight, or export a recording before switching devices.
+- Track personal bests and 20 achievements. Try the other side on the same seed to see how differently the battle unfolds.
 
-# 2. Rebuild the self-contained single-file bundle dist/index.html
-node tools/build.mjs
+## Run locally
 
-# 3. Run full-difficulty natural-finish & determinism smoke tests
-node tools/smokeTest.mjs
+For offline play, save [dist/index.html](dist/index.html) and open it directly. The game draws ships, backgrounds and effects with Canvas 2D and synthesizes sound with Web Audio. It needs no external game assets or runtime packages. Rankings, short replay links and feedback require the online service.
 
-# 4. Run multi-core 800-match (8 profiles × 100 seeds) statistical balance audit
-node tools/audit800.mjs 100
+For development use a current Node.js 22 release (22.13+), npm, Make and Python 3.
+
+```sh
+npm ci
+make dev            # http://localhost:8080
+make check          # Build and test simulation, content and packaged replays
+make build-site     # Generate site-dist/ for Cloudflare Workers
+make playtest       # Exercise both sides in Chrome
 ```
 
----
+[Architecture](docs/ARCHITECTURE.md) · [Game rules and scoring](docs/GAME_DESIGN.md) · [Replay format](docs/REPLAY_SYSTEM.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-## Controls (Unified Across Both Factions)
+## Data and credits
 
-Desktop mouse & keyboard bindings are **100% identical** on both sides:
+Offline play makes no network requests. Local saves belong to this browser and origin. The website uses cookie-free aggregate analytics that respect DNT and GPC. Sharing a short link uploads the replay. Arena submissions include the input log for verification. Feedback can include an optional reply address and is stored separately from analytics.
 
-| Input | The Droplet | Human Joint Fleet |
-| :--- | :--- | :--- |
-| **Right-Drag** | Draw rectangular **Kill Box** (auto `0.28×` slow-mo) | Draw **Deep-Sea Breakout Box** (auto `0.28×` slow-mo; big box lures, compact S-box steals escapes) |
-| **Right-Click** | Instant surgical intercept box | Instant compact **S-grade** Breakout Box |
-| **`Shift` + Right-Drag** | Queue next Kill Box for seamless handoff | — |
-| **Left-Drag / Middle / Arrows** | Pan battlefield freely | Pan battlefield freely |
-| **Scroll Wheel** | Smooth zoom in / out | Smooth zoom in / out |
-| **`Q` Skill** | **Apex Snap** (`30⚡` · `+20⚡` Spear-Cut refund) | **EM Brake** (`30⚡` · sharp speed brake on Droplet) |
-| **`E` Skill** | **Deep-Sea Flare** (`25⚡` · map-wide reveal & stall) | **Overpressure** (`35⚡` · cleanse Flare & `+28%` surge) |
-| **`Space` Ultimate** | **Silver Dragon** (`65⚡` · chain blasts & cloud firestorms) | **Kamikaze Cloud** (`50⚡` · 8-ship Ahead-Four charge, `4.5s` blind wander) |
-| **`V` / `M` / `R` / `Esc`** | Toggle Scope / Minimap / Restart / Pause or Skip Tutorial | Toggle Scope / Minimap / Restart / Pause or Skip Tutorial |
+![The credits roll over drifting wreckage near Jupiter](docs/screenshots/credits-en.jpg)
 
----
-
-## Repository Structure
-
-```text
-├── src/                    # 18 pure Vanilla JS + Canvas 2D + Web Audio ES modules
-│   ├── core/               # 60Hz deterministic engine, dual-stream RNG, spatial hash, replay codec, i18n
-│   ├── ai/                 # Joint Fleet AI, full-kit Droplet AI & dual-faction Master Coach
-│   ├── render/             # Main viewport, offscreen warship sprites, optical scope, RTS minimap & FX pool
-│   ├── audio/              # Procedural Web Audio pentatonic jade-chime & space synth
-│   └── ui/                 # Vertical star-map PNG share cards, inline-SVG manual & live onboarding
-├── tools/                  # Zero-dependency Node.js bundler, smoke test, 800-match audit & replay verifier
-├── docs/                   # Bilingual (EN & 中文) Game Design, Architecture & Replay System specs
-└── dist/
-    └── index.html          # Self-contained single-file production bundle (ready to play / deploy)
-```
-
----
-
-## Documentation
-
-| Topic | English | 简体中文 |
-| :--- | :--- | :--- |
-| **Game Design & Balance Spec (V4.8)** | [docs/GAME_DESIGN.md](./docs/GAME_DESIGN.md) | [docs/GAME_DESIGN.zh-CN.md](./docs/GAME_DESIGN.zh-CN.md) |
-| **Engineering Architecture & Modules** | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | [docs/ARCHITECTURE.zh-CN.md](./docs/ARCHITECTURE.zh-CN.md) |
-| **Deterministic War Replay System** | [docs/REPLAY_SYSTEM.md](./docs/REPLAY_SYSTEM.md) | [docs/REPLAY_SYSTEM.zh-CN.md](./docs/REPLAY_SYSTEM.zh-CN.md) |
-
----
-
-## Privacy & Telemetry
-
-- **Offline standalone bundle (`dist/index.html`)**: 100% network-free — makes **zero** HTTP requests and sets zero cookies.
-- The online site uses first-party, cookie-free aggregate analytics and honors browser **Do Not Track (DNT)** and **Global Privacy Control (GPC)** signals.
-- **About → Feedback** lets you send up to 300 characters to the site administrators. The site saves your message, submission time, a random submission ID for retries and an optional email address for replies. Feedback and contact details stay separate from analytics.
-
-## Disclaimer
-
-- This is a non-commercial, open-source sci-fi fan tribute inspired by Cixin Liu's ***The Dark Forest***. All original novel IP and trademarks belong to their respective copyright holders.
-- The game includes short quotations from *The Dark Forest* and English renderings prepared for the game. All visuals and audio are generated procedurally.
+A non-commercial fan tribute to Liu Cixin’s *The Dark Forest*. The setting and brief quotations belong to their respective rights holders. English renderings of the quotations are by the project. See [the credits](src/config/credits.js) or open **About** in the game.

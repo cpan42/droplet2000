@@ -1,182 +1,58 @@
-# 确定性战争录像与回放系统技术文档
+# 录像、战报与精彩时刻
 
-[English](./REPLAY_SYSTEM.md) | **简体中文**
+[English](REPLAY_SYSTEM.md) · **简体中文** · [玩法与计分](GAME_DESIGN.zh-CN.md)
 
-> 适用版本：V4.8（架构自 V2.6 起持续演进） · 关联核心模块：[`src/core/rng.js`](../src/core/rng.js)、[`src/core/world.js`](../src/core/world.js)、[`src/core/replay.js`](../src/core/replay.js)、[`src/core/featuredReplays.js`](../src/core/featuredReplays.js)、[`src/main.js`](../src/main.js)、[`tools/recordMasterReplay.mjs`](../tools/recordMasterReplay.mjs)
+可跨设备传输的录像保存玩家指令。战报和精彩时刻的检查点是从指令推导出的缓存。换设备时导出录像，新浏览器就可以还原战报。
 
----
+## 从下令到回放
 
-## 1. 核心理念与技术选型
+1. [dispatchPlayerAction](../src/core/replay.js) 先规范化输入，再执行指令。只有执行结果不为 `false` 才记录 `[world.tick, code, ...args]`。坐标使用取整后的战场单位。
+2. [createReplayWorldInstance](../src/core/battleReport.js) 用相同种子、阵营和难度创建战局。舰队录像还会恢复初始编队选择。
+3. **推进每个模拟步之前**，按原顺序执行所有到期指令。对手 AI 重新计算。[逻辑和特效的随机数流](../src/core/rng.js)相互独立。需要跨端一致的模拟运算使用[确定性数学函数](../src/core/detMath.js)。
+4. 终局时比较重算结果与原摘要。帧率、镜头、特效和界面语言都不应改变战斗结果。
 
-在《末日之战：水滴》的单场 ~5 分钟对局中，战场同时存在 **2,000 艘恒星级战舰**、动态空间哈希网格、金属残骸云、电磁弹幕、前进四光矛与随机恐慌碰撞。要在纯前端单文件（零后端、零外部依赖）中实现“本地保存 + 一键分享 + 自由视角观摩”的完整战争录像，常见有三种方案：
+| 阵营 | 指令码 | 参数 | 含义 |
+| --- | --- | --- | --- |
+| 水滴 | `B` / `N` | x0, y0, x1, y1 | 替换框 / 预排框 |
+| 水滴 | `Q` | x, y | 快速拦截 |
+| 水滴 | `S` / `F` / `D` | 无 | 锐角穿刺 / 强光扫深海 / 银光巨龙 |
+| 舰队 | `O` | x0, y0, x1, y1 | 突围框 |
+| 舰队 | `H` / `R` / `Z` | 无 | 电磁急停 / 超压注液 / 舍身铸云 |
 
-| 方案 | 实现方式 | 5 分钟单局体积 | 播放时能否自由缩放/移图/切小窗 | CPU/内存开销 |
-| :--- | :--- | :---: | :---: | :---: |
-| 视频录屏（`MediaRecorder`） | 录制 Canvas 视频帧 | `40 ~ 150 MB` | ❌ 固定死视角，无法操作小地图/微距镜 | 高 |
-| 全量帧状态快照 | 每帧保存 2,000 舰坐标/状态 | `~80 ~ 200 MB` | ✅ 支持 | 极高（GC 压力大） |
-| **确定性指令流录像（本方案）** | **保存开局种子 + 玩家操作指令流，回放时由引擎实时重演** | **`2 ~ 10 KB`** | **✅ 100% 支持自由缩放、拖图、微距镜、小地图与 1×~8× 倍速** | **极低（与正常游玩一致）** |
+录像码与按键独立。例如水滴玩家按 Q，录像里记录的是 `S`。保留 `T`、`X`、`Y` 等历史指令的分派逻辑。新增指令时，同时更新参数处理、执行分派和服务器校验。
 
-本系统采用与《魔兽争霸 III》（`.w3g`）、《星际争霸 II》（`.SC2Replay`）同源的 **确定性帧同步指令流录像（Deterministic Input-Log Replay）** 架构：
+## 文件与分享
 
-> **核心公式**：
-> $$\text{完整 2,000 舰战局过程} = F_{\text{引擎}}\big(\text{Seed},\ \text{Side},\ \text{Difficulty},\ \{(\text{tick}_i,\ \text{cmd}_i,\ \text{args}_i)\}_{i=1}^{M}\big)$$
+v1 记录包含编号、创建时间、双语标题与说明、种子、阵营、难度、时长、摘要和指令数组。优先使用 `exactTicks`，缺少时再读 `totalTicks`。`DDR1:` 后是 UTF-8 JSON 的 Base64URL 编码。短键 `s`、`p`、`d`、`k`、`sm` 和 `ac` 分别表示种子、阵营、难度、步数、摘要和动作。兼容旧档时需区分字段缺失与数值为零，例如部分旧录像没有 `overGEscaped`。
 
-只要模拟内核 $F_{\text{引擎}}$ 满足**严格确定性（Determinism）**，只需保存几十到几百条稀疏的玩家指令，就能在任意浏览器、任意设备上 **100% 比特级逐帧还原** 2,000 艘战舰的每一次随机偏航、恐慌相撞、燃料舱殉爆与前进四突围。
+- **离线版**支持导出 JSON 文件，复制 DDR1 分享码，再从「我的战局」导入。
+- **在线版**分享时把录像交给[录像服务](../worker/replays.js)。`/r/:code` 页面带有专属社交预览信息，打开后启动回放。仍支持 `#replay=DDR1:…` 长链接。同种子挑战会新开一局，玩家可以自行下令。
+- **每日竞技场**另有独立的[定时验算任务](../tools/verifyDailyReplays.mjs)，重放待验指令并回传判定结果。仅凭本地战报无法获得榜单名次。
 
----
+## 我的战局
 
-## 2. 系统架构与工作流
+| 数据 | 位置 | 保留方式 |
+| --- | --- | --- |
+| 指令和成绩 | localStorage `dd_my_battles_v1` | 最多 24 份本地记录，按时间倒序展示 |
+| 大师示范 | [featuredReplays.js](../src/core/featuredReplays.js) | 两份内置示范排在个人记录之后 |
+| 战报 | IndexedDB `dd_battle_reports` → `reports` | 与录像关联，身份不匹配时失效 |
+| 近期战报 | 页面内存 | 最多四份 |
 
-### 2.1 模块协作关系
+[战报存储](../src/core/reportStore.js)除编号外还核对种子、阵营、难度、精确步数和指令。[加载器](../src/core/reportLoader.js)在页面空闲时预热近期录像和示范，优先处理可见行。玩家点击可复用运行中的任务。实战开始或页面隐藏时停止后台还原。浏览器存储不可用时，旧录像可能需要重新计算。Worker 不可用时，仅在玩家请求后才由主线程还原。
 
-```mermaid
-flowchart LR
-    subgraph Input["输入与录制层"]
-        Live["实时玩家操作<br/>(鼠键 / 触控 / 小地图)"] --> Dispatch["dispatchPlayerAction()<br/>整数化参数 + 执行 + 记录"]
-        Dispatch --> Recorder["ReplayRecorder<br/>[tick, code, ...args]"]
-    end
+[战报 Worker](../src/core/reportWorker.js) 在开发环境以模块形式运行，单文件中使用序列化打包函数创建的 Blob。它所需的依赖必须在函数内部，运行时无需音频、DOM 或正在进行的对局。打开「详情」不会重复解锁成就或提交竞技场成绩。
 
-    subgraph Engine["确定性 60Hz 模拟内核"]
-        RNG["createSeededRNG(seed)<br/>FNV-1a + mulberry32<br/>logic 流 / fx 流严格隔离"] --> World["BattleWorld (DT = 1/60s)<br/>2,000 舰物理 + 邮差求解 + 敌方 AI"]
-        Dispatch --> World
-        Player["ReplayPlayer<br/>按 tick 注入录制指令"] --> World
-    end
+## 定位与回看
 
-    subgraph Vault["存储与分享层 (replay.js)"]
-        Recorder -->|终局结算| Finalize["finalizeReplayRecord()"]
-        Finalize --> Local["localStorage<br/>dd_my_battles_v1 (最近 24 局)"]
-        Finalize --> Codec["分享编解码<br/>DDR1:Base64URL / .json"]
-        Featured["featuredReplays.js<br/>内置大师局 (CEIL-01 & AI-F03)"] --> UI["「我的战局」面板"]
-        Local --> UI
-        Codec --> UI
-        UI -->|选择播放 / 链接直开| Player
-    end
+完整录像可选 1、2、4、8 倍速。普通进度条向后跳时从种子重建，向前跳时依次演算并执行指令。同种子教练会实时生成新的操作。
 
-    World --> Render["BattleRenderer<br/>主战场 + 左侧微距镜 + 右下小地图"]
-```
+[精彩时刻](../src/core/highlights.js)从首次穿刺、银光巨龙爆发、最高连穿、截杀、最后一艘活舰逃逸中选取片段。通常从事件前 7 秒开始，靠近终局时会调整至适合 11 秒片段的起点。[检查点](../src/core/clipCheckpoints.js)每 180 步采样一次，仅保留相关片段需要的前置状态，包括舰船字段、空间网格、随机数状态和指令位置。播放器恢复就近状态，再分批推进到片段起点，期间可以取消。没有检查点时可从头还原，耗时更长。
 
-### 2.2 录制与回放时序
+## 回归样本
 
-```mermaid
-sequenceDiagram
-    participant User as 玩家 / 观众
-    participant Main as main.js (60Hz 主循环)
-    participant Rep as replay.js (录制/编解码)
-    participant World as world.js (确定性内核)
+| 种子 | 模拟步数 | 歼灭 | 活舰逃逸 | 过载死舰逃逸 | 总分 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CEIL-01 | 18,935 | 1,999 | 0 | 1 | 17,209 |
+| AI-F03 | 16,707 | 1,752 | 248 | 0 | 25,798 |
 
-    Note over User,World: 阶段一：实战录制
-    User->>Main: 拖动猎杀框/突围框 / 按 Q·E·Space
-    Main->>Rep: dispatchPlayerAction(world, recorder, 'B', x0, y0, x1, y1)
-    Rep->>Rep: sanitizeActionArgs() 整数化坐标
-    Rep->>World: applyReplayAction() 立即生效
-    Rep->>Rep: recorder.actions.push([world.tick, 'B', ...])
-    Main->>World: stepWorld(DT = 1/60)
-    World-->>Main: 终局 (activeCount === 0)
-    Main->>Rep: finalizeReplayRecord() -> 自动写入 localStorage
-
-    Note over User,World: 阶段二：录像回放
-    User->>Main: 点击播放 / 粘贴 DDR1: 分享码 / 打开 #replay= 链接
-    Main->>World: createWorld({ seed, playerSide, difficulty })
-    loop 每帧推进 (按 1× / 2× / 4× / 8× 步进)
-        Main->>Rep: 取出所有 action.tick <= world.tick 的指令
-        Rep->>World: applyReplayAction(world, action)
-        Main->>World: stepWorld(DT = 1/60)
-    end
-```
-
----
-
-## 3. 四大确定性铁律
-
-1. **全逻辑禁用 `Math.random()`，实施双流种子伪随机隔离（[`src/core/rng.js`](../src/core/rng.js)）**：
-   - 由种子经 FNV-1a 派生 `rng.logic`（`baseHash ^ 0x9e3779b9`，独占所有物理/判定/AI 抽签）与 `rng.fx`（`baseHash ^ 0x85ebca6b`，专供视觉粒子/火花/震动）。
-   - 观众在回放中开关低性能特效、缩放镜头或快进跳转绝不会消耗 `rng.logic`，杜绝回放分叉。
-2. **固定 60Hz 步长累加器（`DT = 1/60`）**：
-   - 与 60Hz / 120Hz 屏幕刷新率彻底解耦，所有计时均以整数帧号 `world.tick` 为准；
-   - 拉框 `0.28×` 战术子弹时间仅缩放 `accumulator`，不修改 `DT`，100% 保持比特级一致。
-3. **实战与回放共用“参数清洗”统一指令入口（`dispatchPlayerAction`）**：
-   - 所有输入均先经 `sanitizeActionArgs()` 整数化（`Math.round()`）后再执行实战与录制，保证 **实战参数 === 录像参数 === 回放参数**。
-4. **只录玩家侧，敌方 AI 随内核原生确定性重演**：
-   - `stepWorld(world, updateDropletAI, updateFleetAI)` 内部仅按固定帧周期调用敌方 AI 并读取 `world.rng.logic`，无需记录任何 AI 指令。
-
----
-
-## 4. 录像数据结构与紧凑指令协议
-
-### 4.1 录像记录对象（Schema `v: 1`）
-
-```json
-{
-  "v": 1,
-  "id": "featured_ai_master_ceil-01",
-  "featured": true,
-  "seed": "CEIL-01",
-  "playerSide": "droplet",
-  "difficulty": "normal",
-  "totalTicks": 19140,
-  "exactTicks": 19136,
-  "summary": {
-    "rank": "SSS",
-    "score": 17507,
-    "destroyed": 1999,
-    "escaped": 0,
-    "elapsedSec": 319
-  },
-  "actions": [
-    [42, "B", -940, -135, -260, -3],
-    [126, "F"],
-    [252, "S"]
-  ]
-}
-```
-
-### 4.2 紧凑指令元组定义（V4.8 现行指令 + 历史兼容码）
-
-每条指令为极简 JSON 数组 `[tick, code, ...args]`，按阵营分为两类：
-
-| 阵营 | 指令码 `code` | 参数列表 `...args` | 对应内核函数 | 说明 |
-| :---: | :---: | :--- | :--- | :--- |
-| 水滴 | `'B'` | `x0, y0, x1, y1`（整数） | `setDropletKillBox(..., false)` | 右键拖拽拉出矩形猎杀框 |
-| 水滴 | `'N'` | `x0, y0, x1, y1`（整数） | `queueDropletKillBox(...)` | `Shift + 右键` 预排下一顺位猎杀框 |
-| 水滴 | `'Q'` | `x, y`（整数） | `quickInterceptAt(x, y)` | 右键单击 / 小地图右键精准斩首 |
-| 水滴 | `'S'` | 无 | `commandDropletSnapSkill()` | 技能：锐角穿刺（`Q`，`30⚡`） |
-| 水滴 | `'D'` | 无 | `commandDropletDragonSkill()` | 技能：银光巨龙（`Space`，`65⚡`） |
-| 水滴 | `'F'` | 无 | `commandDropletFlareSkill()` | 技能：强光扫深海（`E`，`25⚡`） |
-| 舰队 | `'O'` | `x0, y0, x1, y1`（整数） | `setFleetBreakoutBox(..., false)` | 右键拖拽/单击拉出深海突围框（自动连贯前进四） |
-| 舰队 | `'H'` | 无 | `commandFleetFocusPin()` | 技能：电磁急停（`Q`，`30⚡`） |
-| 舰队 | `'R'` | 无 | `commandFleetOverpressure()` | 技能：超压注液（`E`，`35⚡`） |
-| 舰队 | `'Z'` | 无 | `commandFleetCloudCage()` | 技能：舍身铸云（`Space`，`50⚡`） |
-| 舰队（历史兼容） | `'L' / 'C' / 'P' / 'A' / 'I' / 'X' / 'G' / 'U' / 'W' / 'K' / 'V' / 'M' / 'J' / 'Y'` | 旧版参数 | 兼容映射 | 保留解码支持，便于兼容历史版本分享码 |
-
-> **体积实测**：内置双阵营大师示范局（水滴 `CEIL-01` `301` 条指令 + 人类舰队 `AI-F03` `100` 条指令）合并仅 **`12.3 KB`**；普通玩家 40~120 次操作的单局录像仅 **`2 ~ 4 KB`**。
-
----
-
-## 5. 本地存储、跨端分享编码与导入机制
-
-- **「我的战局」本地仓库**：存储于 `localStorage['dd_my_battles_v1']`（经 [`src/core/platform.js`](../src/core/platform.js) 封装以便移植小游戏），自动保留最近 **`24` 局**近期战绩并独立合并置顶大师示范局。
-- **`DDR1:` URL 安全分享码**：[`encodeReplayToShareCode()`](../src/core/replay.js) 将短键压缩后的 JSON 经 UTF-8 安全 **Base64URL** 编码并加前缀 `DDR1:`：
-  - **Web 在线环境（`http://` / `https://`）**：自动复制 `${origin}${pathname}#replay=DDR1:...` 直开链接；
-  - **本地离线环境（`file://`）**：自动降级复制纯 `DDR1:...` 分享码粘贴导入；
-  - **`.json` 文件通道**：支持一键导出/导入 `doomsday-replay-<seed>-<rank>.json`。
-
----
-
-## 6. 影院级回放播放器实现细节
-
-- **倍速步进（`1× / 2× / 4× / 8×`）**：缩放累加器 `accumulator += rawDt * speed` 并调整单帧步数上限；倍速 `> 2×` 自动静音防破音。
-- **任意时间轴拖拽跳转（`seekReplayToTick`）**：向后跳直接静默快进，向前跳重置种子后关闭渲染/音效以纯 CPU 重算至目标帧；纯模拟耗时仅 **`~0.10 ms/tick`**，向前跳转 3 分钟（`10,800` 帧）仅需 **`~0.35 ~ 0.5 秒`**。
-- **只读观众交互**：屏蔽战场修改操作，完整保留自由缩放拖图、光学小窗（`V`）、小地图（`M`）、`◎ 跟随水滴`、实时指令解说标签与 `⚔️ 我来挑战此局`。
-
----
-
-## 7. 自动化比特级一致性校验管线
-
-[`tools/recordMasterReplay.mjs`](../tools/recordMasterReplay.mjs) 录制后执行严格双跑 `verifyReplayDeterminism()` 硬断言：
-1. 实跑录制 `(origTick, origSummary)` 与 `record.actions`；
-2. 从零构建全新 `BattleWorld` 仅注入 `record.actions` 重跑；
-3. 断言 **`w.tick === exactTicks && destroyed === orig.destroyed && escaped === orig.escaped && score === orig.score && rank === orig.rank`** 全部严格相等。
-
-当前 V4.8 内置双阵营大师示范局实测校验结果：
-- **水滴示范局 `CEIL-01`**：耗时 `319s` · 歼灭 `1999/2000` · **`0` 活舰逃逸** · `SSS`（`17,507` 分）· `301` 条指令 · **`100% BIT-EXACT PASS`**
-- **人类舰队示范局 `AI-F03`**：耗时 `278s` · 活舰成功突围 **`248` 艘** · `SSS`（`25,798` 分）· 仅 `100` 条指令 · **`100% BIT-EXACT PASS`**
+`make check` 同时覆盖源码和[打包录像](../tools/bundleTest.mjs)。`make playtest` 检查历史详情、末段精彩时刻和返回列表。调整界面或构建时应保留原回归样本。

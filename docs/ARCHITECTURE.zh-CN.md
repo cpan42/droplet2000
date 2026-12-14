@@ -1,92 +1,64 @@
-# 工程架构与模块指南（Architecture Guide）
+# 工程架构
 
-[English](./ARCHITECTURE.md) | **简体中文**
+[English](ARCHITECTURE.md) · **简体中文** · [开始游戏](../README.zh-CN.md)
 
-> 适用版本：V4.8 · 零外部图片 / 音频 / 运行时依赖 · 纯原生 Vanilla JS (ES Modules) + HTML5 Canvas 2D + Web Audio API
+## 一套模拟，三个运行环境
 
----
+浏览器运行战斗，独立的浏览器 Worker 还原旧战报，定时执行的 Node.js 任务验算每日竞技场成绩。三者共用 [world.js](../src/core/world.js) 和同一套 AI。改变执行顺序、指令取整方式或随机数消耗次数，都可能同时影响三条路径。
 
-## 1. 模块目录结构
-
-```text
-droplet-vs-human-battleship/
-├── src/                           # 18 个纯原生前端模块（开发态直接由静态服务器运行）
-│   ├── index.html                 # 页面骨架、HUD、战报弹窗、我的战局与教程容器
-│   ├── style.css                  # 深空 HUD、响应式布局与移动端安全区样式
-│   ├── main.js                    # 主循环（固定 60Hz 累加器）、鼠键/触控状态机、回放与教学调度
-│   ├── core/
-│   │   ├── rng.js                 # FNV-1a + mulberry32 双流确定性伪随机（logic / fx 严格隔离）
-│   │   ├── spatial.js             # 均匀空间哈希网格（加速 2,000 舰碰撞、扫射与邻域查询）
-│   │   ├── names.js               # 35 艘原著名舰（双语）+ 三大舰队舰名生成器
-│   │   ├── world.js               # 确定性模拟核心（2,000 舰物理、邮差路由、双阵营技能、结算与守恒）
-│   │   ├── replay.js              # 指令整数化清洗、本地 24 局仓库、DDR1: Base64URL 编解码与 .json 导入导出
-│   │   ├── featuredReplays.js     # 内置双阵营 100% Bit-Exact 大师示范录像（CEIL-01 & AI-F03）
-│   │   ├── i18n.js                # 完整中英双语词典（英文取自《The Dark Forest》官方英译本）
-│   │   └── platform.js            # 轻量跨端适配层（Web / 移动端 WebView，预留微信小游戏接口）
-│   ├── ai/
-│   │   ├── fleetAI.js             # 敌方人类联合舰队 AI（四阶段觉醒、同侧波次深海、终盘 3 通道分叉）
-│   │   ├── dropletAI.js           # 敌方水滴 AI（满血三技能、热信号响应与舍身铸云盲扫迷航）
-│   │   └── masterCoach.js         # 双阵营合法指令大师教练（支持同种子现场示范与实时策略字幕）
-│   ├── render/
-│   │   ├── camera.js              # 2D 镜头（无级缩放、拖拽、震动、移动端竖屏 90° 坐标映射）
-│   │   ├── renderer.js            # Canvas 2D 主视口、左侧光学微距窗、右下角 RTS 小地图与离屏舰船精灵
-│   │   └── fx.js                  # 固定容量粒子池（核火球、岩浆血河、激光华盖、暴击光环与浮字）
-│   ├── audio/
-│   │   └── audio.js               # 纯 Web Audio API 程序化合成器（五声音阶玉磬、核爆低频、深海低通与动态配乐）
-│   ├── ui/
-│   │   ├── shareCard.js           # 结算竖版星图轨迹艺术战报卡 PNG 生成器
-│   │   └── tutorial.js            # 4 标签纯内联 SVG 图文教程弹窗 + 真实水滴局 5 拍沉浸式局内教学
-│   └── variants/
-│       └── config.js              # 基础配置元数据
-├── tools/                         # 零依赖 Node.js 构建、测试与多核平衡评测工具链
-│   ├── build.mjs                  # 递归解析 src/ ES import，一键打包为单文件 dist/index.html
-│   ├── smokeTest.mjs              # 全难度自然终局、守恒与双跑确定性冒烟测试
-│   ├── audit800.mjs               # 多核 worker_threads 800 局（8 档 × 100 种子）全维度统计评测
-│   ├── recordMasterReplay.mjs     # 录制双阵营大师示范局并执行 100% Bit-Exact 双跑验证
-│   ├── ceilingBench.mjs           # 双阵营 4 档快速基准对比工具
-│   ├── balanceLab.mjs             # 早期参数敏感性与平衡扫描脚本
-│   └── chromePlaytest.mjs         # 零第三方包本机 Chrome CDP 桌面 + iPhone 自动化实机与截图验测
-└── dist/
-    └── index.html                 # 自包含单文件构建产物（~545 KB，双击即可离线游玩）
+```mermaid
+flowchart TD
+  Input[鼠标、触摸与键盘] --> Main[main.js]
+  Main --> Actions[校验指令并记录录像]
+  Actions --> Sim[60 Hz 模拟与 AI]
+  Sim --> View[画布、状态栏与音效]
+  Sim --> History[本地录像与战报]
+  History --> Rebuild[战报 Worker]
+  Rebuild --> Sim
+  Main -->|线上请求| Edge[Cloudflare Worker]
+  Edge --> DB[(D1)]
+  Check[定时录像验算] -->|待验录像与验算结果| Edge
+  Check --> Sim
 ```
 
----
+## 源码导航
 
-## 2. 关键技术设计亮点
+| 职责 | 主要入口 |
+| --- | --- |
+| 页面切换、输入、固定步长累加器 | [main.js](../src/main.js)、[页面结构](../src/index.html)、[样式](../src/style.css) |
+| 状态转换、能量与计分 | [world.js](../src/core/world.js)、[空间索引](../src/core/spatial.js)、[确定性数学](../src/core/detMath.js) |
+| 对手与同种子示范 | [水滴 AI](../src/ai/dropletAI.js)、[舰队 AI](../src/ai/fleetAI.js)、[示范教练](../src/ai/masterCoach.js) |
+| 绘制与镜头 | [渲染器](../src/render/renderer.js)、[镜头](../src/render/camera.js)、[特效](../src/render/fx.js) |
+| 实战教学、手册与暂停技巧 | [教学](../src/ui/training.js)、[手册](../src/ui/fieldManual.js)、[技巧](../src/ui/pauseNotes.js) |
+| 双语、引文与制作名单 | [词典](../src/core/i18n.js)、[引文](../src/config/quotes.js)、[制作名单](../src/config/credits.js) |
+| 战绩、存档与战报 | [个人档案](../src/core/career.js)、[平台适配](../src/core/platform.js)、[战报存储](../src/core/reportStore.js) |
 
-### 2.1 固定 60Hz 确定性内核（Deterministic Simulation）
-- **逻辑与特效随机流严格隔离（`src/core/rng.js`）**：种子经 FNV-1a 派生 `rng.logic` 与 `rng.fx` 两条 `mulberry32` 序列；画面缩放、低特效开关或回放快进绝不会影响逻辑判定。
-- **固定步长 `DT = 1/60`**：与 60Hz / 120Hz 屏幕刷新率完全解耦；拉框 `0.28×` 战术子弹时间仅缩放时间累加器 `accumulator`，不改动 `DT`，确保战术缓时与正常回放 100% 比特一致。
-- **统一整数化指令入口（`dispatchPlayerAction`）**：实战操作与录像回放共享同一套整数化坐标与指令元组协议，完整 5 分钟 2,000 舰大战录像仅 `2~10 KB`。详见 [`REPLAY_SYSTEM.zh-CN.md`](./REPLAY_SYSTEM.zh-CN.md)。
+每个模拟步固定为 1/60 秒。画面一帧可以对应多步演算。镜头和粒子不能消耗逻辑随机数。帧率下降时，已有的低性能模式会减少粒子等视觉特效。修改模拟参数前请阅读[玩法与计分](GAME_DESIGN.zh-CN.md)，修改序列化前请阅读[录像系统](REPLAY_SYSTEM.zh-CN.md)。
 
-### 2.2 2,000 舰实时渲染与邮差路径优化
-- **离屏程序化战舰精灵**：启动时一次性将三大舰队 × 7 种舰态（`21` 张 `160×68` 超采样舰体 + 柔光引擎晕）预渲染至离屏 Canvas，主循环零矢量重绘开销，桌面与移动端均稳定满帧。
-- **均匀空间哈希网格（`src/core/spatial.js`）**：高效支撑每帧 2,000 舰的贯穿射线检测、拉框查询、外环防叠聚分离与双舰恐慌碰撞检测（纯模拟仅 `~0.11–0.13 ms/tick`）。
-- **混合邮差求解器（`buildPostmanRoute`）**：在猎杀框内依据目标几何形态自动切换**规整队列“弓字形”S 扫列**与**散乱集群 2-Opt 去交叉 TSP**，并严格按 `P0 前进四 → P1 深海 → P2 常规 → P3 弃舰空壳` 分层排序。
+## 构建产物
 
-### 2.3 程序化 Web Audio 音景与单文件构建
-- **零音频文件**：全部音效（五声音阶玉磬连穿旋律、水滴光环低频脉冲、远近衰减核爆、前进四尖啸、电磁急停与暴击和弦）由 `OscillatorNode` + `BiquadFilterNode` + 噪声缓冲实时合成，配主压缩器防破音。
-- **零第三方依赖打包器（`tools/build.mjs`）**：使用原生 Node.js 按拓扑顺序内联全部 18 个 ES 模块、CSS 与 HTML，输出单一无外链 `dist/index.html` 并执行自包含与语法校验。
+[构建脚本](../tools/build.mjs) 先遍历 `core/reportWorker.js`，再遍历 `main.js`，只收集一次共享模块。沿用现有的相对路径静态具名导入。合并后各模块共用同一个函数作用域。战报 Worker 在初始化 DOM 前退出，浏览器把这个函数序列化为 Blob，单文件内只需保存一份模拟引擎。
 
----
+运行 `npm ci` 安装锁定版本的构建工具 esbuild。保留原生类字段，避免转译时把辅助函数移出 Worker 能访问的范围。打包录像回归会检查依赖缺失和计分差异。两种 HTML 的原始体积与 gzip 体积上限分别为 640 和 225 KiB。CI 会显示体积以及离线文件的字节变化。
 
-## 3. 常用开发与验证命令
+| 命令 | 产物 | 用途 |
+| --- | --- | --- |
+| `make dev` | 服务于 `src/` 的 HTTP 服务 | 未压缩的模块，不连接生产绑定 |
+| `make build` | 纳入版本控制的 `dist/index.html` | 样式和脚本内联，无网络依赖 |
+| `make build-site` | 忽略提交的 `site-dist/` | 在线配置、分享元数据、响应头、图标和社交预览图 |
 
-需要 **Node.js ≥ 18**（全程零 `npm install`）：
+`docs/` 中的截图仅用于文档。线上站点允许加载 Turnstile，离线版没有这个脚本。站点构建使用 `SITE_ORIGIN` 和 `TURNSTILE_SITEKEY` 两个公开配置值。
 
-```bash
-# 1. 构建单文件自包含产物 dist/index.html
-node tools/build.mjs
+## 在线服务
 
-# 2. 运行全难度自然终局 + 双跑确定性冒烟测试
-node tools/smokeTest.mjs
+[worker/index.js](../worker/index.js) 根据 [wrangler.jsonc](../wrangler.jsonc) 中的绑定处理请求。静态资源使用 `ASSETS`，D1 使用 `DB` 和按顺序执行的 [SQL 迁移](../migrations)。安装 Wrangler 后可用 `make dev-worker` 进行本地联调，本地配置和 D1 数据与生产环境分开。
 
-# 3. 多核并行运行 800 局（8 档 × 100 种子）平衡统计评测（传参可指定每档种子数）
-node tools/audit800.mjs 100
+| 路径 | 用途 |
+| --- | --- |
+| `/api/daily`、`/api/daily/submit`、`/api/daily/replay/:id` | 每日榜单、提交成绩、查看公开录像 |
+| `/api/replays/share`、`/api/replays/:code`、`/r/:code` | 上传、取回录像，为分享页生成专属 Open Graph 信息 |
+| `/api/likes`、`/api/metrics`、`/api/feedback` | 点赞、聚合统计与反馈 |
+| `/api/internal/pending`、`/api/internal/verify-results` | [定时验算程序](../tools/verifyDailyReplays.mjs)使用的鉴权队列 |
+| `/api/health` | 服务状态 |
 
-# 4. 重新录制并 100% Bit-Exact 校验双阵营内置大师示范局
-node tools/recordMasterReplay.mjs
-
-# 5. 本机 Chrome 桌面 + iPhone 自动化实机与截图验测（macOS 需已安装 Chrome）
-node tools/chromePlaytest.mjs
-```
+定时工作流每 15 分钟运行一次，未配置管理密钥时跳过验算。不要把验算令牌放到浏览器代码、日志或示例网址中。验收离线版时，应独立检查录像库、回放和分享码回退路径。
