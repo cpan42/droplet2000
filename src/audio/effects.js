@@ -32,14 +32,17 @@ export class BattleEffects {
   }
 
   lock(grade) {
-    if (grade !== 'S') return;
-    this.cues.note(659.25, .09, .01, .16, .18);
-    this.cues.note(987.77, .09, .01, .16, .18, .045);
+    if (grade === 'S') {
+      this.cues.note(659.25, .09, .01, .16, .18);
+      this.cues.note(987.77, .09, .01, .16, .18, .045);
+    } else if ((grade === 'A' || grade === 'B' || grade === 'C') && this.allow('lock', .08)) {
+      this.cues.note(659.25, .052, .004, .075, .085);
+    }
   }
 
   rejected() {
-    this.cues.tone(175, 175, .074, .19);
-    this.cues.tone(123, 123, .074, .19, .055);
+    this.cues.tone(293.66, 293.66, .068, .15, 0, -.12, .004);
+    this.cues.tone(220, 220, .072, .18, .052, .12, .004);
   }
 
   // A: high-Q EM convergence into C-pentatonic mirror ricochet + clean C4->G3 drag.
@@ -63,17 +66,81 @@ export class BattleEffects {
     b.tone(261.63, 196, .125 * g, .22, .096, 0, .003);
   }
 
+  // 120G Ahead Four ignition: fusion thrust for fleet, crisp high alert for droplet, dark cutoff for over-G.
+  aheadFour(fleet, overG) {
+    if (!this.allow('ahead4', 1.5)) return;
+    const b = this.cues;
+    if (overG) {
+      b.wash(2400, 900, .24, .18, 0, 0, .006, 2.4);
+      b.tone(392, 261.63, .12, .24, 0, -.14, .004);
+      b.tone(261.63, 196, .11, .28, .02, .14, .004);
+      b.tone(587.33, 523.25, .052, .14, .05, 0, .002);
+    } else if (fleet) {
+      b.wash(1800, 6200, .26, .24, 0, [-.45, .45], .04, 3);
+      b.tone(392, 587.33, .11, .26, 0, -.18, .012);
+      b.tone(587.33, 783.99, .1, .28, .025, .18, .012);
+      b.tone(1174.66, 1567.98, .065, .24, .09, 0, .01);
+      b.tone(261.63, 392, .085, .22, 0, 0, .015);
+    } else {
+      b.wash(3200, 6800, .2, .18, 0, [.35, -.35], .02, 3.8);
+      b.tone(1174.66, 1567.98, .1, .22, 0, -.16, .004);
+      b.tone(1567.98, 2093, .072, .2, .065, .16, .004);
+      b.tone(783.99, 783.99, .055, .24, 0, 0, .01);
+    }
+  }
+
+  // Silver Dragon (Space): C3+G3 incandescent fifth swell + rising pentatonic arc.
+  dragon() {
+    if (!this.allow('dragon', .3)) return;
+    const b = this.cues;
+    b.wash(1400, 6800, .3, .42, 0, [-.6, .6], .08, 2.6);
+    b.tone(130.81, 130.81, .14, .52, 0, -.15, .025);
+    b.tone(196, 196, .11, .48, .02, .15, .025);
+    [523.25, 783.99, 1174.66, 1567.98].forEach((hz, i) =>
+      b.tone(hz, hz, .085 - i * .012, .3, .04 + i * .034, i % 2 ? .24 : -.24, .004));
+  }
+
+  // Deep-Sea Flare (E): wide icy radar sweep + E6->B6 octave echo of S-lock.
+  flare() {
+    if (!this.allow('flare', .3)) return;
+    const b = this.cues;
+    b.wash(6400, 1800, .28, .32, 0, [-.72, .72], .012, 3.4);
+    b.tone(1318.51, 1318.51, .098, .3, 0, -.22, .003);
+    b.tone(1975.53, 1975.53, .078, .34, .055, .22, .003);
+    b.tone(659.25, 659.25, .062, .36, .01, 0, .015);
+  }
+
+  // Fleet command unlock (Phase 0 -> 1): restrained C-G-D-G fifths unfolding.
+  fleetAwake() {
+    if (!this.allow('awake', 2)) return;
+    const b = this.cues;
+    b.wash(1800, 4400, .18, .38, 0, [-.6, .6], .08, 3);
+    b.tone(261.63, 261.63, .085, .58, 0, -.28, .05);
+    b.tone(392, 392, .082, .56, .045, .28, .05);
+    b.tone(587.33, 587.33, .072, .52, .095, -.14, .03);
+    b.tone(783.99, 783.99, .062, .48, .145, .14, .02);
+  }
+
   risingArpeggio() {
     if (!this.allow('arpeggio', .65)) return;
     [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) =>
       this.cues.note(hz, .11, .015, .55, .6, i * .065));
   }
 
-  // 归航: resolve G into C major once per wave of survivors.
-  homecoming() {
-    if (!this.allow('homecoming', 1.45)) return;
+  // 归航: resolve G into C major once per wave of survivors (+ silver bell tail for hero ships).
+  homecoming(isHero = false) {
     const key = (hz, delay, level, duration, attack, pan) =>
       this.cues.tone(hz, hz, level, duration, delay, pan, attack);
+    const shimmer = (offset) => {
+      if (!this.allow('heroBell', 1.2)) return;
+      key(1567.98, offset, .062, .92, .012, -.26);
+      key(2093, offset + .08, .058, 1.05, .01, .24);
+      key(2637.02, offset + .16, .032, .88, .01, 0);
+    };
+    if (!this.allow('homecoming', 1.45)) {
+      if (isHero) shimmer(0);
+      return;
+    }
     key(392, 0, .091, .79, .055, -.20);
     key(587.33, .012, .072, .55, .048, .2);
     key(783.99, .017, .118, .53, .022, .1);
@@ -83,10 +150,11 @@ export class BattleEffects {
     key(1318.51, .354, .089, .96, .023, .08);
     key(2093, .369, .021, .68, .023, .29);
     key(783.99, .36, .042, .95, .065, -.07);
+    if (isHero) shimmer(.52);
   }
 
   ping() {
-    if (this.allow('ping', .24)) this.cues.note(1180, .12, 0, .65, .7);
+    if (this.allow('ping', .24)) this.cues.note(1174.66, .12, 0, .65, .7);
   }
 
   crit(clutch) {
@@ -109,11 +177,17 @@ export class BattleEffects {
           if (fleet && ev.isAuto !== false) break;
           if (fleet) this.lock(ev.grade);
           if (this.allow('dive', fleet ? 1.2 : 3)) {
-            b.wash(1650, 180, .28, .81, 0, -.31, .047);
-            b.wash(390, 110, .39, 1.35, .08, .23, .12);
-            b.tone(175, 57, .135, .78, .07, 0, .036);
-            b.wash(3100, 870, .21, .13, .26, .22);
+            b.wash(1650, 196, .26, .81, 0, -.31, .047);
+            b.wash(392, 130.81, .36, 1.32, .08, .23, .12);
+            b.tone(196, 65.41, .135, .78, .07, 0, .036);
+            b.wash(3136, 880, .2, .13, .26, .22);
           }
+          break;
+        case 'ahead_four_launch':
+          this.aheadFour(fleet, Boolean(ev.overG));
+          break;
+        case 'fleet_awake':
+          if (fleet) this.fleetAwake();
           break;
         case 'focus_pin_salvo':
           this.brake(fleet ? 1 : .56);
@@ -122,14 +196,21 @@ export class BattleEffects {
           if (this.allow('rail', .32)) this.brake(.38);
           break;
         case 'snap_dash_start':
-          b.wash(1200, 3200, .14, .09, 0, 0, .002, 3);
+          b.wash(2200, 7400, .24, .072, 0, [-.35, .35], .001, 4.2);
+          b.tone(1046.5, 2093, .085, .078, 0, 0, .001);
           if (!fleet) this.jade(8);
           break;
         case 'cloud_cage_launch':
           b.wash(1200, 3200, .14, .09, 0, 0, .002, 3);
           this.ping();
           break;
-        case 'flare_pulse': case 'dragon_activate': case 'optical_scan':
+        case 'dragon_activate':
+          this.dragon();
+          break;
+        case 'flare_pulse':
+          this.flare();
+          break;
+        case 'optical_scan':
         case 'fleet_global_order': case 'feint_beacon': case 'sacrifice_pin':
           this.ping();
           break;
@@ -138,7 +219,12 @@ export class BattleEffects {
           this.jade(10);
           break;
         case 'nuke_kill':
-          if (ev.isSpearCut && this.allow('cut', .2)) b.wash(4600, 2800, .33, .36);
+          if (ev.isSpearCut && this.allow('cut', .2)) {
+            b.wash(5800, 2400, .3, .22, 0, [-.3, .3], .0015, 3.6);
+            b.tone(2093, 1567.98, .105, .2, 0, -.18, .0015);
+            b.tone(1318.51, 1318.51, .085, .28, .042, .18, .002);
+            b.tone(392, 261.63, .08, .18, 0, 0, .002);
+          }
           this.jade(ev.isSpearCut ? 10 : ev.combo || 0);
           break;
         case 'cloud_ignited': case 'avalanche': case 'cloud_cage_cast': case 'kamikaze_impact':
@@ -147,7 +233,7 @@ export class BattleEffects {
           break;
         case 'energy_gain': this.jade(9); break;
         case 'feint_lured': this.risingArpeggio(); break;
-        case 'ship_escaped': if (!ev.overGDead) this.homecoming(); break;
+        case 'ship_escaped': if (!ev.overGDead) this.homecoming(Boolean(ev.isHero)); break;
         case 'crit_surge': if (!fleet) this.crit(ev.kind === 'clutch'); break;
         case 'fleet_crit': if (fleet) this.crit(ev.kind === 'escape'); break;
         case 'fleet_endgame_climax':

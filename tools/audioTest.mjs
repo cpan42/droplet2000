@@ -88,25 +88,36 @@ for (const playerSide of ['droplet', 'fleet']) {
   play([{ type: 'cloud_ignited' }]);
   assert.equal(starts, count);
   if (playerSide === 'droplet') {
-    for (const grade of ['A','B','C','T','-']) play([{type:'box_assigned', box:{grade}}]);
+    for (const grade of ['T', '-']) play([{type:'box_assigned', box:{grade}}]);
     play([{type:'box_assigned', box:{grade:'S'}, isAuto:true}]);
+    play([{type:'box_assigned', box:{grade:'A'}, isAuto:true}]);
     assert.equal(starts, count);
+    play([{type:'box_assigned', box:{grade:'A'}, isAuto:false}]);
+    assert.deepEqual([...layer.cues.voices.keys()].map(v => v.frequency.value), [659.25]);
     play([{type:'box_assigned', box:{grade:'S'}, isAuto:false}]);
-    assert.deepEqual([...layer.cues.voices.keys()].map(v => v.frequency.value), [659.25,987.77]);
+    assert.deepEqual([...layer.cues.voices.keys()].map(v => v.frequency.value), [659.25, 659.25, 987.77]);
   }
 }
 function signature(play) {
   const layer = effects();
   play(layer);
-  const notes = [...layer.cues.voices.keys()].map(n => n.frequency.value);
+  const notes = [...layer.cues.voices.keys()].filter(n => !n.buffer).map(n => n.frequency.value);
   assert.ok(notes.length);
   return JSON.stringify(notes);
 }
-// The original E and Space share a sonar cue. Q closes into C-major pentatonic
-// mirror-ricochet harmonics anchored by a C4->G3 magnetic brake drop.
-const skill = (type, playerSide) => signature(b => b.consume({...world, playerSide, events: [{type}]}));
-assert.equal(skill('flare_pulse','droplet'), '[1180]');
-assert.equal(skill('dragon_activate','droplet'), '[1180]');
+// Dedicated C-major pentatonic signatures for E (flare), Space (dragon), Q (brake),
+// Spear Cut, Snap Dash, Ahead Four ignition, Fleet Awake, and Hero Homecoming.
+const skill = (type, playerSide, extra = {}) =>
+  signature(b => b.consume({...world, playerSide, events: [{type, ...extra}]}));
+assert.equal(skill('flare_pulse', 'droplet'), JSON.stringify([1318.51, 1975.53, 659.25]));
+assert.equal(skill('dragon_activate', 'droplet'), JSON.stringify([130.81, 196, 523.25, 783.99, 1174.66, 1567.98]));
+assert.equal(skill('fleet_global_order', 'fleet'), JSON.stringify([1174.66]));
+assert.equal(skill('fleet_awake', 'fleet'), JSON.stringify([261.63, 392, 587.33, 783.99]));
+assert.equal(skill('snap_dash_start', 'droplet'), JSON.stringify([2093]));
+assert.equal(skill('nuke_kill', 'droplet', { isSpearCut: true }), JSON.stringify([1567.98, 1318.51, 261.63]));
+assert.equal(skill('ahead_four_launch', 'fleet'), JSON.stringify([587.33, 783.99, 1567.98, 392]));
+assert.equal(skill('ahead_four_launch', 'droplet'), JSON.stringify([1567.98, 2093, 783.99]));
+assert.equal(skill('ahead_four_launch', 'fleet', { overG: true }), JSON.stringify([261.63, 196, 523.25]));
 const brake = effects();
 brake.consume({...world, events:[{type:'focus_pin_salvo'}]});
 assert.deepEqual([...brake.cues.voices.keys()].filter(v => !v.buffer).map(v => v.frequency.value),
@@ -116,7 +127,7 @@ const prep = {type:'deep_sea_start', grade:'A', isAuto:false};
 dive.consume({...world, events:[{...prep, isAuto:true}]});
 assert.equal(dive.cues.voices.size, 0);
 dive.consume({...world, events:[prep, prep]});
-assert.equal(dive.cues.voices.size, 4);
+assert.equal(dive.cues.voices.size, 5); // 1 manual A-box tick + 4 deep-sea dive layers
 const monitor = effects();
 const wing = {type:'deep_sea_start'};
 const alert = (...events) => monitor.consume({...world, playerSide:'droplet', events});
@@ -142,9 +153,13 @@ for (let i = 0; i < 33; i++) {
 const beforeReject = starts;
 audio.rejected();
 assert.ok(starts > beforeReject); // Invalid commands still give feedback.
+const rej = effects();
+rej.rejected();
+assert.deepEqual([...rej.cues.voices.keys()].map(v => v.frequency.value), [293.66, 220]);
 
 const burst = n => ({ ...world, events: Array(n).fill({type: 'ship_escaped'}) });
 const homecoming = [392, 587.33, 783.99, 1046.5, 523.25, 659.25, 1318.51, 2093, 783.99];
+const heroBell = [1567.98, 2093, 2637.02];
 const arpeggio = [523.25, 659.25, 783.99, 1046.5];
 for (const type of ['overpressure_cast', 'feint_lured']) {
   assert.equal(skill(type, 'fleet'), JSON.stringify(arpeggio));
@@ -152,7 +167,7 @@ for (const type of ['overpressure_cast', 'feint_lured']) {
 for (const playerSide of ['fleet', 'droplet']) {
   const layer = effects();
   const play = events => layer.consume({...world, playerSide, events});
-  play([{type:'ahead_four_launch'}, {type:'ship_escaped', overGDead:true}]);
+  play([{type:'ship_escaped', overGDead:true}]);
   assert.equal(layer.cues.voices.size, 0);
   play([{type:'feint_lured'}, ...burst(31).events]);
   assert.deepEqual([...layer.cues.voices.keys()].map(v => v.frequency.value), [...arpeggio, ...homecoming]);
@@ -163,6 +178,10 @@ for (const playerSide of ['fleet', 'droplet']) {
   ctx.currentTime += .02;
   play(burst(1).events);
   assert.equal(starts - count, homecoming.length);
+  // Hero escape adds crystalline silver-bell tail
+  const heroLayer = effects();
+  heroLayer.consume({...world, playerSide, events:[{type:'ship_escaped', isHero:true}]});
+  assert.deepEqual([...heroLayer.cues.voices.keys()].map(v => v.frequency.value), [...homecoming, ...heroBell]);
 }
 const storm = effects();
 const events = [{type: 'nuke_kill', combo: 142}, {type: 'cloud_ignited'}, {type: 'ship_escaped'}];
