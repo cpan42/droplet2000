@@ -9,7 +9,8 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
-const CHROME_BIN = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME_BIN = process.env.CHROME_BIN || (process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const DIST_URL = 'file://' + path.resolve('dist/index.html');
 const OUT_DIR = process.argv[2] || '/tmp/doomsday-chrome-shots';
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -100,7 +101,10 @@ class PipeCDP {
       if (await this.evalJS(query)) return;
       await sleep(100);
     }
-    throw new Error('Timed out waiting for ' + selector);
+    const visible = await this.evalJS(`[...document.querySelectorAll('[id$="-overlay"]')]
+      .filter(el => el.offsetWidth).map(el => el.id)`);
+    throw new Error('Timed out waiting for ' + selector +
+      '; overlays=' + JSON.stringify(visible) + '; errors=' + this.errors.join(', '));
   }
 
   async clickSelector(sel) {

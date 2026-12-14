@@ -26,6 +26,7 @@ dev:
 
 ## Run full deterministic smoke + balance/replay/UI/worker regression guard
 test:
+	node tools/contentTest.mjs
 	node tools/smokeTest.mjs
 	node tools/regressionTest.mjs
 	node tools/firstGuideTest.mjs

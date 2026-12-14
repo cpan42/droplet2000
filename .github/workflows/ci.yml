@@ -2,7 +2,6 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -22,10 +21,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
@@ -38,7 +39,17 @@ jobs:
       - name: Build bundle & verify dist/index.html is up to date
         run: |
           make build-site
+          if git rev-parse --verify HEAD^ >/dev/null; then
+            before=$(git cat-file -s HEAD^:dist/index.html)
+            after=$(wc -c < dist/index.html)
+            printf '\nOffline change vs. first parent: %+d bytes\n' "$((after - before))" >> "$GITHUB_STEP_SUMMARY"
+          fi
           if ! git diff --exit-code -- dist/index.html; then
             echo "::error::dist/index.html is out of date with src/. Run 'make build' and commit the updated dist/index.html."
             exit 1
           fi
+
+      - name: Play the packaged game in desktop and mobile Chrome viewports
+        run: node tools/chromePlaytest.mjs
+        env:
+          CHROME_BIN: google-chrome
