@@ -4,7 +4,7 @@
 
 import { ShipState } from '../core/world.js';
 
-const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
+const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
 
 const INK = '232, 229, 222';
 const EMBER = '212, 87, 60';
@@ -1398,7 +1398,7 @@ export class BattleRenderer {
         } else {
           tag = t.lang === 'en' ? `DEEP-SEA ×${m.count}  ${m.remSec}s` : `深海注液 ×${m.count}  ${m.remSec}s`;
         }
-        ctx.font = `600 10.5px ${MONO}`;
+        ctx.font = `500 10.5px ${MONO}`;
         setSpacing(ctx, 1.1);
         ctx.textAlign = 'center';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';

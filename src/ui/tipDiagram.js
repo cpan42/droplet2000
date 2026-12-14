@@ -19,7 +19,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
   }
   function label(str, x, y, color = white, size = 14) {
     if (thumbnail) return;
-    g.font = size + 'px "SF Mono", Menlo, monospace';
+    g.font = size + 'px "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
     g.fillStyle = color;
     g.textAlign = 'center';
     g.textBaseline = 'middle';

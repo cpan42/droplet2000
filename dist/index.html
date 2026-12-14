@@ -35,12 +35,17 @@
 
   --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", "Hiragino Mincho ProN", Georgia, "Times New Roman", serif;
   --sans: "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html[lang="en"] {
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", "Noto Sans", sans-serif;
 }
 
 * {
@@ -281,7 +286,7 @@ body.is-title #game-canvas {
   align-items: center;
   gap: 5px;
   color: #f1efea;
-  font: 650 16px/1 var(--sans);
+  font: 600 16px/1 var(--sans);
   letter-spacing: .12em;
 }
 .wordmark span { font: 11px var(--mono); color: var(--copper); letter-spacing: .01em; align-self: flex-start; }
@@ -346,7 +351,13 @@ body.is-title #game-canvas {
 .title-heading { margin: 0; font-family: var(--serif); font-weight: 400; }
 .t-pre { display: block; font: 11px/1.5 var(--mono); letter-spacing: .21em; color: #b7b8b5; }
 .t-main { display: block; margin: 13px 0 14px .18em; font-size: clamp(48px, 5.1vw, 78px); line-height: 1.12; letter-spacing: .18em; }
-html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -.035em; margin-left: 0; }
+html[lang="en"] .t-main { font-size: clamp(38px, 4.6vw, 68px); letter-spacing: -0.015em; margin-left: 0; }
+html[lang="en"] :is(.subtitle, .hero-quote, .hero-tribute, .disclaimer) { letter-spacing: 0.015em; }
+html[lang="en"] .pill-btn { letter-spacing: 0.02em; }
+html[lang="en"] .overlay h2 { letter-spacing: 0.03em; }
+html[lang="en"] .hud-metric .m-lbl { letter-spacing: 0.08em; }
+html[lang="en"] .energy-bar-wrap { letter-spacing: 0.08em; }
+html[lang="en"] :is(.arena-side span, .tut-body h3, .tut-body .tut-index b, .tut-tip-grid h4, .medal strong, .daily-empty strong, .credit-block p, .credit-block small, .credit-dedication, .ob-card .ob-title, #mix-dialog h2) { letter-spacing: 0.015em; }
 .subtitle { margin: 0; font: 15px/1.6 var(--serif); letter-spacing: .06em; color: #d7d7d4; }
 .hero-quote { margin: 6px 0 0; font: 13px/1.6 var(--serif); color: #a0a4a6; }
 .hero-tribute { margin: 11px 0 0; font: 12px/1.5 var(--serif); letter-spacing: .12em; color: #cfab96; }
@@ -490,8 +501,9 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 
 .hud-metric .m-lbl {
   font-size: 10px;
-  letter-spacing: 0.22em;
-  color: var(--ink-3);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: rgba(232, 229, 222, 0.64);
   white-space: nowrap;
 }
 
@@ -570,17 +582,23 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   align-items: baseline;
   gap: 5px;
   white-space: nowrap;
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(232, 229, 222, 0.64);
 }
 
 .fleet-chip-txt b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
-  color: var(--ink-2);
+  color: rgba(232, 229, 222, 0.80);
 }
 
 .fleet-chip-txt em {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-style: normal;
   color: var(--frost);
 }
@@ -663,7 +681,9 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 
 .tele-item {
   max-width: 100%;
-  font-size: 11px;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
   line-height: 1.5;
   text-align: right;
   color: var(--ink-2);
@@ -702,10 +722,12 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   border: 1px solid transparent;
   border-radius: 1px;
   background: transparent;
-  color: var(--ink-3);
-  font-family: var(--mono);
+  color: rgba(232, 229, 222, 0.60);
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
-  letter-spacing: 0.1em;
+  font-weight: 400;
+  letter-spacing: 0.08em;
   cursor: pointer;
   transition: color 0.2s, border-color 0.2s;
 }
@@ -727,10 +749,10 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
-  --dock-width: 504px;
+  --dock-width: 540px;
 }
 
-.hud-bottom:lang(en) { --dock-width: 606px; }
+.hud-bottom:lang(en) { --dock-width: 642px; }
 
 .energy-bar-wrap {
   position: relative;
@@ -739,8 +761,9 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  font-size: 9.5px;
-  letter-spacing: 0.16em;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
 }
 
 .energy-bar-wrap::before {
@@ -749,17 +772,17 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   left: 0;
   right: 0;
   bottom: 0;
-  height: 2px;
-  background: rgba(232, 229, 222, 0.08);
+  height: 1.5px;
+  background: rgba(232, 229, 222, 0.09);
 }
 
 .energy-bar-fill {
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 2px;
-  background: var(--ink);
-  box-shadow: 0 0 8px rgba(245, 248, 251, 0.4);
+  height: 1.5px;
+  background: rgba(232, 229, 222, 0.78);
+  box-shadow: 0 0 6px rgba(232, 229, 222, 0.18);
   transition: width 0.15s linear;
 }
 
@@ -767,19 +790,25 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   position: absolute;
   bottom: -2px;
   width: 1px;
-  height: 6px;
-  background: var(--ink-3);
+  height: 5px;
+  background: rgba(232, 229, 222, 0.24);
   z-index: 2;
+  transition: background-color 0.2s, height 0.2s;
+}
+
+.energy-tick.reached {
+  background: rgba(232, 229, 222, 0.78);
+  height: 6px;
 }
 
 .energy-bar-text {
   position: relative;
   z-index: 3;
-  color: var(--ink-3);
+  color: rgba(232, 229, 222, 0.62);
 }
 
 #energy-bar-val {
-  color: var(--ink-2);
+  color: rgba(232, 229, 222, 0.78);
 }
 
 .action-dock {
@@ -795,9 +824,9 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   min-width: 0;
   min-height: 32px;
   padding: 4px 9px;
-  border: 1px solid var(--hair);
-  border-radius: 1px;
-  background: rgba(5, 5, 6, 0.72);
+  border: 1px solid rgba(232, 229, 222, 0.12);
+  border-radius: 2px;
+  background: rgba(8, 10, 13, 0.78);
   color: var(--ink);
   font: inherit;
   cursor: pointer;
@@ -807,83 +836,245 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   align-items: center;
   text-align: left;
   line-height: 1.1;
-  transition: opacity 0.2s, border-color 0.2s, background-color 0.2s;
+  overflow: hidden;
+  --meter: 0%;
+  --bar: 0%;
+  transition: opacity 0.18s, border-color 0.18s, background-color 0.18s;
 }
 
-.act-btn .k {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 3px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--hair-2);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: var(--ink-2);
-}
-
-.act-btn .n {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.act-btn .sub {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--ink-3);
-  white-space: nowrap;
+.act-btn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--meter);
+  background: transparent;
+  pointer-events: none;
+  z-index: 0;
+  transition: width 0.1s linear;
 }
 
 .act-btn::after {
   content: "";
   position: absolute;
-  left: -1px;
-  right: -1px;
-  bottom: -1px;
-  height: 1px;
-  background: var(--ink);
-  transform: scaleX(0);
-  transition: transform 0.3s;
+  left: 0;
+  bottom: 0;
+  width: var(--bar);
+  height: 1.5px;
+  background: transparent;
+  pointer-events: none;
+  z-index: 1;
+  transition: width 0.1s linear, opacity 0.2s;
+}
+
+.act-btn .k,
+.act-btn .n,
+.act-btn .sub {
+  position: relative;
+  z-index: 2;
+}
+
+.act-btn .k {
+  min-width: 19px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(232, 229, 222, 0.20);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: rgba(232, 229, 222, 0.56);
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s;
+}
+
+.act-btn .k.k-space {
+  min-width: 34px;
+  padding: 0 5px;
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.act-btn .k.k-space:lang(en) {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+}
+
+.act-btn .n {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.act-btn .sub {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 400;
+  color: rgba(232, 229, 222, 0.54);
+  white-space: nowrap;
 }
 
 .act-btn.ready {
-  border-color: var(--hair-2);
+  border-color: rgba(232, 229, 222, 0.34);
+  background: rgba(232, 229, 222, 0.04);
 }
 
 .act-btn.ready::after {
-  transform: scaleX(1);
-  opacity: 0.55;
+  width: 100%;
+  height: 1px;
+  background: rgba(232, 229, 222, 0.45);
 }
 
 .act-btn.ready .k {
-  color: var(--ink);
-  border-color: var(--ink-3);
+  background: rgba(232, 229, 222, 0.11);
+  color: rgba(232, 229, 222, 0.90);
+  border-color: rgba(232, 229, 222, 0.38);
 }
 
-.act-btn.insufficient {
-  opacity: 0.68;
+.act-btn.ready .n {
+  color: rgba(232, 229, 222, 0.88);
+}
+
+.act-btn.ready .sub {
+  color: rgba(232, 229, 222, 0.66);
 }
 
 .act-btn.active {
-  border-color: var(--mirror);
-  background: rgba(245, 248, 251, 0.08);
+  border-color: rgba(79, 216, 255, 0.68);
+  background: rgba(79, 216, 255, 0.08);
+  box-shadow: 0 0 10px rgba(79, 216, 255, 0.12);
 }
 
 .act-btn.active::after {
-  transform: scaleX(1);
-  opacity: 1;
-  box-shadow: 0 0 10px var(--mirror);
+  background: rgba(79, 216, 255, 0.88);
+  box-shadow: 0 0 6px rgba(79, 216, 255, 0.45);
+}
+
+.act-btn.active .k {
+  background: rgba(79, 216, 255, 0.20);
+  color: #ccf4ff;
+  border-color: rgba(79, 216, 255, 0.65);
+}
+
+.act-btn.active .n {
+  color: #dbf7ff;
 }
 
 .act-btn.active .sub {
-  color: var(--mirror);
+  color: #8ce5ff;
+  font-weight: 500;
+}
+
+.act-btn.cooling {
+  border-color: rgba(247, 202, 79, 0.28);
+  background: rgba(6, 7, 9, 0.82);
+}
+
+.act-btn.cooling::before {
+  background: rgba(247, 202, 79, 0.09);
+}
+
+.act-btn.cooling::after {
+  background: rgba(247, 202, 79, 0.62);
+}
+
+.act-btn.cooling .k {
+  color: rgba(247, 202, 79, 0.72);
+  border-color: rgba(247, 202, 79, 0.30);
+}
+
+.act-btn.cooling .n {
+  color: rgba(232, 229, 222, 0.48);
+}
+
+.act-btn.cooling .sub {
+  color: #ebc35c;
+  font-weight: 500;
+}
+
+.act-btn.no-energy {
+  border-color: rgba(212, 87, 60, 0.30);
+  border-style: dashed;
+  background: rgba(5, 5, 6, 0.50);
+}
+
+.act-btn.no-energy::after {
+  background: rgba(212, 87, 60, 0.56);
+}
+
+.act-btn.no-energy .k {
+  color: rgba(232, 229, 222, 0.28);
+  border-color: rgba(232, 229, 222, 0.11);
+}
+
+.act-btn.no-energy .n {
+  color: rgba(232, 229, 222, 0.36);
+}
+
+.act-btn.no-energy .sub {
+  color: #df7d68;
+}
+
+.act-btn.blocked {
+  border-color: rgba(232, 229, 222, 0.12);
+  border-style: dashed;
+  background: rgba(5, 5, 6, 0.44);
+  opacity: 0.56;
+}
+
+.act-btn.blocked::before {
+  background: rgba(232, 229, 222, 0.04);
+}
+
+.act-btn.blocked .k {
+  color: rgba(232, 229, 222, 0.26);
+  border-color: rgba(232, 229, 222, 0.10);
+}
+
+.act-btn.blocked .n,
+.act-btn.blocked .sub {
+  color: rgba(232, 229, 222, 0.40);
+}
+
+.act-btn.ready-flash {
+  animation: skillReadyFlash 0.58s ease-out;
+}
+
+@keyframes skillReadyFlash {
+  0% {
+    border-color: rgba(232, 229, 222, 0.85);
+    background: rgba(232, 229, 222, 0.18);
+    box-shadow: 0 0 12px rgba(232, 229, 222, 0.26);
+  }
+  100% {
+    border-color: rgba(232, 229, 222, 0.34);
+    background: rgba(232, 229, 222, 0.04);
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act-btn.ready-flash { animation: none; }
 }
 
 .act-btn:hover {
-  border-color: var(--ink-3);
+  border-color: rgba(232, 229, 222, 0.38);
+}
+
+.act-btn.ready:hover {
+  border-color: rgba(232, 229, 222, 0.54);
+  background: rgba(232, 229, 222, 0.075);
 }
 
 /* Replay dock */
@@ -1263,7 +1454,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   background: rgba(214,184,116,.15);
   box-shadow: 0 0 18px rgba(214,184,116,.16);
 }
-.in-training .lesson-focus .k { color: var(--void); background: var(--brass); }
+.in-training .lesson-focus .k { color: var(--void); background: var(--brass); border-color: var(--brass); }
 .in-training .act-btn:not(.lesson-focus) { opacity: .53; }
 .live-guide-bar button { flex: none; pointer-events: auto; }
 #btn-lesson-reset { color: var(--ink); border-color: var(--hair-2); }
@@ -1416,6 +1607,10 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   letter-spacing: 0.4em;
   margin-left: 0.4em;
 }
+html[lang="en"] .pause-card h2 {
+  letter-spacing: 0.14em;
+  margin-left: 0.14em;
+}
 
 .pause-actions {
   display: flex;
@@ -1485,6 +1680,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   background: none;
   cursor: pointer;
   padding: 8px 0;
+  white-space: nowrap;
 }
 #btn-pause-tips:hover { color: var(--brass); }
 #pause-tip-label {
@@ -1492,7 +1688,9 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   font-size: 12px;
   letter-spacing: .16em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
+html[lang="en"] #pause-tip-label { letter-spacing: .08em; }
 
 #pause-tip-count {
   white-space: nowrap;
@@ -1558,6 +1756,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   font: 22px/1.35 var(--serif);
   letter-spacing: .06em;
 }
+html[lang="en"] #pause-tip-title { letter-spacing: .01em; }
 
 #pause-tip-body {
   margin: 0;
@@ -1703,6 +1902,7 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
   letter-spacing: 0.4em;
   color: var(--ink-2);
 }
+html[lang="en"] .settle-head h2 { letter-spacing: 0.18em; }
 
 #btn-settle-title {
   justify-self: start;
@@ -1792,6 +1992,7 @@ html[lang="en"] .rank-title { letter-spacing: .025em; }
   letter-spacing: 0.06em;
   color: var(--ink-2);
 }
+html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
 
 .settle-history {
   margin: 14px 0 0;
@@ -11666,7 +11867,7 @@ class FXSystem {
 // The void is near-black; the Droplet is the only pure mirror-white; destruction is the only warmth.
 // Escape signals keep their blue -> brass -> white progression, desaturated so they read as instruments.
 
-const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
+const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
 
 const INK = '232, 229, 222';
 const EMBER = '212, 87, 60';
@@ -13058,7 +13259,7 @@ class BattleRenderer {
         } else {
           tag = t.lang === 'en' ? `DEEP-SEA ×${m.count}  ${m.remSec}s` : `深海注液 ×${m.count}  ${m.remSec}s`;
         }
-        ctx.font = `600 10.5px ${MONO}`;
+        ctx.font = `500 10.5px ${MONO}`;
         setSpacing(ctx, 1.1);
         ctx.textAlign = 'center';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
@@ -14878,9 +15079,11 @@ function renderMoments(clips, t, play) {
 
 
 
-const CARD_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, monospace';
-const CARD_SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
-const CARD_SANS = '"PingFang SC", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+const CARD_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
+const CARD_SERIF_ZH = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
+const CARD_SERIF_EN = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif';
+const CARD_SANS_ZH = '"PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+const CARD_SANS_EN = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", "Noto Sans", sans-serif';
 function drawCalligraphyArt(ctx, replay, rect, progress = 1.0, snapshot = null, lang = 'zh') {
   const { x, y, w, h } = rect;
   ctx.save();
@@ -15032,10 +15235,14 @@ function buildSharePosterCanvas(summary, t) {
   ctx.fillStyle = '#050506';
   ctx.fillRect(0, 0, W, H);
 
+  const isEn = t.lang === 'en';
+  const cardSerif = isEn ? CARD_SERIF_EN : CARD_SERIF_ZH;
+  const cardSans = isEn ? CARD_SANS_EN : CARD_SANS_ZH;
+
   const sideTag = summary.playerSide === 'droplet' ? t.t('playDroplet') : t.t('playFleet');
   ctx.fillStyle = 'rgba(232, 229, 222, 0.42)';
   ctx.font = `400 22px ${CARD_MONO}`;
-  spacing(6);
+  spacing(isEn ? 2 : 6);
   ctx.fillText(t.t('title'), M, 112);
   ctx.textAlign = 'right';
   ctx.fillText(`${sideTag}  #${summary.seedCode}`, W - M, 112);
@@ -15052,7 +15259,7 @@ function buildSharePosterCanvas(summary, t) {
   const rankInfo = rankMap[summary.rank] || rankMap.D;
 
   ctx.fillStyle = '#f5f8fb';
-  ctx.font = `400 150px ${CARD_SERIF}`;
+  ctx.font = `400 150px ${cardSerif}`;
   spacing(0);
   ctx.fillText(summary.rank, M - 6, 312);
   const rankW = ctx.measureText(summary.rank).width;
@@ -15060,12 +15267,12 @@ function buildSharePosterCanvas(summary, t) {
   const textX = M + rankW + 40;
   const textWidth = W - M - textX;
   ctx.fillStyle = '#e8e5de';
-  ctx.font = `400 ${t.lang === 'en' ? 32 : 40}px ${CARD_SERIF}`;
-  spacing(t.lang === 'en' ? 0 : 4);
+  ctx.font = `400 ${isEn ? 32 : 40}px ${cardSerif}`;
+  spacing(isEn ? 0 : 4);
   wrapText(ctx, rankInfo.title, textX, 212, textWidth, 39);
   ctx.fillStyle = 'rgba(232, 229, 222, 0.72)';
-  ctx.font = `400 23px ${CARD_SANS}`;
-  spacing(3);
+  ctx.font = `400 23px ${cardSans}`;
+  spacing(isEn ? 1 : 3);
   const scoreLabel = t.t('statScore');
   ctx.fillText(scoreLabel, textX, 312);
   const scoreX = textX + ctx.measureText(scoreLabel).width + 24;
@@ -15086,8 +15293,8 @@ function buildSharePosterCanvas(summary, t) {
   cols.forEach((c, idx) => {
     const cx = M + idx * colW;
     ctx.fillStyle = 'rgba(232, 229, 222, 0.4)';
-    ctx.font = `400 19px ${CARD_SANS}`;
-    spacing(t.lang === 'en' ? 1 : 4);
+    ctx.font = `400 19px ${cardSans}`;
+    spacing(isEn ? 1 : 4);
     ctx.fillText(c.label, cx, yStats, colW - 12);
     ctx.fillStyle = '#e8e5de';
     ctx.font = `300 46px ${CARD_MONO}`;
@@ -15100,26 +15307,26 @@ function buildSharePosterCanvas(summary, t) {
   ctx.fillStyle = 'rgba(212, 87, 60, 0.7)';
   ctx.fillRect(M, 1182, 2, 30);
   ctx.fillStyle = 'rgba(232, 229, 222, 0.7)';
-  ctx.font = `400 23px ${CARD_SANS}`;
-  spacing(1);
+  ctx.font = `400 23px ${cardSans}`;
+  spacing(isEn ? 0 : 1);
   ctx.fillText(histLine, M + 22, 1206, W - 2 * M - 22);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.82)';
-  ctx.font = `400 27px ${CARD_SERIF}`;
-  spacing(2);
+  ctx.font = `400 27px ${cardSerif}`;
+  spacing(isEn ? 0.5 : 2);
   wrapText(ctx, rankInfo.quote, M, 1266, W - M * 2, 42);
 
   const footnote = summary.playerSide === 'droplet'
     ? t.t('casualtyNoteDroplet', { n: summary.vaporizedCrew.toLocaleString() })
     : t.t('casualtyNoteFleet', { n: summary.rescuedCrew.toLocaleString() });
   ctx.fillStyle = 'rgba(217, 179, 168, 0.75)';
-  ctx.font = `400 20px ${CARD_SERIF}`;
-  spacing(1);
+  ctx.font = `400 20px ${cardSerif}`;
+  spacing(isEn ? 0 : 1);
   ctx.fillText(footnote, M, 1366, W - M * 2);
 
   ctx.fillStyle = 'rgba(232, 229, 222, 0.3)';
   ctx.font = `400 17px ${CARD_MONO}`;
-  spacing(4);
+  spacing(isEn ? 1.5 : 4);
   ctx.fillText(t.t('disclaimer'), M, H - 40);
   ctx.textAlign = 'right';
   ctx.fillText('DROPLET2000.COM', W - M, H - 40);
@@ -15624,7 +15831,7 @@ function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail = fals
   }
   function label(str, x, y, color = white, size = 14) {
     if (thumbnail) return;
-    g.font = size + 'px "SF Mono", Menlo, monospace';
+    g.font = size + 'px "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
     g.fillStyle = color;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -19965,7 +20172,7 @@ function applyI18n() {
     b.textContent = t.t('challengeBanner', { seed, score, side: t.t(side === 'fleet' ? 'playFleet' : 'playDroplet') });
     b.classList.remove('hidden');
   }
-  if (app.screen === 'playing') buildActionDock();
+  if (app.screen === 'playing' || app.screen === 'paused') buildActionDock();
   if (app.screen === 'settlement' && currentReport().summary) populateSettlementUI();
   if (app.dailyModal.open) {
     syncDailyModalChrome();
@@ -20108,7 +20315,9 @@ function buildActionDock() {
     const keyMatch = /\s*\(([^)]+)\)\s*$/.exec(text);
     const key = keyMatch ? keyMatch[1] : '';
     const name = keyMatch ? text.slice(0, keyMatch.index) : text;
-    b.innerHTML = `<span class="k">${escapeHtml(key === 'Space' ? '␣' : key)}</span><span class="n">${escapeHtml(name)}</span><span class="sub">${sub}</span>`;
+    const isSpace = key === 'Space';
+    const keyLabel = isSpace ? (t.lang === 'en' ? 'SPACE' : '空格') : key;
+    b.innerHTML = `<span class="${isSpace ? 'k k-space' : 'k'}">${escapeHtml(keyLabel)}</span><span class="n">${escapeHtml(name)}</span><span class="sub">${sub}</span>`;
     b.title = text;
     b.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -20133,7 +20342,39 @@ function buildActionDock() {
     tickCosts = [30, 35, 50];
   }
   document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick, i) => {
-    tick.style.left = `${tickCosts[i] ?? 0}%`;
+    const cost = tickCosts[i] ?? 0;
+    tick.style.left = `${cost}%`;
+    tick.dataset.cost = String(cost);
+  });
+}
+
+function setSkillBtnState(el, state, subText, meterPct = 0, barPct = 0) {
+  if (!el) return;
+  const isReady = state === 'ready';
+  const prevReady = el._prevSkillReady;
+  el.classList.toggle('active', state === 'active');
+  el.classList.toggle('ready', isReady);
+  el.classList.toggle('cooling', state === 'cooling');
+  el.classList.toggle('no-energy', state === 'no-energy');
+  el.classList.toggle('blocked', state === 'blocked');
+  el.classList.toggle('insufficient', state !== 'ready' && state !== 'active');
+  el.style.setProperty('--meter', `${Math.max(0, Math.min(100, meterPct)).toFixed(1)}%`);
+  el.style.setProperty('--bar', `${Math.max(0, Math.min(100, barPct)).toFixed(1)}%`);
+  const subEl = el.querySelector('.sub');
+  if (subEl && subEl.textContent !== subText) subEl.textContent = subText;
+  if (prevReady === false && isReady && !settings.reducedFx) {
+    el.classList.remove('ready-flash');
+    void el.offsetWidth;
+    el.classList.add('ready-flash');
+  } else if (!isReady) {
+    el.classList.remove('ready-flash');
+  }
+  el._prevSkillReady = isReady;
+}
+
+function updateEnergyTicks(currentEnergy) {
+  document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick) => {
+    tick.classList.toggle('reached', currentEnergy >= Number(tick.dataset.cost || 0));
   });
 }
 
@@ -20165,40 +20406,43 @@ function updateHudDom() {
     $('energy-bar-lbl').textContent = t.t('energy');
     $('energy-bar-val').textContent = `${eNow} / ${cfg.energyMax} ϟ`;
     $('energy-bar-fill').style.width = `${Math.min(100, (droplet.energy / cfg.energyMax) * 100).toFixed(1)}%`;
+    updateEnergyTicks(droplet.energy);
 
     const bSnap = $('act-snap');
     if (bSnap) {
-      const canSnap = droplet.energy >= cfg.skillCostSnap && !isSnapping;
-      bSnap.classList.toggle('active', isSnapping);
-      bSnap.classList.toggle('ready', canSnap);
-      bSnap.classList.toggle('insufficient', !canSnap && !isSnapping);
-      bSnap.querySelector('.sub').textContent = isSnapping ? (t.lang === 'en' ? 'PIERCING' : '贯穿中') : `${cfg.skillCostSnap} ϟ`;
+      if (isSnapping) {
+        setSkillBtnState(bSnap, 'active', t.lang === 'en' ? 'PIERCING' : '贯穿中', 0, 100);
+      } else if (droplet.energy < cfg.skillCostSnap) {
+        setSkillBtnState(bSnap, 'no-energy', `${cfg.skillCostSnap} ϟ`, 0, (droplet.energy / cfg.skillCostSnap) * 100);
+      } else {
+        setSkillBtnState(bSnap, 'ready', `${cfg.skillCostSnap} ϟ`, 0, 100);
+      }
     }
     const bDragon = $('act-dragon');
     if (bDragon) {
-      const canDragon = droplet.energy >= cfg.skillCostDragon && droplet.dragonTimer <= 0 && droplet.dragonCd <= 0;
-      bDragon.classList.toggle('active', droplet.dragonTimer > 0);
-      bDragon.classList.toggle('ready', canDragon);
-      bDragon.classList.toggle('insufficient', !canDragon && droplet.dragonTimer <= 0);
-      bDragon.querySelector('.sub').textContent =
-        droplet.dragonTimer > 0
-          ? `${droplet.dragonTimer.toFixed(1)}s`
-          : droplet.dragonCd > 0
-            ? `${Math.ceil(droplet.dragonCd)}s · ${cfg.skillCostDragon}ϟ`
-            : `${cfg.skillCostDragon} ϟ`;
+      if (droplet.dragonTimer > 0) {
+        setSkillBtnState(bDragon, 'active', `${droplet.dragonTimer.toFixed(1)}s`, 0, (droplet.dragonTimer / cfg.dragonDuration) * 100);
+      } else if (droplet.dragonCd > 0) {
+        const pct = (1 - droplet.dragonCd / cfg.dragonCd) * 100;
+        setSkillBtnState(bDragon, 'cooling', `CD ${Math.ceil(droplet.dragonCd)}s`, pct, pct);
+      } else if (droplet.energy < cfg.skillCostDragon) {
+        setSkillBtnState(bDragon, 'no-energy', `${cfg.skillCostDragon} ϟ`, 0, (droplet.energy / cfg.skillCostDragon) * 100);
+      } else {
+        setSkillBtnState(bDragon, 'ready', `${cfg.skillCostDragon} ϟ`, 0, 100);
+      }
     }
     const bFlare = $('act-flare');
     if (bFlare) {
-      const canFlare = droplet.energy >= cfg.skillCostFlare && droplet.flareCd <= 0;
-      bFlare.classList.toggle('active', droplet.flareTimer > 0);
-      bFlare.classList.toggle('ready', canFlare);
-      bFlare.classList.toggle('insufficient', !canFlare && droplet.flareTimer <= 0);
-      bFlare.querySelector('.sub').textContent =
-        droplet.flareTimer > 0
-          ? `${droplet.flareTimer.toFixed(1)}s`
-          : droplet.flareCd > 0
-            ? `${Math.ceil(droplet.flareCd)}s · ${cfg.skillCostFlare}ϟ`
-            : `${cfg.skillCostFlare} ϟ`;
+      if (droplet.flareTimer > 0) {
+        setSkillBtnState(bFlare, 'active', `${droplet.flareTimer.toFixed(1)}s`, 0, (droplet.flareTimer / cfg.flareDuration) * 100);
+      } else if (droplet.flareCd > 0) {
+        const pct = (1 - droplet.flareCd / cfg.flareCd) * 100;
+        setSkillBtnState(bFlare, 'cooling', `CD ${Math.ceil(droplet.flareCd)}s`, pct, pct);
+      } else if (droplet.energy < cfg.skillCostFlare) {
+        setSkillBtnState(bFlare, 'no-energy', `${cfg.skillCostFlare} ϟ`, 0, (droplet.energy / cfg.skillCostFlare) * 100);
+      } else {
+        setSkillBtnState(bFlare, 'ready', `${cfg.skillCostFlare} ϟ`, 0, 100);
+      }
     }
   } else {
     const activeBoxes = getActiveBreakoutBoxes(w);
@@ -20206,6 +20450,8 @@ function updateHudDom() {
     const freeSlots = Math.max(0, maxSlots - activeBoxes.length);
     const locked = fleetState.phase === 0;
     const lockRem = Math.max(1, Math.ceil((fleetState.awakeTick - w.tick) / 60));
+    const lockPct = locked ? (w.tick / Math.max(1, fleetState.awakeTick)) * 100 : 100;
+    const lockTxt = t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`;
     const eNow = Math.floor(fleetState.energy || 0);
     const eMax = fleetState.energyMax || 100;
 
@@ -20219,48 +20465,55 @@ function updateHudDom() {
       : t.t('commandPower');
     $('energy-bar-val').textContent = `${eNow} / ${eMax} ϟ`;
     $('energy-bar-fill').style.width = `${Math.min(100, (eNow / eMax) * 100).toFixed(1)}%`;
+    updateEnergyTicks(fleetState.energy || 0);
 
     const bPin = $('act-fleet-pin');
     if (bPin) {
-      const canPin = !locked && fleetState.pinSkillCd <= 0 && fleetState.energy >= 30;
-      bPin.classList.toggle('active', droplet.slowTimer > 0.2);
-      bPin.classList.toggle('ready', canPin);
-      bPin.classList.toggle('insufficient', !canPin && droplet.slowTimer <= 0.2);
-      bPin.querySelector('.sub').textContent = locked
-        ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
-        : fleetState.pinSkillCd > 0
-          ? `${Math.ceil(fleetState.pinSkillCd)}s · 30ϟ`
-          : '30 ϟ';
+      if (locked) {
+        setSkillBtnState(bPin, 'blocked', lockTxt, lockPct, 0);
+      } else if (droplet.slowTimer > 0.2) {
+        setSkillBtnState(bPin, 'active', `${droplet.slowTimer.toFixed(1)}s`, 0, Math.min(100, (droplet.slowTimer / 2.6) * 100));
+      } else if (fleetState.pinSkillCd > 0) {
+        const pct = (1 - fleetState.pinSkillCd / 8.0) * 100;
+        setSkillBtnState(bPin, 'cooling', `CD ${Math.ceil(fleetState.pinSkillCd)}s`, pct, pct);
+      } else if (fleetState.energy < 30) {
+        setSkillBtnState(bPin, 'no-energy', '30 ϟ', 0, (fleetState.energy / 30) * 100);
+      } else {
+        setSkillBtnState(bPin, 'ready', '30 ϟ', 0, 100);
+      }
     }
     const bOver = $('act-fleet-overpress');
     if (bOver) {
       const hasDS = activeBoxes.length > 0;
-      const canOver = !locked && fleetState.overpressSkillCd <= 0 && fleetState.energy >= 35 && hasDS;
-      bOver.classList.toggle('active', false);
-      bOver.classList.toggle('ready', canOver);
-      bOver.classList.toggle('insufficient', !canOver);
-      bOver.querySelector('.sub').textContent = locked
-        ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
-        : fleetState.overpressSkillCd > 0
-          ? `${Math.ceil(fleetState.overpressSkillCd)}s · 35ϟ`
-          : !hasDS
-            ? (t.lang === 'en' ? 'NEED BOX' : '需先拉突围框')
-            : '35 ϟ';
+      if (locked) {
+        setSkillBtnState(bOver, 'blocked', lockTxt, lockPct, 0);
+      } else if (fleetState.overpressSkillCd > 0) {
+        const pct = (1 - fleetState.overpressSkillCd / 10.0) * 100;
+        setSkillBtnState(bOver, 'cooling', `CD ${Math.ceil(fleetState.overpressSkillCd)}s`, pct, pct);
+      } else if (fleetState.energy < 35) {
+        setSkillBtnState(bOver, 'no-energy', '35 ϟ', 0, (fleetState.energy / 35) * 100);
+      } else if (!hasDS) {
+        setSkillBtnState(bOver, 'blocked', t.lang === 'en' ? 'NEED BOX' : '需先拉突围框', 0, 0);
+      } else {
+        setSkillBtnState(bOver, 'ready', '35 ϟ', 0, 100);
+      }
     }
     const bCage = $('act-fleet-cage');
     if (bCage) {
       const isActive = Boolean(fleetState.cloudCage);
-      const canCage = !locked && fleetState.cageSkillCd <= 0 && fleetState.energy >= 50;
-      bCage.classList.toggle('active', isActive);
-      bCage.classList.toggle('ready', canCage);
-      bCage.classList.toggle('insufficient', !canCage && !isActive);
-      bCage.querySelector('.sub').textContent = locked
-        ? (t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`)
-        : isActive
-          ? `${fleetState.cloudCage.timer.toFixed(1)}s`
-          : fleetState.cageSkillCd > 0
-            ? `${Math.ceil(fleetState.cageSkillCd)}s · 50ϟ`
-            : '50 ϟ';
+      if (locked) {
+        setSkillBtnState(bCage, 'blocked', lockTxt, lockPct, 0);
+      } else if (isActive) {
+        const maxT = fleetState.cloudCage.maxTimer || 4.5;
+        setSkillBtnState(bCage, 'active', `${fleetState.cloudCage.timer.toFixed(1)}s`, 0, (fleetState.cloudCage.timer / maxT) * 100);
+      } else if (fleetState.cageSkillCd > 0) {
+        const pct = (1 - fleetState.cageSkillCd / 14.0) * 100;
+        setSkillBtnState(bCage, 'cooling', `CD ${Math.ceil(fleetState.cageSkillCd)}s`, pct, pct);
+      } else if (fleetState.energy < 50) {
+        setSkillBtnState(bCage, 'no-energy', '50 ϟ', 0, (fleetState.energy / 50) * 100);
+      } else {
+        setSkillBtnState(bCage, 'ready', '50 ϟ', 0, 100);
+      }
     }
   }
 
