@@ -70,6 +70,7 @@ export function createReplayControls({
 
   function enterReplayVisualChrome(titleText, isLiveCoach) {
     cancelReportLoad();
+    app.uiState.fleetOpening = null;
     setFirstGuide(null);
     $('btn-guide-again').classList.add('hidden');
     app.screen = 'playing';
@@ -172,7 +173,7 @@ export function createReplayControls({
       liveCoach: true,
       record: stub,
       actionIdx: 0,
-      speed: 2, // Start at brisk 2x so the player learns fast!
+      speed: 1,
       paused: false,
       followDroplet: false,
       lastActionText: '',

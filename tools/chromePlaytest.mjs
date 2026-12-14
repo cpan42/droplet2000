@@ -512,6 +512,10 @@ async function runDesktopPlaytest() {
     await cdp.waitForVisible('#btn-hud-pause');
     await sleep(600);
     await assertNoBattleGuide(cdp);
+    await cdp.waitForVisible('#act-fleet-pin.blocked');
+    await cdp.screenshot('04-fleet-countdown.png');
+    await cdp.waitForVisible('#act-fleet-pin:not(.blocked)');
+    if (!/^00:1[5-9]$/.test(await read('h-time-val'))) throw new Error('Fleet controls unlocked off the battle clock');
     await cdp.drag(480, 320, 760, 520, 'right', 8); // Unified V4.5 Right-Drag Breakout Box!
     await sleep(250);
     await cdp.drag(620, 420, 520, 340, 'left', 6); // Unified V4.5 Left-Drag Pan!
@@ -551,6 +555,12 @@ async function runDesktopPlaytest() {
       document.querySelector('#daily-submit-bar').offsetWidth === 0 &&
       document.querySelector('#hud').offsetWidth === 0`);
     if (!reportOk) throw new Error('Incomplete saved battle report');
+    await cdp.clickSelector('#btn-coach-same-seed');
+    await cdp.waitForVisible('#replay-dock .rep-spd-btn.active[data-spd="1"]');
+    await cdp.clickSelector('.rep-spd-btn[data-spd="2"]');
+    await cdp.waitForVisible('.rep-spd-btn.active[data-spd="2"]');
+    await cdp.clickSelector('#btn-rep-exit');
+    await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
     const lead = await cdp.evalJS(`(() => {
       [...document.querySelectorAll('.moment')].at(-1).click();
       return document.querySelector('#rep-time-txt').innerText;

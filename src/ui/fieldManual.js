@@ -61,8 +61,8 @@ function manualOverview(t) {
         <h3>${t('人类舰队', 'Human fleet')}</h3>
         <b>${t('掩护尽可能多的战舰带着船员逃生。', 'Help as many ships escape with their crews as you can.')}</b>
         ${manualDiagram(true)}
-        <p>${t('开局最多 15 秒无法下令。等水滴显形，在远离它的一侧框住相邻的 <b>4–12 艘</b>。',
-          'Wait up to 15 seconds for orders to unlock. Box <b>4–12 nearby ships</b> far from the Droplet.')}</p>
+        <p>${t('开场约 10 秒后可下令。等水滴显形，在远离它的一侧框住相邻的 <b>4–12 艘</b>。',
+          'Orders unlock in about 10 seconds. Box <b>4–12 nearby ships</b> far from the Droplet.')}</p>
         <p>${t('战舰会自动准备起飞。趁这时在另一侧再框一组。',
           'They prepare to launch automatically. Start another group on the opposite flank.')}</p>
       </section>

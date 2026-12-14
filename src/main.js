@@ -1,3 +1,4 @@
+import { FLEET_HANDOFF_SECONDS } from './render/fleetOpening.js';
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
 import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey } from './core/rng.js';
@@ -263,6 +264,7 @@ function startLiveOnboarding(side = 'droplet') {
   }
   audio.unlock();
   setFirstGuide(null);
+  app.uiState.fleetOpening = null;
   app.obActive = true;
   app.obSkipped = false;
   app.playerSide = side;
@@ -880,6 +882,11 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   app.replayPlayer.active = false;
   app.replayPlayer.record = null;
   app.dailySubmitted = false;
+  app.uiState.fleetOpening = side === 'fleet' ? { unlockedAt: null, settings } : null;
+  if (app.uiState.fleetOpening) {
+    accumulator = 0;
+    app.simTimeScale = 1;
+  }
   app.playerSide = side;
   if (rollFreshSeed && !app.challengeInfo) {
     if (app.dailyMatchKey) {
@@ -2076,6 +2083,7 @@ $('btn-rep-exit').addEventListener('click', exitReplayPlayback);
 // Main 60Hz Loop
 // =========================================================================
 let lastTime = performance.now();
+const FLEET_OPENING_RATE = 1.5;
 let accumulator = 0;
 let hudCounter = 0;
 
@@ -2293,8 +2301,10 @@ function frame(now) {
     } else {
       // V2.8 #1 Tactical Slow-Mo (Bullet-Time) while player is dragging a Kill-Box or Fleet Box/Scatter!
       // Only scales accumulator (DT = 1/60 remains exact), keeping 100% bit-exact determinism!
+      const opening = app.uiState.fleetOpening;
+      const locked = opening && opening.unlockedAt === null;
       const isLiveDraggingOrder =
-        app.screen === 'playing' &&
+        !locked &&
         app.pointer.down &&
         !app.pointer.panning &&
         !app.pointer.minimapPan &&
@@ -2304,11 +2314,13 @@ function frame(now) {
       const scaleLerp = 1 - Math.exp(-18 * rawDt);
       app.simTimeScale += (targetScale - app.simTimeScale) * scaleLerp;
       if (Math.abs(app.simTimeScale - targetScale) < 0.01) app.simTimeScale = targetScale;
-      app.uiState.slowMoAlpha = app.screen === 'playing' ? Math.max(0, (1 - app.simTimeScale) / 0.72) : 0;
+      app.uiState.slowMoAlpha = Math.max(0, (1 - app.simTimeScale) / 0.72);
 
-      accumulator += rawDt * (app.screen === 'playing' ? app.simTimeScale : 1.0);
+      // Present the 900 locked ticks in 10 seconds. Replay and training have
+      // their own clocks. A 50 ms frame can now advance up to five ticks.
+      accumulator += rawDt * (locked ? FLEET_OPENING_RATE : app.simTimeScale);
       let steps = 0;
-      while (accumulator >= DT && steps < 4) {
+      while (accumulator >= DT && steps < 5) {
         const wasFinished = app.world.finished;
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         collectMoments(app.moments, app.world);
@@ -2319,6 +2331,15 @@ function frame(now) {
         app.world.events.length = 0;
         accumulator -= DT;
         steps++;
+        if (opening && opening.unlockedAt === null && app.world.fleetState.phase !== 0) {
+          // Convert any remaining part of this frame back to real time.
+          accumulator /= FLEET_OPENING_RATE;
+          opening.unlockedAt = app.world.tick;
+          updateHudDom();
+        } else if (opening && opening.unlockedAt !== null &&
+                   (app.world.tick - opening.unlockedAt) * DT >= FLEET_HANDOFF_SECONDS) {
+          app.uiState.fleetOpening = null;
+        }
 
         if (app.world.finished) {
           // The first-battle medal also covers players who finished before this update.
