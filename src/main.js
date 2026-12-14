@@ -2110,13 +2110,16 @@ function drawTitleBattle(now) {
   if (titleMotion.matches) {
     camera.zoom = camera.targetZoom;
   } else {
-    for (let step = 0; step < 2; step++) {
+    // At 30 Hz, run the first 15 battle seconds at 4× without stepping past the cutoff.
+    const openingTicksLeft = 15 / DT - app.world.tick;
+    const steps = openingTicksLeft > 0 ? Math.min(8, openingTicksLeft) : 2;
+    for (let step = 0; step < steps; step++) {
       stepWorld(app.world, updateDropletAI, updateFleetAI);
       fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
       app.world.events.length = 0;
     }
     camera.updateZoom(2 * DT);
-    fx.update(2 * DT);
+    fx.update(steps * DT);
   }
   renderer.render(ctx, app.world, camera, fx, null, t);
 }
