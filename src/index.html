@@ -379,14 +379,18 @@
       <div class="archive-tabs">
         <button id="tab-replays" class="pill-btn"></button>
         <button id="tab-career" class="pill-btn"></button>
+        <button id="btn-toggle-import" class="pill-btn" aria-expanded="false" aria-controls="replay-import">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 11v6h14v-6"/></svg>
+          <span></span>
+        </button>
       </div>
       <div id="career-archive" class="hidden"></div>
-      <div class="import-bar">
-        <button id="btn-import-file" class="pill-btn">导入录像文件</button>
+      <form id="replay-import" class="import-bar hidden">
+        <button id="btn-import-file" type="button" class="pill-btn">导入录像文件</button>
         <input id="inp-import-file" type="file" accept=".json,.txt" class="hidden" />
         <input id="inp-import-code" class="pill-input mono" placeholder="粘贴 DDR1:... 分享码或录像链接..." />
-        <button id="btn-import-code" class="pill-btn">导入并播放</button>
-      </div>
+        <button id="btn-import-code" type="submit" class="pill-btn">导入并播放</button>
+      </form>
 
       <div id="battles-list" class="battles-list"></div>
     </div>

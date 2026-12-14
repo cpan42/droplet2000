@@ -51,10 +51,14 @@ import {
   finalizeReplayRecord,
   encodeReplayToShareCode,
   decodeReplayInput,
+  REPLAY_MAX_SAVED,
   loadSavedBattles,
   saveBattleRecord,
   deleteBattleRecord,
 } from './core/replay.js';
+import { loadBattleReport, queueReports, warmNextReport, forgetQueuedReport } from './core/reportLoader.js';
+import { ClipCheckpoints, restoreClipPoint } from './core/clipCheckpoints.js';
+import { createReplayWorldInstance } from './core/battleReport.js';
 import { FEATURED_REPLAYS } from './core/featuredReplays.js';
 import {
   DAILY_ENGINE_VER,
@@ -77,7 +81,7 @@ import {
   LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, trainingResult, frameTrainingOverview, createTrainingBattle, advanceTraining, issueTrainingOrder,
   trainingBoxSelection, trainingGroupRect, frameTrainingBattle, snapTrainingDrag,
 } from './ui/training.js';
-import { FirstGuide, needsFirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
+import { FirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
 import { closingQuotes, quoteSource } from './config/quotes.js';
 import { createQuotePicker } from './ui/openingQuote.js';
 import { createPauseTips } from './ui/pauseTips.js';
@@ -121,6 +125,7 @@ const app = {
   challengeInfo: null,
   world: null,
   summary: null,
+  archivedReport: null,
   recorder: null,
   lastSavedRecord: null,
   careerResult: null,
@@ -265,6 +270,7 @@ function closeTutorialModal(keepPaused = false) {
 }
 
 function startLiveOnboarding(side = 'droplet') {
+  app.archivedReport = null;
   acquisition.first.quit();
   if (app.obActive && app.obStep.id !== 'intro') exitTraining();
   if (!app.obActive) {
@@ -829,17 +835,17 @@ function applyI18n() {
   $('t-reduce-shake').textContent = t.t('reduceShake');
 
   $('t-settle-title').textContent = t.t('settlementTitle');
-  $('btn-settle-title').textContent = '← ' + t.t('backTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
   $('btn-settle-swap').textContent = t.t('btnSwapSide');
   $('btn-export-png').textContent = t.t('btnExportPng');
   $('btn-copy-text').textContent = t.t('btnCopyText');
   $('btn-share-replay').textContent = t.t(location.protocol === 'file:' ? 'btnCopyReplayCode' : 'btnShareReplay');
   $('btn-export-replay').textContent = t.t('btnExportReplay');
-  $('btn-settle-battles').textContent = t.t('btnMyBattles');
   $('btn-copy-event-log').textContent = t.t('btnCopyEventLog');
   $('t-battles-title').textContent = t.t('battlesTitle');
-  $('t-battles-sub').textContent = t.t('battlesSub');
+  $('t-battles-sub').textContent = t.t('battlesSub', { n: REPLAY_MAX_SAVED });
+  $('btn-toggle-import').querySelector('span').textContent = t.t('vaultImport');
+  $('inp-import-code').setAttribute('aria-label', t.t('importPlaceholder'));
   $('btn-import-file').textContent = t.t('btnImportFile');
   $('inp-import-code').placeholder = t.t('importPlaceholder');
   $('btn-import-code').textContent = t.t('btnImportPlay');
@@ -873,7 +879,7 @@ function applyI18n() {
     b.classList.remove('hidden');
   }
   if (app.screen === 'playing') buildActionDock();
-  if (app.screen === 'settlement' && app.summary) populateSettlementUI();
+  if (app.screen === 'settlement' && currentReport().summary) populateSettlementUI();
   if (app.dailyModal.open) {
     syncDailyModalChrome();
     renderCurrentDailyBoard();
@@ -883,6 +889,8 @@ function applyI18n() {
 
 function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed = false, fromTitle = false) {
   if (app.obActive) return startLiveOnboarding(app.playerSide);
+  if (app.archivedReport) app.dailyMatchKey = null;
+  app.archivedReport = null;
   audio.unlock();
   closeDailyModal();
   app.replayPlayer.active = false;
@@ -906,7 +914,7 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   }
   const ordinary = !app.dailyMatchKey && !app.challengeInfo && app.seed !== 'TUT-01' && (!fromTitle || rollFreshSeed);
   $('btn-guide-again').classList.toggle('hidden', !ordinary);
-  setFirstGuide(ordinary && fromTitle && needsFirstGuide(side) ? new FirstGuide(side, platform.getViewport().isTouch) : null);
+  setFirstGuide(null);
   app.difficulty = 'normal'; // V2.9 One True Standard Mode (unified global leaderboard & comparison scale!)
   app.fleetMobileMode = 'select';
   app.uiState.previewBox = null;
@@ -915,6 +923,8 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   app.summary = null;
   app.careerResult = null;
   app.moments = {};
+  app.clipRecorder = new ClipCheckpoints();
+  app.checkpoints = [];
   app.clips = [];
   app.lastSavedRecord = null;
   app.activeSnapshot = null;
@@ -1234,8 +1244,6 @@ function finishMatch(showDeparture) {
       author: t.lang === 'en' ? 'You' : '我',
     });
     app.lastSavedRecord = rec;
-    saveBattleRecord(platform, rec);
-    updateMyBattlesBadge();
 
     if (app.summary.seedCode !== 'TUT-01') {
       app.clips = battleClips(app.moments, app.summary, rec.exactTicks);
@@ -1261,6 +1269,12 @@ function finishMatch(showDeparture) {
         mobile: window.innerWidth <= 680,
       });
     }
+    app.checkpoints = app.clipRecorder.forClips(app.clips);
+    app.clipRecorder = null;
+    saveBattleRecord(platform, rec, {
+      summary: app.summary, clips: app.clips, checkpoints: app.checkpoints, careerResult: app.careerResult, dailyMatchKey: app.dailyMatchKey,
+    });
+    updateMyBattlesBadge();
   }
 
   $('hud').classList.add('hidden');
@@ -1298,7 +1312,7 @@ function finishDeparture() {
 
 function enterSettlement() {
   app.screen = 'settlement';
-  if (app.lastSavedRecord && !app.lastSavedRecord.featured) {
+  if (!app.archivedReport && app.lastSavedRecord && !app.lastSavedRecord.featured) {
     const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
     showToast(saved ? t.t('replaySavedToast') : t.lang === 'en' ? 'Replay not saved. Export it before leaving.' : '录像未能保存，离开前可手动导出。');
   }
@@ -1314,11 +1328,14 @@ function enterSettlement() {
 }
 
 function populateSettlementUI() {
-  const s = app.summary;
+  const { summary: s, lastSavedRecord, careerResult, clips, dailyMatchKey } = currentReport();
+  $('settlement-overlay').classList.toggle('archived', Boolean(app.archivedReport));
+  $('btn-settle-title').textContent = '← ' + t.t(app.archivedReport ? 'btnMyBattles' : 'backTitle');
+  $('btn-settle-battles').textContent = t.t(app.archivedReport ? 'backTitle' : 'btnMyBattles');
   const rankMap = s.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
   const rankInfo = rankMap[s.rank] || rankMap.D;
 
-  const isDailyMatch = Boolean(app.dailyMatchKey && s.seedCode === dailySeedCode(app.dailyMatchKey));
+  const isDailyMatch = Boolean(dailyMatchKey && s.seedCode === dailySeedCode(dailyMatchKey));
   $('settle-seed-badge').textContent = isDailyMatch
     ? `${t.t('dailyBadgePrefix')} · #${s.seedCode}`
     : `#${s.seedCode}`;
@@ -1329,8 +1346,8 @@ function populateSettlementUI() {
   $('settle-rank-title').textContent = rankInfo.title;
   $('settle-score-label').textContent = t.t('statScore');
   $('settle-score').textContent = s.score.toLocaleString();
-  renderCareerResult(app.careerResult, s.playerSide, t, () => openBattlesModal('settlement', true));
-  renderMoments(app.clips, t, playMoment);
+  renderCareerResult(careerResult, s.playerSide, t, () => app.archivedReport ? returnToBattles(true) : openBattlesModal('settlement', true));
+  renderMoments(clips, t, playMoment);
   $('settle-quote').textContent = rankInfo.quote;
   // Empty hulls that crossed the ring cannot carry on the fleet.
   const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
@@ -1376,7 +1393,7 @@ function populateSettlementUI() {
     const na = s.fleetBreakdown[2];
     flEl.textContent = `${t.t('fleetAsian')} ${a.destroyed}/${a.total}(${t.t('fleetEscTag', { n: a.escaped })}) · ${t.t('fleetAmerican')} ${na.destroyed}/${na.total}(${t.t('fleetEscTag', { n: na.escaped })}) · ${t.t('fleetEuropean')} ${e.destroyed}/${e.total}(${t.t('fleetEscTag', { n: e.escaped })})`;
   }
-  const hasRec = Boolean(app.lastSavedRecord);
+  const hasRec = Boolean(lastSavedRecord);
   const replayButton = $('btn-watch-this-replay');
   replayButton.disabled = !hasRec;
   replayButton.textContent = t.t(hasRec ? 'btnWatchReplay' : 'noMatchReplay');
@@ -1412,15 +1429,16 @@ function populateSettlementUI() {
 
   const dailyBar = $('daily-submit-bar');
   const canSubmitDaily =
+    !app.archivedReport &&
     isDailyOnlineEnabled() &&
-    Boolean(app.dailyMatchKey) &&
-    Boolean(app.lastSavedRecord) &&
+    Boolean(dailyMatchKey) &&
+    Boolean(lastSavedRecord) &&
     !app.replayPlayer.active &&
-    s.seedCode === dailySeedCode(app.dailyMatchKey) &&
-    (app.lastSavedRecord.actions?.length || 0) > 0;
+    s.seedCode === dailySeedCode(dailyMatchKey) &&
+    (lastSavedRecord.actions?.length || 0) > 0;
   dailyBar.classList.toggle('hidden', !canSubmitDaily);
   if (canSubmitDaily) {
-    $('daily-submit-seed').textContent = `${app.dailyMatchKey} UTC · #${s.seedCode}`;
+    $('daily-submit-seed').textContent = `${dailyMatchKey} UTC · #${s.seedCode}`;
     if (!app.dailySubmitted) {
       $('daily-submit-form').classList.remove('hidden');
       const statusEl = $('daily-submit-status');
@@ -1701,6 +1719,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.target?.tagName === 'TEXTAREA' && (e.code !== 'Escape' || e.isComposing)) return;
+  if (e.target === $('inp-import-code') && e.code === 'Escape' && !e.isComposing) {
+    setImportOpen(false);
+    $('btn-toggle-import').focus();
+    return;
+  }
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   if (app.screen === 'departure') {
     if (['Space', 'Enter', 'Escape', 'KeyR'].includes(e.code)) {
@@ -1736,7 +1759,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (app.screen === 'settlement') {
     if (e.isComposing || e.repeat) return;
-    if (e.code === 'Escape') leaveSettlement();
+    if (e.code === 'Escape') backFromReport();
     else if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
     return;
   }
@@ -1868,10 +1891,7 @@ function openPausedManual(tab) {
 }
 $('btn-pause-tutorial').addEventListener('click', () => openPausedManual('overview'));
 $('btn-pause-tips').addEventListener('click', () => openPausedManual('tips'));
-$('btn-guide-skip').addEventListener('click', () => {
-  app.guide?.skip();
-  setFirstGuide(null);
-});
+$('btn-guide-skip').addEventListener('click', () => setFirstGuide(null));
 $('btn-guide-again').addEventListener('click', () => {
   setFirstGuide(new FirstGuide(app.playerSide, platform.getViewport().isTouch));
   $('btn-resume').click();
@@ -1939,6 +1959,8 @@ $('btn-minimap-toggle').addEventListener('pointerdown', (e) => {
 $('btn-resume').addEventListener('click', () => { app.screen = 'playing'; $('pause-overlay').classList.add('hidden'); });
 $('btn-pause-restart').addEventListener('click', () => { trackUiAction('match_restart'); startNewMatch(app.playerSide, true, true); });
 function quitToTitle() {
+  app.archivedReport = null;
+  app.clipRecorder = null;
   setFirstGuide(null);
   if (app.obActive) { exitTraining(); return; }
   trackUiAction('match_quit');
@@ -1958,6 +1980,8 @@ $('chk-flash').addEventListener('change', (e) => { settings.reduceFlash = e.targ
 $('chk-shake').addEventListener('change', (e) => { settings.reduceShake = e.target.checked; platform.setStorage('dd_shake', settings.reduceShake); });
 
 function leaveSettlement() {
+  app.archivedReport = null;
+  app.checkpoints = [];
   app.screen = 'title';
   app.dailyMatchKey = null;
   app.battlesReturnScreen = 'title';
@@ -1997,13 +2021,13 @@ $('btn-daily-title').addEventListener('click', () => {
   returnPageToTitle('btn-daily-battle');
 });
 
-$('btn-settle-title').addEventListener('click', leaveSettlement);
+$('btn-settle-title').addEventListener('click', backFromReport);
 $('btn-settle-replay').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
 $('btn-settle-swap').addEventListener('click', () => startNewMatch(app.playerSide === 'droplet' ? 'fleet' : 'droplet', true, false));
 $('btn-copy-event-log').addEventListener('click', async () => {
-  const logs = reportEvents(app.summary);
+  const logs = reportEvents(currentReport().summary);
   if (logs.length === 0) return;
-  const header = `${t.t('eventLogTitle')} #${app.summary.seedCode}`;
+  const header = `${t.t('eventLogTitle')} #${currentReport().summary.seedCode}`;
   const lines = logs.map((item) => `[${formatClock(item.tick / 60)}] ${formatTelemetryText(item)}`);
   const ok = await platform.copyText(`${header}\n${lines.join('\n')}`);
   showToast(ok ? t.t('eventLogCopiedToast') : t.t('copyFailed'));
@@ -2030,7 +2054,7 @@ function getEventLogCategory(key) {
 }
 
 function renderEventLogPanel() {
-  const logs = reportEvents(app.summary);
+  const logs = reportEvents(currentReport().summary);
   $('t-event-log-title').textContent = `${t.t('eventLogTitle')} (${logs.length})`;
   const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0 };
   for (let i = 0; i < logs.length; i++) {
@@ -2089,25 +2113,25 @@ function setActiveSnapBtn(activeId) {
 }
 
 $('btn-snap-full').addEventListener('click', () => { app.activeSnapshot = null; app.replayAnimTime = 0; setActiveSnapBtn('btn-snap-full'); });
-$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalFirstEscape; setActiveSnapBtn('btn-snap-esc'); });
-$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = app.summary.replay.pivotalMaxChain; setActiveSnapBtn('btn-snap-chain'); });
+$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = currentReport().summary.replay.pivotalFirstEscape; setActiveSnapBtn('btn-snap-esc'); });
+$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = currentReport().summary.replay.pivotalMaxChain; setActiveSnapBtn('btn-snap-chain'); });
 
 $('btn-export-png').addEventListener('click', async () => {
-  if (!app.summary) return;
+  if (!currentReport().summary) return;
   trackUiAction('export_png');
   try {
-    const poster = buildSharePosterCanvas(app.summary, t);
-    const ok = await platform.shareOrDownloadImage(poster, `doomsday-${app.summary.seedCode}.png`, t.t('title'));
+    const poster = buildSharePosterCanvas(currentReport().summary, t);
+    const ok = await platform.shareOrDownloadImage(poster, `doomsday-${currentReport().summary.seedCode}.png`, t.t('title'));
     showToast(t.t(ok ? 'savedToast' : 'exportFailed'));
   } catch {
     showToast(t.t('exportFailed'));
   }
 });
 $('btn-copy-text').addEventListener('click', async () => {
-  if (!app.summary) return;
+  if (!currentReport().summary) return;
   trackUiAction('copy_summary');
-  const copied = acquisition.first.shareAttempt();
-  const ok = await platform.copyText(buildShareCopy(app.summary, t));
+  const copied = app.archivedReport ? null : acquisition.first.shareAttempt();
+  const ok = await platform.copyText(buildShareCopy(currentReport().summary, t));
   if (ok) { acquisition.share(); copied?.(); }
   showToast(ok ? t.t('copiedToast') : t.t('copyFailed'));
 });
@@ -2116,7 +2140,9 @@ $('btn-copy-text').addEventListener('click', async () => {
 // My Battles Vault ("我的战局") & Live Deterministic Cinema Replay Player
 // =========================================================================
 function getAllBattles() {
-  return [...FEATURED_REPLAYS, ...loadSavedBattles(platform)];
+  // Sharing a recording can change its storage order, not its battle date.
+  const saved = loadSavedBattles(platform).sort((a, b) => b.createdAt - a.createdAt);
+  return [...saved, ...FEATURED_REPLAYS];
 }
 
 function updateMyBattlesBadge() {
@@ -2129,6 +2155,7 @@ function updateMyBattlesBadge() {
 function formatDateShort(ts) {
   if (!ts) return '';
   const d = new Date(ts);
+  if (!Number.isFinite(d.getTime())) return '';
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -2233,7 +2260,86 @@ function exportReplayFile(rec) {
   }
 }
 
+// The live result stays intact behind the vault, including any pending daily submission.
+function currentReport() {
+  return app.archivedReport || app;
+}
+
+let reportLoad = null;
+function cancelReportLoad() {
+  reportLoad?.abort();
+  reportLoad = null;
+}
+
+async function showBattleDetails(rec, button) {
+  cancelReportLoad();
+  const load = new AbortController();
+  reportLoad = load;
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try {
+    const report = await loadBattleReport(rec, percent => {
+      button.textContent = percent + '%';
+    }, load.signal);
+    if (!report || load.signal.aborted) return;
+    const previous = {
+      screen: app.screen, seed: app.seed, playerSide: app.playerSide, difficulty: app.difficulty,
+      battlesReturnScreen: app.battlesReturnScreen, activeSnapshot: app.activeSnapshot,
+      replayAnimTime: app.replayAnimTime, challengeInfo: app.challengeInfo,
+    };
+    app.archivedReport = {
+      ...report, lastSavedRecord: rec, previous, filter: activeEventLogFilter,
+      get checkpoints() { return report.checkpoints; }, // May arrive after an older report opens.
+      scroll: $('battles-list').scrollTop, opener: button,
+    };
+    app.playerSide = rec.playerSide;
+    app.seed = rec.seed;
+    app.difficulty = rec.difficulty;
+    app.challengeInfo = null;
+    app.activeSnapshot = null;
+    app.replayAnimTime = 3;
+    $('title-overlay').classList.add('hidden');
+    $('battles-overlay').classList.add('hidden');
+    enterSettlement();
+    $('btn-settle-title').focus({ preventScroll: true });
+  } catch {
+    if (app.archivedReport) returnToBattles();
+    showToast(t.t('reportUnavailable'));
+  } finally {
+    button.textContent = t.t('btnDetails');
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    if (reportLoad === load) reportLoad = null;
+  }
+}
+
+function returnToBattles(archive = false) {
+  const { previous, filter, scroll, opener } = app.archivedReport;
+  app.archivedReport = null;
+  Object.assign(app, previous);
+  activeEventLogFilter = filter;
+  const live = app.screen === 'settlement';
+  $('title-overlay').classList.toggle('hidden', live);
+  $('settlement-overlay').classList.toggle('hidden', !live);
+  if (live) {
+    populateSettlementUI();
+    setActiveSnapBtn(!app.activeSnapshot ? 'btn-snap-full' :
+      app.activeSnapshot === app.summary.replay.pivotalFirstEscape ? 'btn-snap-esc' : 'btn-snap-chain');
+  }
+  if (archive) return openBattlesModal(app.screen, true);
+  $('battles-overlay').classList.remove('hidden');
+  $('battles-list').scrollTop = scroll;
+  opener.focus({ preventScroll: true });
+  drawVaultBackdrop($('vault-backdrop'), renderer.shipSprites);
+}
+
+function backFromReport() {
+  if (app.archivedReport) returnToBattles();
+  else leaveSettlement();
+}
+
 function selectVaultPage(archive) {
+  cancelReportLoad();
   if (archive && !readCareer(platform).awards.hall) {
     fetchArenaHonor(platform).then(syncArenaHonor).catch(() => {}); // Retry on the next archive or arena visit.
   }
@@ -2242,7 +2348,8 @@ function selectVaultPage(archive) {
   $('career-archive').classList.toggle('hidden', !archive);
   $('t-battles-sub').classList.toggle('hidden', archive);
   $('battles-list').classList.toggle('hidden', archive);
-  document.querySelector('#battles-overlay .import-bar').classList.toggle('hidden', archive);
+  $('btn-toggle-import').classList.toggle('hidden', archive);
+  setImportOpen(false);
 }
 $('tab-career').onclick = () => selectVaultPage(true);
 $('tab-replays').onclick = () => selectVaultPage(false);
@@ -2259,13 +2366,31 @@ function openBattlesModal(returnScreen = app.screen, archive = false) {
 }
 
 function closeBattlesModal() {
+  cancelReportLoad();
   $('battles-overlay').classList.add('hidden');
 }
 
+let vaultScrollTimer;
 function renderBattlesList() {
+  cancelReportLoad();
   const listEl = $('battles-list');
   if (!listEl) return;
   const items = getAllBattles();
+  $('tab-replays').textContent = (t.lang === 'en' ? 'Replays' : '战局录像') + ' ' + items.length;
+  // Wait for scrolling to settle. Don't enqueue every row passed on a fast swipe.
+  listEl.onscroll = () => {
+    clearTimeout(vaultScrollTimer);
+    vaultScrollTimer = setTimeout(() => {
+      if (!listEl.offsetHeight) return;
+      const bounds = listEl.getBoundingClientRect();
+      const visible = items.filter((rec, i) => {
+        const row = listEl.children[i]?.getBoundingClientRect();
+        return row && row.bottom > bounds.top && row.top < bounds.bottom;
+      });
+      queueReports(visible, true);
+    }, 250);
+  };
+  listEl.onscroll();
   if (items.length === 0) {
     listEl.innerHTML = `<div class="battle-empty">${escapeHtml(t.t('battlesEmpty'))}</div>`;
     return;
@@ -2274,42 +2399,68 @@ function renderBattlesList() {
   listEl.innerHTML = '';
   for (const rec of items) {
     const sm = rec.summary || {};
-    const sideTxt = rec.playerSide === 'fleet'
-      ? (t.lang === 'en' ? 'Fleet' : '人类舰队')
-      : (t.lang === 'en' ? 'Droplet' : '三体水滴');
-    const title = t.lang === 'en'
-      ? (rec.titleEn || rec.title || `${sideTxt} (#${rec.seed})`)
-      : (rec.title || `${sideTxt}（#${rec.seed}）`);
-    const note = t.lang === 'en' ? (rec.noteEn || rec.note || '') : (rec.note || '');
-    const distPart = sm.totalDistance
-      ? (t.lang === 'en' ? ` · Path ${(sm.totalDistance / 1000).toFixed(1)}k km (${sm.avgDistPerKill}km/k)` : ` · 航程 ${(sm.totalDistance / 10000).toFixed(1)}万km(${sm.avgDistPerKill}km/舰)`)
-      : '';
-    const meta = t.lang === 'en'
-      ? `Kills ${sm.destroyed ?? '-'}/2000 · Escaped ${sm.escaped ?? '-'} · ${formatClock(sm.elapsedSec)}${distPart} · ${formatDateShort(rec.createdAt)}`
-      : `歼灭 ${sm.destroyed ?? '-'}/2000 · 逃逸 ${sm.escaped ?? '-'} · 用时 ${formatClock(sm.elapsedSec)}${distPart} · ${formatDateShort(rec.createdAt)}`;
-
+    const en = t.lang === 'en';
+    const fleet = rec.playerSide === 'fleet';
+    const side = fleet ? (en ? 'Fleet' : '人类舰队') : (en ? 'Droplet' : '三体水滴');
+    const title = `${side} #${rec.seed}`;
+    const tag = rec.featured ? 'badgeFeatured'
+      : rec.author === 'AI Coach' ? 'vaultCoach'
+      : rec._source === 'shared' || rec._source === 'import' || String(rec.id).startsWith('imp_') ? 'vaultImported'
+      : /^D-\d{8}$/.test(rec.seed) ? 'vaultDaily' : '';
+    const date = formatDateShort(rec.createdAt);
+    const count = n => Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
+    const stats = [
+      [en ? 'Score' : '战术总分', count(sm.score)],
+      [en ? 'Destroyed' : '歼灭', count(sm.destroyed)],
+      [en ? 'Escaped' : '逃逸', count(sm.escaped)],
+      [en ? 'Time' : '用时', Number.isFinite(sm.elapsedSec) ? formatClock(sm.elapsedSec) : '—'],
+    ];
+    const rank = /^(SSS|SS|[SABCD])$/.test(sm.rank) ? sm.rank : '—';
     const row = document.createElement('div');
     row.className = `battle-item${rec.featured ? ' featured' : ''}`;
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', title + ' · ' + date);
     row.innerHTML = `
-      <div class="battle-left">
-        <div class="battle-rank">${escapeHtml(sm.rank || 'S')}</div>
-        <div class="battle-info">
-          <div class="battle-name">
-            ${rec.featured ? `<span class="battle-tag gold">${escapeHtml(t.t('badgeFeatured'))}</span>` : ''}
-            <span class="battle-tag">${escapeHtml(sideTxt)}</span>
-            <span>${escapeHtml(title)}</span>
-          </div>
-          <div class="battle-meta mono">${escapeHtml(meta)}</div>
-          ${note ? `<div class="battle-note">${escapeHtml(note)}</div>` : ''}
+      <div class="battle-rank">${escapeHtml(rank)}</div>
+      <div class="battle-info">
+        <div class="battle-name">
+          <strong class="battle-side ${fleet ? 'fleet' : 'droplet'}">
+            <svg viewBox="0 0 24 20" aria-hidden="true">${fleet
+              ? '<path d="M5 6 16 9 23 10 16 11 5 14 8 10Z M1 1 13 4 1 6 3 4Z M1 14 13 16 1 19 3 16Z"/>'
+              : '<path d="M22 2C18 6 12 15 8 17A5.5 5.5 0 0 1 3 7C7 5 17 4 22 2ZM4 11Q3 14 7 15Q5 14 4 11Z" fill-rule="evenodd"/>'}</svg>
+            ${side}
+          </strong>
+          <span class="battle-seed">#${escapeHtml(rec.seed)}</span>
+          ${tag ? `<span class="battle-tag">${t.t(tag)}</span>` : ''}
+          <time>${date}</time>
         </div>
+        <dl class="battle-stats">${stats.map(([label, value]) =>
+          `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
       </div>
       <div class="battle-actions">
-        <button class="pill-btn primary btn-rep-watch">${escapeHtml(t.t('btnPlay'))}</button>
-        <button class="pill-btn btn-rep-share">${escapeHtml(t.t('btnShare'))}</button>
-        <button class="pill-btn btn-rep-exp">${escapeHtml(t.t('btnExport'))}</button>
-        ${rec.featured ? '' : `<button class="pill-btn btn-rep-del" title="${escapeHtml(t.t('btnDelete'))}">✕</button>`}
+        <button class="pill-btn btn-rep-watch"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg>${t.t('btnPlay')}</button>
+        <button class="pill-btn btn-rep-details" title="${t.t('reportHint')}">${t.t('btnDetails')}</button>
+        <button class="pill-btn btn-rep-share">${t.t('btnShare')}</button>
+        <button class="pill-btn btn-rep-exp">${t.t('btnExport')}</button>
+        ${rec.featured ? '' : `<button class="pill-btn btn-rep-del" title="${t.t('btnDelete')}" aria-label="${t.t('btnDelete')}">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M7 5V2h6v3M5 5l1 13h8l1-13M9 8v7m2-7v7"/></svg>
+        </button>`}
       </div>
     `;
+    const original = en ? rec.titleEn || rec.title : rec.title;
+    if (original && tag === 'vaultImported') row.querySelector('.battle-seed').title = original;
+    if (Number.isFinite(sm.totalDistance) && sm.totalDistance > 0) {
+      const path = (en ? 'Flight path ' : '航程 ') + count(sm.totalDistance) + ' km';
+      const avg = sm.destroyed && Number.isFinite(sm.avgDistPerKill)
+        ? ' · ' + sm.avgDistPerKill + (en ? ' km per kill' : ' km/舰') : '';
+      row.querySelector('.battle-stats').title = path + avg;
+    }
+    const details = row.querySelector('.btn-rep-details');
+    const warm = () => queueReports([rec]);
+    details.addEventListener('pointerenter', warm);
+    details.addEventListener('focus', warm);
+    details.setAttribute('aria-label', t.t('btnDetails') + ' · ' + title);
+    details.onclick = () => showBattleDetails(rec, details);
     const shareBtn = row.querySelector('.btn-rep-share');
     row.querySelector('.btn-rep-watch').addEventListener('click', () => startReplayPlayback(rec));
     shareBtn.addEventListener('click', () => shareReplayRecord(rec, shareBtn));
@@ -2317,6 +2468,7 @@ function renderBattlesList() {
     const delBtn = row.querySelector('.btn-rep-del');
     if (delBtn) {
       delBtn.addEventListener('click', () => {
+        forgetQueuedReport(rec.id);
         deleteBattleRecord(platform, rec.id);
         updateMyBattlesBadge();
         renderBattlesList();
@@ -2324,21 +2476,6 @@ function renderBattlesList() {
     }
     listEl.appendChild(row);
   }
-}
-
-function createReplayWorldInstance(rec) {
-  const w = createWorld({
-    seed: rec.seed,
-    playerSide: rec.playerSide,
-    difficulty: rec.difficulty,
-  });
-  if (rec.playerSide === 'fleet') {
-    const qId = w.heroMap.quantum;
-    const sqId = qId !== undefined ? w.ships[qId].squadId : 0;
-    w.fleetState.selectedSquadIds = [sqId];
-    w.fleetState.selectedShipCount = w.squads[sqId]?.aliveCount || 50;
-  }
-  return w;
 }
 
 function inferReplayCoachTip(act, side) {
@@ -2366,6 +2503,7 @@ function inferReplayCoachTip(act, side) {
 }
 
 function enterReplayVisualChrome(titleText, isLiveCoach) {
+  cancelReportLoad();
   setFirstGuide(null);
   $('btn-guide-again').classList.add('hidden');
   app.screen = 'playing';
@@ -2393,7 +2531,7 @@ function enterReplayVisualChrome(titleText, isLiveCoach) {
 
 function startReplayPlayback(rec) {
   if (!rec || !rec.seed) return;
-  if (rec === app.lastSavedRecord) acquisition.first.watch();
+  if (!app.archivedReport && rec === app.lastSavedRecord) acquisition.first.watch();
   audio.unlock();
   app.playerSide = rec.playerSide || 'droplet';
   app.difficulty = rec.difficulty || 'normal';
@@ -2475,6 +2613,8 @@ function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'se
     lastActionAge: 0,
     coachState: createCoachState(),
     coachRecorder: createReplayRecorder(stub),
+    moments: {},
+    clipRecorder: new ClipCheckpoints(),
     coachTipKey: app.playerSide === 'droplet' ? 'coachTipSStrip' : 'coachTipFleetDeepSea',
     coachTipAge: 6.0,
     coachSaved: false,
@@ -2492,15 +2632,18 @@ function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'se
 }
 
 function playMoment(clip) {
-  const record = app.lastSavedRecord;
+  const record = currentReport().lastSavedRecord;
   if (!record) return;
   app.battlesReturnScreen = 'settlement';
   startReplayPlayback(record);
   const rp = app.replayPlayer;
   rp.clip = clip;
+  rp.actionIdx = restoreClipPoint(app.world, currentReport().checkpoints, clip.start);
   $('clip-progress').style.setProperty('--cue', 100 * (clip.tick - clip.start) / Math.max(1, clip.end - clip.start) + '%');
   rp.seeking = true;
+  rp.seekStarted = performance.now();
   rp.paused = true;
+  prepareMoment(rp);
   updateReplayDockDom();
   $('rep-title').textContent = momentTitle(clip, t);
   $('btn-rep-full').textContent = t.lang === 'en' ? 'Full replay' : '完整回放';
@@ -2566,10 +2709,11 @@ function exitReplayPlayback() {
   $('hud').classList.add('hidden');
 
   // A demo or a saved replay may belong to a different map or side.
-  if (app.summary && ['settlement', 'daily-settlement'].includes(app.battlesReturnScreen)) {
-    app.seed = app.summary.seedCode;
-    app.playerSide = app.summary.playerSide;
-    app.difficulty = app.summary.difficulty;
+  const { summary } = currentReport();
+  if (summary && ['settlement', 'daily-settlement'].includes(app.battlesReturnScreen)) {
+    app.seed = summary.seedCode;
+    app.playerSide = summary.playerSide;
+    app.difficulty = summary.difficulty;
     app.world = null;
     app.screen = 'settlement';
     $('settlement-overlay').classList.remove('hidden');
@@ -2597,13 +2741,14 @@ function updateReplayDockDom() {
   if (rp.clip) {
     const { start, end } = rp.clip;
     const done = app.world.tick >= end || app.world.finished;
-    const progress = rp.seeking ? app.world.tick / Math.max(1, start) : (app.world.tick - start) / Math.max(1, end - start);
+    const showSeek = rp.seeking && performance.now() - rp.seekStarted > 150;
+    const progress = showSeek ? app.world.tick / Math.max(1, start) : Math.max(0, app.world.tick - start) / Math.max(1, end - start);
     $('clip-progress').style.setProperty('--progress', (100 * progress).toFixed(2) + '%');
     $('clip-progress').classList.toggle('seeking', rp.seeking);
     $('btn-rep-play').disabled = rp.seeking;
     $('btn-rep-play').textContent = done ? (t.lang === 'en' ? 'Replay' : '重看') : rp.paused ? '▶' : 'II';
-    $('rep-time-txt').textContent = rp.seeking ? (t.lang === 'en' ? 'Seeking ' : '定位中 ') + Math.floor(100 * app.world.tick / Math.max(1, start)) + '%'
-      : formatClock(app.world.tick / 60) + ' / ' + formatClock(end / 60);
+    $('rep-time-txt').textContent = showSeek ? (t.lang === 'en' ? 'Seeking ' : '定位中 ') + Math.floor(100 * app.world.tick / Math.max(1, start)) + '%'
+      : formatClock(Math.max(start, app.world.tick) / 60) + ' / ' + formatClock(end / 60);
     $('rep-action-badge').textContent = done ? (t.lang === 'en' ? 'End of clip' : '片段结束')
       : rp.seeking ? '' : clipSpeed(rp.clip, app.world.tick) + '×';
     return;
@@ -2644,6 +2789,7 @@ function importReplayFromText(raw) {
     showToast(t.t('replayImportErr'));
     return;
   }
+  rec._source = 'import';
   saveBattleRecord(platform, rec);
   updateMyBattlesBadge();
   showToast(t.t('replayImportOk'));
@@ -2651,12 +2797,13 @@ function importReplayFromText(raw) {
 }
 
 $('btn-coach-same-seed').addEventListener('click', () => {
-  if (!app.summary) return;
+  const { summary } = currentReport();
+  if (!summary) return;
   trackUiAction('ai_coach_same_seed');
   startLiveAiCoachDemo({
-    seed: app.summary.seedCode,
-    playerSide: app.summary.playerSide,
-    difficulty: app.summary.difficulty,
+    seed: summary.seedCode,
+    playerSide: summary.playerSide,
+    difficulty: summary.difficulty,
     returnScreen: 'settlement',
   });
 });
@@ -2675,7 +2822,7 @@ $('btn-rep-challenge').addEventListener('click', () => {
 });
 
 $('btn-my-battles').addEventListener('click', () => openBattlesModal('title'));
-$('btn-settle-battles').addEventListener('click', () => openBattlesModal('settlement'));
+$('btn-settle-battles').addEventListener('click', () => app.archivedReport ? leaveSettlement() : openBattlesModal('settlement'));
 $('btn-close-battles').addEventListener('click', closeBattlesModal);
 
 // =========================================================================
@@ -3050,7 +3197,7 @@ async function openSharedReplayByCode(code, importing = false) {
 }
 
 async function handleDailyScoreSubmit() {
-  if (!app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
+  if (app.archivedReport || !app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
   const record = app.lastSavedRecord;
   const nickInput = $('inp-daily-nick');
   const statusEl = $('daily-submit-status');
@@ -3168,15 +3315,15 @@ $('btn-daily-open-board').addEventListener('click', () => {
   openDailyModal('settlement', app.summary ? app.summary.playerSide : 'droplet');
 });
 $('btn-watch-this-replay').addEventListener('click', () => {
-  if (app.lastSavedRecord) {
+  if (currentReport().lastSavedRecord) {
     app.battlesReturnScreen = 'settlement';
-    startReplayPlayback(app.lastSavedRecord);
+    startReplayPlayback(currentReport().lastSavedRecord);
   }
 });
 $('btn-share-replay').addEventListener('click', () => {
-  if (!app.lastSavedRecord) return;
-  const copied = acquisition.first.shareAttempt();
-  shareReplayRecord(app.lastSavedRecord, $('btn-share-replay')).then(ok => { if (ok) copied?.(); });
+  if (!currentReport().lastSavedRecord) return;
+  const copied = app.archivedReport ? null : acquisition.first.shareAttempt();
+  shareReplayRecord(currentReport().lastSavedRecord, $('btn-share-replay')).then(ok => { if (ok) copied?.(); });
 });
 $('btn-rep-share').addEventListener('click', () => {
   const rp = app.replayPlayer;
@@ -3185,9 +3332,14 @@ $('btn-rep-share').addEventListener('click', () => {
   }
 });
 $('btn-export-replay').addEventListener('click', () => {
-  if (app.lastSavedRecord) exportReplayFile(app.lastSavedRecord);
+  if (currentReport().lastSavedRecord) exportReplayFile(currentReport().lastSavedRecord);
 });
 
+function setImportOpen(open) {
+  $('replay-import').classList.toggle('hidden', !open);
+  $('btn-toggle-import').setAttribute('aria-expanded', String(open));
+}
+$('btn-toggle-import').onclick = () => setImportOpen($('replay-import').classList.contains('hidden'));
 $('btn-import-file').addEventListener('click', () => $('inp-import-file').click());
 $('inp-import-file').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
@@ -3197,7 +3349,8 @@ $('inp-import-file').addEventListener('change', (e) => {
   reader.readAsText(file);
   e.target.value = '';
 });
-$('btn-import-code').addEventListener('click', () => {
+$('replay-import').addEventListener('submit', e => {
+  e.preventDefault();
   const val = $('inp-import-code').value;
   if (val && val.trim()) trackUiAction('replay_import');
   importReplayFromText(val);
@@ -3304,12 +3457,23 @@ function soundScene() {
   return app.screen;
 }
 
+let nextReportWarmup = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) warmNextReport(false);
+});
+
 function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
   audio.update(soundScene(), app.world);
   const isTitle = app.screen === 'title';
+  if (now >= nextReportWarmup) {
+    nextReportWarmup = now + 250;
+    const vaultOpen = !$('battles-overlay').classList.contains('hidden');
+    const titleIdle = isTitle && !aboutPage.opened && !app.dailyModal.open;
+    warmNextReport(!document.hidden && (vaultOpen || titleIdle || (app.archivedReport && app.screen === 'settlement')));
+  }
   document.body.classList.toggle('is-title', isTitle);
   if (isTitle) {
     if (aboutPage.opened) aboutPage.frame(now);
@@ -3340,8 +3504,7 @@ function frame(now) {
       if (rp.coachTipAge > 0) rp.coachTipAge = Math.max(0, rp.coachTipAge - rawDt);
       if (rp.seeking) {
         prepareMoment(rp);
-        // Do not render the intermediate world states while seeking.
-        return;
+        if (rp.seeking) return;
       }
       if (!rp.paused && !app.world.finished) {
         accumulator += rawDt * (rp.clip ? clipSpeed(rp.clip, app.world.tick) : rp.speed);
@@ -3382,6 +3545,10 @@ function frame(now) {
             }
           }
           stepWorld(app.world, updateDropletAI, updateFleetAI);
+          if (rp.liveCoach) {
+            collectMoments(rp.moments, app.world);
+            rp.clipRecorder.observe(app.world, rp.moments, rp.coachRecorder.actions.length);
+          }
           fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
           if (rp.speed <= 2) audio.consumeWorldEvents(app.world);
           app.world.events.length = 0;
@@ -3399,7 +3566,8 @@ function frame(now) {
               title: `AI 同种子示范（#${aiSum.seedCode} · 逃逸 ${aiSum.escaped}）`,
               titleEn: `AI Same-Seed Demo (#${aiSum.seedCode} · Escaped ${aiSum.escaped})`,
             });
-            saveBattleRecord(platform, savedAi);
+            const clips = battleClips(rp.moments, aiSum, app.world.tick);
+            saveBattleRecord(platform, savedAi, { summary: aiSum, clips, checkpoints: rp.clipRecorder.forClips(clips) });
             updateMyBattlesBadge();
             showToast(t.t('coachLiveDone', { k: aiSum.destroyed, e: aiSum.escaped, r: aiSum.rank }));
           }
@@ -3465,6 +3633,7 @@ function frame(now) {
         const wasFinished = app.world.finished;
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         collectMoments(app.moments, app.world);
+        app.clipRecorder.observe(app.world, app.moments, app.recorder.actions.length);
         acquisition.first.advance(app.world.tick);
         fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
         audio.consumeWorldEvents(app.world);
@@ -3525,11 +3694,11 @@ function frame(now) {
     renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip);
   }
 
-  if (app.screen === 'settlement' && app.summary) {
+  if (app.screen === 'settlement' && currentReport().summary) {
     app.replayAnimTime = Math.min(3.0, app.replayAnimTime + rawDt);
     drawCalligraphyArt(
       replayCtx,
-      app.summary.replay,
+      currentReport().summary.replay,
       { x: 0, y: 0, w: replayCanvas.width, h: replayCanvas.height },
       app.replayAnimTime / 3.0,
       app.activeSnapshot,
@@ -3576,5 +3745,7 @@ if (typeof window !== 'undefined' && window.__DROPLET_SHARED_REPLAY_NOT_FOUND__)
   app.pendingDailyHash = null;
   openDailyModal('title', app.playerSide);
 }
+// Start with the two recent personal battles and the two pinned demos.
+queueReports([...loadSavedBattles(platform).slice(0, 2), ...FEATURED_REPLAYS]);
 drawTitleProbe($('title-art'));
 requestAnimationFrame(frame);

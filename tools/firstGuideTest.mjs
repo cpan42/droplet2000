@@ -8,7 +8,7 @@ import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { dispatchPlayerAction } from '../src/core/replay.js';
 import { BATTLE_CFG, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
 import { Camera2D } from '../src/render/camera.js';
-import { FirstGuide, guideRect, needsFirstGuide, skillFailure } from '../src/ui/firstGuide.js';
+import { FirstGuide, guideRect, skillFailure } from '../src/ui/firstGuide.js';
 
 const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 760], [1440, 900], [1920, 1080]];
 // At the widest zoom the escape ring must clear both HUD bands, even on a short landscape phone.
@@ -45,9 +45,7 @@ for (const playerSide of ['droplet', 'fleet']) {
   }
 }
 
-assert.ok(needsFirstGuide('droplet'));
 const guide = new FirstGuide('droplet', true);
-assert.ok(!needsFirstGuide('droplet') && needsFirstGuide('fleet'));
 const world = createWorld({ seed: 'GUIDE', playerSide: 'droplet' });
 assert.equal(guide.message(world).key, 'guideDragTouch');
 guide.onBox(0);
@@ -81,7 +79,7 @@ fleetGuide.onBox(0);
 assert.equal(fleetGuide.message(fleet).key, 'guideLaunch');
 fleet.tick += 241;
 assert.equal(fleetGuide.message(fleet).key, 'guideBoost');
-console.log('PASS first-match guidance: 42 projected selections, per-side tips, skill feedback');
+console.log('PASS optional guidance: 42 projected selections, per-side tips, skill feedback');
 
 // Each route uses one real 60 Hz world from the first drag to the result.
 // Compare the uninterrupted demonstrations and stress the trigger windows

@@ -1,13 +1,5 @@
 // Presentation only. No commands, simulation timers, RNG or changes to the fleet.
 import { ShipState } from '../core/world.js';
-import { platform } from '../core/platform.js';
-
-const seenSides = new Set();
-const guideKey = (side) => 'dd_first_guide_' + side;
-
-export function needsFirstGuide(side) {
-  return !seenSides.has(side) && !platform.getStorage(guideKey(side));
-}
 
 export function skillFailure(world, code) {
   const { droplet: d, cfg, fleetState: f } = world;
@@ -80,12 +72,6 @@ export class FirstGuide {
     this.nextScan = 0;
     this.until = 0;
     this.tip = null;
-    seenSides.add(side);
-    if (!platform.getStorage(guideKey(side))) platform.setStorage(guideKey(side), 'seen');
-  }
-
-  skip() {
-    if (!this.boxed) platform.setStorage(guideKey(this.side), 'skipped');
   }
 
   hint(key, tick, vars, duration = 150) {
@@ -97,7 +83,6 @@ export class FirstGuide {
   onBox(tick) {
     if (this.boxed) return;
     this.boxed = true;
-    platform.setStorage(guideKey(this.side), 'completed');
     if (this.side === 'fleet') this.hint('guideLaunch', tick, null, 240);
     else {
       this.tip = null;
