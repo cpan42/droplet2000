@@ -311,18 +311,23 @@ if (updateMode) {
 // =========================================================================
 console.log('[4/5] Checking HTML DOM IDs & i18n zh/en key parity...');
 const htmlSrc = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
-const mainSrc = fs.readFileSync(path.join(root, 'src/main.js'), 'utf8');
+const srcDir = path.join(root, 'src');
+const modules = fs.readdirSync(srcDir, { recursive: true })
+  .filter(file => file.endsWith('.js'))
+  .map(file => ({ file, code: fs.readFileSync(path.join(srcDir, file), 'utf8') }));
 
 const htmlIds = new Set();
 for (const m of htmlSrc.matchAll(/\bid="([^"]+)"/g)) htmlIds.add(m[1]);
-for (const m of mainSrc.matchAll(/\baddBtn\(\s*['"]([^'"]+)['"]/g)) htmlIds.add(m[1]);
-
-const missingIds = new Set();
-for (const m of mainSrc.matchAll(/\$\(['"]([^'"]+)['"]\)/g)) {
-  if (!htmlIds.has(m[1])) missingIds.add(m[1]);
+// The skill dock creates buttons at runtime. Collect declarations before
+// checking references, including references from other UI controllers.
+for (const { code } of modules) {
+  for (const m of code.matchAll(/\baddBtn\(\s*['"]([^'"]+)['"]/g)) htmlIds.add(m[1]);
 }
-for (const id of missingIds) {
-  fail(`src/main.js references $('${id}') which does not exist in src/index.html`);
+for (const { file, code } of modules) {
+  const ids = new Set([...code.matchAll(/\$\(['"]([^'"]+)['"]\)/g)].map(m => m[1]));
+  for (const id of ids) {
+    if (!htmlIds.has(id)) fail(`src/${file} references $('${id}') which does not exist in src/index.html`);
+  }
 }
 
 const zhKeys = new Set(Object.keys(I18N.zh));
@@ -371,7 +376,7 @@ for (const [side, first] of [['droplet', 'D01'], ['fleet', 'F01']]) {
     last = ids.at(-1);
   }
 }
-if (missingIds.size === 0 && zhKeys.size === enKeys.size) {
+if (failures.length === 0) {
   console.log(`  PASS ${htmlIds.size} HTML IDs verified; I18N zh/en parity exact (${zhKeys.size} keys)!`);
 }
 

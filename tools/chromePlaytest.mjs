@@ -216,6 +216,19 @@ async function runDesktopPlaytest() {
       throw new Error('About did not release the canvas and restore focus');
     }
 
+    // Arena controls and the practice seed work without an API connection.
+    await cdp.clickSelector('#btn-daily-battle');
+    await cdp.waitForVisible('#btn-daily-tab-fleet');
+    await cdp.clickSelector('#btn-daily-tab-fleet');
+    await cdp.clickSelector('#btn-daily-day-yesterday');
+    await cdp.waitForVisible('#btn-daily-tab-fleet[aria-pressed="true"]');
+    await cdp.waitForVisible('#btn-daily-day-yesterday[aria-pressed="true"]');
+    if (!await cdp.evalJS("document.getElementById('daily-seed-pill').textContent.startsWith('#D-')")) {
+      throw new Error('Missing practice seed');
+    }
+    await cdp.pressKey('Escape', 'Escape');
+    if (await cdp.evalJS("document.getElementById('daily-overlay').offsetWidth")) throw new Error('Arena did not close');
+
     // 1b. Verify Immersive In-Battle Live Onboarding launches cleanly from Title Screen!
     await cdp.clickSelector('#btn-onboarding');
     await sleep(300);
@@ -520,6 +533,15 @@ async function runDesktopPlaytest() {
     if (!rowsOk) throw new Error('Inconsistent masterclass listing');
     const s6 = await cdp.screenshot('06-my-battles-modal.png');
     console.log('Shot:', s6);
+    // Capture the copy in this profile without touching the system clipboard.
+    await cdp.evalJS(`Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { writeText: async text => { window.copiedReplay = text; } },
+    })`);
+    await cdp.clickSelector('.battle-item.featured .btn-rep-share');
+    const copied = await cdp.evalJS('window.copiedReplay');
+    if (copied !== encodeReplayToShareCode(FEATURED_REPLAYS[0])) throw new Error('Wrong offline replay code');
+    await cdp.evalJS('delete navigator.clipboard; delete window.copiedReplay');
+
     // An old recording has no saved report. Reconstruct it without launching the player.
     await cdp.clickSelector('.btn-rep-details');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');

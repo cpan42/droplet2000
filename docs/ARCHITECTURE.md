@@ -25,7 +25,10 @@ flowchart TD
 
 | Responsibility | Entry points |
 | --- | --- |
-| Screen transitions, input, fixed-step accumulator | [main.js](../src/main.js), [DOM](../src/index.html), [styles](../src/style.css) |
+| Screen transitions, keyboard, fixed-step accumulator | [main.js](../src/main.js), [DOM](../src/index.html), [styles](../src/style.css) |
+| Battlefield gestures and status | [Pointer handling](../src/ui/battlePointer.js), [HUD and skills](../src/ui/battleHud.js) |
+| Playback and export | [Playback controls](../src/ui/replayControls.js), [replay sharing](../src/ui/replaySharing.js) |
+| Daily Arena | [Leaderboard and submission](../src/ui/dailyArena.js), [verification widget](../src/ui/turnstile.js) |
 | State transitions, energy, scoring | [world.js](../src/core/world.js), [spatial index](../src/core/spatial.js), [deterministic math](../src/core/detMath.js) |
 | Opponents and same-seed demonstrations | [Droplet AI](../src/ai/dropletAI.js), [Fleet AI](../src/ai/fleetAI.js), [coach](../src/ai/masterCoach.js) |
 | Rendering and camera | [renderer](../src/render/renderer.js), [camera](../src/render/camera.js), [effects](../src/render/fx.js) |
