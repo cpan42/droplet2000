@@ -42,28 +42,25 @@ export class BattleEffects {
     this.cues.tone(123, 123, .074, .19, .055);
   }
 
-  // C: close the field inward, then stop on a dry mechanical click.
+  // A: high-Q EM convergence into C-pentatonic mirror ricochet + clean C4->G3 drag.
   brake(level) {
     const b = this.cues;
-    // Match the audition level without the prototype's reverb and compressor.
-    const gain = 1.88 * level;
-    const mode = (hz, amp, len, at, pan = 0, attack = .0015) =>
-      b.tone(hz, hz, amp * gain, len, at, pan, attack);
-    const noise = (hz, end, amp, len, at, pan, attack = .0015, q = .72) =>
-      b.wash(hz, end, amp * gain, len, at, pan, attack, q);
-    noise(900, 3500, .47, .185, 0, [-.7, 0], .103, .62);
-    noise(1750, 5000, .38, .178, .002, [.7, 0], .105, .73);
-    mode(329.63, .063, .159, 0, -.21, .098);
-    mode(336, .069, .153, 0, .21, .098);
-    mode(985, .024, .168, .01, 0, .096);
-    noise(5100, 2500, .53, .043, .133, -.24);
-    noise(1850, 1040, .64, .105, .135, .2);
-    noise(470, 310, .39, .193, .137, 0);
-    mode(286, .107, .21, .135);
-    mode(704, .078, .16, .135, -.18);
-    mode(1837, .041, .12, .135, .27);
-    noise(2600, 2100, .3, .055, .188, .4);
-    mode(1174, .025, .09, .188, .32);
+    const g = level;
+    // Stereo high-Q electromagnetic field gather (no woody low-mid pink noise)
+    b.wash(2200, 6200, .26 * g, .115, 0, [-.65, 0], .055, 3);
+    b.wash(3100, 7400, .2 * g, .112, .004, [.65, 0], .055, 3.4);
+    b.tone(392, 392, .055 * g, .125, 0, -.18, .055);
+    b.tone(587.33, 587.33, .048 * g, .12, .004, .18, .055);
+    // Crystalline mirror ricochet impact (pure C-major pentatonic partials)
+    b.wash(4200, 7800, .42 * g, .044, .094, -.22, .001, 3.2);
+    b.wash(3200, 5600, .32 * g, .068, .098, .24, .0015, 2.8);
+    b.tone(783.99, 783.99, .115 * g, .185, .096, -.14, .0012);
+    b.tone(1174.66, 1174.66, .092 * g, .155, .096, .18, .0012);
+    b.tone(1567.98, 1567.98, .068 * g, .125, .098, -.26, .001);
+    b.tone(2093, 2093, .046 * g, .095, .1, .28, .001);
+    b.tone(3135.96, 3135.96, .024 * g, .065, .102, 0, .001);
+    // Clean low-end magnetic brake anchor (C4 -> G3)
+    b.tone(261.63, 196, .125 * g, .22, .096, 0, .003);
   }
 
   risingArpeggio() {

@@ -102,15 +102,15 @@ function signature(play) {
   assert.ok(notes.length);
   return JSON.stringify(notes);
 }
-// The original E and Space share a sonar cue. Q now closes on fixed
-// resonances instead of three downward sweeps.
+// The original E and Space share a sonar cue. Q closes into C-major pentatonic
+// mirror-ricochet harmonics anchored by a C4->G3 magnetic brake drop.
 const skill = (type, playerSide) => signature(b => b.consume({...world, playerSide, events: [{type}]}));
 assert.equal(skill('flare_pulse','droplet'), '[1180]');
 assert.equal(skill('dragon_activate','droplet'), '[1180]');
 const brake = effects();
 brake.consume({...world, events:[{type:'focus_pin_salvo'}]});
 assert.deepEqual([...brake.cues.voices.keys()].filter(v => !v.buffer).map(v => v.frequency.value),
-  [329.63, 336, 985, 286, 704, 1837, 1174]);
+  [392, 587.33, 783.99, 1174.66, 1567.98, 2093, 3135.96, 196]);
 const dive = effects();
 const prep = {type:'deep_sea_start', grade:'A', isAuto:false};
 dive.consume({...world, events:[{...prep, isAuto:true}]});
