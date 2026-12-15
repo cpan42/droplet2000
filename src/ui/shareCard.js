@@ -172,6 +172,9 @@ export function buildSharePosterCanvas(summary, t) {
   spacing(isEn ? 2 : 6);
   ctx.fillText(t.t('title'), M, 112);
   ctx.textAlign = 'right';
+  const sideInk = getComputedStyle(document.documentElement)
+    .getPropertyValue(summary.playerSide === 'fleet' ? '--fleet-ink' : '--droplet-ink').trim();
+  ctx.fillStyle = sideInk;
   ctx.fillText(`${sideTag}  #${summary.seedCode}`, W - M, 112);
   ctx.textAlign = 'left';
 
@@ -203,7 +206,7 @@ export function buildSharePosterCanvas(summary, t) {
   const scoreLabel = t.t('statScore');
   ctx.fillText(scoreLabel, textX, 312);
   const scoreX = textX + ctx.measureText(scoreLabel).width + 24;
-  ctx.fillStyle = '#d6b874';
+  ctx.fillStyle = sideInk;
   ctx.font = `500 54px ${CARD_MONO}`;
   spacing(1);
   ctx.fillText(summary.score.toLocaleString(), scoreX, 312, W - M - scoreX);

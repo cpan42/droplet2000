@@ -2,8 +2,42 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { ENGINE_VER } from '../worker/validate.js';
-import { arenaEntryTime } from '../src/ui/dailyModal.js';
+import {
+  THREE_BODY_CALLSIGNS, generateDailyCallsign, getOrCreateDailyNickname,
+  sanitizeClientCallsign, setSavedDailyNickname,
+} from '../src/core/dailyApi.js';
+
+import { ENGINE_VER, sanitizeNickname } from '../worker/validate.js';
+import { arenaEntryTime, arenaTarget, submissionRegion } from '../src/ui/dailyModal.js';
+
+const podium = [{ escaped: 2 }, { escaped: 11 }, { escaped: 18 }];
+const fourth = { position: 4, escaped: 29 };
+assert.equal(arenaTarget('droplet', { position: 1 }, podium), null);
+assert.deepEqual(arenaTarget('droplet', fourth, podium), { position: 3, delta: 12 });
+assert.deepEqual(arenaTarget('fleet', { position: 4, escaped: 156 }, [{}, {}, { escaped: 163 }]), { position: 3, delta: 8 });
+assert.deepEqual(arenaTarget('droplet', { position: 2, escaped: 0 }, [{ escaped: 0 }]), { position: 1, delta: 0 });
+assert.deepEqual(arenaTarget('fleet', { position: 21, escaped: 4 }, Array(20).fill({ escaped: 5 })), { position: 20, delta: 2 });
+assert.equal(arenaTarget('droplet', fourth, []), null);
+assert.deepEqual(submissionRegion(' us '), { code: 'US', name: 'US' });
+for (const invalid of [null, '', 'XX', 'ZZ', 'T1', 'UN', 'EU', 'USA']) assert.equal(submissionRegion(invalid), null);
+
+assert.equal(new Set(THREE_BODY_CALLSIGNS).size, THREE_BODY_CALLSIGNS.length);
+assert.ok(THREE_BODY_CALLSIGNS.includes('YangDong'));
+for (const retired of ['AiAA', 'WuYue']) assert.ok(!THREE_BODY_CALLSIGNS.includes(retired));
+for (const base of THREE_BODY_CALLSIGNS) {
+  const name = base + '-078';
+  assert.equal(sanitizeNickname(name), name);
+  assert.equal(sanitizeClientCallsign(name), name);
+  const next = generateDailyCallsign(name);
+  assert.match(next, /^[A-Za-z]+-(?!000)\d{3}$/);
+  assert.notEqual(next.split('-')[0], base);
+}
+const saved = new Map();
+const platform = { getStorage: k => saved.get(k), setStorage: (k, v) => saved.set(k, v) };
+for (const [name, auto] of [['Pilot-9', false], ['Singer-87', true]]) {
+  setSavedDailyNickname(platform, name, auto);
+  assert.equal(getOrCreateDailyNickname(platform), name);
+}
 
 assert.equal(arenaEntryTime(Date.parse('2027-01-01T01:02:03+08:00')), '2026-12-31T17:02:03.000Z');
 for (const missing of [undefined, null, 0, NaN, Number.MAX_SAFE_INTEGER]) assert.equal(arenaEntryTime(missing), '');

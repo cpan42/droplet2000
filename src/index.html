@@ -403,79 +403,113 @@
   <div id="daily-overlay" class="overlay hidden">
     <canvas id="arena-scene" width="0" height="0" aria-hidden="true"></canvas>
     <button type="button" id="btn-daily-title" class="page-back">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7" /></svg>
       <span>返回主界面</span>
     </button>
-    <div class="settlement-card daily-card" role="dialog" aria-labelledby="t-daily-title">
-      <div class="arena-orbits" aria-hidden="true">
-        <svg viewBox="0 0 500 110" fill="none" stroke="currentColor">
-          <g transform="rotate(-13 275 45)">
-            <ellipse cx="275" cy="45" rx="243" ry="46" opacity=".27"/>
-            <ellipse cx="275" cy="45" rx="183" ry="34" opacity=".34" stroke-dasharray="2 5"/>
-            <ellipse cx="275" cy="45" rx="110" ry="21" opacity=".23"/>
-            <circle cx="275" cy="45" r="38" opacity=".18"/>
-            <circle cx="275" cy="45" r="26" opacity=".44"/>
-            <path d="M275 4V86M231 45H319" opacity=".28"/>
+    <div class="arena-tools">
+      <button id="daily-callsign-val" aria-haspopup="dialog"></button>
+      <button id="btn-daily-roll-modal" type="button">↻</button>
+      <button id="btn-close-daily" type="button">×</button>
+    </div>
+    <div class="daily-card" role="dialog" aria-labelledby="t-daily-title">
+      <header>
+        <svg class="orbit" viewBox="0 0 420 96" fill="none" stroke="currentColor" aria-hidden="true">
+          <g class="orbits" transform="rotate(-11 224 48)">
+            <ellipse cx="224" cy="48" rx="218" ry="34" />
+            <ellipse cx="224" cy="48" rx="156" ry="25" stroke-dasharray="2 6" />
+            <ellipse cx="224" cy="48" rx="97" ry="15" />
+            <circle cx="224" cy="48" r="30" opacity=".8" />
+            <circle cx="224" cy="48" r="21" />
+            <path d="M224 12v72M190 48h68" opacity=".75" />
             <g fill="currentColor" stroke="none">
-              <circle cx="275" cy="45" r="3.5"/>
-              <circle class="arena-satellite" r="2.4"/>
-              <circle class="arena-satellite inner" r="1.8"/>
+              <circle cx="224" cy="48" r="3" />
+              <circle cx="136" cy="42" r="2" />
+              <circle cx="321" cy="67.5" r="2" />
+            </g>
+          </g>
+          <g class="path">
+            <path d="M-15 102L187 22 139 70 285 32 249 57 458 -19" opacity=".9" />
+            <path d="M-15 105L182 26M148 70L284 34M256 57L456 -16" opacity=".42" />
+            <g stroke-dasharray="1 5" opacity=".74">
+              <circle cx="285" cy="32" r="47" />
+              <circle cx="139" cy="70" r="27" />
+            </g>
+            <path d="M190 104L285 32 236 -9M0 50L139 70 215 107M187 22L340 -9" opacity=".32" />
+            <g fill="currentColor" stroke="none">
+              <circle cx="187" cy="22" r="2" />
+              <circle cx="139" cy="70" r="2.5" />
+              <circle cx="249" cy="57" r="1.75" />
+              <path d="M285 19L286 31 302 32 286 33 285 45 284 33 268 32 284 31Z" />
             </g>
           </g>
         </svg>
-      </div>
-      <div class="top-bar-row">
-        <div>
-          <h2 id="t-daily-title">每日竞技场</h2>
-          <div id="t-daily-sub" class="modal-sub mono"></div>
-        </div>
-        <button id="btn-close-daily" class="pill-btn close-btn">✕</button>
-      </div>
 
+        <div>
+          <h2 id="t-daily-title"></h2>
+          <div id="arena-kicker" class="kicker"></div>
+        </div>
+        <div class="timer">
+          <small id="arena-reset"></small>
+          <time id="t-daily-sub"></time>
+        </div>
+      </header>
       <div class="daily-factions">
         <button id="btn-daily-tab-droplet" class="arena-side" data-side="droplet">
-          <span id="arena-droplet"></span><small id="arena-goal-droplet"></small>
-          <svg viewBox="0 0 168 70" aria-hidden="true">
-            <circle cx="104" cy="35" r="31"/><circle cx="104" cy="35" r="23"/>
-            <path d="M0 49L46 23L34 55L149 8M33 58L112 26" opacity=".65"/>
-            <path fill="currentColor" d="M135 14L92 28C80 32 88 47 99 40Z"/>
-            <path stroke="var(--void)" d="M130 17L98 39Q88 42 88 34Q94 40 130 17" fill="var(--void)"/>
+          <span id="arena-droplet"></span>
+          <small id="arena-goal-droplet"></small>
+          <svg viewBox="0 0 215 72" aria-hidden="true">
+            <g transform="translate(136 36)">
+              <circle r="32" stroke-dasharray="1 6" />
+              <circle r="25" />
+              <path d="M-36 0H36M0 -33V33" opacity=".3" />
+            </g>
+            <path d="M4 48L61 20L43 59L116 32M43 64L118 35" stroke-width="1.05" opacity=".8" />
+            <path d="M193 5C154 23 133 22 120 30C107 39 118 56 132 46C148 36 165 20 193 5Z" fill="currentColor" />
+            <path d="M184 10C145 30 123 45 117 36C116 43 122 49 132 43Z" fill="#0d151d" stroke="none" />
           </svg>
         </button>
         <button id="btn-daily-tab-fleet" class="arena-side" data-side="fleet">
-          <span id="arena-fleet"></span><small id="arena-goal-fleet"></small>
-          <svg viewBox="0 0 168 70" aria-hidden="true">
-            <circle cx="104" cy="35" r="31"/><circle cx="104" cy="35" r="23"/>
-            <path d="M40 16H91M22 19H85M0 33H108M25 37H105M42 51H91M17 54H85" opacity=".55"/>
-            <path fill="currentColor" d="M90 13L116 17L90 21L94 17ZM107 28L150 35L107 42L113 35ZM90 49L116 53L90 57L94 53Z"/>
+          <span id="arena-fleet"></span>
+          <small id="arena-goal-fleet"></small>
+          <svg viewBox="0 0 215 72" aria-hidden="true">
+            <circle cx="136" cy="36" r="32" stroke-dasharray="1 6" />
+            <circle cx="136" cy="36" r="25" />
+            <path d="M20 34H141M61 12H116M45 55H116M5 38H133M73 16H115M60 59H112" opacity=".6" />
+            <path d="M118 8l37 6-37 5 6-5zM145 27l54 9-54 9 10-9zM118 51l37 6-37 6 6-6z" fill="currentColor" />
           </svg>
         </button>
       </div>
 
-      <div class="daily-controls-bar">
-        <div class="daily-tab-group">
-          <button id="btn-daily-day-today" class="daily-tab" data-day-mode="today">今日</button>
-          <button id="btn-daily-day-yesterday" class="daily-tab" data-day-mode="yesterday">昨日</button>
-          <button id="btn-daily-day-alltime" class="daily-tab" data-day-mode="alltime">历史 20 强</button>
+      <div class="tabs">
+        <button id="btn-daily-day-today" class="daily-tab" data-day-mode="today"></button>
+        <button id="btn-daily-day-yesterday" class="daily-tab" data-day-mode="yesterday"></button>
+        <button id="btn-daily-day-alltime" class="daily-tab" data-day-mode="alltime"></button>
+        <span id="arena-seed">
+          <span id="arena-day"></span>
+          <span id="daily-seed-pill"></span>
+        </span>
+      </div>
+      <section id="daily-summary" aria-live="polite"></section>
+      <div class="board">
+        <div class="grid columns" id="daily-columns"></div>
+        <div id="daily-board-wrap"></div>
+      </div>
+      <footer>
+        <div class="note">
+          <div>
+            <span id="daily-stats-bar"></span>
+            <button id="arena-rules" aria-haspopup="dialog"></button>
+          </div>
+          <div id="daily-streak-bar"></div>
         </div>
-        <span class="daily-seed-pill mono"><span id="arena-day"></span><span id="daily-seed-pill"></span></span>
-      </div>
-      <div id="daily-streak-bar" class="daily-streak-bar mono"></div>
-      <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
-      <div id="daily-board-wrap" class="daily-board-wrap">
-        <div id="daily-board-body" class="daily-board-body"></div>
-      </div>
-      <div id="daily-my-row" class="daily-my-row hidden"></div>
-
-      <div class="daily-launch-row">
-        <div id="daily-callsign-bar" class="daily-callsign-bar mono">
-          <span id="t-daily-callsign-lbl">当前代号</span>
-          <span id="daily-callsign-val" class="daily-callsign-val"></span>
-          <button id="btn-daily-roll-modal" type="button" class="daily-roll-mini">↻</button>
-        </div>
-        <button id="btn-daily-play" class="pill-btn primary"></button>
-      </div>
+        <button id="btn-daily-play"></button>
+      </footer>
     </div>
+    <dialog id="arena-dialog" aria-labelledby="arena-dialog-title">
+      <button id="arena-close-info">×</button>
+      <h2 id="arena-dialog-title"></h2>
+      <div id="arena-info"></div>
+    </dialog>
   </div>
 
   <!-- Field manual -->

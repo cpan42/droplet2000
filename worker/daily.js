@@ -427,14 +427,21 @@ async function claimUniqueCallsign(db, { nickname, playerTokenHash, autoNickname
     };
   }
 
-  // Auto-generated callsign collision: smoothly bump to the next clean numbered callsign (e.g. Singer-74 -> Singer-75).
+  // Preserve zero padding for new callsigns and the original numbering of legacy aliases.
   const m = /^([A-Za-z0-9 _-]+?)-(\d{1,4})$/.exec(nickname);
   const rawBase = m ? m[1] : nickname;
   const startNum = m ? Number(m[2]) : 10;
-  const base = rawBase.slice(0, 11);
+  const padded = m?.[2].length === 3;
+  const base = rawBase.slice(0, padded ? 12 : 11);
 
   for (let i = 1; i <= 16; i++) {
-    const suffix = i <= 6 ? (((startNum - 10 + i) % 990) + 990) % 990 + 10 : Math.floor(Math.random() * 8999) + 1000;
+    let suffix;
+    if (padded) {
+      const next = i <= 6 ? (startNum + i - 1) % 999 + 1 : Math.floor(Math.random() * 999) + 1;
+      suffix = String(next).padStart(3, '0');
+    } else {
+      suffix = i <= 6 ? (((startNum - 10 + i) % 990) + 990) % 990 + 10 : Math.floor(Math.random() * 8999) + 1000;
+    }
     const candidate = `${base.slice(0, 15 - String(suffix).length)}-${suffix}`;
     const nextTry = await tryClaim(candidate);
     if (nextTry.ok) {

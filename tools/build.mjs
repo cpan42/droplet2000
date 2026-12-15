@@ -85,9 +85,28 @@ function reportSize(page) {
 new Function(source);
 const jsBundle = compact(source, 'js');
 new Function(jsBundle);
-const css = compact(fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8'), 'css');
+const stylesheet = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
 const gameScript = '\n' + jsBundle + '\n';
-let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
+// Drop indentation before markup, preserving line breaks and inline spacing.
+let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8').replace(/^ +(?=<)/gm, '');
+
+// Shorten only private CSS variables. Keep the names used by JS or inline
+// style attributes, and never reuse a name that occurs in the source.
+const variable = /--[a-zA-Z0-9_-]+/g;
+const shared = new Set((source + '\n' + html).match(variable));
+const defined = new Set([...stylesheet.matchAll(/(?:^|[;{])\s*(--[a-zA-Z0-9_-]+)\s*:/gm)].map(m => m[1]));
+const used = new Set([...shared, ...stylesheet.match(variable)]);
+const aliases = new Map();
+let next = 0;
+const css = compact(stylesheet.replace(variable, name => {
+  if (!defined.has(name) || shared.has(name) || name.length <= 4) return name;
+  if (!aliases.has(name)) {
+    let alias;
+    do { alias = '--' + (next++).toString(36); } while (used.has(alias));
+    aliases.set(name, alias);
+  }
+  return aliases.get(name);
+}), 'css');
 
 html = html.replace(
   /<link\s+rel="stylesheet"\s+href="\.\/style\.css"\s*\/>/,

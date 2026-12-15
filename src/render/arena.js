@@ -9,12 +9,40 @@ function arenaFlare(g, x, y, r, tint) {
   gleam(g, x, y, r * 1.7, tint);
 }
 
-function arenaShip(g, hull, x, y, length, angle) {
+// Light the approaching fleet separately from the cold reflection on the probe.
+function sunlitHull(hull) {
+  const g = hull.getContext('2d');
+  g.save();
+  g.globalCompositeOperation = 'source-atop';
+  const sunlight = g.createLinearGradient(0, 28, 0, 106);
+  sunlight.addColorStop(0, '#fff0bbd6');
+  sunlight.addColorStop(.28, '#f8b35889');
+  sunlight.addColorStop(.47, '#ec99311b');
+  sunlight.addColorStop(.62, '#bb722407');
+  sunlight.addColorStop(.85, '#f3ae5263');
+  sunlight.addColorStop(1, '#ffe2a67a');
+  g.globalAlpha = .38;
+  g.fillStyle = sunlight;
+  g.fillRect(0, 0, hull.width, hull.height);
+  g.restore();
+  return hull;
+}
+
+function arenaShip(g, hull, x, y, length, angle, warm = false) {
   g.save();
   g.translate(x, y);
   g.rotate(angle);
   g.drawImage(hull, -.5 * length, -.2125 * length, length, .425 * length);
-  arenaFlare(g, -.38 * length, 0, length * .19, '#bbdcff');
+  if (warm) {
+    const opacity = g.globalAlpha;
+    g.globalAlpha *= .32;
+    g.globalCompositeOperation = 'lighter';
+    codaGlow(g, -.38 * length, 0, length * .56, '#ffc47170', '#ffae4623');
+    g.globalAlpha = opacity;
+    arenaFlare(g, -.38 * length, 0, length * .195, '#ffe2af');
+  } else {
+    arenaFlare(g, -.38 * length, 0, length * .19, '#bbdcff');
+  }
   g.restore();
 }
 
@@ -126,20 +154,36 @@ export function paintArenaScene(canvas, sprites) {
   const span = compact ? w * .42 : margin;
   const mid = compact ? y * .7 : h * .52;
   const scale = Math.min(span / 370, h / (compact ? 1120 : 790), 1.25);
-  codaGlow(g, w, mid, span * 1.35, '#f9bf7938', '#7e645628');
+  // The mirror has already sampled the original hulls. Only warm the right margin.
+  hulls.forEach(sunlitHull);
+  codaGlow(g, w, mid, span * 1.29, '#d3aa7335', '#a27e5626');
   g.save();
   g.translate(w, mid);
   g.scale(scale, scale);
   g.rotate(compact ? -.085 : -.19);
+  g.save();
+  g.scale(1, compact ? .42 : .83);
+  g.globalAlpha = .36;
+  codaGlow(g, -148, 0, 235, '#ffc76624', '#f79d4514');
+  const dust = mulberry32(684);
+  for (let i = 0; i < 165; i++) {
+    const dx = -dust() * 370, dy = (dust() + dust() - 1) * 217;
+    const brightness = dust() ** 4;
+    g.globalAlpha = .36 * (.18 + brightness * .58);
+    if (brightness > .74) codaGlow(g, dx, dy, 5, '#ffe6ad92', '#ffb44639');
+    g.fillStyle = '#ffdaa2';
+    g.fillRect(dx, dy, .45 + brightness, .45 + brightness);
+  }
+  g.restore();
   for (let i = 0; i < 120; i++) {
     const dx = -rand() * (compact ? 395 : 360), dy = (rand() + rand() - 1) * (compact ? 75 : 170);
     const d = 1 - rand() * .76;
     g.globalAlpha = .3 + d * .6;
-    arenaShip(g, hulls[i % 3], dx, dy, 3 + d ** 4 * 27, Math.PI + .08);
+    arenaShip(g, hulls[i % 3], dx, dy, 3 + d ** 4 * 27, Math.PI + .08, true);
   }
   g.globalAlpha = 1;
   for (const [dx, dy, size] of [[-184, 22, 124], [-295, 88, 69], [-92, -61, 48]]) {
-    arenaShip(g, hulls[1], dx, compact ? dy * .55 : dy, size, Math.PI + .14);
+    arenaShip(g, hulls[1], dx, compact ? dy * .55 : dy, size, Math.PI + .14, true);
   }
   g.restore();
 }

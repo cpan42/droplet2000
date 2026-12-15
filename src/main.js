@@ -214,6 +214,7 @@ function trackUiAction(action) {
 
 function openPauseMenu(manual = true) {
   app.screen = 'paused';
+  $('pause-overlay').dataset.side = app.playerSide;
   pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch);
   $('pause-overlay').classList.remove('hidden');
   $('pause-overlay').scrollTop = 0;
@@ -774,7 +775,11 @@ function applyI18n() {
   $('btn-daily-day-today').textContent = t.t('dailyTabToday');
   $('btn-daily-day-yesterday').textContent = t.t('dailyTabYesterday');
   $('btn-daily-day-alltime').textContent = t.t('dailyTabAllTime');
-  $('t-daily-callsign-lbl').textContent = t.t('dailyCallsignLbl');
+  $('arena-close-info').setAttribute('aria-label', t.t('closeDialog'));
+  $('daily-callsign-val').title = t.t('arenaRoster');
+  $('arena-rules').textContent = t.t('arenaRules') + '  ⓘ';
+  $('arena-kicker').textContent = t.t('arenaKicker');
+  $('arena-reset').textContent = t.t('arenaReset');
   $('btn-daily-roll-modal').title = t.t('dailyRollNickTip');
   $('btn-daily-roll-modal').setAttribute('aria-label', t.t('dailyRollNickTip'));
   $('btn-daily-roll-nick').title = t.t('dailyRollNickTip');
@@ -875,6 +880,7 @@ function applyI18n() {
   if (app.challengeInfo) {
     const b = $('challenge-banner');
     const { seed, score, side } = app.challengeInfo;
+    b.dataset.side = side;
     b.textContent = t.t('challengeBanner', { seed, score, side: t.t(side === 'fleet' ? 'playFleet' : 'playDroplet') });
     b.classList.remove('hidden');
   }
@@ -966,6 +972,7 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
     enterPlayingState();
   } else {
     app.screen = 'intro';
+    $('intro-overlay').dataset.side = side;
     const quote = nextOpeningQuote(side);
     $('intro-quote').textContent = '“' + quote[t.lang].replaceAll('“', '‘').replaceAll('”', '’') + '”';
     $('intro-author').textContent = (t.lang === 'zh' ? '—— ' : '— ') + (quote.by || quoteSource)[t.lang];
@@ -1099,6 +1106,7 @@ function enterSettlement() {
 
 function populateSettlementUI() {
   const { summary: s, lastSavedRecord, careerResult, clips, dailyMatchKey } = currentReport();
+  $('settlement-overlay').dataset.side = s.playerSide;
   $('settlement-overlay').classList.toggle('archived', Boolean(app.archivedReport));
   $('btn-settle-title').textContent = '← ' + t.t(app.archivedReport ? 'btnMyBattles' : 'backTitle');
   $('btn-settle-battles').textContent = t.t(app.archivedReport ? 'backTitle' : 'btnMyBattles');
@@ -1252,6 +1260,13 @@ $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
   if ($('mix-dialog').open) return;
+  if ($('arena-dialog').open) {
+    if (e.code === 'Escape' && !e.isComposing) {
+      e.preventDefault();
+      $('arena-dialog').close();
+    }
+    return;
+  }
   if (aboutPage.opened) {
     if (e.code === 'Escape' && !e.isComposing) aboutPage.close();
     return;
@@ -1883,12 +1898,13 @@ function renderBattlesList() {
     const row = document.createElement('div');
     row.className = `battle-item${rec.featured ? ' featured' : ''}`;
     row.setAttribute('role', 'group');
+    row.dataset.side = fleet ? 'fleet' : 'droplet';
     row.setAttribute('aria-label', title + ' · ' + date);
     row.innerHTML = `
       <div class="battle-rank">${escapeHtml(rank)}</div>
       <div class="battle-info">
         <div class="battle-name">
-          <strong class="battle-side ${fleet ? 'fleet' : 'droplet'}">
+          <strong class="battle-side">
             <svg viewBox="0 0 24 20" aria-hidden="true">${fleet
               ? '<path d="M5 6 16 9 23 10 16 11 5 14 8 10Z M1 1 13 4 1 6 3 4Z M1 14 13 16 1 19 3 16Z"/>'
               : '<path d="M22 2C18 6 12 15 8 17A5.5 5.5 0 0 1 3 7C7 5 17 4 22 2ZM4 11Q3 14 7 15Q5 14 4 11Z" fill-rule="evenodd"/>'}</svg>
