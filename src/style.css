@@ -3870,7 +3870,7 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   }
   /* Keep the result and primary actions together above the map and long log. */
   .settlement-grid, .settle-summary, .settle-map { display: contents; }
-  #settlement-overlay :is(.settlement-card, .settle-map, .settle-summary) > * { flex-shrink: 0; }
+  #settlement-overlay :is(.settlement-card, .settlement-grid, .settle-map, .settle-summary) > * { flex-shrink: 0; }
   .settle-summary .rank-row > div:last-child { min-width: 0; overflow-wrap: anywhere; }
   .settle-summary .settle-overg { order: 3; }
   .settle-head { grid-template-columns: 1fr auto; gap: 4px; margin-bottom: 18px; }
