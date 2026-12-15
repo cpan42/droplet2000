@@ -27,11 +27,11 @@ export function lessonCopy(step, side, lang, skipped = false) {
   const resource = fleet ? pick('指挥算力', 'command power') : pick('推进能量', 'propulsion energy');
   const scenes = {
     intro: fleet ? {
-      title: pick('带领舰队突围', 'Lead the fleet out'),
-      body: pick('开局约 10 秒内舰队尚未识破水滴，暂时无法下令。指挥权解锁后，框选外围小队深海注液，配合技能减速、致盲水滴，掩护战舰冲入前进四。', 'For the opening ~10 seconds the fleet has not yet spotted the Droplet. Once command unlocks, box an outer squad for Deep Sea prep and use skills to slow or blind the Droplet as they launch.'),
+      title: pick('调虎离山 · 双线突围', 'Draw the Droplet away'),
+      body: pick('两支编队，只有一枚水滴。先让 20 艘战舰佯动，再掩护另一翼的 5 艘战舰越过逃逸线。', 'Two squads. One Droplet. Draw it away with 20 ships and get five on the far flank across the escape line.'),
     } : {
       title: pick('驾驭水滴猎杀', 'Command the Droplet'),
-      body: pick('你只需框选目标空域，水滴会自动规划最优穿刺航迹。优先压制并截杀正在深海注液的战舰，不让任何一艘冲入前进四。', 'Box a target zone and the Droplet flies the optimal pierce route. Prioritize ships filling Deep Sea rings before they ignite into Ahead Four.'),
+      body: pick('两翼同时突围。先切入舰阵，再转向截击即将点火的战舰，最后折返清场。', 'Two wings are breaking out. Cut into the formation, intercept the first launch, then double back.'),
     },
     arrival: {
       title: pick('盲视入场 · 等待识破', 'First contact · Blind window'),
@@ -75,27 +75,42 @@ export function lessonCopy(step, side, lang, skipped = false) {
     dragon: {
       title: pick('密群清场 · 银光巨龙', 'Crowd surge · Silver Dragon'),
       task: pick('水滴已扎进密集舰群！' + prompt + '，引燃燃料舱触发连锁殉爆。', 'The Droplet is deep in the crowd. ' + prompt + ' to ignite fuel cores in chain blasts.'),
-      done: pick('舰队惊恐四散！留意角落亮起的 5 个深海蓝圈。', 'The fleet scatters in panic. Spot the five blue Deep Sea rings in the corner.'),
+      done: pick('舰队四散。水滴正切入一组蓝圈，另一翼也有一艘在注液。', 'The fleet scatters. You close on four blue rings while one ship prepares on the far flank.'),
     },
     flare: {
-      title: pick('全图压制 · 强光扫深海', 'Stall prep · Deep-Sea Flare'),
-      task: pick('角落 5 艘战舰正在注液突围。' + prompt + '，打断并回退它们的注液进度。', 'Five corner ships are filling Deep Sea fluid. ' + prompt + ' to roll back and stall their prep.'),
-      done: pick('蓝圈转为虚线停滞，为你抢出了宝贵的截杀窗口。', 'Dashed rings confirm their preparation has stalled — window secured.'),
+      title: pick('另一翼告急', 'Threat on the far flank'),
+      task: pick('黄圈舰即将点火！' + prompt + '，同时压制两翼。', 'A gold ring! The far ship is about to launch. ' + prompt + ' to stall both wings.'),
+      done: pick('点火中断。虚线表示注液暂时停滞。', 'Ignition interrupted. Dashed rings show stalled prep.'),
+    },
+    chase: {
+      title: pick('转向截击', 'Switch targets'),
+      task: pick('趁它还没恢复，' + drag + '，单独框住刚才那艘黄圈舰。', drag + ' around the lone ship before it recovers.'),
+      done: pick('水滴正在横穿舰阵。留意目标重新点火。', 'Crossing the formation. Watch for ignition.'),
     },
     dash: {
-      title: pick('极速斩杀 · 锐角穿刺', 'Final intercept · Apex Snap'),
-      task: pick('目标空域已标定，' + prompt + '，直线高速折转拦截全部 5 艘注液舰！', 'Target zone locked. ' + prompt + ' to dash straight in and intercept all five ships!'),
-      done: pick('银白光矛直贯目标空域，正在收割最后 5 艘突围舰……', 'White needle inbound — clearing the final five breakout ships…'),
+      title: pick('截击前进四', 'Intercept at Ahead Four'),
+      task: pick('前进四！越线前还能拦截。' + prompt + '，追上它。', 'Ahead Four! It is still in reach until it crosses the escape line. ' + prompt + ' to catch it.'),
+      done: pick('锐角穿刺，追击加速中的目标。', 'Apex Snap closes the gap.'),
+    },
+    return: {
+      title: pick('折返清场', 'Double back'),
+      task: pick('截击成功！原来的舰群已恢复注液。' + drag + '，折返拦下余舰。', 'Intercept confirmed! The first group has resumed prep. ' + drag + ' around the remaining ships.'),
+      done: pick('水滴折返，追击剩余目标。', 'Returning to finish the intercept.'),
+    },
+    diversion: {
+      title: pick('第一框 · 佯动', 'Box 1 · Draw pursuit'),
+      task: pick(drag + '，让 20 艘先注液，引开水滴。', drag + ' around 20 ships to draw the Droplet away.'),
+      done: pick('水滴转向佯动队了。另一翼有机会了！', 'The Droplet took the bait. The far flank is clear!'),
     },
     breakout: {
-      title: pick('框选外围突围小队', 'Box an outer breakout squad'),
-      task: pick(drag + '，框住角落标出的 5 艘战舰，启动深海注液。', drag + ' around the five marked corner ships to start Deep Sea prep.'),
-      done: pick('蓝圈亮起，小队已开始注液，注满倒计时结束后将自动前进四。', 'Blue rings are filling — once full, they ignite into Ahead Four automatically.'),
+      title: pick('第二框 · 突围', 'Box 2 · Slip away'),
+      task: pick('不用等第一框结束。' + drag + '，让另一翼的 5 艘同时注液。', 'Keep the first box running. ' + drag + ' around the five ships on the far flank.'),
+      done: pick('两个框同时注液。水滴还在追击佯动队。', 'Both boxes are filling while the Droplet pursues the decoys.'),
     },
     boost: {
-      title: pick('抢跑提速 · 超压注液', 'Accelerate · Overpressure'),
-      task: pick('水滴即将察觉异动。' + prompt + '，瞬间抬升注液进度抢占先机。', 'The Droplet is turning this way. ' + prompt + ' to surge Deep Sea fill progress.'),
-      done: pick('注液进度大幅跃升！注意水滴已调头高速扑来。', 'Fill progress surged! Watch the Droplet turn straight toward your squad.'),
+      title: pick('双线提速 · 超压注液', 'Boost both boxes'),
+      task: pick(prompt + '，让两边的蓝圈同时加速。', prompt + ' to boost every active box. Watch both sets of blue rings.'),
+      done: pick('两队同时提速！水滴正在折返，准备掩护 5 艘突围舰。', 'Both squads surge ahead. The Droplet is turning back toward the five.'),
     },
     brake: {
       title: pick('迎头阻击 · 电磁急停', 'Slow the hunter · EM Brake'),
@@ -104,21 +119,21 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     cloud: {
       title: pick('绝境护航 · 舍身铸云', 'Final cover · Cloud Blackout'),
-      task: pick('水滴迫近突围框！' + prompt + '，遣近舰决死撞击铸出致盲金属云，掩护点火！', 'The Droplet is right on the box! ' + prompt + ' to forge a blinding cloud and cover launch!'),
+      task: pick('水滴迫近突围框！' + prompt + '，遣近舰决死撞击铸出致盲金属云，掩护突围！', 'The Droplet is close. ' + prompt + ' to blind it and cover launch.'),
       done: pick('金属云成功致盲水滴，黄圈倒计时归零，突围小队即将冲入前进四……', 'Metal cloud blinds the Droplet — yellow countdown expiring for Ahead Four launch…'),
     },
     finish: {
       title: pick(skipped ? '演练结束' : '演练圆满完成', skipped ? 'Practice ended' : 'Training complete'),
       body: pick(fleet
-        ? '你已掌握人类舰队核心突围循环。实战中多线分散开框，巧用减速与铸云为生还者抢出逃逸通道。'
-        : '你已掌握水滴核心猎杀节奏。实战中善用细长 S 框维持高速，盯紧蓝黄预警环抢先截杀。',
+        ? '大队引开水滴，小队趁机突围。实战里留意水滴的航迹，它随时可能折返。'
+        : '黄圈优先，点火后仍可追击。别忘了折返。',
         fleet
-          ? 'You have mastered the fleet breakout loop. In a real match, split squads across flanks and time your brakes and clouds.'
-          : 'You have mastered the Droplet hunt loop. In a real match, draw narrow S-boxes for speed and hunt blue/gold rings early.'),
+          ? 'The decoys bought time for the five. Watch the trail in battle. The Droplet can turn back.'
+          : 'Prioritize gold rings. You can still intercept after ignition. Remember to double back.'),
     },
   };
   const tourTotal = 6;
-  const drillTotal = 4;
+  const drillTotal = step.total - step.firstAction - 1;
   let phaseLabel = '';
   if (step.tour) {
     const tourIdx = step.index - (fleet ? 2 : 1) + 1;
@@ -163,34 +178,30 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
   const final = step.id === 'finish';
   const copy = lessonCopy(step, side, lang, skipped);
   el('onboarding-overlay').dataset.side = side;
-  el('ob-badge').textContent = copy.badge;
+  el('ob-badge').textContent = scene.interrupted ? (en ? 'Training interrupted' : '演练中断') : copy.badge;
   el('ob-title').textContent = copy.title;
   renderLessonKeys(el('ob-body'), copy.body, lang);
 
   if (final && !skipped) {
     const { count, total } = trainingResult(scene);
     const result = en
-      ? (fleet ? 'ships launched into Ahead Four' : 'ships intercepted')
-      : (fleet ? '艘战舰成功进入前进四' : '艘注液舰全部拦截');
+      ? (fleet ? 'ships escaped' : 'ships intercepted')
+      : (fleet ? '艘战舰成功突围' : '艘目标舰全部拦截');
     const score = document.createElement('span');
     score.textContent = count + ' / ' + total;
     el('ob-title').replaceChildren(score, ' ' + result);
   }
 
-  // Intro 4-step roadmap preview
   const roadmap = el('ob-roadmap');
   roadmap.classList.toggle('hidden', !intro);
   if (intro) {
     const stops = fleet
-      ? (en
-          ? ['01 Blind contact', '02 HUD tour', '03 Box breakout', '04 Brake & cloud']
-          : ['01 盲视入场', '02 界面导览', '03 深海突围', '04 急停与铸云'])
-      : (en
-          ? ['01 HUD tour', '02 Row pierce', '03 Silver Dragon', '04 Flare & snap']
-          : ['01 界面导览', '02 沿列穿刺', '03 银光巨龙', '04 压制与斩杀']);
-    roadmap.replaceChildren(...stops.map(text => {
+      ? (en ? ['Blind contact', 'Two boxes', 'Escape'] : ['盲视入场', '双框佯动', '掩护突围'])
+      : (en ? ['Row pierce', 'Silver Dragon', 'Intercept & return'] : ['沿列穿刺', '银光巨龙', '截击与折返']);
+    if (!step.skipTour) stops.splice(fleet ? 1 : 0, 0, en ? 'HUD tour' : '界面导览');
+    roadmap.replaceChildren(...stops.map((text, i) => {
       const span = document.createElement('span');
-      span.textContent = text;
+      span.textContent = '0' + (i + 1) + ' ' + text;
       return span;
     }));
   }
@@ -242,11 +253,11 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
     const goalText = document.createElement('p');
     goalText.textContent = fleet
       ? (en
-          ? 'Escort as many crewed ships as possible through Deep Sea fill and Ahead Four escape. Split flanks to stall the Droplet; saving named flagships earns bonus points.'
-          : '掩护尽可能多的载人战舰完成深海注液并进入前进四逃逸；多线拉扯水滴，护送名舰生还可获额外高分。')
+          ? 'Save as many crews as possible. Named flagships earn bonus points.'
+          : '掩护更多载人舰越过逃逸线。名舰生还可获额外分数。')
       : (en
-          ? 'Destroy as many ships as possible and stop crewed Ahead Four escapes. Cut wasted travel—shorter total distance and longer chains earn higher scores.'
-          : '尽可能歼灭更多战舰，阻止载人战舰进入前进四逃逸；少走折返路，总航程越短、连穿越长，得分越高。');
+          ? 'Stop crewed ships from escaping. Short routes and long chains earn more points.'
+          : '阻止载人舰逃逸。航程越短、连穿越长，得分越高。');
     goalBox.replaceChildren(goalTag, goalText);
 
     const touch = platform.getViewport().isTouch;
@@ -255,25 +266,25 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
     const lines = fleet
       ? (en
           ? [
-              `${boxAct} an outer squad of 4–12 ships far from the Droplet to start Deep Sea prep.`,
-              'Press E when blue rings are filling to accelerate ignition across all active boxes.',
-              'Press Q to slow an approaching Droplet, then Space to blind it with a metal cloud.',
+              `Box a large decoy group, then 4–12 ships on the far flank.`,
+              'E boosts all active boxes at once.',
+              'Q slows the Droplet. Space blinds it.',
             ]
           : [
-              `${boxAct}远离水滴的 4–12 艘外围战舰，悄然启动深海注液。`,
-              '注液期间按 E 开启超压，同时推进多组突围框进度。',
-              '水滴逼近先按 Q 电磁急停减速，紧要关头按 Space 舍身铸云护航。',
+              `先拉大框引敌，再在另一翼框选 4–12 艘突围。`,
+              'E 同时加速所有突围框的注液。',
+              '水滴逼近时，先按 Q 减速，再按 Space 铸云。',
             ])
       : (en
           ? [
               `${boxAct} a narrow row of ships to earn an S-grade box for higher speed and energy.`,
               'Press Space inside dense crowds to ignite fuel cores in chain explosions.',
-              'Press E to stall blue/gold rings, box the preparing ships, then press Q to intercept.',
+              'E stalls blue and gold rings. After ignition, box the ship and press Q to intercept.',
             ]
           : [
               `${boxAct}沿舰列拉出细长 S 级框，维持最高航速并回复推进能量。`,
               '冲入密集舰群后按 Space 开启银光巨龙，触发连锁殉爆高效清场。',
-              '发现蓝圈/黄圈先按 E 强光拖延，正式局记得自己框选目标再按 Q 穿刺斩杀。',
+              '按 E 压制蓝圈和黄圈。前进四不受压制，重新框选后按 Q 追击。',
             ]);
     takeaways.replaceChildren(...lines.map(line => {
       const li = document.createElement('li');
@@ -290,8 +301,9 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
 
   // Only show camera controls hint on intro (irrelevant on the finish screen!)
   const obView = el('ob-view');
-  obView.textContent = intro ? copy.view : '';
-  obView.classList.toggle('hidden', !intro);
+  obView.textContent = intro && !step.skipTour ? copy.view : '';
+  el('btn-ob-tour').classList.toggle('hidden', !intro || !step.skipTour);
+  el('btn-ob-tour').textContent = en ? 'Review HUD tour' : '重看界面导览';
 
   el('ob-note').classList.toggle('hidden', !intro);
   el('ob-note').textContent = en

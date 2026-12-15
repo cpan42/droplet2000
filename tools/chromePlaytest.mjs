@@ -308,8 +308,18 @@ async function runDesktopPlaytest() {
     if (Math.abs(reset.left - initial.left) > 10 || reset.width !== initial.width) throw new Error('Lesson camera reset failed');
     await cdp.screenshot('00-live-onboarding-beat4.png');
     await cdp.pressKey('e', 'KeyE');
+    const boxWing = async id => {
+      await cdp.waitForVisible('#hud[data-lesson="' + id + '"] #btn-live-guide-next');
+      await cdp.waitForVisible('#first-guide-demo');
+      const r = await guideBounds();
+      await cdp.screenshot('00-droplet-' + id + '.png');
+      await cdp.drag(r.left, r.top, r.right, r.bottom, 'right', 8);
+    };
+    await boxWing('chase');
     await cdp.waitForVisible('#act-snap.lesson-focus');
+    await cdp.screenshot('00-droplet-ahead.png');
     await cdp.pressKey('q', 'KeyQ');
+    await boxWing('return');
     await cdp.waitForVisible('#live-guide-bar.review #btn-live-guide-next');
     await sleep(1200);
     if (await cdp.evalJS('document.getElementById("btn-ob-play-fleet").offsetWidth')) {
@@ -320,14 +330,41 @@ async function runDesktopPlaytest() {
     const result = await cdp.evalJS('document.getElementById("ob-title").innerText');
     if (!result.startsWith('5 / 5')) throw new Error('Unexpected training result: ' + result);
     await cdp.clickSelector('#btn-ob-play-fleet');
+    await cdp.waitForVisible('#btn-ob-tour');
     if (await read('h-time-val') !== '00:00') throw new Error('Fleet drill skipped the opening');
     await cdp.clickSelector('#btn-ob-cta');
     await cdp.waitForVisible('#hud[data-lesson="arrival"] #lesson-pace');
     await cdp.pressKey('e', 'KeyE');
     await cdp.drag(430, 325, 715, 440, 'right');
     await cdp.screenshot('00-fleet-arrival.png');
+    // Completing the Droplet tour takes Fleet straight from contact to the two orders.
+    for (const id of ['diversion', 'breakout']) {
+      await cdp.waitForVisible('#hud[data-lesson="' + id + '"] #btn-live-guide-next');
+      await cdp.waitForVisible('#first-guide-demo');
+      if (id === 'diversion' && (await read('h-time-val') !== '00:15' || !(await kills()))) {
+        throw new Error('Unexpected fleet unlock');
+      }
+      const r = await guideBounds();
+      await cdp.screenshot('00-fleet-' + id + '.png');
+      await cdp.drag(r.left, r.top, r.right, r.bottom, 'right', 8);
+    }
+    await cdp.waitForVisible('#act-fleet-overpress.lesson-focus');
+    await cdp.screenshot('00-fleet-two-boxes.png');
+    await cdp.pressKey('e', 'KeyE');
+    await cdp.waitForVisible('#act-fleet-pin.lesson-focus');
+    await cdp.pressKey('q', 'KeyQ');
+    await cdp.waitForVisible('#act-fleet-cage.lesson-focus');
+    await cdp.pressKey(' ', 'Space');
+    await sleep(4900);
+    await cdp.screenshot('00-fleet-escape.png');
+    await cdp.waitForVisible('#live-guide-bar.review #btn-live-guide-next');
+    await cdp.clickSelector('#btn-live-guide-next');
+    await cdp.waitForVisible('#btn-ob-play-fleet');
+    if (!(await read('ob-title')).startsWith('5 / 5')) throw new Error('Fleet rescue incomplete');
+    await cdp.clickSelector('#btn-ob-play-fleet');
+    await cdp.clickSelector('#btn-ob-tour');
+    await cdp.clickSelector('#btn-ob-cta');
     await cdp.waitForVisible('#hud[data-lesson="status"] #btn-tour-skip');
-    if (await read('h-time-val') !== '00:15' || !(await kills())) throw new Error('Unexpected fleet unlock');
     await cdp.clickSelector('#btn-tour-skip');
     await cdp.waitForVisible('#first-guide-demo');
     await cdp.clickSelector('#btn-live-guide-skip');

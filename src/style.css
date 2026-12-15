@@ -3532,6 +3532,8 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   gap: 6px;
   margin-bottom: 16px;
 }
+.ob-roadmap:has(:last-child:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#btn-ob-tour { margin-bottom: 14px; }
 .ob-roadmap span {
   padding: 6px 8px;
   border: 1px solid var(--hair);
