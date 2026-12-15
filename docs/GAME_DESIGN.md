@@ -4,7 +4,11 @@
 
 ## The opening
 
-Choose the Droplet to contain the fleet or command the Joint Fleet to save crews. Normal play uses a shared ruleset. A seed fixes the entry vector and initial formation. The opening quote waits for Space, Enter, a click or a tap. Training uses a separate `TUT-01` match, with 12 steps for the probe and 13 for the fleet.
+Choose the Droplet to contain the fleet or command the Joint Fleet to save crews. Normal play uses a shared ruleset. A seed fixes the entry vector and initial formation. The opening quote waits for Space, Enter, a click or a tap. Training uses a separate `TUT-01` match. Each full lesson has 14 steps, or eight without the shared tour. Once you finish the six shared HUD and camera steps, both sides open with just their own lessons. Choose **Review HUD tour** to bring the tour back.
+
+In the Droplet drill, four ships prepare on one flank while a lone ship on the other turns gold. Press E once to stall both groups, box the lone ship and use Q after it enters Ahead Four. Box the remaining ships to double back. The drill ends when all five targets are destroyed.
+
+The fleet drill starts with first contact. Box 20 ships to draw the Droplet toward one flank, then box five ships on the opposite flank while the first group is still preparing. Overpressure boosts both groups. Brake and blind the returning Droplet to cover the five ships. Watch the escape line after ignition. The drill ends once all five crews escape. In a live match the Droplet may choose a different target.
 
 The 100 × 20 grid contains 40 squadrons of 50 ships. The Asian, North American and European fleets start with 800, 650 and 550 ships respectively. The dashed circle is the 3,600 km escape boundary. A crew must survive an Ahead Four breakout to count as a living escape.
 

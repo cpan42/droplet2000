@@ -125,7 +125,7 @@ function walkPrelude(battle) {
     assert.equal(w.tick, 900);
     assert.equal(w.fleetState.phase, 1);
     assert.ok(w.stats.destroyed > 0 && w.droplet.trail.length > 1);
-    assert.equal(battle.targets.length, 5);
+    assert.equal(battle.targets.length, 20);
   }
   const before = [w.tick, w.stats.destroyed, w.droplet.x, w.droplet.y];
   const lessonIds = [];
@@ -145,6 +145,13 @@ const originalConfig = JSON.stringify(BATTLE_CFG);
 const demoSeconds = { droplet: [], fleet: [] };
 for (const side of ['droplet', 'fleet']) {
   const fleet = side === 'fleet';
+  const quick = trainingStep(side, 0, true);
+  const full = trainingStep(side, 0);
+  const ids = Array.from({ length: quick.total }, (_, i) => trainingStep(side, i, true).id);
+  assert.equal(quick.total, full.total - 6);
+  assert.deepEqual(ids, fleet
+    ? ['intro', 'arrival', 'diversion', 'breakout', 'boost', 'brake', 'cloud', 'finish']
+    : ['intro', 'row', 'dragon', 'flare', 'chase', 'dash', 'return', 'finish']);
   const spawn = createWorld({ playerSide: side, seed: 'TUT-01' });
   for (const [i, size] of [...sizes, null].entries()) {
     const battle = createTrainingBattle(side);
@@ -174,11 +181,11 @@ for (const side of ['droplet', 'fleet']) {
     assert.notEqual(w.cfg, BATTLE_CFG);
     let targets;
     const first = walkPrelude(battle);
-    for (let index = first; index < first + 4; index++) {
+    for (let index = first; index < full.total - 1; index++) {
       const step = trainingStep(side, index);
       let coords;
       if (step.box && size) {
-        const r = fleet ? trainingGroupRect(battle.targets, camera, true) : guideRect(w, camera, null, true);
+        const r = step.id !== 'row' ? trainingGroupRect(battle.targets, camera, true) : guideRect(w, camera, null, true);
         inView(r);
         assert.ok(Math.hypot(r.width, r.height) >= 18);
         assert.equal(trainingBoxSelection(battle, step, [1900, 1900, 2000, 2000]).error, 'guideEmpty');
@@ -187,7 +194,8 @@ for (const side of ['droplet', 'fleet']) {
         const a = camera.screenToWorld(Math.round(r.left), Math.round(r.top));
         const b = camera.screenToWorld(Math.round(r.left + r.width), Math.round(r.top + r.height));
         const drag = i % 2 ? [b.x, b.y, a.x, a.y] : [a.x, a.y, b.x, b.y];
-        const selection = trainingBoxSelection(battle, step, drag.map(Math.round));
+        const rounded = drag.map(Math.round);
+        const selection = trainingBoxSelection(battle, step, step.id !== 'row' ? snapTrainingDrag(battle.targets, camera.zoom, rounded) : rounded);
         assert.ok(selection.coords, [side, width, selection.error]);
         coords = selection.coords;
         if (fleet) {
@@ -200,17 +208,26 @@ for (const side of ['droplet', 'fleet']) {
       if (step.button && size) {
         for (let k = 0; k < [0, 6, 12][i % 3]; k++) stepWorld(w);
       }
+      const decoys = step.id === 'boost'
+        ? w.ships.filter(s => s.state === ShipState.DEEP_SEA_PREP && !battle.targets.includes(s)) : [];
+      const decoyPrep = decoys.map(s => s.prepProgress);
       const prep = battle.targets.map(s => s.prepProgress);
+      if (step.id === 'flare') assert.equal(battle.targets[0].state, ShipState.DEEP_SEA_READY);
+      if (step.id === 'dash') assert.equal(battle.targets[0].state, ShipState.AHEAD_FOUR);
       const { tick, stats, droplet } = w;
       const before = [tick, stats.destroyed, droplet.x, droplet.y];
       // No coordinates exercises the same automatic demonstration as "Show me".
       assert.equal(issueTrainingOrder(battle, step, coords), true, [side, step.id, width]);
       assert.deepEqual([w.tick, w.stats.destroyed, w.droplet.x, w.droplet.y], before);
-      if (step.id === 'flare') assert.ok(targets.every((s, j) => s.deepSeaStallTimer > 0 &&
-        Math.abs(s.prepProgress - prep[j] + w.cfg.flareDeepSeaSetback) < 1e-6));
+      if (step.id === 'flare') {
+        assert.equal(battle.targets[0].prepProgress, 0.86);
+        assert.ok(targets.filter(s => s.state !== ShipState.DESTROYED).every(s =>
+          s.state === ShipState.DEEP_SEA_PREP && s.deepSeaStallTimer > 0));
+      }
       if (step.id === 'boost') {
         const cast = w.events.find(e => e.type === 'overpressure_cast');
-        assert.ok(cast && cast.count === 5 && cast.cleansed === 0);
+        assert.ok(decoys.length && cast && cast.count === 5 + decoys.length && cast.cleansed === 0);
+        assert.ok(decoys.every((s, j) => s.prepProgress > decoyPrep[j]));
         const boost = cast.isCrit ? 0.44 : 0.28;
         assert.ok(targets.every((s, j) => Math.abs(s.prepProgress - prep[j] - boost) < 1e-6));
       }
@@ -221,14 +238,24 @@ for (const side of ['droplet', 'fleet']) {
       }
       let advanced = false;
       let frames = 0;
+      let seconds = 0;
+      let inFlight = false;
       for (; frames < 600 && !advanced; frames++) {
+        seconds += 1 / (60 * step.pace);
         advanced = advanceTraining(battle, step);
+        if (step.id === 'cloud') {
+          const escaped = targets.filter(s => s.state === ShipState.ESCAPED && !s.overGDead).length;
+          assert.equal(trainingResult(battle).count, escaped);
+          assert.equal(advanced, escaped === 5);
+          if (!escaped && targets.every(s => s.state === ShipState.AHEAD_FOUR)) inFlight = true;
+        }
         for (const event of w.events) events.add(event.type);
         w.events.length = 0;
       }
       assert.ok(advanced && !battle.interrupted, [side, step.id, width, 'stuck']);
-      if (!size) demoSeconds[side].push(frames / (60 * step.pace) + (step.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS));
-      if (step.lastAction) {
+      if (!size) demoSeconds[side].push(seconds + (step.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS));
+      if (step.id === 'cloud') {
+        assert.ok(inFlight);
         assert.ok(battle.signalTick && w.tick > battle.signalTick);
         assert.ok(!droplet.snapDash?.active);
       }
@@ -245,8 +272,20 @@ for (const side of ['droplet', 'fleet']) {
         // Ships on both flanks should have dispersed by the first blue-ring prompt.
         assert.ok(moving.some(s => s.x < spawn.ships[s.id].x - 10));
         assert.ok(moving.some(s => s.x > spawn.ships[s.id].x + 10));
+        targets = battle.objective;
+        assert.equal(targets.length, 5);
+        assert.ok(targets.some(s => s.state === ShipState.DESTROYED));
+        assert.ok(targets.some(s => s.state === ShipState.DEEP_SEA_PREP && s.x < 0));
+        assert.ok(battle.targets[0].x > 0 && battle.targets[0].state === ShipState.DEEP_SEA_READY);
       }
-      if (step.id === 'dragon' || step.id === 'breakout') {
+      if (step.id === 'diversion') {
+        const [decoy] = w.fleetState.breakoutBoxes;
+        assert.equal(decoy.shipIds.length, 20);
+        assert.equal(battle.targets.length, 5);
+        assert.ok(droplet.y < before[3] && droplet.x < 0);
+        assert.ok(battle.targets.every(s => s.x > 0 && !decoy.shipIds.includes(s.id)));
+      }
+      if (step.id === 'breakout') {
         targets = battle.targets;
         assert.equal(targets.length, 5);
         const { matrixRows, matrixCols } = w.cfg;
@@ -254,15 +293,20 @@ for (const side of ['droplet', 'fleet']) {
         assert.ok(col === 0 || col === matrixCols - 1);
         assert.ok(row === 0 || row === matrixRows - targets.length);
         assert.ok(targets.every((s, index) => s === w.ships[s.id] && s.col === col && s.row === row + index));
-        assert.deepEqual(new Set(w.fleetState.breakoutBoxes[0].shipIds), new Set(targets.map(s => s.id)));
-        assert.equal(w.ships.filter(s => s.state === ShipState.DEEP_SEA_PREP).length, 5);
+        assert.deepEqual(new Set(w.fleetState.breakoutBoxes.at(-1).shipIds), new Set(targets.map(s => s.id)));
+        assert.equal(w.fleetState.breakoutBoxes.length, 2);
+        assert.ok(w.fleetState.breakoutBoxes[0].aliveCount > 0);
         inView(trainingGroupRect(targets, camera));
         assert.ok(targets.every(s => s.state === ShipState.DEEP_SEA_PREP && !s.deepSeaStallTimer &&
-          s.prepProgress >= (fleet ? 0.32 : 0.4) && s.prepProgress < 0.5));
+          s.prepProgress >= 0.06 && s.prepProgress < 0.5));
       }
-      if (step.id === 'flare') {
-        // Scattering ships can cross the box, but the preparing group must be first.
-        assert.deepEqual(new Set(droplet.activeBox.routeQueue.slice(0, targets.length)), new Set(targets.map(s => s.id)));
+      if (step.id === 'chase') {
+        assert.equal(targets.at(-1).state, ShipState.AHEAD_FOUR);
+        assert.equal(droplet.currentTargetId, targets.at(-1).id);
+      }
+      if (step.id === 'dash') {
+        assert.equal(targets.at(-1).state, ShipState.DESTROYED);
+        assert.ok(battle.targets.length && battle.targets.every(s => s.x < 0));
       }
       if (step.id === 'boost' || step.id === 'brake') {
         const distance = Math.min(...targets.map(s => Math.hypot(s.x - droplet.x, s.y - droplet.y)));
@@ -274,20 +318,32 @@ for (const side of ['droplet', 'fleet']) {
         }
       }
     }
-    assert.equal(trainingStep(side, first + 4).id, 'finish');
-    assert.equal(battle.targets, targets);
+    assert.equal(trainingStep(side, full.total - 1).id, 'finish');
+    assert.equal(battle.objective || battle.targets, targets);
     assert.deepEqual(trainingResult(battle), { count: 5, total: 5 });
     assert.ok(events.has(fleet ? 'kamikaze_impact' : 'dragon_overheat'));
   }
 }
 assert.ok(LESSON_PAUSE_SECONDS >= 0.5);
-for (const [i, seconds] of demoSeconds.droplet.entries()) {
-  assert.ok(i === 3 ? seconds >= 6 && seconds <= 7 : seconds >= 3.5 && seconds <= 5.5);
-  assert.ok(Math.abs(seconds - demoSeconds.fleet[i]) < 0.5, 'Training cadence differs at action ' + (i + 1));
+assert.ok(demoSeconds.fleet[0] >= 3 && demoSeconds.fleet[0] <= 4);
+// Both drills hold for decisions. The pulse leads directly to retargeting,
+// while the last fleet action must allow for the whole trip to the rim.
+for (const side of ['droplet', 'fleet']) {
+  const bounds = side === 'fleet'
+    ? [[3, 4], [4, 5.5], [3.5, 5], [3.5, 5], [7, 9]]
+    : [[4, 5.5], [5, 7], [0.65, 1], [3.5, 5], [2, 3.5], [5, 7]];
+  for (const [i, [min, max]] of bounds.entries()) {
+    const seconds = demoSeconds[side][i];
+    assert.ok(seconds >= min && seconds <= max, [side, i, seconds]);
+  }
 }
+
 // An unexpected loss of the group cannot hang automatic playback.
 const lost = createTrainingBattle('fleet');
-const breakout = trainingStep('fleet', walkPrelude(lost));
+const firstBox = trainingStep('fleet', walkPrelude(lost));
+assert.ok(issueTrainingOrder(lost, firstBox));
+while (!advanceTraining(lost, firstBox)) lost.world.events.length = 0;
+const breakout = trainingStep('fleet', firstBox.index + 1);
 assert.ok(issueTrainingOrder(lost, breakout));
 lost.targets[0].state = ShipState.DESTROYED;
 for (let i = 0; i < 600 && !advanceTraining(lost, breakout); i++) lost.world.events.length = 0;

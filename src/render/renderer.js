@@ -705,8 +705,8 @@ export class BattleRenderer {
       }
 
       // Star Destroyer Warship Silhouette Sprite (unified with Left Optical Scope!)
-      const highlighted = isDeepSea && uiState?.trainingTargets?.includes(s);
-      const shipW = highlighted ? 22 : s.heroId ? baseShipLen * 1.32 : baseShipLen;
+      const highlighted = (isDeepSea || isAheadFour) && uiState?.trainingTargets?.includes(s);
+      const shipW = highlighted ? Math.max(22, 8 / camera.zoom) : s.heroId ? baseShipLen * 1.32 : baseShipLen;
       const shipH = shipW * spriteAspect;
       const sprite = this._getShipSprite(s);
       if (sprite) {
@@ -748,7 +748,7 @@ export class BattleRenderer {
         // The corner column has 36 units between ships. Keep all five training arcs distinct.
         const baseRingR = Math.max(shipW * 0.64, (isReadyYellow ? 13 : droplet.flareTimer > 0 ? 11.5 : 9.5) / Math.max(0.32, camera.zoom));
         const ringR = highlighted
-          ? Math.min(14.5, 15 / camera.zoom)
+          ? (uiState.trainingTargets.length === 1 ? 12 / camera.zoom : Math.min(14.5, 15 / camera.zoom))
           : baseRingR * (isReadyYellow ? 1.08 : 1.12);
         const prog = Math.max(0.08, s.prepProgress);
         const ringColor = isReadyYellow || stalled ? READY : PREP;
@@ -806,7 +806,7 @@ export class BattleRenderer {
       }
 
       // Subtle golden landmark label for Quantum / Bronze Age / Ark (staggered vertically so they never collide!)
-      if (uiState && !uiState.trainingOverview && !highlighted && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
+      if (uiState && !uiState.trainingOverview && !uiState.trainingTargets && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
         const yOff = s.heroId === 'bronze' ? 24 / camera.zoom : -18 / camera.zoom;
         drawWorldLabel(ctx, t.lang === 'en' ? s.nameEn : s.nameZh, s.x, s.y + yOff, camera.zoom, camera.portraitRotated, `rgba(${BRASS}, 0.78)`, 10, 400);
       }
@@ -822,7 +822,7 @@ export class BattleRenderer {
       !uiState?.trainingOverview &&
       !((uiState?.trainingTargets || uiState?.trainingHideAutoBox) && droplet.activeBox.isAuto)
     ) {
-      this._drawKillBox(ctx, droplet.activeBox, camera, timeSec, t, false, false, uiState?.trainingTargets && camera.portraitRotated);
+      this._drawKillBox(ctx, droplet.activeBox, camera, timeSec, t, false, false, !!uiState?.trainingTargets);
     }
     if (droplet.queuedBox && playerSide === 'droplet') {
       this._drawQueuedKillBox(ctx, droplet.activeBox, droplet.queuedBox, camera, t);

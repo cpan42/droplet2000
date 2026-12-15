@@ -256,6 +256,10 @@ function closeTutorialModal(keepPaused = false) {
   }
 }
 
+// The tour is shared, while completing each faction's drill stays independent.
+let tourSeen = ['dd_tour_seen', 'dd_onboarding_done_droplet', 'dd_onboarding_done_fleet']
+  .some(key => platform.getStorage(key) === true);
+
 function startLiveOnboarding(side = 'droplet') {
   app.archivedReport = null;
   acquisition.first.quit();
@@ -269,6 +273,7 @@ function startLiveOnboarding(side = 'droplet') {
   app.uiState.fleetOpening = null;
   app.obActive = true;
   app.obSkipped = false;
+  app.obSkipTour = tourSeen;
   app.playerSide = side;
   app.modalPrevScreen = null;
   app.dailyMatchKey = null;
@@ -307,7 +312,7 @@ function frameLesson(smooth = false) {
   const scene = app.obStep.id;
   $('btn-lesson-reset').classList.toggle('hidden', scene !== 'pan' && scene !== 'zoom');
   frameTrainingBattle(camera, app.world);
-  if (scene === 'zoom') {
+  if (app.uiState.trainingOverview) {
     const top = $('live-guide-bar').getBoundingClientRect().bottom;
     const dock = $('energy-bar-wrap').getBoundingClientRect();
     frameTrainingOverview(camera, top, dock.top || camera.height);
@@ -339,7 +344,7 @@ function syncLessonSpot() {
 }
 
 function showLiveOnboardingBeat(index) {
-  const step = trainingStep(app.playerSide, index);
+  const step = trainingStep(app.playerSide, index, app.obSkipTour);
   app.obStep = step;
   app.obHint = app.obAnchor = null;
   app.obOpen = step.id === 'intro' || step.id === 'finish';
@@ -377,7 +382,7 @@ function showLiveOnboardingBeat(index) {
     if (!app.obSkipped) platform.setStorage('dd_onboarding_done_' + app.playerSide, true);
   }
   updateLiveGuideDom();
-  if (step.id === 'zoom' || step.id === 'pan') frameLesson(true);
+  if (step.id === 'zoom' || step.id === 'pan' || (step.id === 'flare' && camera.portraitRotated)) frameLesson(true);
   else if (step.id === 'intro' || step.box) frameLesson();
   syncPipControlsUI();
 }
@@ -446,7 +451,7 @@ function updateLiveGuideDom() {
     : stagePrefix + copy.title;
   const pct = review ? 100 : Math.round(((step.index + (done ? 0.85 : 0.45)) / Math.max(1, step.total - 1)) * 100);
   $('lesson-progress-fill').style.width = Math.min(100, Math.max(6, pct)) + '%';
-  $('lesson-view').textContent = step.box && !done ? copy.view : '';
+  $('lesson-view').textContent = step.id === 'row' && !done && !step.skipTour ? copy.view : '';
   $('live-guide-bar').classList.toggle('done', done);
   $('live-guide-bar').classList.toggle('review', review);
   $('live-guide-bar').classList.toggle('mouse', step.tour && !platform.getViewport().isTouch);
@@ -455,8 +460,10 @@ function updateLiveGuideDom() {
     const { count, total } = trainingResult(app.obBattle);
     const fleet = app.playerSide === 'fleet';
     message.textContent = count + ' / ' + total + (en
-      ? (fleet ? ' ships launched into Ahead Four — breakout loop complete.' : ' ships intercepted — hunt loop complete.')
-      : (fleet ? ' 艘战舰点火进入前进四，突围演练圆满收官。' : ' 艘注液舰全部拦下，猎杀演练圆满收官。'));
+      ? (fleet ? ' ships escaped.' : ' ships intercepted — hunt loop complete.')
+      : (fleet ? ' 艘战舰已越过逃逸线，突围成功。' : ' 艘目标舰已拦截，两翼清场。'));
+  } else if (app.uiState.trainingOverview && done) {
+    message.textContent = en ? 'Ahead Four! Follow the five ships to the escape line.' : '前进四！注视这 5 艘战舰，越过逃逸线才算成功。';
   } else if ((step.tour || arrival) && !copy.action) {
     renderLessonKeys(message, copy.task, t.lang);
   } else if (done || app.obHint) {
@@ -540,7 +547,7 @@ function drawGuideDemo(rect, training) {
   if (!rect) return;
   demo.classList.toggle('aiming', app.pointer.down && !app.pointer.panning);
   demo.classList.toggle('training', training);
-  const signal = training && app.playerSide === 'droplet' && !!app.uiState.trainingTargets;
+  const signal = training && app.playerSide === 'droplet' && !app.obStep.box;
   demo.classList.toggle('end-below', training && !signal && rect.left + rect.width + 105 > camera.width);
   demo.classList.toggle('label-below', signal && (camera.portraitRotated
     ? app.obBattle.targets[0].col !== 0 : app.obBattle.targets[0].row !== 0));
@@ -597,7 +604,7 @@ function dragBox(code, start, end) {
   const coords = [start.x, start.y, end.x, end.y].map(Math.round);
   if (app.obActive) {
     if (app.obMode !== 'practice' || !app.obStep.box) return;
-    const drag = code === 'O' ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords) : coords;
+    const drag = app.obStep.id !== 'row' ? snapTrainingDrag(app.obBattle.targets, camera.zoom, coords) : coords;
     const selection = trainingBoxSelection(app.obBattle, app.obStep, drag);
     if (selection.error) return guideFeedback({ key: selection.error });
     playLessonOrder(selection.coords);
@@ -622,7 +629,7 @@ function updateGuides() {
   app.uiState.trainingTargets = targets.length ? targets : null;
   const practice = app.obMode === 'practice';
   const boxing = practice && app.obStep.box;
-  const signal = highlight && (app.obStep.id === 'dragon' || (practice && app.obStep.id === 'flare'));
+  const signal = highlight && practice && !boxing;
   const visible = app.screen === 'playing' && (boxing || signal);
   const rect = visible && (app.obStep.id === 'row'
     ? guideRect(app.world, camera, app.obAnchor, true)
@@ -1477,6 +1484,10 @@ $('btn-ob-droplet').addEventListener('click', () => startLiveOnboarding('droplet
 $('btn-ob-fleet').addEventListener('click', () => startLiveOnboarding('fleet'));
 $('btn-ob-skip').addEventListener('click', playAfterTraining);
 $('btn-ob-home').addEventListener('click', exitTraining);
+$('btn-ob-tour').addEventListener('click', () => {
+  app.obSkipTour = false;
+  showLiveOnboardingBeat(0);
+});
 $('btn-ob-cta').addEventListener('click', beginOnboardingPractice);
 $('btn-ob-continue-match').addEventListener('click', playAfterTraining);
 $('btn-ob-play-fleet').addEventListener('click', () => {
@@ -1492,6 +1503,10 @@ $('btn-lesson-reset').addEventListener('click', () => {
 });
 $('btn-live-guide-next').addEventListener('click', () => {
   if (app.screen !== 'playing') return;
+  if (app.obStep.id === 'pan') {
+    tourSeen = true;
+    platform.setStorage('dd_tour_seen', true);
+  }
   if (app.obMode === 'tour' || app.obMode === 'review') showLiveOnboardingBeat(app.obStep.index + 1);
   else playLessonOrder(undefined, true);
 });
@@ -2324,6 +2339,16 @@ function frame(now) {
         accumulator += rawDt * app.obStep.pace;
         while (accumulator >= DT) {
           const next = advanceTraining(app.obBattle, app.obStep);
+          if (app.obBattle.signalTick != null) {
+            if (!app.uiState.trainingOverview) {
+              app.uiState.trainingOverview = true;
+              updateLiveGuideDom();
+              frameLesson(true);
+            }
+            const { count, total } = trainingResult(app.obBattle);
+            const progress = (t.lang === 'en' ? 'Escaped ' : '已突围 ') + count + ' / ' + total;
+            if ($('lesson-pace').textContent !== progress) $('lesson-pace').textContent = progress;
+          }
           fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
           audio.consumeWorldEvents(app.world);
           app.world.events.length = 0;
@@ -2331,7 +2356,7 @@ function frame(now) {
           if (next) {
             app.obPause = app.obStep.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS;
             if (app.obMode === 'arrival') updateArrivalClock();
-            else $('lesson-pace').textContent = '';
+            else if (!app.uiState.trainingOverview) $('lesson-pace').textContent = '';
             break;
           }
         }
