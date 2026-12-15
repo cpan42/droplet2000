@@ -91,16 +91,17 @@ export function renderDailyStreakBar(streak, t) {
   const dots = streak.week
     .map(
       (d) =>
-        `<span class="streak-dot${d.done ? ' is-done' : ''}${d.isToday ? ' is-today' : ''}" title="${escapeHtml(d.day)} UTC"></span>`,
+        `<span class="sk-dot${d.done ? ' on' : ''}${d.isToday ? ' now' : ''}" title="${escapeHtml(d.day)} UTC"></span>`,
     )
     .join('');
-  $('daily-streak-bar').innerHTML = `
- <span>${escapeHtml(t.t(streak.completedToday ? 'streakDoneToday' : 'streakPendingToday'))}</span>
- <span class="streak-metric is-cur">${escapeHtml(t.t('streakCurrent', { n: streak.current }))}</span>
- <span class="streak-best">${escapeHtml(t.t('streakBest', { n: streak.best }))}</span>
- <span class="streak-total">${escapeHtml(t.t('streakTotal', { n: streak.total }))}</span>
- <span class="streak-week-lbl">${escapeHtml(t.t('streakWeekLabel'))}</span>
- <span class="streak-dots" aria-hidden="true">${dots}</span>`;
+  const m = (key, n) => escapeHtml(t.t(key, { n })).replace(/\d+/, '<b>$&</b>');
+  $('daily-streak-bar').innerHTML =
+    `<span class="sk-st${streak.completedToday ? ' on' : ''}">${escapeHtml(t.t(streak.completedToday ? 'streakDoneToday' : 'streakPendingToday'))}</span>` +
+    `<span class="sk-m cur">${m('streakCurrent', streak.current)}</span>` +
+    `<span class="sk-m best">${m('streakBest', streak.best)}</span>` +
+    `<span class="sk-m tot">${m('streakTotal', streak.total)}</span>` +
+    `<span class="sk-wk">${escapeHtml(t.t('streakWeekLabel'))}</span>` +
+    `<span class="sk-dots" aria-hidden="true">${dots}</span>`;
 }
 
 // Show a target that beats the primary metric outright. Ties depend on score and time.
