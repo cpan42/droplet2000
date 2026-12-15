@@ -4,14 +4,17 @@ export function createMixer(audio, store, t, toggleMute) {
   const el = id => document.getElementById(id);
   const dialog = el('mix-dialog');
   const controls = [el('btn-mix'), el('btn-pause-mix')];
+  controls[1].append(controls[0].firstElementChild.cloneNode(true));
   const tracks = Object.keys(MIX_DEFAULTS);
   const saved = store.getStorage('dd_mix');
   const sync = () => {
     for (const btn of controls) {
-      btn.title = t.t('mixTitle');
+      btn.title = t.t('settingsTitle');
       btn.setAttribute('aria-label', btn.title);
     }
-    el('mix-title').textContent = t.t('mixTitle');
+    el('mix-title').textContent = t.t('settingsTitle');
+    el('settings-controls').textContent = t.t('settingsControls');
+    el('settings-sound').textContent = t.t('mixTitle');
     el('mix-dismiss').setAttribute('aria-label', t.t('closeDialog'));
     el('mix-default').textContent = t.t('mixReset');
     el('mix-mute').textContent = t.t(audio.muted ? 'mixEnable' : 'mixSilence');
@@ -36,6 +39,7 @@ export function createMixer(audio, store, t, toggleMute) {
     audio.unlock();
     sync();
     dialog.showModal();
+    dialog.scrollTop = 0;
   }
   for (const btn of controls) btn.onclick = open;
   el('mix-default').onclick = () => {

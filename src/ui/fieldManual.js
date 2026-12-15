@@ -165,7 +165,7 @@ function manualSkills(t, labels) {
     </div>`;
 }
 
-function manualControls(body, t, settings, onTrackpadToggle) {
+function manualControls(body, t, settings, openSettings) {
   const isTouchDevice = platform.getViewport().isTouch;
   body.innerHTML = `<div class="tut-controls-bar">
       <div class="tut-tip-sides" role="group" aria-label="${t('操作方式', 'Input method')}">
@@ -173,20 +173,19 @@ function manualControls(body, t, settings, onTrackpadToggle) {
         <button class="pill-btn" data-input="trackpad">${t('触控板', 'Trackpad')}</button>
         <button class="pill-btn" data-input="touch">${t('触屏', 'Touch')}</button>
       </div>
-      <label class="tut-trackpad-toggle" id="tut-trackpad-wrap">
-        <input type="checkbox" id="tut-chk-trackpad" ${settings?.trackpadMode ? 'checked' : ''} />
-        <span>${t('启用触控板模式（左键拉框）', 'Enable trackpad mode (left-drag)')}</span>
-      </label>
+      <button type="button" class="pill-btn tut-settings-link" aria-haspopup="dialog" aria-controls="mix-dialog">
+        ${t('在设置中切换触控板模式', 'Change trackpad mode in Settings')} <span aria-hidden="true">→</span>
+      </button>
     </div>
     <div class="tut-sides tut-controls"></div>`;
   const buttons = body.querySelectorAll('[data-input]');
-  const chk = body.querySelector('#tut-chk-trackpad');
-  const wrap = body.querySelector('#tut-trackpad-wrap');
+  const link = body.querySelector('.tut-settings-link');
+  if (openSettings) link.addEventListener('click', openSettings);
   function show(mode) {
     const touch = mode === 'touch';
     const trackpad = mode === 'trackpad';
     for (const btn of buttons) btn.setAttribute('aria-pressed', String(btn.dataset.input === mode));
-    wrap.classList.toggle('hidden', touch);
+    link.classList.toggle('hidden', !trackpad || !openSettings);
     const coreBadge = `<span class="tut-core-badge">${t('高频', 'CORE')}</span>`;
     const row = (action, value, core = false) =>
       `<div${core ? ' class="is-core"' : ''}><dt>${action}${core ? coreBadge : ''}</dt><dd>${value}</dd></div>`;
@@ -239,10 +238,6 @@ function manualControls(body, t, settings, onTrackpadToggle) {
       show(m);
     });
   }
-  chk.addEventListener('change', () => {
-    if (onTrackpadToggle) onTrackpadToggle(chk.checked, true);
-    show(chk.checked ? 'trackpad' : 'mouse');
-  });
   show(isTouchDevice ? 'touch' : settings?.trackpadMode ? 'trackpad' : 'mouse');
 }
 
@@ -471,7 +466,7 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
   chooseSide(side);
 }
 
-export function renderTutorialModalContent(tabId, lang, renderer, side, onSideChange, term = '', settings = null, onTrackpadToggle = null) {
+export function renderTutorialModalContent(tabId, lang, renderer, side, onSideChange, term = '', settings = null, openSettings = null) {
   clearManualLibrary();
   const labels = I18N[lang] || I18N.zh;
   const t = (zh, en) => lang === 'en' ? en : zh;
@@ -505,7 +500,7 @@ export function renderTutorialModalContent(tabId, lang, renderer, side, onSideCh
   }
   const body = document.getElementById('tut-body');
   if (render === manualLibrary) render(body, t, renderer, side, onSideChange, current, term);
-  else if (render === manualControls) render(body, t, settings, onTrackpadToggle);
+  else if (render === manualControls) render(body, t, settings, openSettings);
   else {
     body.innerHTML = render(t, labels, settings);
     const sides = body.querySelector('.tut-sides');

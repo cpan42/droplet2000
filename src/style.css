@@ -1752,30 +1752,6 @@ html[lang="en"] .pause-card h2 {
   background: rgba(232, 229, 222, 0.05);
 }
 
-.pause-prefs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 18px;
-  font-size: 11.5px;
-  color: var(--ink-3);
-  letter-spacing: 0.08em;
-}
-
-.pause-prefs .pref-wide {
-  flex-basis: 100%;
-  text-align: center;
-}
-
-@media (pointer: coarse) {
-  .pause-prefs .pref-wide { display: none; }
-}
-
-.pause-prefs input {
-  accent-color: var(--side-ink);
-  vertical-align: -2px;
-}
-
 .pause-tip {
   min-width: 0;
   padding: 24px 34px;
@@ -1890,7 +1866,6 @@ html[lang="en"] #pause-tip-title { letter-spacing: .01em; }
   .pause-menu, .pause-tip { padding: 16px; }
   .pause-actions { margin: 14px 0; }
   .pause-actions .pill-btn { min-height: 38px; letter-spacing: .06em; }
-  .pause-prefs { gap: 8px; letter-spacing: 0; }
   .pause-tip-nav { margin-bottom: 10px; gap: 2px; }
   #pause-tip-label { letter-spacing: .07em; }
   #pause-tip-title { margin: 14px 0 6px; font-size: 19px; letter-spacing: .03em; }
@@ -1903,7 +1878,6 @@ html[lang="en"] #pause-tip-title { letter-spacing: .01em; }
   .pause-actions { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0; }
   .pause-actions .pill-btn { padding: 4px 2px; font-size: 12px; letter-spacing: .02em; }
   .pause-actions #btn-resume, .pause-actions:has(.hidden) #btn-pause-title { grid-column: 1 / -1; }
-  .pause-prefs { font-size: 11px; }
   #pause-tip-art { max-height: 38dvh; }
 }
 
@@ -3089,23 +3063,14 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   margin-bottom: 14px;
 }
 
-.tut-trackpad-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
+.tut-controls-bar .tut-settings-link {
+  padding: 6px 0;
+  color: var(--droplet-ink);
+  border: 0;
   font-size: 12px;
-  color: var(--ink);
-  background: rgba(125, 200, 240, 0.06);
-  border: 1px solid rgba(125, 200, 240, 0.24);
-  border-radius: 2px;
-  cursor: pointer;
+  letter-spacing: .02em;
+  white-space: normal;
 }
-.tut-trackpad-toggle input {
-  accent-color: #7dc8f0;
-  margin: 0;
-}
-.tut-trackpad-toggle.hidden { display: none; }
 
 .tut-ctrl-head span {
   font-size: 11px;
@@ -4921,10 +4886,10 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   #battle-moments + .settle-epilogue { margin-top: 12px; }
 }
 
-/* Shared mix controls in the title bar and pause menu */
+/* Settings shared by the title bar, pause menu and manual */
 .mix-pair { display: flex; align-items: stretch; }
 .mix-open { display: grid; place-items: center; min-width: 32px; }
-.mix-open svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.45; }
+.mix-open svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linejoin: round; }
 #btn-audio svg { display: none; }
 .pause-actions .mix-pair { position: relative; }
 .pause-actions #btn-pause-audio { width: 100%; }
@@ -4939,8 +4904,9 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   .pause-actions .mix-open { position: static; }
 }
 #mix-dialog {
-  width: min(390px, calc(100% - 32px)); max-height: calc(100dvh - 24px);
-  border: 1px solid var(--hair-2); border-radius: 3px; padding: 20px 26px;
+  color-scheme: dark;
+  width: min(416px, calc(100% - 32px)); max-height: calc(100dvh - 24px);
+  border: 1px solid var(--hair-2); border-radius: 3px; padding: 14px 24px;
   background: linear-gradient(135deg,#191b1e,#0a0c0f); color: var(--ink);
   box-shadow: 0 22px 80px #000a; font: 14px var(--sans); touch-action: pan-y;
 }
@@ -4949,6 +4915,31 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   display: flex; align-items: center; justify-content: space-between;
 }
 #mix-dialog h2 { margin: 0; font: 22px var(--serif); letter-spacing: .08em; }
+#mix-dialog h3 {
+  margin: 14px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+  color: var(--brass);
+  font: 12px var(--mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.prefs label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.prefs label:first-child { padding: 14px 0 6px; }
+.prefs small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font: 12px/1.5 var(--sans);
+}
+.prefs input { flex: none; margin: 0; width: 17px; height: 17px; accent-color: var(--brass); cursor: pointer; }
 #mix-dialog button {
   cursor: pointer; font: inherit; padding: 0; min-height: 40px;
   background: none; border: none; color: var(--ink-2);
