@@ -38,7 +38,7 @@ make build-site     # 生成 Cloudflare Workers 站点目录 site-dist/
 make playtest       # 用 Chrome 试玩双阵营
 ```
 
-[工程架构](docs/ARCHITECTURE.zh-CN.md) · [玩法与计分](docs/GAME_DESIGN.zh-CN.md) · [录像系统](docs/REPLAY_SYSTEM.zh-CN.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md)
+[工程架构](docs/ARCHITECTURE.zh-CN.md) · [玩法与计分](docs/GAME_DESIGN.zh-CN.md) · [录像系统](docs/REPLAY_SYSTEM.zh-CN.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [MIT 协议](LICENSE)
 
 ## 数据与致谢
 

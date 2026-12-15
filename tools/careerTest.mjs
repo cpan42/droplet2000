@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readCareer, recordCareer, recordMilestone, medals } from '../src/core/career.js';
+import { readCareer, recordCareer, recordMilestone, summarizeDailyStreak, readDailyStreak, medals } from '../src/core/career.js';
 import { collectMoments, battleClips, clipSpeed } from '../src/core/highlights.js';
 import { saveBattleRecord, deleteBattleRecord } from '../src/core/replay.js';
 
@@ -80,4 +80,41 @@ assert.equal(recordMilestone(store, 'hall', 300), true);
 assert.equal(recordMilestone(store, 'hall', 400), false);
 assert.equal(readCareer(store).awards.hall, 300);
 assert.deepEqual(Object.keys(readCareer(store).awards), medals.map(m => m[0]));
-console.log('PASS career: two sides, ties, storage, replay eviction, all 20 achievements and five highlight types');
+
+// Daily Arena streak tracking: dedup, consecutive days, active yesterday, gap & cross-midnight seed
+const streakStore = {
+  data: new Map(),
+  setStorage(k, v) { this.data.set(k, JSON.stringify(v)); return true; },
+  getStorage(k, def) { return this.data.has(k) ? JSON.parse(this.data.get(k)) : def; },
+};
+assert.deepEqual(
+  (({ completedToday, current, best, total }) => ({ completedToday, current, best, total }))(readDailyStreak(streakStore, '2026-12-15')),
+  { completedToday: false, current: 0, best: 0, total: 0 }
+);
+// Same day twice (both sides) counts once; cross-UTC-midnight match with yesterday's seed credits yesterday!
+recordCareer(streakStore, battle('droplet', 1, { seedCode: 'D-20261212' }), { createdAt: Date.parse('2026-12-12T10:00:00Z'), actions: [] }, 'daily', {});
+recordCareer(streakStore, battle('droplet', 1, { seedCode: 'D-20261214' }), { createdAt: Date.parse('2026-12-15T00:08:00Z'), actions: [] }, 'daily', {});
+recordCareer(streakStore, battle('fleet', 40, { seedCode: 'D-20261214' }), { createdAt: Date.parse('2026-12-15T00:10:00Z'), actions: [] }, 'daily', {});
+let st = readDailyStreak(streakStore, '2026-12-15');
+assert.equal(st.completedToday, false);
+assert.equal(st.current, 1);
+assert.equal(st.best, 1);
+assert.equal(st.total, 2);
+recordCareer(streakStore, battle('droplet', 0, { seedCode: 'D-20261215' }), { createdAt: Date.parse('2026-12-15T08:00:00Z'), actions: [] }, 'daily', {});
+st = readDailyStreak(streakStore, '2026-12-15');
+assert.equal(st.completedToday, true);
+assert.equal(st.current, 2);
+assert.equal(st.best, 2);
+assert.equal(st.total, 3);
+assert.equal(st.week.length, 7);
+assert.equal(st.week[6].day, '2026-12-15');
+assert.equal(st.week[6].done, true);
+assert.equal(st.week[5].done, true);
+assert.equal(st.week[4].done, false);
+// Broken streak preserves best and total
+const broken = summarizeDailyStreak(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-10'], '2026-12-15');
+assert.equal(broken.current, 0);
+assert.equal(broken.best, 3);
+assert.equal(broken.total, 4);
+
+console.log('PASS career: two sides, ties, storage, replay eviction, daily streak, all 20 achievements and five highlight types');

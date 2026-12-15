@@ -8,11 +8,13 @@ export function bindBattlePointer({
   camera,
   renderer,
   audio,
+  settings,
   onLessonCameraMove,
   guideFeedback,
   tapSelection,
   dragBox,
 }) {
+  const isTrackpad = () => Boolean(settings?.trackpadMode);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -62,14 +64,17 @@ export function bindBattlePointer({
 
     const wPos = camera.screenToWorld(e.clientX, e.clientY);
     const isTouch = e.pointerType === 'touch';
+    const trackpad = !isTouch && isTrackpad();
     // Camera controls remain live when the simulation is waiting for a lesson action.
-    const pan = !isTouch && (e.button === 0 || e.button === 1);
+    const pan = !isTouch && (trackpad ? (e.button === 2 || e.button === 1 || (e.button === 0 && e.altKey)) : (e.button === 0 || e.button === 1));
+    const isOrderBtn = isTouch || (trackpad ? (e.button === 0 && !e.altKey) : e.button === 2);
     if (app.obActive && !pan && (app.obMode !== 'practice' || !app.obStep.box)) return;
     if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
     app.pointer.down = true;
     app.pointer.minimapPan = false;
     app.pointer.button = e.button;
     app.pointer.isTouch = isTouch;
+    app.pointer.orderMode = isOrderBtn;
     app.pointer.startX = e.clientX;
     app.pointer.startY = e.clientY;
     app.pointer.lastX = e.clientX;
@@ -88,22 +93,20 @@ export function bindBattlePointer({
     }
 
     if (app.playerSide === 'droplet') {
-      const isAttackAction = isTouch || e.button === 2;
-      if (isAttackAction) {
+      if (isOrderBtn) {
         app.uiState.previewIsQueue = Boolean(e.shiftKey);
         app.uiState.previewBox = evaluateKillBox(app.world, wPos.x - 40, wPos.y - 40, wPos.x + 40, wPos.y + 40, 26);
-      } else if (e.button === 0 || e.button === 1) {
+      } else if (pan) {
         app.pointer.panning = true;
         canvas.style.cursor = 'grabbing';
       }
     } else {
-      // V4.5 Unified 3A Controls (100% identical to Droplet!): Right-Drag / 1-Finger Drag = Deep-Sea Breakout Box; Left-Drag / Middle-Drag = Pan Map!
-      const isBoxAction = isTouch || e.button === 2;
-      if (isBoxAction) {
+      // Unified 3A Controls (Droplet & Fleet): Default Right-Drag / Trackpad Left-Drag = Breakout Box; Pan on opposite button!
+      if (isOrderBtn) {
         if (app.world.fleetState.phase > 0) {
           app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, wPos.x - 45, wPos.y - 45, wPos.x + 45, wPos.y + 45);
         }
-      } else if (e.button === 0 || e.button === 1) {
+      } else if (pan) {
         app.pointer.panning = true;
         canvas.style.cursor = 'grabbing';
       }
@@ -154,7 +157,7 @@ export function bindBattlePointer({
     const wPos = camera.screenToWorld(e.clientX, e.clientY);
     app.pointer.worldCurr = wPos;
 
-    if (app.playerSide === 'droplet' && (app.pointer.isTouch || app.pointer.button === 2)) {
+    if (app.playerSide === 'droplet' && app.pointer.orderMode) {
       const ws = app.pointer.worldStart;
       app.pointer.shiftKey = Boolean(e.shiftKey);
       app.uiState.previewIsQueue = app.pointer.shiftKey;
@@ -186,11 +189,12 @@ export function bindBattlePointer({
     const ws = app.pointer.worldStart;
     const we = camera.screenToWorld(e.clientX, e.clientY);
     const btn = app.pointer.button;
-    const isTouch = app.pointer.isTouch;
+    const isOrderBtn = Boolean(app.pointer.orderMode);
     const wasPanning = app.pointer.panning;
     const isQueue = Boolean(e.shiftKey || app.pointer.shiftKey);
     app.pointer.down = false;
     app.pointer.panning = false;
+    app.pointer.orderMode = false;
     app.pointer.shiftKey = false;
     canvas.style.cursor = 'default';
 
@@ -205,7 +209,7 @@ export function bindBattlePointer({
     }
     if (wasPanning) {
       const guide = app.guide;
-      if (guide && !guide.boxed && (guide.side === 'droplet' || app.world.fleetState.phase) && btn === 0 && screenDrag >= 18 && ++guide.pans === 2) {
+      if (guide && !guide.boxed && !isTrackpad() && (guide.side === 'droplet' || app.world.fleetState.phase) && btn === 0 && screenDrag >= 18 && ++guide.pans === 2) {
         guide.touch = false;
         guide.hint('guidePan', app.world.tick);
       }
@@ -215,9 +219,9 @@ export function bindBattlePointer({
     if (app.playerSide === 'droplet') {
       app.uiState.previewBox = null;
       app.uiState.previewIsQueue = false;
-      if (isTouch || btn === 2) {
+      if (isOrderBtn) {
         if (screenDrag < 18) {
-          // Right-click / tap -> surgical intercept attack command (or Shift+Click queue!)
+          // Quick click / tap -> surgical intercept attack command (or Shift+Click queue!)
           if (isQueue) tapSelection('N', we.x - 145, we.y - 145, we.x + 145, we.y + 145);
           else tapSelection('Q', we.x, we.y);
         } else {
@@ -226,9 +230,9 @@ export function bindBattlePointer({
       }
     } else if (app.uiState.fleetBreakoutPreview) {
       app.uiState.fleetBreakoutPreview = null;
-      if (isTouch || btn === 2) {
+      if (isOrderBtn) {
         if (screenDrag < 18) {
-          // Quick Right-Click / Tap = instant compact S-grade Breakout Box around cursor!
+          // Quick Click / Tap = instant compact S-grade Breakout Box around cursor!
           tapSelection('O', we.x - 135, we.y - 115, we.x + 135, we.y + 115);
         } else {
           dragBox('O', ws, we);

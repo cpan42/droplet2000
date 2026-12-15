@@ -97,6 +97,7 @@ const settings = {
   muted: Boolean(platform.getStorage('dd_muted', false)),
   reduceFlash: Boolean(platform.getStorage('dd_flash', false)),
   reduceShake: Boolean(platform.getStorage('dd_shake', false)),
+  trackpadMode: Boolean(platform.getStorage('dd_trackpad', false)),
 };
 audio.setMuted(settings.muted);
 
@@ -220,7 +221,7 @@ function openPauseMenu(manual = true) {
 }
 
 function renderManualPage(term = '') {
-  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term);
+  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term, settings, setTrackpadMode);
 }
 
 function openTutorialModal(tab = 'overview') {
@@ -831,6 +832,7 @@ function applyI18n() {
   $('btn-pause-title').textContent = t.t('backTitle');
   $('t-reduce-flash').textContent = t.t('reduceFlash');
   $('t-reduce-shake').textContent = t.t('reduceShake');
+  $('t-trackpad-mode').textContent = t.t('trackpadMode');
 
   $('t-settle-title').textContent = t.t('settlementTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
@@ -1225,7 +1227,7 @@ function populateSettlementUI() {
 }
 
 bindBattlePointer({
-  app, canvas, camera, renderer, audio, onLessonCameraMove, guideFeedback, tapSelection, dragBox,
+  app, canvas, camera, renderer, audio, settings, onLessonCameraMove, guideFeedback, tapSelection, dragBox,
 });
 
 function zoomWithWheel(e) {
@@ -1514,10 +1516,18 @@ function quitToTitle() {
 }
 $('btn-pause-title').addEventListener('click', quitToTitle);
 
+function setTrackpadMode(enabled, notify = true) {
+  settings.trackpadMode = Boolean(enabled);
+  platform.setStorage('dd_trackpad', settings.trackpadMode);
+  $('chk-trackpad').checked = settings.trackpadMode;
+  if (notify) showToast(t.t(settings.trackpadMode ? 'trackpadHintOn' : 'trackpadHintOff'));
+}
 $('chk-flash').checked = settings.reduceFlash;
 $('chk-shake').checked = settings.reduceShake;
+$('chk-trackpad').checked = settings.trackpadMode;
 $('chk-flash').addEventListener('change', (e) => { settings.reduceFlash = e.target.checked; platform.setStorage('dd_flash', settings.reduceFlash); });
 $('chk-shake').addEventListener('change', (e) => { settings.reduceShake = e.target.checked; platform.setStorage('dd_shake', settings.reduceShake); });
+$('chk-trackpad').addEventListener('change', (e) => setTrackpadMode(e.target.checked, true));
 
 function leaveSettlement() {
   app.archivedReport = null;
