@@ -338,35 +338,34 @@ async function runDesktopPlaytest() {
       throw new Error('Missing desktop queue shortcut');
     }
     await cdp.clickSelector('.tut-tab-btn[data-tab="glossary"]');
-    await cdp.waitForVisible('.tut-index [data-category="escape"]');
+    await cdp.waitForVisible('#tut-tip-list canvas:not([width="0"])');
     await cdp.screenshot('01d-glossary.png');
     const glossaryOk = await cdp.evalJS(`(() => {
       const list = document.getElementById('tut-tip-list');
       const input = document.querySelector('#tut-body input[type="search"]');
+      const pills = [...document.querySelectorAll('.tut-topic-pill')];
       const count = () => list.querySelectorAll('article').length;
       const find = term => {
         input.value = term;
         input.dispatchEvent(new Event('input'));
         return count();
       };
-      const categories = [...list.querySelectorAll('[data-category]')].map(btn => btn.dataset.category);
-      if (categories.length !== 6 || count()) return false;
-      let total = 0;
-      for (const category of categories) {
-        list.querySelector('[data-category="' + category + '"]').click();
+      const allCount = count();
+      if (pills.length !== 5 || list.querySelectorAll('section').length !== 4 || allCount !== 24) return false;
+      let sum = 0;
+      for (const pill of pills.slice(1)) {
+        pill.click();
         if (list.querySelectorAll('section').length !== 1 || !count()) return false;
-        total += count();
-        document.querySelector('.tut-back').click();
-        if (count()) return false;
+        sum += count();
       }
-      if (total < 60) return false;
-      list.querySelector('[data-category="fleet"]').click();
-      const fleetCount = count();
+      if (sum !== allCount) return false;
+      pills[3].click();
+      const abilitiesCount = count();
       if (find('死舰') !== 1 || !list.querySelector('h4').textContent.includes('†')) return false;
       if (find('Silver Dragon') !== 1 || find('E') !== 2 || find('Space') !== 2) return false;
-      return find('zzzz') === 0 && list.textContent.trim().length > 0 && find('') === fleetCount;
+      return find('zzzz') === 0 && list.textContent.trim().length > 0 && find('') === abilitiesCount;
     })()`);
-    if (!glossaryOk) throw new Error('Glossary directory or global search failed');
+    if (!glossaryOk) throw new Error('Glossary flat filters or global search failed');
     await cdp.waitForVisible('#tut-tip-list canvas:not([width="0"])');
     await cdp.clickSelector('.tut-tab-btn[data-tab="skills"]');
     await sleep(200);
@@ -470,7 +469,7 @@ async function runDesktopPlaytest() {
         topics: document.querySelectorAll('#tut-tip-list section').length,
         cards: document.querySelectorAll('#tut-tip-list article').length,
       })`);
-      if (library.side !== side || library.topics !== 5 || library.cards !== count) throw new Error('Incomplete manual tips');
+      if (library.side !== side || library.topics !== 3 || library.cards !== 12) throw new Error('Incomplete manual tips');
       await cdp.clickSelector('.tut-tip-sides [aria-pressed="false"]');
       await cdp.evalJS(`(() => {
         const select = document.querySelector('.tut-tip-toolbar select');
