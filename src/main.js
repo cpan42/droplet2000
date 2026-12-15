@@ -1,4 +1,4 @@
-import { FLEET_HANDOFF_SECONDS } from './render/fleetOpening.js';
+import { FLEET_HANDOFF_SECONDS, FLEET_OPENING_RATE, fleetLockSeconds } from './render/fleetOpening.js';
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
 import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey } from './core/rng.js';
@@ -523,7 +523,7 @@ function updateFirstGuide() {
   $('hud').classList.toggle('guiding', Boolean(tip));
   $('first-guide').classList.toggle('hidden', !tip);
   if (tip) {
-    const clock = locked ? Math.max(1, Math.ceil((world.fleetState.awakeTick - world.tick) / 60)) + 's' : '';
+    const clock = locked ? Math.ceil(fleetLockSeconds(world, app.uiState.fleetOpening)) + 's' : '';
     const message = t.t(tip.key, tip.vars);
     if ($('first-guide-clock').textContent !== clock) $('first-guide-clock').textContent = clock;
     if ($('first-guide-text').textContent !== message) $('first-guide-text').textContent = message;
@@ -2121,7 +2121,6 @@ $('btn-rep-exit').addEventListener('click', exitReplayPlayback);
 // Main 60Hz Loop
 // =========================================================================
 let lastTime = performance.now();
-const FLEET_OPENING_RATE = 1.5;
 let accumulator = 0;
 let hudCounter = 0;
 
