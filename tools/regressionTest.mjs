@@ -4,6 +4,7 @@
 //   node tools/regressionTest.mjs              # Strict verification against tools/balance-baseline.json
 //   UPDATE_BASELINE=1 node tools/regressionTest.mjs  # Explicitly update baseline after intentional balance tuning
 
+import { BattleRenderer } from '../src/render/renderer.js';
 import { isDeepStrictEqual } from 'node:util';
 import { ClipCheckpoints, restoreClipPoint } from '../src/core/clipCheckpoints.js';
 import { battleClips, collectMoments } from '../src/core/highlights.js';
@@ -329,6 +330,35 @@ if (updateMode) {
 // 4. UI DOM & i18n Integrity Contract (Zero broken IDs or missing keys)
 // =========================================================================
 console.log('[4/5] Checking HTML DOM IDs & i18n zh/en key parity...');
+// Capture the actual canvas labels and strokes without requiring a browser.
+{
+  const auto = { cx: 0, cy: 50, createdTick: 200, isAuto: true };
+  const first = { cx: 0, cy: 0, createdTick: 0 };
+  const second = { cx: 3500, cy: 0, createdTick: 200 };
+  const preview = { cx: 3520, cy: 100, shipIds: [0, 1] };
+  const ships = [{ x: 3480, y: 60 }, { x: 3520, y: 90 }];
+  function checkSpacing(boxes, drag, tick, expected, alpha = 1) {
+    const labels = [];
+    let strokes = 0;
+    const ctx = {
+      globalAlpha: 1, save() {}, restore() {}, translate() {}, setLineDash() {},
+      measureText() { return { width: 40 }; }, fillRect() {},
+      beginPath() {}, moveTo() {}, lineTo() {}, stroke() { strokes++; },
+      fillText(text) { labels.push([text, this.globalAlpha]); },
+    };
+    BattleRenderer.prototype._drawBreakoutSpacing(ctx, boxes, drag, tick, { zoom: 0.25 }, ships);
+    if (strokes !== expected.length || !isDeepStrictEqual(labels, expected.map(s => [s, alpha]))) {
+      fail(`Breakout spacing at tick ${tick}: ${strokes} lines, ${JSON.stringify(labels)}`);
+    }
+  }
+  checkSpacing([auto, { ...auto }], null, 200, []);
+  checkSpacing([first, auto], null, 200, []);
+  checkSpacing([first, second, auto], preview, 500, ['3,501 km', '75 km']);
+  checkSpacing([first, second, auto], null, 320, ['3,500 km']);
+  checkSpacing([first, second, auto], null, 335, ['3,500 km'], 0.5);
+  checkSpacing([first, second, auto], null, 350, []);
+}
+
 const htmlSrc = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
 const srcDir = path.join(root, 'src');
 const modules = fs.readdirSync(srcDir, { recursive: true })

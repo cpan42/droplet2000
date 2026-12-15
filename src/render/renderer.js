@@ -7,6 +7,7 @@ import { ShipState } from '../core/world.js';
 
 const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
 
+const distanceKm = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const INK = '232, 229, 222';
 const EMBER = '212, 87, 60';
 const BRASS = '214, 184, 116';
@@ -37,14 +38,19 @@ function setSpacing(ctx, px) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`;
 }
 
-// World-space label with no plate: a soft dark halo keeps it legible over fire and ships.
-function drawWorldLabel(ctx, text, x, y, zoom, portrait, color, size = 11, weight = 500) {
+// A soft halo for world labels, with optional backing over dense formations.
+function drawWorldLabel(ctx, text, x, y, zoom, portrait, color, size = 11, weight = 500, backing = false) {
   ctx.save();
   ctx.translate(x, y);
   if (portrait) ctx.rotate(-Math.PI * 0.5);
   ctx.font = `${weight} ${Math.round(size / zoom)}px ${MONO}`;
   setSpacing(ctx, 1.4 / zoom);
   ctx.textAlign = 'center';
+  if (backing) {
+    const width = ctx.measureText(text).width + 10 / zoom;
+    ctx.fillStyle = 'rgba(5, 5, 6, 0.84)';
+    ctx.fillRect(-width / 2, -(size + 2) / zoom, width, (size + 6) / zoom);
+  }
   ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
   ctx.shadowBlur = 6;
   ctx.fillStyle = color;
@@ -906,26 +912,7 @@ export class BattleRenderer {
       }
 
       const activeBoxes = fleetState.breakoutBoxes || [];
-      if (activeBoxes.length >= 2) {
-        ctx.save();
-        ctx.setLineDash([2 / camera.zoom, 8 / camera.zoom]);
-        ctx.lineWidth = 1 / camera.zoom;
-        for (let i = 0; i < activeBoxes.length; i++) {
-          for (let j = i + 1; j < activeBoxes.length; j++) {
-            const a = activeBoxes[i];
-            const b = activeBoxes[j];
-            const dist = Math.hypot(a.cx - b.cx, a.cy - b.cy);
-            const wide = dist >= 2400;
-            ctx.strokeStyle = wide ? `rgba(${INK}, 0.34)` : `rgba(${INK}, 0.16)`;
-            ctx.beginPath();
-            ctx.moveTo(a.cx, a.cy);
-            ctx.lineTo(b.cx, b.cy);
-            ctx.stroke();
-            drawWorldLabel(ctx, `${(dist / 1000).toFixed(1)}k km`, (a.cx + b.cx) * 0.5, (a.cy + b.cy) * 0.5 - 4 / camera.zoom, camera.zoom, camera.portraitRotated, wide ? `rgba(${INK}, 0.7)` : `rgba(${INK}, 0.42)`, 9.5, 400);
-          }
-        }
-        ctx.restore();
-      }
+      this._drawBreakoutSpacing(ctx, activeBoxes, uiState?.fleetBreakoutPreview, world.tick, camera, ships);
 
       for (let i = 0; i < activeBoxes.length; i++) {
         this._drawBreakoutBox(ctx, activeBoxes[i], camera, timeSec, t, false, uiState?.trainingTargets && camera.portraitRotated);
@@ -1516,6 +1503,52 @@ export class BattleRenderer {
       ? `${isQueuePreview ? `${t.t('boxQueued')}  ·  ` : ''}${t.t('boxShips', { n: box.count })}  ·  ${t.t(box.gradeKey)}`
       : `${box.isAuto ? t.t('boxAuto') : `${t.t('boxActive')}  ${box.grade}`}  ·  ${t.t('boxShips', { n: box.remainingCount })}`;
     drawWorldLabel(ctx, label, box.cx, box.minY - 12 / z, z, camera.portraitRotated, color, 11);
+  }
+
+  _drawBreakoutSpacing(ctx, boxes, preview, tick, camera, ships) {
+    // Boxes are appended in order. Only the current gesture or latest manual order
+    // needs a ruler. Using simulation ticks keeps the fade in sync with replays.
+    let from = preview;
+    for (let i = boxes.length - 1; !from && i >= 0; i--) {
+      if (!boxes[i].isAuto) from = boxes[i];
+    }
+    if (!from) return;
+    const age = preview ? 0 : tick - from.createdTick;
+    const hold = 2 * 60, fade = 0.5 * 60;
+    if (age >= hold + fade) return;
+
+    // Match the live fleet centroid even when the drag only clips the formation.
+    let { cx, cy } = from;
+    if (preview?.shipIds.length) {
+      cx = cy = 0;
+      for (const id of preview.shipIds) {
+        cx += ships[id].x;
+        cy += ships[id].y;
+      }
+      cx /= preview.shipIds.length;
+      cy /= preview.shipIds.length;
+    }
+
+    const { zoom, portraitRotated } = camera;
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, (hold + fade - age) / fade);
+    ctx.setLineDash([2 / zoom, 8 / zoom]);
+    ctx.lineWidth = 1 / zoom;
+    for (const to of boxes) {
+      if (to.isAuto || to === from) continue;
+      const dist = Math.hypot(cx - to.cx, cy - to.cy);
+      const wide = dist >= 2400;
+      ctx.strokeStyle = wide ? `rgba(${INK}, 0.34)` : `rgba(${INK}, 0.16)`;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(to.cx, to.cy);
+      ctx.stroke();
+      const x = (cx + to.cx) / 2 - (portraitRotated ? 4 / zoom : 0);
+      const y = (cy + to.cy) / 2 - (portraitRotated ? 0 : 4 / zoom);
+      drawWorldLabel(ctx, `${distanceKm.format(dist)} km`, x, y, zoom, portraitRotated,
+        wide ? `rgb(${INK})` : `rgba(${INK}, 0.78)`, 11, 500, true);
+    }
+    ctx.restore();
   }
 
   _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview, hideLabel = false) {
