@@ -38,7 +38,7 @@ make build-site     # Generate site-dist/ for Cloudflare Workers
 make playtest       # Exercise both sides in Chrome
 ```
 
-[Architecture](docs/ARCHITECTURE.md) · [Game rules and scoring](docs/GAME_DESIGN.md) · [Replay format](docs/REPLAY_SYSTEM.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/ARCHITECTURE.md) · [Game rules and scoring](docs/GAME_DESIGN.md) · [Replay format](docs/REPLAY_SYSTEM.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
 ## Data and credits
 

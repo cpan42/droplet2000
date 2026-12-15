@@ -196,8 +196,26 @@ for (const rec of FEATURED_REPLAYS) {
     if (s.playerSide === 'fleet') {
       for (const escaped of [0, 1, 2, s.escaped]) {
         const text = reportComparison({ ...s, escaped }, t);
-        const key = escaped === 2 ? 'historyCompareEqual' : escaped > 2 ? 'historyCompareMore' : 'historyCompareFewer';
-        if (text !== t.t(key, { n: Math.abs(escaped - 2) })) fail(`Incorrect ${lang} comparison for ${escaped} ships`);
+        const expectedText = escaped === 0
+          ? t.t('historyCompareFleetZero')
+          : escaped === 1
+            ? t.t('historyCompareFleetOne')
+            : escaped === 2
+              ? t.t('historyCompareEqual')
+              : t.t('historyCompareFleetMore', { e: escaped, n: escaped - 2 });
+        if (text !== expectedText) fail(`Incorrect ${lang} comparison for ${escaped} ships`);
+      }
+    } else {
+      for (const escaped of [0, 1, 2, 5]) {
+        const text = reportComparison({ ...s, escaped }, t);
+        const expectedText = escaped === 0
+          ? t.t('historyCompareDropletZero', { time: `${String(Math.floor(s.elapsedSec / 60)).padStart(2, '0')}:${String(Math.floor(s.elapsedSec % 60)).padStart(2, '0')}` })
+          : escaped === 1
+            ? t.t('historyCompareDropletOne')
+            : escaped === 2
+              ? t.t('historyCompareDropletEqual')
+              : t.t('historyCompareDropletOver', { e: escaped, n: escaped - 2 });
+        if (text !== expectedText) fail(`Incorrect ${lang} droplet comparison for ${escaped} ships`);
       }
     }
   }

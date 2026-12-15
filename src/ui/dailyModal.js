@@ -58,6 +58,29 @@ function buildDailyRowHtml(entry, side, t) {
   </div>`;
 }
 
+export function renderDailyStreakBar(streak, t) {
+  const el = document.getElementById('daily-streak-bar');
+  if (!el || !streak) return;
+  const statusCls = streak.completedToday ? 'streak-status is-done' : 'streak-status';
+  const statusTxt = t.t(streak.completedToday ? 'streakDoneToday' : 'streakPendingToday');
+  const dots = streak.week
+    .map(
+      (d) =>
+        `<span class="streak-dot${d.done ? ' is-done' : ''}${d.isToday ? ' is-today' : ''}" title="${dailyEsc(d.day)} UTC" aria-label="${dailyEsc(d.day)}"></span>`
+    )
+    .join('');
+  el.innerHTML = `<div class="streak-left">
+      <span class="${statusCls}">${dailyEsc(statusTxt)}</span>
+      <span class="streak-metric is-cur">${dailyEsc(t.t('streakCurrent', { n: streak.current }))}</span>
+      <span class="streak-metric">${dailyEsc(t.t('streakBest', { n: streak.best }))}</span>
+      <span class="streak-metric streak-total">${dailyEsc(t.t('streakTotal', { n: streak.total }))}</span>
+    </div>
+    <div class="streak-right">
+      <span class="streak-week-lbl">${dailyEsc(t.t('streakWeekLabel'))}</span>
+      <span class="streak-dots" aria-hidden="true">${dots}</span>
+    </div>`;
+}
+
 export function renderDailyBoardModal({ data, side, dayMode, onRetry, loading, errorMsg, offline, t, onWatchReplay, onShareLink }) {
   const statsEl = document.getElementById('daily-stats-bar');
   const bodyEl = document.getElementById('daily-board-body');

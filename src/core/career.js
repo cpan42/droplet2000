@@ -1,6 +1,49 @@
 // Personal results are independent of the 24 recent replays. Copy and ranking
 // awards use separate signals and never create personal battle records.
+import { utcDateKey, prevUtcDateKey } from './rng.js';
+
 const CAREER_KEY = 'dd_career_v1';
+const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function dailyKeyFromSeed(seedCode) {
+  const m = /^D-(\d{4})(\d{2})(\d{2})$/.exec(String(seedCode || ''));
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+export function summarizeDailyStreak(days, todayKey = utcDateKey()) {
+  const clean = [...new Set((Array.isArray(days) ? days : []).filter(d => ISO_DAY_RE.test(d)))].sort();
+  const set = new Set(clean);
+  const completedToday = set.has(todayKey);
+  const yesterdayKey = prevUtcDateKey(todayKey);
+
+  let current = 0;
+  let cursor = completedToday ? todayKey : (set.has(yesterdayKey) ? yesterdayKey : null);
+  while (cursor && set.has(cursor)) {
+    current++;
+    cursor = prevUtcDateKey(cursor);
+  }
+
+  let best = 0;
+  let run = 0;
+  let prev = null;
+  for (const day of clean) {
+    run = prev && prevUtcDateKey(day) === prev ? run + 1 : 1;
+    if (run > best) best = run;
+    prev = day;
+  }
+
+  const week = [];
+  let w = todayKey;
+  for (let i = 0; i < 7; i++) {
+    week.unshift({ day: w, done: set.has(w), isToday: i === 0 });
+    w = prevUtcDateKey(w);
+  }
+  return { completedToday, current, best, total: clean.length, week };
+}
+
+export function readDailyStreak(store, todayKey = utcDateKey()) {
+  return summarizeDailyStreak(readCareer(store).dailyDays, todayKey);
+}
 export const medals = [
   ['contact', 'both', '黑暗战役', 'Dark Battle', '完成第一场战役', 'Finish your first battle', () => true],
   ['mirror', 'both', '两个世界', 'Two Worlds', '两个阵营各完成一局', 'Finish a battle on each side', (_, p) => p.droplet && p.fleet],
@@ -26,7 +69,7 @@ export const medals = [
 
 export function readCareer(store) {
   const data = store.getStorage(CAREER_KEY, null);
-  const profile = { awards: {} };
+  const profile = { awards: {}, dailyDays: [] };
   for (const [id] of medals) {
     const date = data?.awards?.[id];
     if (Number.isSafeInteger(date) && date > 0 && date < 8640000000000000) profile.awards[id] = date;
@@ -36,6 +79,9 @@ export function readCareer(store) {
     if (Number.isInteger(record?.escaped) && record.escaped >= 0 && record.escaped <= 2000 &&
         Number.isFinite(record.score) && typeof record.seed === 'string' &&
         Number.isSafeInteger(record.date) && typeof record.rank === 'string') profile[side] = record;
+  }
+  if (Array.isArray(data?.dailyDays)) {
+    profile.dailyDays = [...new Set(data.dailyDays.filter(d => typeof d === 'string' && ISO_DAY_RE.test(d)))].sort().slice(-400);
   }
   return profile;
 }
@@ -61,6 +107,12 @@ export function recordCareer(store, summary, record, mode, moments) {
   if (!old || delta > 0 || (delta === 0 && summary.score > old.score)) {
     profile[side] = { escaped: summary.escaped, score: summary.score, rank: summary.rank,
       seed: summary.seedCode, date: record.createdAt, mode };
+  }
+  if (mode === 'daily') {
+    const dayKey = dailyKeyFromSeed(summary.seedCode) || utcDateKey(record.createdAt);
+    if (dayKey && !profile.dailyDays.includes(dayKey)) {
+      profile.dailyDays = [...profile.dailyDays, dayKey].sort().slice(-400);
+    }
   }
   const commands = {};
   for (const [, code] of record.actions) commands[code] = (commands[code] || 0) + 1;

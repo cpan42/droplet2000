@@ -160,15 +160,18 @@
 
     <div id="lesson-spot" class="hidden" aria-hidden="true"></div>
     <div id="live-guide-bar" class="live-guide-bar hidden">
+      <div class="lesson-progress" aria-hidden="true"><i id="lesson-progress-fill"></i></div>
       <div class="lesson-instruction" role="status">
-        <div class="lesson-heading"><strong id="lesson-stage"></strong><span id="lesson-pace"></span></div>
+        <div class="lesson-heading"><span class="lesson-dot" aria-hidden="true"></span><strong id="lesson-stage"></strong><span id="lesson-pace"></span></div>
         <span id="live-guide-txt"></span>
         <span id="lesson-view" class="lesson-view"></span>
       </div>
-      <button id="btn-lesson-reset" class="pip-mini-btn hidden">复位视角</button>
-      <button id="btn-live-guide-next" class="pip-mini-btn gold">下一步 →</button>
-      <button id="btn-tour-skip" class="pip-mini-btn hidden"></button>
-      <button id="btn-live-guide-skip" class="pip-mini-btn">跳过教学</button>
+      <div class="lesson-actions">
+        <button id="btn-lesson-reset" class="pip-mini-btn hidden">复位视角</button>
+        <button id="btn-live-guide-next" class="pip-mini-btn gold">下一步 →</button>
+        <button id="btn-tour-skip" class="pip-mini-btn hidden"></button>
+        <button id="btn-live-guide-skip" class="pip-mini-btn">退出教学</button>
+      </div>
     </div>
 
     <div class="hud-bottom">
@@ -225,6 +228,7 @@
         <div class="pause-prefs">
           <label><input id="chk-flash" type="checkbox" /> <span id="t-reduce-flash">减弱闪烁</span></label>
           <label><input id="chk-shake" type="checkbox" /> <span id="t-reduce-shake">减弱震动</span></label>
+          <label class="pref-wide"><input id="chk-trackpad" type="checkbox" /> <span id="t-trackpad-mode">触控板模式（左键拉框）</span></label>
         </div>
       </div>
       <section class="pause-tip" aria-labelledby="pause-tip-label">
@@ -235,7 +239,6 @@
           </div>
           <button id="pause-tip-toggle" type="button" aria-controls="pause-tip-content"></button>
           <button id="pause-tip-prev" type="button" aria-controls="pause-tip-content"></button>
-          <span id="pause-tip-count" class="mono"></span>
           <button id="pause-tip-next" type="button" aria-controls="pause-tip-content"></button>
         </div>
         <div id="pause-tip-content" aria-live="off" aria-atomic="true">
@@ -457,6 +460,7 @@
         </div>
         <span class="daily-seed-pill mono"><span id="arena-day"></span><span id="daily-seed-pill"></span></span>
       </div>
+      <div id="daily-streak-bar" class="daily-streak-bar mono"></div>
       <div id="daily-stats-bar" class="daily-stats-bar mono"></div>
       <div id="daily-board-wrap" class="daily-board-wrap">
         <div id="daily-board-body" class="daily-board-body"></div>
@@ -540,6 +544,10 @@
       <h2 id="ob-title" class="ob-title"></h2>
 
       <div id="ob-body" class="ob-body"></div>
+      <div id="ob-roadmap" class="ob-roadmap hidden"></div>
+      <div id="ob-recap" class="ob-recap hidden"></div>
+      <div id="ob-goal" class="ob-goal hidden"></div>
+      <ul id="ob-takeaways" class="ob-takeaways hidden"></ul>
       <div id="ob-view" class="lesson-view"></div>
       <div id="ob-note" class="ob-note"></div>
 

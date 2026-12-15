@@ -1,4 +1,5 @@
 import { platform } from '../core/platform.js';
+import { readDailyStreak } from '../core/career.js';
 import { dailySeedCode, utcDateKey, prevUtcDateKey, nextUtcResetMs } from '../core/rng.js';
 import { encodeReplayToShareCode, decodeReplayInput, saveBattleRecord } from '../core/replay.js';
 import {
@@ -14,7 +15,7 @@ import {
   fetchDailyReplay,
 } from '../core/dailyApi.js';
 import { paintArenaScene } from '../render/arena.js';
-import { formatUtcCountdown, renderDailyBoardModal } from './dailyModal.js';
+import { formatUtcCountdown, renderDailyBoardModal, renderDailyStreakBar } from './dailyModal.js';
 import { $ } from './dom.js';
 import { createTurnstileController } from './turnstile.js';
 
@@ -68,6 +69,7 @@ export function createDailyArena({
     $('btn-daily-play').textContent = t.t((isYesterday ? 'dailyPlayArchive' : 'dailyPlay') + faction);
     $('arena-day').textContent = isAllTime ? '' : dayKey + ' UTC';
     $('daily-seed-pill').textContent = isAllTime ? DAILY_ENGINE_VER : '#' + dailySeedCode(dayKey);
+    renderDailyStreakBar(readDailyStreak(platform, utcDateKey(nowMs)), t);
   }
 
   function renderCurrentDailyBoard() {
