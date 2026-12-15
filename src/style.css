@@ -4464,13 +4464,18 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   #btn-close-daily { font-size: 19px; }
   #arena-day:not(:empty)::after { content: ' · '; }
   .note > div { display: flex; align-items: center; }
-  #daily-streak-bar { font: 10px var(--sans); letter-spacing: 0.02em; margin-top: 6px; gap: 9px; }
+  #daily-streak-bar { font: 11.5px/1 var(--sans); letter-spacing: 0.02em; margin-top: 7px; gap: 10px; }
   #daily-streak-bar span { white-space: nowrap; }
-  .streak-metric.is-cur { color: var(--accent); }
-  .streak-dots { display: flex; gap: 4px; }
-  .streak-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-  .streak-dot.is-done { background: var(--accent); }
-  .streak-dot.is-today { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .sk-st { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; font-size: 11px; color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent); background: var(--aura); }
+  .sk-st::before { content: ''; width: 5px; height: 5px; border-radius: 50%; border: 1px solid var(--accent); }
+  .sk-st.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 62%, transparent); background: var(--halo); }
+  .sk-st.on::before, .sk-dot.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  #daily-streak-bar :is(.sk-m, .sk-wk) { padding-left: 10px; border-left: 1px solid var(--line); }
+  .sk-m b { font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+  .sk-m.cur, .sk-m.cur b { color: var(--accent); }
+  .sk-dots { display: flex; align-items: center; gap: 5px; }
+  .sk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+  .sk-dot.now { outline: 1.5px solid var(--accent); outline-offset: 1.5px; }
   .alias:hover,
   .arena-tools button:hover { color: white; }
   .empty { padding: 6px; overflow: auto; align-content: safe center; }
@@ -4519,17 +4524,18 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
     &:lang(en) .daily-factions span { font-size: 16px; }
   }
   @media (max-width: 800px) {
-    #daily-streak-bar .streak-total,
-    #daily-streak-bar .streak-week-lbl { display: none; }
+    #daily-streak-bar :is(.tot, .sk-wk) { display: none; }
   }
   @media (max-width: 640px) {
     .page-back { font-size: 11px; left: 4vw; gap: 5px; }
     #daily-callsign-val { font-size: 10px; max-width: 106px; }
     .arena-tools { gap: 2px; }
     .note > div { gap: 6px; }
-    #daily-streak-bar { font-size: 9px; margin-top: 4px; }
-    #daily-streak-bar .streak-best,
-    #daily-streak-bar .streak-dots { display: none; }
+    #daily-streak-bar { font-size: 10px; margin-top: 5px; }
+    #daily-streak-bar .sk-st { padding: 2px 6px; font-size: 9.5px; }
+    #daily-streak-bar .sk-m { padding-left: 6px; }
+    #daily-streak-bar .sk-m b { font-size: 11.5px; }
+    #daily-streak-bar :is(.best, .sk-dots) { display: none; }
     .empty .seal { display: none; }
     .empty { font-size: 11px; }
     .empty h2 { font-size: 16px; }
@@ -4559,7 +4565,7 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
   @media (max-height: 600px) {
     & { justify-content: flex-start; padding-top: calc(54px + var(--safe-top)); }
   }
-  .arena-history { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; align-items: center; }
+  .arena-history { display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 12px; align-items: center; }
   .profile small { display: block; }
 }
 
