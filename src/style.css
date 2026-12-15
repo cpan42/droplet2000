@@ -1800,13 +1800,6 @@ html[lang="en"] .pause-card h2 {
 }
 html[lang="en"] #pause-tip-label { letter-spacing: .08em; }
 
-#pause-tip-count {
-  white-space: nowrap;
-  font-size: 12px;
-  letter-spacing: .06em;
-  color: var(--ink-2);
-}
-
 .pause-tip-nav > button {
   width: 38px;
   height: 38px;
@@ -1930,7 +1923,7 @@ html[lang="en"] #pause-tip-title { letter-spacing: .01em; }
   #btn-pause-tips { padding: 3px 0; }
 }
 @media (max-width: 360px) {
-  #pause-tip-label, #pause-tip-count { font-size: 11px; letter-spacing: .02em; }
+  #pause-tip-label { font-size: 11px; letter-spacing: .02em; }
   .pause-tip-nav > button { width: 33px; }
   .pause-tip-nav { gap: 0; }
   #pause-tip-label:lang(en) { letter-spacing: 0; font-size: 10px; }

@@ -449,13 +449,14 @@ async function runDesktopPlaytest() {
       await cdp.waitForVisible('#pause-tip-toggle.is-stopped');
       const first = await read('pause-tip-title');
       if (first === opener) throw new Error('Pause tips did not advance');
-      const count = Number((await read('pause-tip-count')).split('/')[1]);
       const titles = new Set();
-      for (let i = 0; i < count; i++) {
-        titles.add(await read('pause-tip-title'));
+      for (let i = 0; i < 60; i++) {
+        const cur = await read('pause-tip-title');
+        if (i > 0 && cur === first) break;
+        titles.add(cur);
         await cdp.clickSelector('#pause-tip-next');
       }
-      if (count < 40 || titles.size !== count || await read('pause-tip-title') !== first) throw new Error('Pause tips did not wrap');
+      if (titles.size < 40 || await read('pause-tip-title') !== first) throw new Error('Pause tips did not wrap');
       await cdp.clickSelector('#pause-tip-prev');
       const last = await read('pause-tip-title');
       if (!last || last === first) throw new Error('Previous tip failed');

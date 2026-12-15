@@ -16,7 +16,6 @@ export function createPauseTips(renderer) {
     elapsed = 0;
     index = (i + notes.length) % notes.length;
     const { title, body } = notes[index];
-    document.getElementById('pause-tip-count').textContent = String(index + 1).padStart(2, '0') + ' / ' + notes.length;
     document.getElementById('pause-tip-title').textContent = title;
     document.getElementById('pause-tip-body').textContent = body;
     drawTipDiagram(canvas, renderer, notes[index], translate);
@@ -40,7 +39,7 @@ export function createPauseTips(renderer) {
       translate = (zh, en) => lang === 'en' ? en : zh;
       document.getElementById('pause-tip-label').textContent = side === 'fleet'
         ? translate('舰队 · 战术提示', 'Fleet · Tactics') : translate('水滴 · 战术提示', 'Droplet · Tactics');
-      document.getElementById('btn-pause-tips').textContent = translate('查看全部技巧 →', 'View all tips →');
+      document.getElementById('btn-pause-tips').textContent = translate('查看战术技巧 →', 'Tactical tips →');
       prev.setAttribute('aria-label', translate('上一条提示', 'Previous tip'));
       next.setAttribute('aria-label', translate('下一条提示', 'Next tip'));
       const last = notes?.[index].title;
