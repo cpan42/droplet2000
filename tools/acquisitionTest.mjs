@@ -27,6 +27,7 @@ globalThis.window = {
 const visit = createAcquisition();
 visit.open('zh', false);
 visit.open('zh', false);
+await Promise.resolve();
 assert.equal(sent.length, 1);
 assert.equal(JSON.parse(await sent[0].text()).visit.source, 'direct');
 assert.equal(visit.start().order, 1);
@@ -36,6 +37,7 @@ assert.equal(visit.start().order, 2);
 assert.equal(visit.start().order, 3);
 visit.share();
 visit.share();
+await Promise.resolve();
 assert.equal(sent.length, 2);
 
 document.referrer = 'https://www.reddit.com/private';
@@ -46,6 +48,7 @@ tagged.open('en', true);
 assert.equal(tagged.start().source, 'bilibili');
 assert.equal(tagged.start().content, 'video01');
 assert.equal(tagged.finish(), undefined); // restarting before the first finish
+await Promise.resolve();
 assert.ok(!(await sent[2].text()).includes('private'));
 // Saving a PNG always downloads the file, even when native sharing is available.
 const { platform } = await import('../src/core/platform.js');
@@ -60,8 +63,10 @@ assert.equal(await platform.shareOrDownloadImage(canvas, 'test.png', ''), true);
 assert.equal(await platform.shareOrDownloadImage({ toBlob(cb) { cb(null); } }, 'failed.png', ''), false);
 assert.deepEqual(downloads, ['test.png']);
 assert.equal(shareCalls, 0);
+await Promise.resolve();
 assert.equal(sent.length, 3);
 tagged.share();
+await Promise.resolve();
 assert.equal(sent.length, 4);
 assert.equal(JSON.parse(await sent.at(-1).text()).event, 'share_success');
 
@@ -87,6 +92,7 @@ reveal();
 assert.equal(background.start().order, 1);
 window.__DROPLET_ONLINE__ = false;
 createAcquisition().open('zh', false);
+await Promise.resolve();
 assert.equal(sent.length, before);
 console.log('PASS acquisition: direct, referrals, tags, cleanup, conversions, privacy and offline');
 
@@ -98,8 +104,9 @@ const store = {
 };
 navigator.sendBeacon = (_, blob) => { events.push(blob); return true; };
 const stages = async () => {
+  await Promise.resolve();
   const batch = await Promise.all(events.splice(0).map(async blob => JSON.parse(await blob.text())));
-  return batch.filter(e => e.event === 'first_match');
+  return batch.flatMap(e => e.items || [e]).filter(e => e.event === 'first_match');
 };
 function firstVisit(storage = store) {
   const acq = createAcquisition(storage);
@@ -117,6 +124,7 @@ delete navigator.globalPrivacyControl;
 const normal = firstVisit();
 normal.start('fleet');
 for (let i = 0; i < 2; i++) {
+  normal.first.action();
   normal.first.box(1220);
   normal.first.tap();
   normal.first.skill();
@@ -124,6 +132,8 @@ for (let i = 0; i < 2; i++) {
   normal.first.advance(3600);
 }
 normal.finish();
+normal.first.report();
+normal.first.report();
 normal.first.watch();
 normal.first.watch();
 normal.first.shareAttempt();
@@ -132,7 +142,7 @@ normal.start('droplet');
 normal.first.advance(3600);
 normal.finish();
 const first = await stages();
-assert.deepEqual(first.map(e => e.stage), ['home','start','box','under30','tap','skill','thirty','minute','finish','watch','share','copied','again']);
+assert.deepEqual(first.map(e => e.stage), ['home','start','active','box','under30','tap','skill','thirty','minute','finish','engaged','report','watch','share','copied','again']);
 assert(first.every(e => e.cohort === 'new' && e.visit.minute === first[0].visit.minute));
 assert(first.slice(1).every(e => e.side === 'fleet'));
 const retry = firstVisit();
@@ -152,3 +162,56 @@ const quit = await stages();
 assert.deepEqual(quit.map(e => e.stage), ['home','start','quit']);
 assert(quit.every(e => e.cohort === 'unknown'));
 console.log('PASS first-match lifecycle: progress, retry, quit, return, one-off copies, privacy and blocked storage');
+
+// Visibility and resume must move one visit, even if both mobile lifecycle events fire.
+const { observeVisit } = await import('../src/core/journey.js');
+let ms = 0;
+const handlers = {};
+window.addEventListener = document.addEventListener = (name, fn) => { handlers[name] = fn; };
+Object.defineProperty(globalThis, 'performance', { value: { now: () => ms }, configurable: true });
+let stored;
+const measurement = observeVisit({ getStorage: () => stored, setStorage: (_, value) => { stored = value; return true; } });
+ms = 11000;
+document.hidden = true;
+handlers.visibilitychange();
+handlers.pagehide();
+ms += 500000;
+document.hidden = false;
+handlers.pageshow();
+handlers.visibilitychange();
+measurement.play();
+measurement.play();
+ms += 170000;
+handlers.pagehide();
+const clock = Date.now;
+for (const days of [1,1,2,7,7]) {
+  Date.now = () => stored.start * 60000 + days * 86400000;
+  measurement.play();
+}
+Date.now = clock;
+await Promise.resolve();
+const all = (await Promise.all(events.map(async e => JSON.parse(await e.text())))).flatMap(e => e.items || [e]);
+const stays = all.filter(e => e.event === 'dwell');
+assert.deepEqual(stays.map(e => [e.last,e.next]), [[undefined,'browse:2'],['browse:2','play:2'],['play:2','play:10']]);
+assert.deepEqual(all.filter(e => e.event === 'retention').map(e => e.day), [0,1,7]);
+assert.equal(all.filter(e => e.key === 'visible').length, 1);
+console.log('PASS visibility checkpoints, page restoration and UTC D1/D7 returns');
+
+events.length = 0;
+document.hidden = true;
+const deferred = observeVisit({});
+deferred.signal('shared:land');
+deferred.ready();
+await Promise.resolve();
+assert.equal(events.length, 0);
+document.hidden = false;
+handlers.visibilitychange();
+handlers.pagehide();
+await Promise.resolve();
+const observed = (await Promise.all(events.map(async e => JSON.parse(await e.text())))).flatMap(e => e.items || [e]);
+assert.deepEqual(observed.filter(e=>e.key).map(e=>e.key), ['visible','shared:land','boot:slow']);
+window.__DROPLET_NO_METRICS__ = true;
+deferred.signal('fault:script');
+await Promise.resolve();
+assert.equal(events.length, 2);
+console.log('PASS background launch and QA exclusion');

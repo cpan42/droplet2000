@@ -230,7 +230,7 @@ export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatch
       const t0 = Date.now();
       const verdict = verifySingleDailyItem(item);
       const ms = Date.now() - t0;
-      results.push(verdict);
+      results.push({ ...verdict, queuedAt: item.queuedAt });
       totalProcessed++;
       if (verdict.status === 'verified') {
         totalVerified++;

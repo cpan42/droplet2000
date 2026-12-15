@@ -251,6 +251,7 @@ export function isPrivacyOptOutEnabled() {
       const dnt = String(navigator.doNotTrack ?? '').trim();
       if (dnt === '1' || dnt === 'yes') return true;
     }
+    if (typeof window !== 'undefined' && window.__DROPLET_NO_METRICS__) return true;
     if (typeof window !== 'undefined' && String(window.doNotTrack ?? '').trim() === '1') {
       return true;
     }
@@ -258,10 +259,24 @@ export function isPrivacyOptOutEnabled() {
   return false;
 }
 
+// Coalesce synchronous marks for one interaction. No delayed flush on page exit.
+const pendingMetrics = [];
 export function sendGameplayMetric(payload) {
+  if (!isDailyOnlineEnabled() || isPrivacyOptOutEnabled() || !payload) return;
+  if (payload.event === 'dwell') return transmitMetric(payload);
+  pendingMetrics.push(payload);
+  if (pendingMetrics.length === 1) queueMicrotask(() => {
+    while (pendingMetrics.length) {
+      const items = pendingMetrics.splice(0, 8);
+      transmitMetric(items.length === 1 ? items[0] : { event: 'batch', items });
+    }
+  });
+}
+
+function transmitMetric(payload) {
   if (!isDailyOnlineEnabled() || isPrivacyOptOutEnabled() || !payload || typeof payload !== 'object') return;
   try {
-    const body = JSON.stringify(payload);
+    const body = JSON.stringify({ ...payload, build: window.__DROPLET_BUILD__ });
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && typeof Blob !== 'undefined') {
       const ok = navigator.sendBeacon('/api/metrics', new Blob([body], { type: 'application/json' }));
       if (ok) return;
