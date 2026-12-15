@@ -1,3 +1,4 @@
+import { fleetLockSeconds } from '../render/fleetOpening.js';
 import { getActiveBreakoutBoxes } from '../core/world.js';
 import { $, escapeHtml } from './dom.js';
 
@@ -150,7 +151,7 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
       const maxSlots = fleetState.endgameClimaxTriggered ? cfg.deepSeaSlots + 1 : cfg.deepSeaSlots;
       const freeSlots = Math.max(0, maxSlots - activeBoxes.length);
       const locked = fleetState.phase === 0;
-      const lockRem = Math.max(1, Math.ceil((fleetState.awakeTick - w.tick) / 60));
+      const lockRem = Math.ceil(fleetLockSeconds(w, app.uiState.fleetOpening));
       const lockPct = locked ? (w.tick / Math.max(1, fleetState.awakeTick)) * 100 : 100;
       const lockTxt = t.lang === 'en' ? `${lockRem}s LOCK` : `${lockRem}s 解锁`;
       const eNow = Math.floor(fleetState.energy || 0);

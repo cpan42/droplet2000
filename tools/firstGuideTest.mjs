@@ -7,8 +7,25 @@ import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { dispatchPlayerAction } from '../src/core/replay.js';
 import { BATTLE_CFG, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
+import { fleetLockSeconds } from '../src/render/fleetOpening.js';
 import { Camera2D } from '../src/render/camera.js';
 import { FirstGuide, guideRect, skillFailure } from '../src/ui/firstGuide.js';
+
+// The retinal clock and skill labels count down in real seconds during live play.
+{
+  const world = createWorld({ playerSide: 'fleet', seed: 'CLOCK' });
+  const opening = { unlockedAt: null };
+  assert.equal(fleetLockSeconds(world, null), 15);
+  for (let tick = 0; tick < 900; tick++) {
+    world.tick = tick;
+    assert.equal(Math.ceil(fleetLockSeconds(world, opening)), 10 - Math.floor(tick / 90));
+  }
+  world.tick = 900;
+  assert.equal(fleetLockSeconds(world, opening), 0);
+  world.tick = 500;
+  world.fleetState.phase = 1;
+  assert.equal(fleetLockSeconds(world, opening), 0);
+}
 
 const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 760], [1440, 900], [1920, 1080]];
 // At the widest zoom the escape ring must clear both HUD bands, even on a short landscape phone.
