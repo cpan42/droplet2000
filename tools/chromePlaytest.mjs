@@ -347,6 +347,19 @@ async function runDesktopPlaytest() {
     if (!await cdp.evalJS(`document.querySelector('.tut-controls').textContent.includes('Shift')`)) {
       throw new Error('Missing desktop queue shortcut');
     }
+    await cdp.clickSelector('[data-input="trackpad"]');
+    await cdp.clickSelector('.tut-settings-link');
+    await cdp.waitForVisible('#mix-dialog[open] #chk-trackpad');
+    await cdp.clickSelector('#chk-trackpad');
+    await cdp.clickSelector('#mix-default');
+    if (!await cdp.evalJS("document.querySelector('#chk-trackpad').checked && localStorage.getItem('dd_trackpad') === 'true'")) {
+      throw new Error('Resetting sound levels must preserve trackpad mode');
+    }
+    await cdp.clickSelector('#chk-trackpad');
+    await cdp.clickSelector('#mix-dismiss');
+    if (!await cdp.evalJS("document.activeElement.matches('.tut-settings-link') && !document.querySelector('#tut-body input[type=checkbox]')")) {
+      throw new Error('Closing Settings should return to the trackpad instructions');
+    }
     await cdp.clickSelector('.tut-tab-btn[data-tab="glossary"]');
     await cdp.waitForVisible('#tut-tip-list canvas:not([width="0"])');
     await cdp.screenshot('01d-glossary.png');

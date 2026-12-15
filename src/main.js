@@ -222,7 +222,7 @@ function openPauseMenu(manual = true) {
 }
 
 function renderManualPage(term = '') {
-  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term, settings, setTrackpadMode);
+  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term, settings, mixer.open);
 }
 
 function openTutorialModal(tab = 'overview') {
@@ -838,6 +838,7 @@ function applyI18n() {
   $('t-reduce-flash').textContent = t.t('reduceFlash');
   $('t-reduce-shake').textContent = t.t('reduceShake');
   $('t-trackpad-mode').textContent = t.t('trackpadMode');
+  syncTrackpadHint();
 
   $('t-settle-title').textContent = t.t('settlementTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
@@ -1531,18 +1532,18 @@ function quitToTitle() {
 }
 $('btn-pause-title').addEventListener('click', quitToTitle);
 
-function setTrackpadMode(enabled, notify = true) {
-  settings.trackpadMode = Boolean(enabled);
-  platform.setStorage('dd_trackpad', settings.trackpadMode);
-  $('chk-trackpad').checked = settings.trackpadMode;
-  if (notify) showToast(t.t(settings.trackpadMode ? 'trackpadHintOn' : 'trackpadHintOff'));
+function syncTrackpadHint() {
+  $('settings-input-hint').textContent = t.t(settings.trackpadMode ? 'trackpadHintOn' : 'trackpadHintOff');
 }
-$('chk-flash').checked = settings.reduceFlash;
-$('chk-shake').checked = settings.reduceShake;
-$('chk-trackpad').checked = settings.trackpadMode;
-$('chk-flash').addEventListener('change', (e) => { settings.reduceFlash = e.target.checked; platform.setStorage('dd_flash', settings.reduceFlash); });
-$('chk-shake').addEventListener('change', (e) => { settings.reduceShake = e.target.checked; platform.setStorage('dd_shake', settings.reduceShake); });
-$('chk-trackpad').addEventListener('change', (e) => setTrackpadMode(e.target.checked, true));
+for (const [id, key] of [['flash', 'reduceFlash'], ['shake', 'reduceShake'], ['trackpad', 'trackpadMode']]) {
+  const input = $('chk-' + id);
+  input.checked = settings[key];
+  input.onchange = () => {
+    settings[key] = input.checked;
+    platform.setStorage('dd_' + id, input.checked);
+    if (id === 'trackpad') syncTrackpadHint();
+  };
+}
 
 function leaveSettlement() {
   app.archivedReport = null;
