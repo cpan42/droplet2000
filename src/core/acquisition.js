@@ -12,8 +12,9 @@ export function createAcquisition(store) {
   if (isDailyOnlineEnabled()) {
     try {
       const url = new URL(window.location.href);
-      if (!isPrivacyOptOutEnabled()) channel = resolveChannel(url, document.referrer);
-      const tags = [...url.searchParams.keys()].filter(key => /^utm_(source|medium|campaign|content|term|id)$/i.test(key));
+      if (!isPrivacyOptOutEnabled()) channel = resolveChannel(url.hostname, document.referrer);
+      // Clean legacy links without using their tags for attribution.
+      const tags = [...url.searchParams.keys()].filter(key => /^(source$|utm_)/i.test(key));
       if (tags.length) {
         for (const key of tags) url.searchParams.delete(key);
         window.history.replaceState(window.history.state, '', url.href);

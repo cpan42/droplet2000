@@ -73,11 +73,11 @@ assert.deepEqual(hot.map(r => [r.metric, r.cnt]), [['like:JP', 1], ['like:US', 1
 assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM metrics_daily WHERE metric='geo'").get().n, 0);
 // Test the new acquisition rows against both real SQLite rollup schemas.
 const metric = (data, headers = {}) => post(data, headers, '/api/metrics');
-const visit = { source: 'bilibili', method: 'utm', campaign: 'playtest', content: 'comment99',
+const visit = { source: 'bilibili', method: 'ref',
   minute: Math.floor(Date.now() / 60000) - 1400, mobile: true, lang: 'zh' };
 for (const data of [
   { event: 'title_view', visit: { method: 'none', source: 'direct' } },
-  { event: 'title_view', visit: { source: 'private-string', method: 'utm' } },
+  { event: 'title_view', visit: { source: 'bilibili', method: 'utm', campaign: 'playtest', content: 'comment99' } },
   { event: 'title_view', visit },
   { event: 'match_start', side: 'droplet', visit: { ...visit, order: 1 } },
   { event: 'match_end', side: 'droplet', visit },
@@ -94,7 +94,7 @@ assert.equal(aq.length, 8);
 assert.equal(aq.find(r => r.dim.startsWith('like:direct:')).cnt, 1);
 assert.equal(aq.find(r => r.dim.startsWith('visit:direct:')).cnt, 2);
 for (const stage of ['visit','droplet','finish','second','more','share']) {
-  const dim = stage + ':bilibili:utm:playtest:comment99:US:zm';
+  const dim = stage + ':bilibili:ref:::US:zm';
   assert.equal(aq.find(r => r.dim === dim).day, new Date(visit.minute * 60000).toISOString().slice(0,10));
   assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
 }
@@ -106,7 +106,7 @@ for (const headers of [{}, {DNT:'1'}, {'Sec-GPC':'1'}, {'User-Agent':'redditbot'
   await metric(first, { ...headers, 'CF-IPCountry': 'US' });
 }
 await Promise.all(pending);
-const fullDim = 'fnfm:bilibili:utm:playtest:comment99:US:zm';
+const fullDim = 'fnfm:bilibili:ref:::US:zm';
 assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(fullDim).cnt, 1);
 assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + fullDim).cnt, 1);
 console.log('PASS Worker acquisition: both tiers, cohort day, direct counts, confirmed likes and opt-outs');

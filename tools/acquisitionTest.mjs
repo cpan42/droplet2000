@@ -3,17 +3,14 @@ import { resolveChannel } from '../src/core/attribution.js';
 import { createAcquisition } from '../src/core/acquisition.js';
 
 const origin = 'https://droplet2000.com/';
-const resolve = (query, ref) => resolveChannel(new URL(origin + query), ref);
+const resolve = ref => resolveChannel(new URL(origin).hostname, ref);
 const direct = { source: 'direct', method: 'none' };
 for (const ref of ['', 'broken', 'https://www.droplet2000.com/r/private', 'android-app://other']) {
-  assert.deepEqual(resolve('', ref), direct);
+  assert.deepEqual(resolve(ref), direct);
 }
-assert.equal(resolve('', 'https://reddit.com.attacker.example/').source, 'external');
-assert.equal(resolve('', 'https://www.google.com/search?q=secrets').source, 'search');
-assert.equal(resolve('?utm_source=constructor', 'https://m.v2ex.com/t/123').source, 'v2ex');
-assert.deepEqual(resolve('?utm_source=xhs&utm_content=private&utm_campaign=secret'), {
-  source: 'xhs', method: 'utm', campaign: '', content: '',
-});
+assert.equal(resolve('https://reddit.com.attacker.example/').source, 'external');
+assert.equal(resolve('https://www.google.com/search?q=secrets').source, 'search');
+assert.equal(resolve('https://m.v2ex.com/t/123').source, 'v2ex');
 
 const sent = [];
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
@@ -24,7 +21,9 @@ globalThis.window = {
   __DROPLET_ONLINE__: true, location: { href: origin },
   history: { state: 7, replaceState(state, _, href) { assert.equal(state, 7); window.location.href = href; } },
 };
+window.location.href = origin + '?source=xhs&UTM_SOURCE=github&utm_source=reddit&utm_id=abc#seed=FOO&side=fleet';
 const visit = createAcquisition();
+assert.equal(window.location.href, origin + '#seed=FOO&side=fleet');
 visit.open('zh', false);
 visit.open('zh', false);
 await Promise.resolve();
@@ -45,11 +44,11 @@ window.location.href = origin + '?utm_source=BILIBILI&utm_campaign=launch&utm_co
 const tagged = createAcquisition();
 assert.equal(window.location.href, origin + '?seed=FOO#daily');
 tagged.open('en', true);
-assert.equal(tagged.start().source, 'bilibili');
-assert.equal(tagged.start().content, 'video01');
+assert.equal(tagged.start().source, 'reddit');
+assert.equal(tagged.start().method, 'ref');
 assert.equal(tagged.finish(), undefined); // restarting before the first finish
 await Promise.resolve();
-assert.ok(!(await sent[2].text()).includes('private'));
+assert.doesNotMatch(await sent[2].text(), /private|bilibili|launch|video01|campaign|content/i);
 // Saving a PNG always downloads the file, even when native sharing is available.
 const { platform } = await import('../src/core/platform.js');
 const canvas = { toBlob(cb) { cb(new Blob(['png'])); } };
@@ -73,11 +72,11 @@ assert.equal(JSON.parse(await sent.at(-1).text()).event, 'share_success');
 const before = sent.length;
 for (const flag of ['doNotTrack', 'globalPrivacyControl']) {
   navigator[flag] = flag === 'doNotTrack' ? '1' : true;
-  window.location.href = origin + '?utm_source=xhs';
+  window.location.href = origin + 'r/abc123?Source=xhs&utm_source=xhs&sourceId=keep';
   const optedOut = createAcquisition();
   optedOut.open('en', false);
   assert.equal(optedOut.start(), undefined);
-  assert.equal(window.location.href, origin);
+  assert.equal(window.location.href, origin + 'r/abc123?sourceId=keep');
   delete navigator[flag];
 }
 document.visibilityState = 'hidden';
@@ -94,7 +93,7 @@ window.__DROPLET_ONLINE__ = false;
 createAcquisition().open('zh', false);
 await Promise.resolve();
 assert.equal(sent.length, before);
-console.log('PASS acquisition: direct, referrals, tags, cleanup, conversions, privacy and offline');
+console.log('PASS acquisition: direct, referrals, legacy tag cleanup, conversions, privacy and offline');
 
 const events = [];
 let flag;
