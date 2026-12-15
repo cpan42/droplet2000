@@ -244,21 +244,33 @@ function sidePillars(side, t) {
   };
 }
 
+function curatedTactics(side, t, touch) {
+  const all = pauseNotes(side, t, touch);
+  const picks = side === 'fleet'
+    ? [
+        [6, 'basics'], [0, 'basics'], [1, 'basics'], [10, 'basics'],
+        [2, 'skills'], [3, 'skills'], [4, 'skills'], [16, 'skills'],
+        [5, 'scoring'], [28, 'scoring'], [38, 'scoring'], [29, 'scoring'],
+      ]
+    : [
+        [0, 'basics'], [1, 'basics'], [2, 'basics'], [3, 'basics'],
+        [13, 'skills'], [17, 'skills'], [7, 'skills'], [11, 'skills'],
+        [5, 'scoring'], [22, 'scoring'], [23, 'scoring'], [29, 'scoring'],
+      ];
+  return picks.map(([index, category]) => ({ ...all[index], category }));
+}
+
 function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
   const glossary = tab === 'glossary';
   const topics = glossary ? [
-    ['battle', t('战场与阵营', 'Battlefield'), t('水滴、名舰、盲视期', 'Droplet, fleets, opening'), 'probe'],
-    ['escape', t('战舰状态', 'Ship states'), t('深海、前进四、死舰', 'Deep Sea, Ahead Four'), 'rings'],
-    ['orders', t('框选与指挥', 'Orders'), t('框选评级、热信号、槽位', 'Boxes, grades, slots'), 'path'],
-    ['droplet', t('水滴技能与机制', 'Droplet abilities'), t('银光巨龙、斩矛、连穿', 'Silver Dragon, chains'), 'dragon'],
-    ['fleet', t('舰队技能与机制', 'Fleet abilities'), t('电磁急停、铸云、算力', 'EM Brake, clouds, power'), 'salvo'],
-    ['report', t('战报与回放', 'Results & replays'), t('逃逸数、评级、录像码', 'Escapes, ranks, codes'), 'timeline'],
+    ['signals', t('核心信号', 'Signals'), t('蓝圈、黄圈、前进四与死舰', 'Rings, Ahead Four & casualties')],
+    ['mechanics', t('战场与指挥', 'Mechanics'), t('盲视期、名舰、评级与绝境', 'Opening, flagships, grades & Last Stand')],
+    ['abilities', t('双阵营技能', 'Abilities'), t('六大技能、斩矛与致盲金属云', 'All 6 skills, Spear Cut & metal cloud')],
+    ['scoring', t('战报与评分', 'Scoring & Replays'), t('逃逸数、均舰航程、SSS 与录像码', 'Escapes, distance/kill, SSS & codes')],
   ] : [
-    ['basics', t('基础技巧', 'Basics'), t('拉框、评级与视野控制', 'Boxes, grades & camera')],
-    ['advanced', t('进阶战术', 'Advanced tactics'), t('技能衔接、回能与暴击', 'Skills, energy & bursts')],
-    ['strategy', t('实战策略', 'Field strategy'), t('目标优先级与多线博弈', 'Priority & flank control')],
-    ['endgame', t('终局决策', 'Endgame'), t('残局突围与绝境反击', 'Late-game & Last Stand')],
-    ['scoring', t('高分攻略', 'Scoring'), t('连穿效率与 SSS 门槛', 'Chains, efficiency & SSS')],
+    ['basics', t('拉框与控场', 'Core & Control'), t('开局节奏、S 级框与目标优先级', 'Opening rhythm, S-grades & priority')],
+    ['skills', t('技能与回能', 'Skills & Energy'), t('三大技能释放时机与资源循环', 'Skill timing & resource recovery')],
+    ['scoring', t('残局与高分', 'Endgame & Scoring'), t('残局决胜、效率航程与 SSS 门槛', 'Late game, efficiency & SSS ranks')],
   ];
   const hotTerms = [
     [t('蓝圈', 'Blue ring'), t('蓝圈', 'Blue ring')],
@@ -266,7 +278,6 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
     [t('前进四', 'Ahead Four'), t('前进四', 'Ahead Four')],
     [t('过载死舰', 'Overload'), t('死舰', 'Overload')],
     [t('弃舰', 'Abandoned'), t('弃舰', 'Abandoned')],
-    [t('暴击', 'Critical'), t('暴击', 'Critical')],
     [t('名舰', 'Named ships'), t('名舰', 'Named ships')],
     ['Q', 'Q'],
     ['E', 'E'],
@@ -275,9 +286,12 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
   const touch = platform.getViewport().isTouch;
   body.classList.add('tut-library');
   const toolbar = glossary ? `
-    <button class="pill-btn tut-back hidden">← ${t('分类目录', 'Categories')}</button>
     <input type="search" aria-label="${t('搜索全部名词', 'Search all terms')}" aria-controls="tut-tip-list"
-      autocomplete="off">` : `
+      placeholder="${t('搜索名词、信号或按键', 'Find a term, signal or key')}" autocomplete="off">
+    <select class="tut-topic-select" aria-label="${t('选择分类', 'Topic')}" aria-controls="tut-tip-list">
+      <option value="all"></option>
+      ${topics.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}
+    </select>` : `
     <div class="tut-tip-sides" role="group" aria-label="${t('阵营', 'Side')}">
       <button class="pill-btn" data-side="droplet" aria-controls="tut-tip-list">${t('水滴', 'Droplet')}</button>
       <button class="pill-btn" data-side="fleet" aria-controls="tut-tip-list">${t('人类舰队', 'Fleet')}</button>
@@ -288,14 +302,13 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
     </select>`;
   body.innerHTML = `
     <div class="tut-tip-toolbar">${toolbar}</div>
-    ${glossary ? '' : `<div class="tut-topic-pills" role="group" aria-label="${t('按章节筛选', 'Filter by chapter')}"></div>`}
+    <div class="tut-topic-pills" role="group" aria-label="${t('按分类筛选', 'Filter by topic')}"></div>
     <div id="tut-tip-list" tabindex="0" role="region" aria-label="${glossary ? t('名词解释', 'Glossary') : t('战术技巧', 'Tactical tips')}"></div>`;
   const list = body.querySelector('#tut-tip-list');
   const select = body.querySelector('select');
   const topicPills = body.querySelector('.tut-topic-pills');
   const search = body.querySelector('input');
-  const back = body.querySelector('.tut-back');
-  let notes, category, currentSide = side;
+  let notes, currentSide = side;
   function draw(canvas) {
     canvas.width = 756;
     canvas.height = 324;
@@ -311,31 +324,7 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
     }, { root: list, rootMargin: '300px 0px' });
   }
 
-  function renderIndex() {
-    const counts = new Map();
-    for (const note of notes) counts.set(note.category, (counts.get(note.category) || 0) + 1);
-    const chips = hotTerms.map(([label, query]) =>
-      `<button type="button" class="tut-hot-chip" data-chip="${query}">${label}</button>`).join('');
-    list.innerHTML = `
-      <div class="tut-hot-terms">
-        <span class="tut-hot-label">${t('常用速查', 'Quick lookup')}</span>
-        ${chips}
-      </div>
-      <div class="tut-index">${topics.map(([id, name, example]) => `
-        <button data-category="${id}">
-          <canvas width="294" height="126" aria-hidden="true"></canvas>
-          <span class="tut-index-meta">
-            <span class="tut-index-title"><b>${name}</b><em class="mono">${String(counts.get(id) || 0).padStart(2, '0')}</em></span>
-            <small>${example}</small>
-          </span>
-        </button>`).join('')}</div>`;
-    for (const [i, canvas] of list.querySelectorAll('canvas').entries()) {
-      drawTipDiagram(canvas, renderer, { art: topics[i][3] }, t, true);
-    }
-  }
-
   function syncTopicPills() {
-    if (!topicPills) return;
     const active = select.value;
     const counts = new Map();
     for (const note of notes) counts.set(note.category, (counts.get(note.category) || 0) + 1);
@@ -349,21 +338,20 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
     diagramObserver?.disconnect();
     list.replaceChildren();
     list.scrollTop = 0;
-    const query = search?.value.toLowerCase().trim();
-    if (glossary) {
-      const index = !category && !query;
-      back.classList.toggle('hidden', index);
-      search.placeholder = index ? t('搜索名词、信号或按键', 'Find a term, signal or key') : t('搜索全部名词', 'Search all');
-      if (index) return renderIndex();
-    } else {
-      syncTopicPills();
-    }
-    // Search across every category even if the player is browsing a single one.
+    const query = search?.value.toLowerCase().trim() || '';
+    syncTopicPills();
     const shortcut = ['q', 'e', 'space'].includes(query);
     const results = query ? notes.filter(note => shortcut
       ? note.title.toLowerCase().endsWith(' · ' + query)
       : note.search.includes(query)) : notes;
-    const active = glossary ? category : select.value;
+    const active = select.value;
+    if (glossary && !query) {
+      const chips = document.createElement('div');
+      chips.className = 'tut-hot-terms';
+      chips.innerHTML = `<span class="tut-hot-label">${t('常用速查', 'Quick lookup')}</span>` +
+        hotTerms.map(([label, q]) => `<button type="button" class="tut-hot-chip" data-chip="${q}">${label}</button>`).join('');
+      list.appendChild(chips);
+    }
     if (!glossary && active === 'all') {
       const p = sidePillars(currentSide, t);
       const box = document.createElement('div');
@@ -379,28 +367,24 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
           </div>`).join('')}</div>`;
       list.appendChild(box);
     }
-    const keyBadge = `<em class="tut-key-badge">${t('必读', 'KEY')}</em>`;
     for (const [id, name, subtitle] of topics) {
       if (!query && active !== 'all' && id !== active) continue;
       const group = results.filter(note => note.category === id);
       if (!group.length) continue;
       const section = document.createElement('section');
-      const subHtml = !glossary && subtitle ? `<em class="tut-sec-sub">${subtitle}</em>` : '';
+      const subHtml = subtitle ? `<em class="tut-sec-sub">${subtitle}</em>` : '';
       section.innerHTML = `<h3>${name} <span class="mono">${String(group.length).padStart(2, '0')}</span>${subHtml}</h3>
-        <div class="tut-tip-grid">${group.map((note, idx) => {
-          const isKey = !glossary && idx < 2;
-          return `<article${isKey ? ' class="is-key"' : ''}>
+        <div class="tut-tip-grid">${group.map(note => `<article>
             <canvas data-index="${notes.indexOf(note)}" width="0" height="0" aria-hidden="true"></canvas>
-            <h4>${note.title}${isKey ? keyBadge : ''}</h4>
+            <h4>${note.title}</h4>
             <p>${note.body}</p>
-          </article>`;
-        }).join('')}</div>`;
+          </article>`).join('')}</div>`;
       list.appendChild(section);
     }
-    if (!list.children.length) {
+    if (!list.querySelector('section')) {
       const empty = document.createElement('div');
       empty.className = 'tut-empty';
-      empty.textContent = t('未找到匹配的名词。试试「蓝圈」「死舰」「暴击」或输入 Q / E / Space。', 'No matching terms. Try “blue ring”, “Ahead Four”, “critical” or Q / E / Space.');
+      empty.textContent = t('未找到匹配的名词。试试「蓝圈」「死舰」「名舰」或输入 Q / E / Space。', 'No matching terms. Try “blue ring”, “Ahead Four”, “named ships” or Q / E / Space.');
       list.appendChild(empty);
     }
     for (const canvas of list.querySelectorAll('canvas')) {
@@ -409,29 +393,26 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
     }
   }
 
+  select.addEventListener('change', renderList);
+  topicPills.addEventListener('click', event => {
+    const pill = event.target.closest('[data-topic]');
+    if (!pill) return;
+    if (search && search.value) search.value = '';
+    select.value = pill.dataset.topic;
+    renderList();
+  });
+
   if (glossary) {
     notes = glossaryNotes(t);
+    list.className = 'tut-droplet';
+    topicPills.className = 'tut-topic-pills tut-droplet';
+    select.options[0].textContent = t('全部词条', 'All terms') + ' · ' + notes.length;
     list.addEventListener('click', event => {
       const chip = event.target.closest('[data-chip]');
-      if (chip) {
-        search.value = chip.dataset.chip;
-        renderList();
-        search.focus();
-        return;
-      }
-      const button = event.target.closest('[data-category]');
-      if (!button) return;
-      category = button.dataset.category;
+      if (!chip) return;
+      search.value = chip.dataset.chip;
       renderList();
-      list.focus({ preventScroll: true });
-    });
-    back.addEventListener('click', () => {
-      const previous = category;
-      category = null;
-      search.value = '';
-      renderList();
-      if (previous) list.querySelector(`[data-category="${previous}"]`).focus();
-      else list.focus({ preventScroll: true });
+      search.focus();
     });
     search.value = term;
     search.addEventListener('input', renderList);
@@ -442,22 +423,15 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
   const buttons = body.querySelectorAll('[data-side]');
   function chooseSide(value) {
     currentSide = value;
-    notes = pauseNotes(value, t, touch);
+    notes = curatedTactics(value, t, touch);
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.side === value));
     list.className = 'tut-' + value;
     topicPills.className = 'tut-topic-pills tut-' + value;
-    select.options[0].textContent = t('全部技巧', 'All tips') + ' · ' + notes.length;
+    select.options[0].textContent = t('精选技巧', 'Core tips') + ' · ' + notes.length;
     onSideChange(value);
     renderList();
   }
   for (const button of buttons) button.addEventListener('click', () => chooseSide(button.dataset.side));
-  select.addEventListener('change', renderList);
-  topicPills.addEventListener('click', event => {
-    const pill = event.target.closest('[data-topic]');
-    if (!pill) return;
-    select.value = pill.dataset.topic;
-    renderList();
-  });
   chooseSide(side);
 }
 
