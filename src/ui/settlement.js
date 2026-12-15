@@ -28,11 +28,15 @@ export function formatClock(sec) {
 
 export function reportComparison(s, t) {
   if (s.playerSide === 'droplet') {
-    return t.t('historyCompareDroplet', { time: formatClock(s.elapsedSec), k: s.destroyed, total: s.totalShips });
+    if (s.escaped === 0) return t.t('historyCompareDropletZero', { time: formatClock(s.elapsedSec) });
+    if (s.escaped === 1) return t.t('historyCompareDropletOne');
+    if (s.escaped === 2) return t.t('historyCompareDropletEqual');
+    return t.t('historyCompareDropletOver', { e: s.escaped, n: s.escaped - 2 });
   }
-  const delta = s.escaped - 2;
-  if (!delta) return t.t('historyCompareEqual');
-  return t.t(delta > 0 ? 'historyCompareMore' : 'historyCompareFewer', { n: Math.abs(delta) });
+  if (s.escaped === 0) return t.t('historyCompareFleetZero');
+  if (s.escaped === 1) return t.t('historyCompareFleetOne');
+  if (s.escaped === 2) return t.t('historyCompareEqual');
+  return t.t('historyCompareFleetMore', { e: s.escaped, n: s.escaped - 2 });
 }
 
 export function reportEvents(summary) {

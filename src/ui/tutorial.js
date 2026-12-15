@@ -5,8 +5,11 @@ export function lessonCopy(step, side, lang, skipped = false) {
   const en = lang === 'en';
   const fleet = side === 'fleet';
   const touch = platform.getViewport().isTouch;
+  const trackpad = !touch && Boolean(platform.getStorage('dd_trackpad', false));
   const pick = (zh, english) => en ? english : zh;
-  const drag = touch ? pick('单指拖动', 'Drag one finger') : pick('按住鼠标右键拉框', 'Drag with the right mouse button');
+  const drag = touch ? pick('单指拖动', 'Drag one finger')
+    : trackpad ? pick('按住左键拉框', 'Drag with the left button')
+      : pick('按住鼠标右键拉框', 'Drag with the right mouse button');
   const use = (key, zh, english) => touch ? pick('轻点「' + zh + '」', 'Tap ' + english) : pick('按下 ' + key, 'Press ' + key);
   const prompt = {
     dragon: use('Space', '银光巨龙', 'Silver Dragon'),
@@ -18,7 +21,9 @@ export function lessonCopy(step, side, lang, skipped = false) {
   }[step.id];
   const zoom = touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
     : pick('滚动鼠标滚轮，向上放大、向下缩小', 'Scroll the mouse wheel up to zoom in or down to zoom out');
-  const pan = touch ? pick('双指拖动画面', 'Drag with two fingers') : pick('按住鼠标左键或中键拖动', 'Drag with the left or middle mouse button');
+  const pan = touch ? pick('双指拖动画面', 'Drag with two fingers')
+    : trackpad ? pick('按住右键或用方向键移图', 'Right-drag or use arrow keys to pan')
+      : pick('按住鼠标左键或中键拖动', 'Drag with the left or middle mouse button');
   const resource = fleet ? pick('指挥算力', 'command power') : pick('推进能量', 'propulsion energy');
   const scenes = {
     intro: fleet ? {
@@ -130,7 +135,9 @@ export function lessonCopy(step, side, lang, skipped = false) {
     action: step.id === 'zoom' ? zoom : step.id === 'pan' ? pan : step.box ? drag : prompt,
     view: touch
       ? pick('双指捏合或张开缩放 · 双指拖动画面', 'Pinch to zoom · Two-finger drag to pan')
-      : pick('滚轮缩放视野 · 按住鼠标左键拖动画面', 'Scroll to zoom · Left-drag to pan'),
+      : trackpad
+        ? pick('触控板双指缩放 · 右键或方向键移图', 'Scroll to zoom · Right-drag or arrows to pan')
+        : pick('滚轮缩放视野 · 按住鼠标左键拖动画面', 'Scroll to zoom · Left-drag to pan'),
     badge: pick(fleet ? '人类舰队 · 实战教学' : '水滴 · 实战教学', fleet ? 'Human fleet · Training' : 'Droplet · Training') +
       (step.id === 'finish' ? pick(' · 已结业', ' · Complete') : `  ${step.index + 1} / ${step.total}`),
   };
@@ -243,7 +250,8 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
     goalBox.replaceChildren(goalTag, goalText);
 
     const touch = platform.getViewport().isTouch;
-    const boxAct = touch ? (en ? 'Drag' : '单指拉框') : (en ? 'Right-drag' : '右键拉框');
+    const trackpad = !touch && Boolean(platform.getStorage('dd_trackpad', false));
+    const boxAct = touch ? (en ? 'Drag' : '单指拉框') : trackpad ? (en ? 'Left-drag' : '左键拉框') : (en ? 'Right-drag' : '右键拉框');
     const lines = fleet
       ? (en
           ? [
