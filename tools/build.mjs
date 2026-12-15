@@ -65,6 +65,8 @@ const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.jo
 // hoist helpers outside it, leaving the worker without those definitions.
 function compact(code, loader) {
   return transformSync(code, {
+    // Private UI fields only. Keep replay, world and storage schemas untouched.
+    mangleProps: loader === 'js' ? /^(?:ob(?:Active|Open|Step|Battle|Mode|Pause|Hint|Anchor|Skipped|SkipTour)|uiState|replayPlayer|archivedReport|battlesReturnScreen|activeSnapshot|simTimeScale)$/ : undefined,
     loader, target: 'esnext', minify: true, charset: 'utf8', legalComments: 'inline',
   }).code.trim();
 }
