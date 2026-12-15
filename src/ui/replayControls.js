@@ -79,6 +79,7 @@ export function createReplayControls({
     $('pause-overlay').classList.add('hidden');
     $('settlement-overlay').classList.add('hidden');
     $('battles-overlay').classList.add('hidden');
+    $('hud').dataset.side = app.playerSide;
     $('hud').classList.remove('hidden');
 
     $('action-dock').classList.add('hidden');

@@ -15,7 +15,7 @@ import {
   fetchDailyReplay,
 } from '../core/dailyApi.js';
 import { paintArenaScene } from '../render/arena.js';
-import { formatUtcCountdown, renderDailyBoardModal, renderDailyStreakBar } from './dailyModal.js';
+import { showArenaRules, showCallsignDirectory, formatUtcCountdown, renderDailyBoardModal, renderDailyStreakBar } from './dailyModal.js';
 import { $ } from './dom.js';
 import { createTurnstileController } from './turnstile.js';
 
@@ -38,6 +38,7 @@ export function createDailyArena({
   function syncDailyCallsignUI(forceInput = false) {
     const nick = getOrCreateDailyNickname(platform);
     $('daily-callsign-val').textContent = nick;
+    $('daily-callsign-val').setAttribute('aria-label', t.t('dailyCallsignLbl') + ' ' + nick + ' · ' + t.t('arenaRoster'));
     const nickInput = $('inp-daily-nick');
     if (forceInput || !nickInput.value) {
       nickInput.value = nick;
@@ -56,9 +57,9 @@ export function createDailyArena({
     const isAllTime = app.dailyModal.dayMode === 'alltime';
 
     const countdown = formatUtcCountdown(nextUtcResetMs(nowMs), nowMs);
-    $('t-daily-sub').textContent = isAllTime ? t.t('dailyAllTimeSub')
-      : isYesterday ? t.t('arenaPractice') : t.t('dailyModalSub', { t: countdown });
+    $('t-daily-sub').textContent = countdown;
     const side = app.dailyModal.side;
+    $('daily-overlay').dataset.side = side;
     for (const name of ['droplet', 'fleet']) {
       $('btn-daily-tab-' + name).setAttribute('aria-pressed', String(side === name));
     }
@@ -66,10 +67,13 @@ export function createDailyArena({
       $('btn-daily-day-' + mode).setAttribute('aria-pressed', String(app.dailyModal.dayMode === mode));
     }
     const faction = side === 'droplet' ? 'Droplet' : 'Fleet';
-    $('btn-daily-play').textContent = t.t((isYesterday ? 'dailyPlayArchive' : 'dailyPlay') + faction);
+    const me = app.dailyModal.data?.myEntry;
+    const action = isAllTime ? 'arenaChallenge' : isYesterday ? 'dailyPlayArchive' + faction
+      : !me ? 'dailyPlay' + faction : me.position === 1 ? 'arenaImprove' : 'arenaAgain';
+    $('btn-daily-play').textContent = t.t(action);
     $('arena-day').textContent = isAllTime ? '' : dayKey + ' UTC';
     $('daily-seed-pill').textContent = isAllTime ? DAILY_ENGINE_VER : '#' + dailySeedCode(dayKey);
-    renderDailyStreakBar(readDailyStreak(platform, utcDateKey(nowMs)), t);
+
   }
 
   function renderCurrentDailyBoard() {
@@ -88,7 +92,9 @@ export function createDailyArena({
   }
 
   async function refreshDailyModal() {
+    app.dailyModal.data = null;
     app.dailyModal.day = getDailyModalDayKey();
+    renderDailyStreakBar(readDailyStreak(platform, utcDateKey(getDailyNowMs())), t);
     $('daily-board-wrap').scrollTop = 0;
     syncDailyCallsignUI();
     syncDailyModalChrome();
@@ -146,6 +152,7 @@ export function createDailyArena({
   }
 
   function closeDailyModal() {
+    $('arena-dialog').close();
     app.dailyModal.reqSeq++;
     app.dailyModal.open = false;
     clearInterval(app.dailyModal.timer);
@@ -289,6 +296,12 @@ export function createDailyArena({
   }
 
   $('btn-daily-battle').addEventListener('click', () => openDailyModal('title'));
+  $('arena-close-info').addEventListener('click', () => $('arena-dialog').close());
+  $('arena-dialog').addEventListener('click', e => {
+    if (e.target === $('arena-dialog')) $('arena-dialog').close();
+  });
+  $('daily-callsign-val').addEventListener('click', () => showCallsignDirectory(t));
+  $('arena-rules').addEventListener('click', () => showArenaRules(app.dailyModal, t));
   $('btn-close-daily').addEventListener('click', closeDailyModal);
   $('daily-overlay').addEventListener('click', (e) => {
     if (e.target === $('daily-overlay')) closeDailyModal();

@@ -790,7 +790,7 @@ async function runTests() {
         engineVer: ENGINE_VER,
         dailyKey: today,
         playerSide: 'droplet',
-        nickname: 'Singer-74',
+        nickname: 'ZhangBeihai-078',
         autoNickname: true,
         playerToken: p3Token,
         replayDdr1: makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 12, destroyed: 1986, overGEscaped: 2, score: 13100 }),
@@ -800,7 +800,7 @@ async function runTests() {
     dummyCtx
   );
   assert.equal(auto1Res.status, 201);
-  assert.equal((await auto1Res.json()).claimedNickname, 'Singer-74');
+  assert.equal((await auto1Res.json()).claimedNickname, 'ZhangBeihai-078');
 
   const auto2Res = await worker.fetch(
     new Request('https://droplet2000.com/api/daily/submit', {
@@ -810,7 +810,7 @@ async function runTests() {
         engineVer: ENGINE_VER,
         dailyKey: today,
         playerSide: 'droplet',
-        nickname: 'Singer-74',
+        nickname: 'ZhangBeihai-078',
         autoNickname: true,
         playerToken: p4Token,
         replayDdr1: makeDdr1({ seed: todaySeed, side: 'droplet', rank: 'A', escaped: 14, destroyed: 1984, overGEscaped: 2, score: 12900 }),
@@ -822,8 +822,8 @@ async function runTests() {
   assert.equal(auto2Res.status, 201);
   const auto2Body = await auto2Res.json();
   assert.equal(auto2Body.reassigned, true);
-  assert.equal(auto2Body.claimedNickname, 'Singer-75');
-  assert.equal(auto2Body.entry.nickname, 'Singer-75');
+  assert.equal(auto2Body.claimedNickname, 'ZhangBeihai-079');
+  assert.equal(auto2Body.entry.nickname, 'ZhangBeihai-079');
 
   // 13c. All-Time Top 20 (mode=alltime): verified-only, excludes pending/rejected, allows multi-day same-player entries!
   db._entries.push({
@@ -844,7 +844,7 @@ async function runTests() {
   assert.equal(hallRes.status, 200);
   const hall = await hallRes.json();
   assert.equal(hall.mode, 'alltime');
-  assert.equal(hall.leaderboard.length, 2); // Only the 2 verified entries (pending Singer-74/75 & rejected ZhangBeihai excluded!)
+  assert.equal(hall.leaderboard.length, 2); // Only the 2 verified entries (pending ZhangBeihai-078/079 & rejected ZhangBeihai excluded!)
   assert.equal(hall.leaderboard[0].nickname, 'DingYi');
   assert.equal(hall.leaderboard[0].dailyKey, today);
   assert.equal(hall.leaderboard[1].nickname, 'DingYi'); // Same player allowed across multiple dates!

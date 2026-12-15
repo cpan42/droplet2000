@@ -219,6 +219,16 @@ async function runDesktopPlaytest() {
     // Arena controls and the practice seed work without an API connection.
     await cdp.clickSelector('#btn-daily-battle');
     await cdp.waitForVisible('#btn-daily-tab-fleet');
+    await cdp.clickSelector('#arena-rules');
+    await cdp.waitForVisible('#arena-dialog[open]');
+    await cdp.pressKey('Escape', 'Escape');
+    await cdp.waitForVisible('#daily-callsign-val');
+    await cdp.clickSelector('#daily-callsign-val');
+    await cdp.waitForVisible('#arena-dialog[open] .directory');
+    if (!await cdp.evalJS("document.querySelector('.directory').textContent.includes('YangDong')")) {
+      throw new Error('Missing arena callsign directory');
+    }
+    await cdp.clickSelector('#arena-close-info');
     await cdp.clickSelector('#btn-daily-tab-fleet');
     await cdp.clickSelector('#btn-daily-day-yesterday');
     await cdp.waitForVisible('#btn-daily-tab-fleet[aria-pressed="true"]');

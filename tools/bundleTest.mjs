@@ -5,6 +5,12 @@ import { readFileSync } from 'node:fs';
 import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
 
 const page = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+// Runtime styles and the canvas renderer access these properties by name.
+const css = page.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1];
+for (const key of ['--safe-top', '--droplet-ink', '--fleet-ink', '--bar', '--meter', '--cue', '--progress']) {
+  assert.ok(css.includes(key), 'Missing shared CSS variable ' + key);
+}
+
 const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1);
 const script = scripts[0][1].trim();

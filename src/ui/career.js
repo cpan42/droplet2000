@@ -103,8 +103,13 @@ export function renderArchive(store, t, recent = []) {
   for (const [group, name] of [['both', en ? 'Journey' : '征途'], ['droplet', t.t('playDroplet')], ['fleet', t.t('playFleet')], ['ultimate', en ? 'Ultimate' : '终极成就']]) {
     const list = medals.filter(item => item[1] === group);
     const count = list.filter(([id]) => profile.awards[id]).length;
-    root.append(careerNode('h3', 'archive-heading', name + '   ·   ' + count + ' / ' + list.length));
+    const heading = careerNode('h3', 'archive-heading', name + '   ·   ' + count + ' / ' + list.length);
+    root.append(heading);
     const grid = careerNode('div', 'medals-grid');
+    if (group === 'droplet' || group === 'fleet') {
+      heading.dataset.side = group;
+      grid.dataset.side = group;
+    }
     if (group === 'ultimate') grid.classList.add('ultimate');
     for (const [id, , zh, english, hint, description, , hidden] of list) {
       const date = profile.awards[id];

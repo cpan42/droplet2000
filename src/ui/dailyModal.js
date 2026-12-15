@@ -1,12 +1,5 @@
-// Cold Silence Daily Battle & Hall of Fame Modal Renderer (pure DOM, zero external assets, strict HTML escaping).
-
-function dailyEsc(str) {
-  return String(str ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+import { CALLSIGN_PROFILES } from '../core/dailyApi.js';
+import { $, escapeHtml } from './dom.js';
 
 export function formatUtcCountdown(nextResetMs, nowMs = Date.now()) {
   const remSec = Math.max(0, Math.floor((nextResetMs - nowMs) / 1000));
@@ -24,159 +17,298 @@ export function arenaEntryTime(createdAt) {
   return Number.isFinite(date.getTime()) ? date.toISOString() : '';
 }
 
-function buildDailyRowHtml(entry, side, t) {
-  const topCls = entry.position <= 3 ? ' top3' : '';
-  const meCls = entry.isMe ? ' is-me' : '';
-  const rankCls = entry.rank === 'SSS' || entry.rank === 'S' ? ' r-top' : '';
-  const resText =
-    side === 'droplet'
-      ? t.t('dailyResDroplet', { e: entry.escaped, k: entry.destroyed })
-      : t.t('dailyResFleet', { e: entry.escaped });
-  const verifyBadge =
-    entry.verifyStatus === 'verified'
-      ? `<span class="daily-verify verified" title="${dailyEsc(t.t('dailyVerifiedTip'))}">✓</span>`
-      : `<span class="daily-verify pending" title="${dailyEsc(t.t('dailyPendingTip'))}">·</span>`;
-  const countryHtml = entry.country ? `<span class="daily-country">${dailyEsc(entry.country)}</span>` : '';
-  const iso = arenaEntryTime(entry.createdAt);
-  const dateHtml = iso
-    ? `<time datetime="${iso}">${iso.slice(0, 10)} <span>${iso.slice(11, 19)} UTC</span></time>`
-    : dailyEsc(entry.dailyKey || '—');
-  const meTagHtml = entry.isMe ? `<span class="daily-me-tag">${dailyEsc(t.t('dailyMeTag'))}</span>` : '';
+const number = (n) => n.toLocaleString('en-US');
+const star = '<path d="M0 -11L2 -2L10 0L2 2L0 11L-2 2L-10 0L-2 -2Z" fill="currentColor" stroke="none"/>';
+const seal =
+  '<svg class="seal" viewBox="-32 -32 64 64" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true"><circle r="28" stroke-dasharray="1 4"/><circle r="22" opacity=".65"/><path d="M-31 0H31M0 -31V31M-17 -17L17 17M-17 17L17 -17" opacity=".45"/><path d="M0 -25L6 -6L24 0L6 6L0 25L-6 6L-24 0L-6 -6Z"/><g transform="scale(1.52)">' +
+  star +
+  '</g></svg>';
+function medal(n) {
+  if (n > 3) return '<i></i>';
+  return (
+    '<i><svg viewBox="-15 -15 30 30" stroke="currentColor" fill="none" stroke-width="1.1" aria-hidden="true">' +
+    (n === 1
+      ? '<circle r="12.3"/><circle r="9" stroke-dasharray="1 3"/>'
+      : n === 2
+        ? '<path d="M0 -14L13 0L0 14L-13 0Z"/>'
+        : '<path d="M-8 -7L0 -11L8 -7M-8 7L0 11L8 7"/>') +
+    '<g transform="scale(' +
+    (n === 1 ? 1 : 0.74) +
+    ')">' +
+    star +
+    '</g></svg></i>'
+  );
+}
+const linkIcon =
+  '<svg width="15" height="16" stroke="currentColor" fill="none" stroke-width="1.24" viewBox="0 0 18 18"><circle cx="4" cy="9" r="2.15"/><circle cx="14" cy="3.5" r="2.15"/><circle cx="14" cy="14.5" r="2.15"/><path d="M6 8L12 4.6M6 10L12 13.4"/></svg>';
+const triangle =
+  '<svg width="8" height="10" fill="currentColor" viewBox="0 0 8 10"><path d="M0 0L8 5L0 10Z"/></svg>';
 
-  const shareBtnHtml = entry.shareCode
-    ? `<button class="pill-btn btn-daily-share" data-share-code="${dailyEsc(entry.shareCode)}" title="${dailyEsc(t.t('dailyShareLinkTip'))}" aria-label="${dailyEsc(t.t('dailyShareLinkTip'))}">↗</button>`
-    : '';
+const pad = (n) => String(n).padStart(2, '0');
+const metric = (label, value, cls = '') =>
+  `<div class="stat ${cls}"><small>${escapeHtml(label)}</small><strong>${escapeHtml(value)}</strong></div>`;
+const intro = (a, b) => `<div class="intro"><strong>${escapeHtml(a)}</strong><small>${escapeHtml(b)}</small></div>`;
+const note = (a, b) => `<div class="summaryHint">${escapeHtml(a)}<b>${escapeHtml(b)}</b></div>`;
 
-  return `<div class="daily-row${topCls}${meCls}">
-    <span class="daily-pos">#${entry.position}</span>
-    <span class="daily-name"><span class="daily-name-txt">${dailyEsc(entry.nickname)}</span>${verifyBadge}${countryHtml}${meTagHtml}</span>
-    <span class="daily-rank-cell${rankCls}">${dailyEsc(entry.rank)}</span>
-    <span class="daily-col-result mono">${dailyEsc(resText)}${side === 'droplet' ? `<small>${Number(entry.avgDistKm || 0)} km/${dailyEsc(t.t('arenaPerShip'))}</small>` : ''}</span>
-    <span class="daily-col-score mono">${Number(entry.score || 0).toLocaleString()}</span>
-    <span class="arena-time mono"><span class="arena-time-label">${dailyEsc(t.t('arenaSubmitted'))}</span>${dateHtml}</span>
-    <span class="daily-row-actions"><button class="pill-btn btn-daily-watch" data-entry-id="${dailyEsc(entry.id)}">${dailyEsc(t.t('dailyReplayBtn'))}</button>${shareBtnHtml}</span>
-  </div>`;
+function showInfo(title, html) {
+  $('arena-dialog-title').textContent = title;
+  $('arena-info').innerHTML = html;
+  $('arena-dialog').showModal();
+  $('arena-dialog').scrollTop = 0;
+}
+
+function profileText(profile, t) {
+  return escapeHtml(profile[0]) + '<small>' + escapeHtml(profile[t.lang === 'en' ? 2 : 1]) + '</small>';
+}
+
+export function showCallsignDirectory(t) {
+  const profiles = Object.entries(CALLSIGN_PROFILES);
+  const list = profiles
+    .map(([key, person]) => `<section><strong>${escapeHtml(key)}</strong><div>${profileText(person, t)}</div></section>`)
+    .join('');
+  showInfo(t.t('arenaRoster') + ' · ' + profiles.length, `<div class="directory">${list}</div>`);
+}
+
+export function showArenaRules({ side, data, dayMode }, t) {
+  const lines = [
+    t.t(side === 'droplet' ? 'arenaRulesDroplet' : 'arenaRulesFleet'),
+    t.t('arenaTies'),
+    t.t('arenaSchedule'),
+    t.t('dailyAllTimeSub'),
+  ];
+  if (data?.stats) {
+    const { entries: n, days: d, submissions: s, avgEscaped: avg } = data.stats;
+    lines.push(t.t(dayMode === 'alltime' ? 'dailyAllTimeStats' : 'dailyStatsLine', { n, d, s, avg: avg ?? '—' }));
+  }
+  showInfo(
+    t.t('arenaRules'),
+    lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('') +
+      `<p>${escapeHtml(t.t('arenaProgress'))}</p><div class="arena-history">${$('daily-streak-bar').innerHTML}</div>`,
+  );
 }
 
 export function renderDailyStreakBar(streak, t) {
-  const el = document.getElementById('daily-streak-bar');
-  if (!el || !streak) return;
-  const statusCls = streak.completedToday ? 'streak-status is-done' : 'streak-status';
-  const statusTxt = t.t(streak.completedToday ? 'streakDoneToday' : 'streakPendingToday');
   const dots = streak.week
     .map(
       (d) =>
-        `<span class="streak-dot${d.done ? ' is-done' : ''}${d.isToday ? ' is-today' : ''}" title="${dailyEsc(d.day)} UTC" aria-label="${dailyEsc(d.day)}"></span>`
+        `<span class="streak-dot${d.done ? ' is-done' : ''}${d.isToday ? ' is-today' : ''}" title="${escapeHtml(d.day)} UTC"></span>`,
     )
     .join('');
-  el.innerHTML = `<div class="streak-left">
-      <span class="${statusCls}">${dailyEsc(statusTxt)}</span>
-      <span class="streak-metric is-cur">${dailyEsc(t.t('streakCurrent', { n: streak.current }))}</span>
-      <span class="streak-metric">${dailyEsc(t.t('streakBest', { n: streak.best }))}</span>
-      <span class="streak-metric streak-total">${dailyEsc(t.t('streakTotal', { n: streak.total }))}</span>
-    </div>
-    <div class="streak-right">
-      <span class="streak-week-lbl">${dailyEsc(t.t('streakWeekLabel'))}</span>
-      <span class="streak-dots" aria-hidden="true">${dots}</span>
-    </div>`;
+  $('daily-streak-bar').innerHTML = `
+ <span>${escapeHtml(t.t(streak.completedToday ? 'streakDoneToday' : 'streakPendingToday'))}</span>
+ <span class="streak-metric is-cur">${escapeHtml(t.t('streakCurrent', { n: streak.current }))}</span>
+ <span class="streak-best">${escapeHtml(t.t('streakBest', { n: streak.best }))}</span>
+ <span class="streak-total">${escapeHtml(t.t('streakTotal', { n: streak.total }))}</span>
+ <span class="streak-week-lbl">${escapeHtml(t.t('streakWeekLabel'))}</span>
+ <span class="streak-dots" aria-hidden="true">${dots}</span>`;
 }
 
-export function renderDailyBoardModal({ data, side, dayMode, onRetry, loading, errorMsg, offline, t, onWatchReplay, onShareLink }) {
-  const statsEl = document.getElementById('daily-stats-bar');
-  const bodyEl = document.getElementById('daily-board-body');
-  const myRowEl = document.getElementById('daily-my-row');
-  if (!bodyEl || !statsEl || !myRowEl) return;
+// Show a target that beats the primary metric outright. Ties depend on score and time.
+export function arenaTarget(side, me, entries) {
+  if (!me || me.position <= 1) return null;
+  const position = me.position > 20 ? 20 : me.position > 3 ? 3 : 1;
+  const rival = entries[position - 1];
+  if (!rival) return null;
+  const fleet = side === 'fleet';
+  const goal = rival.escaped + (fleet ? 1 : -1);
+  const delta = goal < 0 || goal > 2000 ? 0 : Math.abs(goal - me.escaped);
+  return { position, delta };
+}
 
-  const isAllTime = dayMode === 'alltime';
-  statsEl.textContent = '';
-  myRowEl.classList.add('hidden');
-  myRowEl.innerHTML = '';
-
-  if (offline) {
-    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyOfflineNote'))}</div>`;
-    return;
+function summary(data, side, dayMode, t) {
+  const { myEntry: me, leaderboard: entries, arenaHonorAt } = data;
+  const top = entries[0],
+    fleet = side === 'fleet',
+    past = dayMode === 'yesterday';
+  const label = t.t(fleet ? 'arenaRescues' : 'arenaEscapes');
+  const score = t.t('dailyColScore');
+  const leaders = top
+    ? metric(t.t(fleet ? 'arenaLeaderRescues' : 'arenaLeaderEscapes'), top.escaped) +
+      metric(t.t('arenaLeaderScore'), number(top.score))
+    : '';
+  if (dayMode === 'alltime') {
+    const day = arenaEntryTime(arenaHonorAt).slice(0, 10);
+    return (
+      intro(t.t('arenaHall'), day ? t.t('arenaHonor', { day }) : t.t('arenaHallNote')) +
+      (me
+        ? metric(t.t('arenaBest'), '#' + pad(me.position)) +
+          metric(label, me.escaped) +
+          metric(score, number(me.score))
+        : leaders)
+    );
   }
-
-  if (loading) {
-    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyLoading'))}</div>`;
-    return;
+  if (!me)
+    return (
+      intro(
+        t.t(past ? 'arenaClosed' : top ? 'arenaNotPlayed' : 'arenaFirst'),
+        t.t(past ? 'arenaPractice' : fleet ? 'arenaAimFleet' : 'arenaAimDroplet'),
+      ) + leaders
+    );
+  let hint = '';
+  if (past) hint = note(t.t('arenaClosed'), t.t('arenaPractice'));
+  else if (me.position === 1) hint = note(t.t('arenaLead'), t.t('arenaHold'));
+  else {
+    const target = arenaTarget(side, me, entries);
+    if (target)
+      hint = note(
+        t.t('arenaTop', { n: target.position }),
+        target.delta
+          ? t.t(fleet ? 'arenaCatchFleet' : 'arenaCatchDroplet', { n: target.delta })
+          : t.t('arenaTieScore'),
+      );
   }
+  return (
+    metric(t.t(past ? 'arenaYesterdayRank' : 'arenaMine'), '#' + pad(me.position)) +
+    metric(t.t('dailyColGrade'), me.rank, 'grade') +
+    (fleet ? '' : metric(t.t('arenaKills'), number(me.destroyed), 'kills')) +
+    metric(label, me.escaped) +
+    metric(score, number(me.score)) +
+    hint
+  );
+}
 
-  if (errorMsg || !data) {
-    bodyEl.innerHTML = `<div class="daily-empty">${dailyEsc(t.t('dailyLoadErr'))}
-      <button class="pill-btn">${dailyEsc(t.t('arenaRetry'))}</button></div>`;
-    bodyEl.querySelector('button').onclick = onRetry;
-    return;
+let flagsSupported;
+function canShowFlags() {
+  if (flagsSupported === undefined) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) return false;
+    ctx.font = '16px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+    flagsSupported = ctx.measureText('🇯🇵').width < ctx.measureText('🇯').width + ctx.measureText('🇵').width;
   }
+  return flagsSupported;
+}
+export function submissionRegion(value, regions) {
+  const code = String(value || '')
+    .trim()
+    .toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code) || ['XX', 'ZZ', 'EU', 'UN'].includes(code)) return null;
+  const name = regions ? regions.of(code) : code;
+  return name ? { code, name } : null;
+}
+function regionBadge(region, t) {
+  if (!region) return '<span class="region" aria-hidden="true"></span>';
+  const { code, name } = region;
+  const label = escapeHtml(t.t('arenaRegion') + ' · ' + name + (name === code ? '' : ' (' + code + ')'));
+  const flag = canShowFlags();
+  const mark = flag ? String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : code;
+  return `<span class="region${flag ? ' flag' : ''}" role="img" title="${label}" aria-label="${label}">${mark}</span>`;
+}
 
-  const entries = Array.isArray(data.leaderboard) ? data.leaderboard : [];
-  const total = data.stats?.entries || entries.length;
-  const avg = data.stats?.avgEscaped;
+function entryDetails(entry, region, side, t) {
+  const key = entry.nickname.match(/^([a-zA-Z]+)-\d{3}$/)?.[1];
+  const profile = Object.hasOwn(CALLSIGN_PROFILES, key) ? CALLSIGN_PROFILES[key] : null;
+  const lines = [
+    region && t.t('arenaRegion') + ' · ' + region.name,
+    '#' + pad(entry.position) + ' · ' + entry.rank + ' · ' + t.t('dailyColScore') + ' ' + number(entry.score),
+    t.t(side === 'fleet' ? 'dailyResFleet' : 'dailyResDroplet', { e: entry.escaped, k: entry.destroyed }),
+    side === 'droplet' && entry.avgDistKm + ' km/' + t.t('arenaPerShip'),
+    '#' + entry.seed,
+    t.t('arenaSubmitted') + ' · ' + arenaEntryTime(entry.createdAt).slice(0, 19).replace('T', ' ') + ' UTC',
+    t.t(entry.verifyStatus === 'verified' ? 'dailyVerifiedTip' : 'dailyPendingTip'),
+  ];
+  showInfo(
+    entry.nickname,
+    (profile ? `<div class="profile">${profileText(profile, t)}</div>` : '') +
+      lines
+        .filter(Boolean)
+        .map((line) => `<p>${escapeHtml(line)}</p>`)
+        .join(''),
+  );
+}
 
+function row(entry, index, region, side, hall, t) {
+  const iso = arenaEntryTime(entry.createdAt);
+  const date = iso.slice(0, 10) || entry.dailyKey;
+  const time = iso.slice(11, 19);
+  const verified = entry.verifyStatus === 'verified';
+  const badge = escapeHtml(t.t(verified ? 'dailyVerifiedTip' : 'dailyPendingTip'));
+  const share = escapeHtml(t.t('dailyShareLinkTip'));
+  const nickname = escapeHtml(entry.nickname);
+  const label = escapeHtml(t.t(side === 'fleet' ? 'arenaRescues' : 'arenaEscapes'));
+  const n = Number(entry.position);
+  return `<div data-index="${index}" class="grid row daily-row${entry.isMe ? ' mine' : ''}">
+ <div class="rank medal${n}">${medal(n)}${pad(n)}</div>
+ <div class="name">${regionBadge(region, t)}<button class="alias" aria-haspopup="dialog" title="${nickname}">${nickname}</button>
+ <i title="${badge}" aria-label="${badge}">${verified ? '✓' : '·'}</i>${entry.isMe ? `<em>${escapeHtml(t.t('dailyMeTag'))}</em>` : ''}</div>
+ <div class="level">${escapeHtml(entry.rank)}</div>
+ <div class="result" data-label="${label}">${Number(entry.escaped)} <small>${escapeHtml(t.t('arenaShips'))}</small></div>
+ <div class="score">${number(entry.score)}</div>
+ <time class="date" datetime="${iso}" title="${escapeHtml(date)} ${time} UTC">${hall ? escapeHtml(date) + '<small>' + time + '</small>' : time || '—'}</time>
+ <div class="actions"><button class="watch btn-daily-watch" aria-label="${escapeHtml(t.t('dailyReplayBtn'))} · ${nickname}">${triangle}${escapeHtml(t.t('dailyReplayBtn'))}</button>
+ ${entry.shareCode ? `<button class="share btn-daily-share" aria-label="${share} · ${nickname}" title="${share}">${linkIcon}</button>` : ''}</div></div>`;
+}
+
+export function renderDailyBoardModal({
+  data,
+  side,
+  dayMode,
+  onRetry,
+  loading,
+  errorMsg,
+  offline,
+  t,
+  onWatchReplay,
+  onShareLink,
+}) {
+  const rows = $('daily-board-wrap'),
+    columns = $('daily-columns'),
+    stats = $('daily-stats-bar');
+  const hall = dayMode === 'alltime',
+    fleet = side === 'fleet';
+  const failed = !offline && !loading && (errorMsg || !data);
+  const live = !offline && !loading && !failed;
+  const entries = live ? [...data.leaderboard] : [];
+  const total = live ? (data.stats?.entries ?? entries.length) : 0;
+  const info = live
+    ? summary(data, side, dayMode, t)
+    : intro(t.t(fleet ? 'playFleet' : 'playDroplet'), t.t(fleet ? 'arenaAimFleet' : 'arenaAimDroplet'));
+  $('daily-summary').innerHTML = seal + `<div class="stats">${info}</div>`;
+  stats.textContent = live ? t.t(hall ? 'arenaRunCount' : 'arenaCaptainCount', { n: total }) : '';
+  columns.classList.toggle('hidden', !entries.length);
+  rows.scrollTop = 0;
+  rows.onclick = null;
   if (!entries.length) {
-    const [heading, hint] = isAllTime ? ['arenaEmptyAll', 'dailyAllTimeEmpty']
-      : dayMode === 'yesterday' ? ['arenaEmptyYesterday', 'arenaYesterdayHint'] : ['arenaEmptyToday', 'dailyStatsEmpty'];
-    bodyEl.innerHTML = `<div class="daily-empty">
-      <svg viewBox="0 0 140 38" aria-hidden="true">
-        <path d="M1 19H47M93 19H139M43 16L46 19L43 22M97 16L94 19L97 22" opacity=".4"/>
-        <circle cx="70" cy="19" r="17" stroke-dasharray="1 3"/>
-        <path d="M70 4L73 16L84 19L73 22L70 34L67 22L56 19L67 16Z"/>
-      </svg>
-      <strong>${dailyEsc(t.t(heading))}</strong>
-      <span>${dailyEsc(t.t(hint))}</span>
-    </div>`;
+    const [heading, hint] = offline
+      ? ['', 'dailyOfflineNote']
+      : loading
+        ? ['', 'dailyLoading']
+        : failed
+          ? ['', 'dailyLoadErr']
+          : hall
+            ? ['arenaEmptyAll', 'dailyAllTimeEmpty']
+            : dayMode === 'yesterday'
+              ? ['arenaEmptyYesterday', 'arenaYesterdayHint']
+              : ['arenaEmptyToday', 'dailyStatsEmpty'];
+    rows.innerHTML = `<div class="empty">${seal}${heading ? `<h2>${escapeHtml(t.t(heading))}</h2>` : ''}<p>${escapeHtml(t.t(hint))}</p>${failed ? `<button>${escapeHtml(t.t('arenaRetry'))}</button>` : ''}</div>`;
+    if (failed) rows.querySelector('button').onclick = onRetry;
     return;
   }
-
-  statsEl.textContent = t.t(isAllTime ? 'dailyAllTimeStats' : 'dailyStatsLine', {
-    n: total, d: data.stats?.days || 0, s: data.stats?.submissions || total, avg: avg ?? '—',
-  });
-  if (side === 'droplet') {
-    const order = document.createElement('span');
-    order.className = 'arena-order';
-    order.textContent = t.t('arenaOrder');
-    statsEl.append(order);
-  }
-  if (data.myEntry) {
-    const me = document.createElement('strong');
-    me.textContent = t.t('arenaMine', { n: data.myEntry.position });
-    statsEl.append(me);
-  }
-
-  const headerHtml = `<div class="daily-row head">
-    <span>${dailyEsc(t.t('dailyColRank'))}</span>
-    <span>${dailyEsc(t.t('dailyColName'))}</span>
-    <span>${dailyEsc(t.t('dailyColGrade'))}</span>
-    <span class="daily-col-result">${dailyEsc(t.t('dailyColResult'))}</span>
-    <span class="daily-col-score">${dailyEsc(t.t('dailyColScore'))}</span>
-    <span class="arena-time">${dailyEsc(t.t('arenaSubmitted'))} (UTC)</span>
-    <span>${dailyEsc(t.t('dailyColAction'))}</span>
-  </div>`;
-
-  bodyEl.innerHTML = headerHtml + entries.map((e) => buildDailyRowHtml(e, side, t)).join('');
-
-  if (data.myEntry && !entries.some((e) => e.id === data.myEntry.id)) {
-    const myLbl = isAllTime ? t.t('dailyMyAllTimeLabel') : t.t('dailyMyBestLabel');
-    myRowEl.innerHTML =
-      `<div class="daily-my-row-lbl">${dailyEsc(myLbl)}</div>` +
-      buildDailyRowHtml(data.myEntry, side, t);
-    myRowEl.classList.remove('hidden');
-  }
-
-  const bindActions = (root) => {
-    root.querySelectorAll('.btn-daily-watch').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-entry-id');
-        if (id && onWatchReplay) onWatchReplay(id, btn);
-      });
-    });
-    root.querySelectorAll('.btn-daily-share').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const code = btn.getAttribute('data-share-code');
-        if (code && onShareLink) onShareLink(code, btn);
-      });
-    });
+  columns.innerHTML = [
+    'dailyColRank',
+    'dailyColName',
+    'dailyColGrade',
+    fleet ? 'arenaRescues' : 'arenaEscapes',
+    'dailyColScore',
+    'arenaSubmitted',
+    'dailyColAction',
+  ]
+    .map((key) => `<span>${escapeHtml(t.t(key))}${key === 'arenaSubmitted' ? ' · UTC' : ''}</span>`)
+    .join('');
+  // An off-board personal best still has a replay and a share link.
+  if (data.myEntry && !entries.some((e) => e.id === data.myEntry.id)) entries.push(data.myEntry);
+  const regions =
+    typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(t.lang, { type: 'region', fallback: 'none' })
+      : null;
+  const origins = entries.map((e) => submissionRegion(e.country, regions));
+  rows.innerHTML = entries.map((entry, index) => row(entry, index, origins[index], side, hall, t)).join('');
+  rows.onclick = (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    const index = Number(button.closest('.daily-row').dataset.index);
+    const entry = entries[index];
+    if (button.matches('.alias')) entryDetails(entry, origins[index], side, t);
+    else if (button.matches('.watch')) onWatchReplay(entry.id, button);
+    else if (button.matches('.share')) onShareLink(entry.shareCode, button);
   };
-  bindActions(bodyEl);
-  bindActions(myRowEl);
 }

@@ -4,6 +4,7 @@ import { $, escapeHtml } from './dom.js';
 // Read the active world on every render. Replays and training replace it in place.
 export function createBattleHud({ app, t, camera, audio, settings, updateArrivalClock, trySkill }) {
   function buildActionDock() {
+    $('hud').dataset.side = app.playerSide;
     const dock = $('action-dock');
     dock.innerHTML = '';
     if (!app.world) return;
