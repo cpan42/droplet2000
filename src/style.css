@@ -3109,6 +3109,28 @@ html[lang="en"] :is(.settle-epilogue, #settle-silence) { letter-spacing: .04em; 
 }
 .ob-recap-item.accent strong { color: var(--guide-accent); }
 
+.ob-goal {
+  padding: 10px 13px;
+  margin-bottom: 12px;
+  border: 1px solid var(--guide-accent-line);
+  border-left: 2px solid var(--guide-accent);
+  background: var(--guide-accent-soft);
+  border-radius: 2px;
+}
+.ob-goal-tag {
+  display: inline-block;
+  font: 10.5px/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--guide-accent);
+  margin-bottom: 4px;
+}
+.ob-goal p {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.62;
+  color: var(--ink);
+}
+
 .ob-takeaways {
   list-style: none;
   margin: 0 0 18px;

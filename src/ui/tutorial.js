@@ -188,11 +188,13 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
     }));
   }
 
-  // Finish recap strip + 3 concise tactical takeaways
+  // Finish recap strip + match objective callout + 3 concise tactical takeaways
   const recap = el('ob-recap');
+  const goalBox = el('ob-goal');
   const takeaways = el('ob-takeaways');
   const showRecap = final && !scene.interrupted;
   recap.classList.toggle('hidden', !showRecap);
+  goalBox.classList.toggle('hidden', !showRecap);
   takeaways.classList.toggle('hidden', !showRecap);
   if (showRecap) {
     const { count, total } = trainingResult(scene);
@@ -226,6 +228,19 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
       box.append(l, v);
       return box;
     }));
+
+    const goalTag = document.createElement('span');
+    goalTag.className = 'ob-goal-tag';
+    goalTag.textContent = en ? 'MATCH OBJECTIVE' : '正式对局目标';
+    const goalText = document.createElement('p');
+    goalText.textContent = fleet
+      ? (en
+          ? 'Escort as many crewed ships as possible through Deep Sea fill and Ahead Four escape. Split flanks to stall the Droplet; saving named flagships earns bonus points.'
+          : '掩护尽可能多的载人战舰完成深海注液并进入前进四逃逸；多线拉扯水滴，护送名舰生还可获额外高分。')
+      : (en
+          ? 'Destroy as many ships as possible and stop crewed Ahead Four escapes. Cut wasted travel—shorter total distance and longer chains earn higher scores.'
+          : '尽可能歼灭更多战舰，阻止载人战舰进入前进四逃逸；少走折返路，总航程越短、连穿越长，得分越高。');
+    goalBox.replaceChildren(goalTag, goalText);
 
     const touch = platform.getViewport().isTouch;
     const boxAct = touch ? (en ? 'Drag' : '单指拉框') : (en ? 'Right-drag' : '右键拉框');
