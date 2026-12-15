@@ -21,7 +21,7 @@ import { normalizeChannel } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
-const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match']);
+const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match', 'journey', 'retention', 'dwell']);
 const ALLOWED_UI_ACTIONS = new Set([
   'manual_open',
   'onboarding_start',
@@ -30,7 +30,6 @@ const ALLOWED_UI_ACTIONS = new Set([
   'daily_modal_open',
   'daily_alltime_tab',
   'my_battles_open',
-  'ai_demo_watch',
   'ai_coach_same_seed',
   'replay_challenge',
   'lang_toggle',
@@ -44,7 +43,7 @@ const ALLOWED_UI_ACTIONS = new Set([
   'about_open',
   'github_click',
 ]);
-const ALLOWED_MODES = new Set(['daily', 'custom', 'challenge', 'featured', 'shared', 'local', 'coach']);
+const ALLOWED_MODES = new Set(['daily', 'practice', 'custom', 'challenge', 'featured', 'shared', 'local', 'coach']);
 const ALLOWED_RANKS = new Set(['SSS', 'S', 'A', 'B', 'C', 'D']);
 const ALLOWED_LANGS = new Set(['zh', 'en']);
 const BOT_UA_RE = /(bot|crawl|spider|slurp|facebookexternalhit|twitterbot|discordbot|telegrambot|slackbot|whatsapp|linkedinbot|micromessenger|bingpreview|embedly|quora|pinterest|preview)/i;
@@ -166,6 +165,11 @@ function mapToHotMinuteMetrics(r) {
       }
       return ['match_end'];
     }
+    case 'journey': return ['j:' + dim];
+    case 'daily_board_view':
+    case 'replay_viewed':
+    case 'replay_watch':
+    case 'daily_verified':
     case 'daily_submit':
     case 'replay_shared':
       return [r.metric];
@@ -201,9 +205,18 @@ function buildMinuteUpsertStmt(db, bucketMin, metric, cnt = 1) {
     .bind(bucketMin, cleanStr(metric, 48), Math.max(0, Math.round(cleanNum(cnt))));
 }
 
+let nextRollupWarning = 0;
+
 export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
   const db = env?.DB;
   if (!db || !Array.isArray(rows) || rows.length === 0) return;
+  // Validate a whole client envelope before submitting a single D1 batch per minute.
+  if (ctx?.metricRows) {
+    const at = Math.floor(nowMs / 60000) * 60000;
+    if (!ctx.metricRows.has(at)) ctx.metricRows.set(at, []);
+    ctx.metricRows.get(at).push(...rows);
+    return;
+  }
   const day = utcDateKey(nowMs);
   const bucketMin = Math.floor(nowMs / 60_000);
   const run = async () => {
@@ -213,6 +226,17 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
       );
       const hotSeen = new Map();
       for (const r of rows) {
+        if (['daily_submit','replay_watch','replay_shared'].includes(r.metric)) {
+          const name = 'j:' + r.metric + ':' + r.dim;
+          hotSeen.set(name, (hotSeen.get(name) || 0) + (r.cnt ?? 1));
+        }
+        // Numeric sums use the same event minute as their denominator.
+        if (r.metric === 'match_end' || r.metric === 'daily_verified') {
+          const prefix = r.metric === 'daily_verified' ? 'verify' : 'total:' + r.dim[0];
+          for (const [i, n] of [r.cnt ?? 1, r.sum1, r.sum2, r.sum3].entries()) {
+            if (n) hotSeen.set(prefix + ':' + i, (hotSeen.get(prefix + ':' + i) || 0) + n);
+          }
+        }
         for (const hm of mapToHotMinuteMetrics(r)) {
           if (hm) hotSeen.set(hm, (hotSeen.get(hm) || 0) + (r.cnt ?? 1));
         }
@@ -231,7 +255,11 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
         for (const s of stmts) await s.run();
       }
     } catch {
-      // Metrics rollup is strictly best-effort and must never fail API responses
+      // Independent of D1, with no request data or raw exception text.
+      if (Date.now() >= nextRollupWarning) {
+        nextRollupWarning = Date.now() + 60000;
+        emitStructuredLog('error', 'metrics_rollup_failed');
+      }
     }
   };
   if (ctx && typeof ctx.waitUntil === 'function') {
@@ -363,17 +391,19 @@ function isAllowedMetricsOrigin(request, env) {
 // f + browser cohort + side (x before choice) + stage. Keep in sync with stats.
 const FIRST_COHORT = new Map([['new', 'n'], ['returning', 'r'], ['unknown', 'u']]);
 const FIRST_STAGES = new Map(Object.entries({
-  home: 'h', start: 's', box: 'b', tap: 'i', skill: 'k', watch: 'w', thirty: 't', minute: 'm',
+  active: 'v', engaged: 'e', report: 'o', home: 'h', start: 's', box: 'b', tap: 'i', skill: 'k', watch: 'w', thirty: 't', minute: 'm',
   finish: 'f', again: 'a', restart: 'r', quit: 'q', share: 'p', copied: 'c',
   under10: '1', under30: '2', under60: '3', later: '4',
 }));
+
+// Do not classify actual WeChat app sessions as link previews.
+const isMetricsBot = request => /(bot|crawler|spider|preview|facebookexternalhit|slurp|embedly)/i.test(request.headers.get('User-Agent') || '');
 
 // Activity stays in its event window. Group acquisition outcomes by landing minute
 // so a game ending after midnight counts toward the visit that started it.
 export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now()) {
   if (!visit || typeof visit !== 'object' || !stage) return;
-  // Some real in-app browsers (notably WeChat) match the share-preview UA list.
-  if (/(bot|crawler|spider|preview|facebookexternalhit|slurp|embedly)/i.test(request.headers.get('User-Agent') || '')) return;
+  if (isMetricsBot(request)) return;
   const { source, method, campaign, content } = normalizeChannel(visit);
   const country = getRequestCountry(request) || 'XX';
   const client = (visit.lang === 'zh' ? 'z' : 'e') + (visit.mobile === true ? 'm' : 'd');
@@ -385,7 +415,7 @@ export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.
 
 // POST /api/metrics — anonymous gameplay lifecycle beacon (online droplet2000.com only)
 export async function handleClientMetrics(request, env, ctx, nowMs = Date.now()) {
-  if (request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') {
+  if (isMetricsBot(request) || request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1') {
     return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   }
   const country = getRequestCountry(request);
@@ -430,12 +460,49 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
     return new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   }
 
-  const b = parsed.data;
-  const event = String(b.event || '');
-  if (!ALLOWED_CLIENT_EVENTS.has(event)) {
-    return new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  const body = parsed.data;
+  const items = body.event === 'batch' ? body.items : [body];
+  const invalid = () => new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  if (!Array.isArray(items) || !items.length || items.length > 8) return invalid();
+  const build = typeof body.build === 'string' && /^[0-9a-f]{8}$/.test(body.build) ? body.build : '';
+  const metricRows = new Map();
+  for (const item of items) {
+    if (!ALLOWED_CLIENT_EVENTS.has(item?.event) ||
+        !ingest(request, env, { metricRows }, nowMs, item, country, build)) return invalid();
   }
+  for (const [at, rows] of metricRows) enqueueMetricsRollup(env, ctx, rows, at);
+  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+}
 
+const JOURNEY_KEYS = /^(visible|boot:(fast|medium|slow)|fault:(script|promise|replay)|fps:(low|ok)|shared:(land|start|play|watch|challenge)|arena:(open|play|finish|practice|attempt|failed|success|retry)|order:[df]:(early|mid|late)|exit:[df]:(restart|quit):(early|mid|late)|lesson:[df]:(intro|start|tour|reuse|skip|interrupted|assisted|done|play|order|(exit|pass|demo):(arrival|status|skills|optics|map|zoom|pan|row|dragon|flare|chase|dash|return|diversion|breakout|boost|brake|cloud)))$/;
+const DWELL = /^(play|browse):([0-9]|1[0-9]|2[0-4])$/;
+const row = dim => ({ metric: 'journey', dim });
+function ingest(request, env, ctx, nowMs, b, country, build) {
+  const { event } = b;
+  const minute = Math.floor(nowMs / 60000);
+  const at = m => Number.isSafeInteger(m) && m <= minute && m >= minute - 1440 ? m * 60000 : nowMs;
+  const record = (keys, when = nowMs) => enqueueMetricsRollup(env, ctx, keys.map(row), when);
+  if (event === 'journey') {
+    if (typeof b.key !== 'string' || !JOURNEY_KEYS.test(b.key)) return false;
+    record([b.key], /^(arena|shared):/.test(b.key) ? at(b.minute) : nowMs);
+    return true;
+  }
+  if (event === 'dwell') {
+    if (typeof b.next !== 'string' || !DWELL.test(b.next) || (b.last !== undefined &&
+      (typeof b.last !== 'string' || !DWELL.test(b.last) ||
+       Number(b.last.split(':')[1]) > Number(b.next.split(':')[1]) ||
+       (b.last.startsWith('play') && b.next.startsWith('browse'))))) return false;
+    record(['stay:' + b.next, ...(b.last ? ['move:' + b.last] : [])], at(b.minute));
+    return true;
+  }
+  if (event === 'retention') {
+    if (!Number.isSafeInteger(b.start) || b.start > minute + 5 || ![0,1,7].includes(b.day)) return false;
+    const target = Math.floor(b.start / 1440) + b.day;
+    if (minute < target * 1440 - 5 || minute >= (target + 1) * 1440 + 5) return false;
+    record(['return:d' + b.day]);
+    record(['cohort:d' + b.day], Math.min(minute, b.start) * 60000);
+    return true;
+  }
   const side = isValidSide(b.side) ? b.side : '';
   const mode = ALLOWED_MODES.has(b.mode) ? b.mode : 'custom';
   const lang = ALLOWED_LANGS.has(b.lang) ? b.lang : 'en';
@@ -446,16 +513,20 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
     const stage = FIRST_STAGES.get(b.stage);
     const cohort = FIRST_COHORT.get(b.cohort);
     if (!stage || !cohort || (!side && b.stage !== 'home') || !b.visit || typeof b.visit !== 'object') {
-      return new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+      return false;
     }
     const faction = b.stage === 'home' ? 'x' : side[0];
     recordAcquisition(request, env, ctx, 'f' + cohort + faction + stage, b.visit, nowMs);
+    if (build && b.stage === 'start') recordAcquisition(request, env, ctx, 'f' + cohort + faction + 'y', b.visit, nowMs);
+    if (build && ['start','engaged'].includes(b.stage)) {
+      record(['build:' + build + ':' + b.stage], at(b.visit.minute));
+    }
   } else if (event === 'title_view' || event === 'share_success') {
     recordAcquisition(request, env, ctx, event === 'title_view' ? 'visit' : 'share', b.visit, nowMs);
   } else if (event === 'ui_action') {
     const action = String(b.action || '');
     if (!ALLOWED_UI_ACTIONS.has(action)) {
-      return new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+      return false;
     }
     recordBusinessEvent(env, 'ui_action', {
       ctx,
@@ -476,6 +547,15 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
     const elapsedSec = boundedInt(b.elapsedSec, 0, 3600);
     const avgDistKm = boundedInt(b.avgDistKm, 0, 10_000);
 
+    if (side && typeof b.active === 'boolean') {
+      const suffix = side[0] + ':' + (b.trained === true ? 'trained' : 'other');
+      if (side === 'droplet') {
+        record(['kills:' + (destroyed < 1500 ? 'under1500' : destroyed < 1900 ? '1500-1899' : '1900plus')]);
+        if (destroyed && avgDistKm) record(['distance:' + (avgDistKm < 100 ? 'under100' : avgDistKm < 200 ? '100-199' : '200plus')]);
+      }
+      record(['end:' + suffix, 'finish:' + mode, ...(b.active ? ['active:' + suffix] : []),
+        ...[...'SDFHRZ'].filter(k => Array.isArray(b.skills) && b.skills.includes(k)).map(k => 'skill:' + k)]);
+    }
     recordBusinessEvent(env, 'match_end', {
       ctx,
       nowMs,
@@ -502,6 +582,9 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
       logFields: { score, destroyed, escaped, elapsedSec, avgDistKm, lang, device },
     });
   } else {
+    if (event === 'match_start' && side && typeof b.trained === 'boolean') {
+      record(['begin:' + side[0] + ':' + (b.trained ? 'trained' : 'other'), 'start:' + mode]);
+    }
     if (event === 'match_start' && side && b.visit) {
       const stage = b.visit.order === 1 ? side : b.visit.order === 2 ? 'second' : 'more';
       recordAcquisition(request, env, ctx, stage, b.visit, nowMs);
@@ -526,5 +609,5 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
     });
   }
 
-  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  return true;
 }

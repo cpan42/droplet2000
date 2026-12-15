@@ -24,7 +24,7 @@ export function createDailyArena({
   app,
   t,
   renderer,
-  trackUiAction,
+  trackUiAction, journey,
   showToast,
   startNewMatch,
   syncArenaHonor,
@@ -134,6 +134,7 @@ export function createDailyArena({
   }
 
   function openDailyModal(returnScreen = app.screen, initialSide = null) {
+    journey.signal('arena:open');
     trackUiAction('daily_modal_open');
     app.dailyModal.open = true;
     app.dailyModal.returnScreen = returnScreen;
@@ -164,6 +165,7 @@ export function createDailyArena({
     const isYesterday = app.dailyModal.dayMode === 'yesterday';
     const dayKey = isYesterday ? prevUtcDateKey(getDailyNowMs()) : utcDateKey(getDailyNowMs());
     app.challengeInfo = null;
+    if (app.dailyModal.dayMode === 'today' && app.dailyModal.data?.myEntry) journey.signal('arena:retry');
     app.dailyMatchKey = isYesterday ? null : dayKey;
     app.seed = dailySeedCode(dayKey);
     closeDailyModal();
@@ -234,6 +236,7 @@ export function createDailyArena({
     subBtn.textContent = t.t('dailySubmitting');
     statusEl.classList.add('hidden');
 
+    journey.signal('arena:attempt');
     let tokenConsumed = false;
     try {
       const { token: turnstileToken, cancelled } = await dailyTurnstile.acquireToken();
@@ -259,6 +262,7 @@ export function createDailyArena({
         replayDdr1,
         turnstileToken,
       });
+      journey.signal('arena:success');
       if (res.entry?.shareCode) {
         record.shareCode = res.entry.shareCode;
         saveBattleRecord(platform, record);
@@ -279,6 +283,7 @@ export function createDailyArena({
       if (app.lastSavedRecord !== record) return;
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
+      journey.signal('arena:failed');
       const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
       const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
       if (isTurnstile) tokenConsumed = true;

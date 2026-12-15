@@ -67,3 +67,11 @@ The [site header template](../site/_headers) allows the two inline scripts by th
 | `/api/health` | Service readiness |
 
 The scheduled workflow runs every 15 minutes and skips verification when its admin secret is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.
+
+## Online measurements
+
+[Page timing](../src/core/journey.js) accumulates visible time per page load across menus, training, battles and replays. A visibility change or page exit saves the current bucket. A checkpoint runs after one visible minute and every five minutes thereafter. Restoring a page resumes its clock. Measurements stop after 24 hours from first visibility. Abrupt termination can lose the last interval. Starting a match moves that page into the played group.
+
+[First match](../src/core/firstMatch.js) groups outcomes by homepage arrival. Only accepted commands count as activation. Completion, completion with input, opening the report and starting again are separate marks. Formal match activity, training and diagnostics use event time. Returns are grouped by the minute of the first observed formal start on this browser. Another formal start on UTC day one or seven qualifies. No persistent visitor identifier is used.
+
+[Telemetry](../worker/telemetry.js) accepts individual events and envelopes of up to eight items within 4096 bytes. Both use existing minute and UTC day tables. Only the online build enables client telemetry. DNT and GPC disable it. For QA, set `window.__DROPLET_NO_METRICS__ = true` before initialization. Run `make check` and verify both build targets after changes.

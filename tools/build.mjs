@@ -66,7 +66,7 @@ const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.jo
 function compact(code, loader) {
   return transformSync(code, {
     // Private UI fields only. Keep replay, world and storage schemas untouched.
-    mangleProps: loader === 'js' ? /^(?:ob(?:Active|Open|Step|Battle|Mode|Pause|Hint|Anchor|Skipped|SkipTour)|uiState|replayPlayer|archivedReport|battlesReturnScreen|activeSnapshot|simTimeScale)$/ : undefined,
+    mangleProps: loader === 'js' ? /^(?:ob(?:Active|Open|Step|Battle|Mode|Pause|Hint|Anchor|Skipped|SkipTour)|uiState|replayPlayer|archivedReport|battlesReturnScreen|activeSnapshot|simTimeScale|dailyModal|challengeInfo|modalPrevScreen|urlSeedLocked|lastSavedRecord|replayAnimTime|activeTouches|fleetOpening|previewBox|trainingTargets|trainingOverview|fleetBreakoutPreview|pipOpen|minimapOpen|pipBoost|tutOpen|tutOpener|guideCountdown|slowMoAlpha|userPanX|userPanY|targetZoom|portraitRotated|lowPerfMode|trainingHideAutoBox|fpsSamples|clipRecorder|dailySubmitted|pendingSharedReplay|pendingDailyHash)$/ : undefined,
     loader, target: 'esnext', minify: true, charset: 'utf8', legalComments: 'inline',
   }).code.trim();
 }
@@ -132,7 +132,8 @@ if (!isSiteMode) {
   reportSize(html);
   console.log('Self-contained zero-external-asset verification PASSED!');
 } else {
-  const configScript = `window.__DROPLET_ONLINE__ = true; window.__DROPLET_REPO_URL__ = "https://github.com/cpan42/droplet2000"; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};`;
+  const buildTag = createHash('sha256').update(gameScript).digest('hex').slice(0, 8);
+  const configScript = `window.__DROPLET_BUILD__ = "${buildTag}"; window.__DROPLET_ONLINE__ = true; window.__DROPLET_REPO_URL__ = "https://github.com/cpan42/droplet2000"; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};`;
   // Hash the two known scripts including their exact wrapper whitespace.
   // Unexpected inline code must never become trusted by scanning the page.
   const scriptHashes = [configScript, gameScript].map(script =>

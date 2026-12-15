@@ -137,6 +137,29 @@ assert.equal((await submit(full)).status, 429);
 await Promise.all(pending);
 console.log('PASS private feedback: input validation, deduplication, no public reads, rate limit');
 
+console.log('PASS site likes: 6 likes, 3 measured by country, no duplicate writes or events');
+
+// New client envelopes go through the actual Worker and both SQLite schemas.
+const minute = Math.floor(Date.now() / 60000);
+const postBatch = items => metric({ event: 'batch', build: 'ae9ea821', items });
+assert.equal((await postBatch([{event:'journey', key:'lesson:f:start'}, {event:'journey',key:'private'}])).status,400);
+assert.equal((await postBatch([
+  {event:'journey',key:'lesson:f:start'},
+  {event:'dwell',minute,next:'browse:1'},
+  {event:'dwell',minute,last:'browse:1',next:'play:10'},
+  {event:'retention',start:minute-1440,day:1},
+  {event:'match_end',active:true,side:'fleet',score:1350,escaped:17,elapsedSec:300,rank:'A',skills:['R','R','bad']},
+  {...first,stage:'active'},
+  {...first,stage:'start'},
+])).status,204);
+assert.equal((await postBatch([{ event:'dwell',next:'browse:25' }])).status,400);
+assert.equal((await postBatch([{ event:'retention',start:0,day:7 }])).status,400);
+await Promise.all(pending);
+for (const name of ['lesson:f:start','move:browse:1','stay:play:10','cohort:d1','skill:R','active:f:other','build:ae9ea821:start']) {
+  assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_daily WHERE metric='journey' AND dim=?").get(name).n,1,name);
+  assert.equal(sql.prepare('SELECT SUM(cnt) AS n FROM metrics_minute WHERE metric=?').get('j:'+name).n,1,name);
+}
+assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE metric='total:f:1'").get().cnt,1350);
+console.log('PASS bounded envelopes, cohorts, milestones and minute sums');
 Date.now = realNow;
 sql.close();
-console.log('PASS site likes: 6 likes, 3 measured by country, no duplicate writes or events');

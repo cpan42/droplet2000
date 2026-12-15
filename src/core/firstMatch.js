@@ -34,6 +34,8 @@ export function createFirstMatch(store, current) {
       if (cohort === 'new') store.setStorage(key, true);
       mark('start');
     },
+    action() { if (state === 'playing') mark('active'); },
+    report() { if (state === 'finished') mark('report'); },
     box(tick) {
       if (state !== 'playing' || seen.has('box')) return;
       mark('box');
@@ -56,6 +58,7 @@ export function createFirstMatch(store, current) {
       if (state !== 'playing') return;
       state = 'finished';
       mark('finish');
+      if (seen.has('active')) mark('engaged');
     },
     // Capture eligibility on click, before awaiting the clipboard or Worker.
     shareAttempt() {

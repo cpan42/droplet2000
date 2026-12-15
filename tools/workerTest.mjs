@@ -717,6 +717,7 @@ async function runTests() {
   assert.equal(pendRes.status, 200);
   const pendData = await pendRes.json();
   assert.equal(pendData.items.length, 2);
+  assert.ok(pendData.items.every(x => Number.isSafeInteger(x.queuedAt)));
 
   const verRes = await worker.fetch(
     new Request('https://droplet2000.com/api/internal/verify-results', {
@@ -727,7 +728,7 @@ async function runTests() {
       },
       body: JSON.stringify({
         results: [
-          { id: sub1Body.entry.id, status: 'verified' },
+          { id: sub1Body.entry.id, status: 'verified', queuedAt: Date.now() - 65000 },
           { id: sub2Body.entry.id, status: 'rejected', error: 'score mismatch' },
         ],
       }),

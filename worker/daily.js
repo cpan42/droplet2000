@@ -1019,7 +1019,7 @@ export async function handleInternalPending(request, env, url) {
   const res = await env.DB.prepare(
     `SELECT id, engine_ver, daily_key, seed, player_side, rank, score,
             destroyed, escaped, over_g_escaped, avg_dist_km, elapsed_sec,
-            exact_ticks, action_count, replay_ddr1, created_at
+            exact_ticks, action_count, replay_ddr1, created_at, updated_at
      FROM daily_entries
      WHERE verify_status = 'pending' AND engine_ver = ?1
      ORDER BY created_at ASC
@@ -1036,6 +1036,7 @@ export async function handleInternalPending(request, env, url) {
       seed: r.seed,
       playerSide: r.player_side,
       replayDdr1: r.replay_ddr1,
+      queuedAt: r.updated_at,
       claimed: {
         rank: r.rank,
         score: r.score,
@@ -1076,6 +1077,7 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
   let updated = 0;
   let verifiedCount = 0;
   let rejectedCount = 0;
+  const delays = [0, 0, 0];
   for (const item of results) {
     if (!item || typeof item.id !== 'string') continue;
     if (item.status !== 'verified' && item.status !== 'rejected') continue;
@@ -1089,6 +1091,10 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
       .run();
     if (r?.meta?.changes) {
       updated++; // One matched entry. D1 changes may also include the honor trigger.
+      if (Number.isSafeInteger(item.queuedAt) && item.queuedAt > 0 && item.queuedAt <= nowMs) {
+        const wait = nowMs - item.queuedAt;
+        delays[wait < 60000 ? 0 : wait < 300000 ? 1 : 2]++;
+      }
       if (item.status === 'verified') verifiedCount++;
       else rejectedCount++;
     }
@@ -1102,7 +1108,11 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
     score: updated,
     escaped: verifiedCount,
     destroyed: rejectedCount,
-    rollupRows: [{ metric: 'daily_verified', dim: 'batch', cnt: updated, sum1: verifiedCount, sum2: rejectedCount }],
+    rollupRows: [
+      { metric: 'daily_verified', dim: 'batch', cnt: updated, sum1: verifiedCount, sum2: rejectedCount },
+      ...delays.map((cnt, i) => ({ metric: 'journey', dim: 'verification:' + ['fast','normal','slow'][i], cnt }))
+        .filter(r => r.cnt),
+    ],
     logFields: { updated, verifiedCount, rejectedCount },
   });
 

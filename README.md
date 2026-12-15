@@ -42,7 +42,7 @@ make playtest       # Exercise both sides in Chrome
 
 ## Data and credits
 
-Offline play makes no network requests. Local saves belong to this browser and origin. The website uses cookie-free aggregate analytics that respect DNT and GPC. Sharing a short link uploads the replay. Arena submissions include the input log for verification. Feedback can include an optional reply address and is stored separately from analytics.
+Offline play makes no network requests. Local saves belong to this browser and origin. The website uses cookie-free aggregate analytics that respect DNT and GPC. These include play milestones and visible time ranges. This browser stores the minute of the first observed formal start and a return-day marker to count day-one and day-seven returns. Clearing site data resets these markers. Sharing a short link uploads the replay. Arena submissions include the input log for verification. Feedback can include an optional reply address and is stored separately from analytics.
 
 ![The credits roll over drifting wreckage near Jupiter](docs/screenshots/credits-en.jpg)
 
