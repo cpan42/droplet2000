@@ -1360,7 +1360,13 @@ window.addEventListener('keydown', (e) => {
   if (app.dailyModal.open || !$('battles-overlay').classList.contains('hidden')) {
     if (e.code === 'Escape' && !e.repeat && !e.isComposing) {
       if (app.dailyModal.open) closeDailyModal();
-      else closeBattlesModal();
+      else {
+        const open = $('battles-list').querySelector('[aria-expanded=true]');
+        if (open && $('battles-list').offsetHeight) {
+          open.click();
+          open.focus();
+        } else closeBattlesModal();
+      }
     }
     return;
   }
@@ -1913,6 +1919,8 @@ function renderBattlesList() {
   if (!listEl) return;
   const items = getAllBattles();
   $('tab-replays').textContent = (t.lang === 'en' ? 'Replays' : '战局录像') + ' ' + items.length;
+  const year = String(new Date().getFullYear());
+  const rows = listEl.getElementsByClassName('battle-item');
   // Wait for scrolling to settle. Don't enqueue every row passed on a fast swipe.
   listEl.onscroll = () => {
     clearTimeout(vaultScrollTimer);
@@ -1920,7 +1928,7 @@ function renderBattlesList() {
       if (!listEl.offsetHeight) return;
       const bounds = listEl.getBoundingClientRect();
       const visible = items.filter((rec, i) => {
-        const row = listEl.children[i]?.getBoundingClientRect();
+        const row = rows[i]?.getBoundingClientRect();
         return row && row.bottom > bounds.top && row.top < bounds.bottom;
       });
       queueReports(visible, true);
@@ -1932,10 +1940,15 @@ function renderBattlesList() {
     return;
   }
 
-  listEl.innerHTML = '';
+  const en = t.lang === 'en';
+  const columns = en ? ['Score', 'Destroyed', 'Escaped', 'Time'] : ['得分', '歼灭', '逃逸', '用时'];
+  listEl.innerHTML = `
+    <div class="battle-head" aria-hidden="true">
+      <span>${en ? 'Rank' : '评级'}</span><span>${en ? 'Side' : '阵营'}</span>
+      <div class="battle-columns">${columns.map(c => `<span>${c}</span>`).join('')}</div>
+    </div>`;
   for (const rec of items) {
     const sm = rec.summary || {};
-    const en = t.lang === 'en';
     const fleet = rec.playerSide === 'fleet';
     const side = fleet ? (en ? 'Fleet' : '人类舰队') : (en ? 'Droplet' : '三体水滴');
     const title = `${side} #${rec.seed}`;
@@ -1945,12 +1958,8 @@ function renderBattlesList() {
       : /^D-\d{8}$/.test(rec.seed) ? 'vaultDaily' : '';
     const date = formatDateShort(rec.createdAt);
     const count = n => Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
-    const stats = [
-      [en ? 'Score' : '战术总分', count(sm.score)],
-      [en ? 'Destroyed' : '歼灭', count(sm.destroyed)],
-      [en ? 'Escaped' : '逃逸', count(sm.escaped)],
-      [en ? 'Time' : '用时', Number.isFinite(sm.elapsedSec) ? formatClock(sm.elapsedSec) : '—'],
-    ];
+    const stats = [count(sm.score), count(sm.destroyed), count(sm.escaped),
+      Number.isFinite(sm.elapsedSec) ? formatClock(sm.elapsedSec) : '—'];
     const rank = /^(SSS|SS|[SABCD])$/.test(sm.rank) ? sm.rank : '—';
     const row = document.createElement('div');
     row.className = `battle-item${rec.featured ? ' featured' : ''}`;
@@ -1959,7 +1968,7 @@ function renderBattlesList() {
     row.setAttribute('aria-label', title + ' · ' + date);
     row.innerHTML = `
       <div class="battle-rank">${escapeHtml(rank)}</div>
-      <div class="battle-info">
+      <div>
         <div class="battle-name">
           <strong class="battle-side">
             <svg viewBox="0 0 24 20" aria-hidden="true">${fleet
@@ -1967,23 +1976,32 @@ function renderBattlesList() {
               : '<path d="M22 2C18 6 12 15 8 17A5.5 5.5 0 0 1 3 7C7 5 17 4 22 2ZM4 11Q3 14 7 15Q5 14 4 11Z" fill-rule="evenodd"/>'}</svg>
             ${side}
           </strong>
-          <span class="battle-seed">#${escapeHtml(rec.seed)}</span>
           ${tag ? `<span class="battle-tag">${t.t(tag)}</span>` : ''}
-          <time>${date}</time>
         </div>
-        <dl class="battle-stats">${stats.map(([label, value]) =>
-          `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
+        <time title="${date}">${date.startsWith(year) ? date.slice(5) : date}</time>
       </div>
+      <dl class="battle-stats battle-columns">${stats.map((value, i) =>
+        `<div><dt>${columns[i]}</dt><dd aria-label="${columns[i]} ${value}">${value}</dd></div>`).join('')}</dl>
       <div class="battle-actions">
         <button class="pill-btn btn-rep-watch"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg>${t.t('btnPlay')}</button>
         <button class="pill-btn btn-rep-details" title="${t.t('reportHint')}">${t.t('btnDetails')}</button>
+        <button class="pill-btn btn-rep-more" aria-expanded="false" aria-label="${en ? 'More actions' : '更多操作'}">•••</button>
+      </div>
+      <div class="battle-extra hidden">
+        <span class="battle-seed">#${escapeHtml(rec.seed)}</span>
         <button class="pill-btn btn-rep-share">${t.t('btnShare')}</button>
         <button class="pill-btn btn-rep-exp">${t.t('btnExport')}</button>
-        ${rec.featured ? '' : `<button class="pill-btn btn-rep-del" title="${t.t('btnDelete')}" aria-label="${t.t('btnDelete')}">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M7 5V2h6v3M5 5l1 13h8l1-13M9 8v7m2-7v7"/></svg>
-        </button>`}
+        ${rec.featured ? '' : `<button class="pill-btn btn-rep-del">${t.t('btnDelete')}</button>`}
       </div>
     `;
+    const more = row.querySelector('.btn-rep-more');
+    more.onclick = () => {
+      const previous = listEl.querySelector('[aria-expanded=true]');
+      if (previous && previous !== more) previous.click();
+      const expanded = !row.querySelector('.battle-extra').classList.toggle('hidden');
+      more.setAttribute('aria-expanded', String(expanded));
+      if (expanded) row.scrollIntoView({ block: 'nearest' });
+    };
     const original = en ? rec.titleEn || rec.title : rec.title;
     if (original && tag === 'vaultImported') row.querySelector('.battle-seed').title = original;
     if (Number.isFinite(sm.totalDistance) && sm.totalDistance > 0) {

@@ -601,10 +601,14 @@ async function runDesktopPlaytest() {
     await cdp.evalJS(`Object.defineProperty(navigator, 'clipboard', {
       configurable: true, value: { writeText: async text => { window.copiedReplay = text; } },
     })`);
+    await cdp.clickSelector('.battle-item.featured .btn-rep-more');
+    await cdp.waitForVisible('.btn-rep-share');
     await cdp.clickSelector('.battle-item.featured .btn-rep-share');
     const copied = await cdp.evalJS('window.copiedReplay');
     if (copied !== encodeReplayToShareCode(FEATURED_REPLAYS[0])) throw new Error('Wrong offline replay code');
     await cdp.evalJS('delete navigator.clipboard; delete window.copiedReplay');
+    await cdp.pressKey('Escape', 'Escape');
+    if (await cdp.evalJS("document.querySelector('.btn-rep-share').offsetWidth || !document.activeElement.matches('.btn-rep-more')")) throw new Error('Replay actions did not close');
 
     // An old recording has no saved report. Reconstruct it without launching the player.
     await cdp.clickSelector('.btn-rep-details');
@@ -663,6 +667,8 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('#btn-rep-exit');
     await cdp.waitForVisible('#btn-my-battles');
     await cdp.clickSelector('#btn-my-battles');
+    await cdp.waitForVisible('.btn-rep-more');
+    await cdp.clickSelector('.btn-rep-more');
     await cdp.waitForVisible('.btn-rep-del');
     if (!await cdp.evalJS(`document.querySelector('.battle-item .battle-seed').textContent === '#AI-F03' &&
         document.querySelector('.battle-stats dd').textContent === '25,798' &&
