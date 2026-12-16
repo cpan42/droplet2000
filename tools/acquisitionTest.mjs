@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
-import { resolveChannel } from '../src/core/attribution.js';
+import { referralSource } from '../src/core/attribution.js';
 import { createAcquisition } from '../src/core/acquisition.js';
 
 const origin = 'https://droplet2000.com/';
-const resolve = ref => resolveChannel(new URL(origin).hostname, ref);
-const direct = { source: 'direct', method: 'none' };
+const resolve = ref => referralSource(new URL(origin).hostname, ref);
 for (const ref of ['', 'broken', 'https://www.droplet2000.com/r/private', 'android-app://other']) {
-  assert.deepEqual(resolve(ref), direct);
+  assert.equal(resolve(ref), 'direct');
 }
-assert.equal(resolve('https://reddit.com.attacker.example/').source, 'external');
-assert.equal(resolve('https://www.google.com/search?q=secrets').source, 'search');
-assert.equal(resolve('https://m.v2ex.com/t/123').source, 'v2ex');
+assert.equal(resolve('https://reddit.com.attacker.example/'), 'external');
+assert.equal(resolve('https://www.google.com/search?q=secrets'), 'search');
+assert.equal(resolve('https://m.v2ex.com/t/123'), 'v2ex');
 
 const sent = [];
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
@@ -41,14 +40,15 @@ assert.equal(sent.length, 2);
 
 document.referrer = 'https://www.reddit.com/private';
 window.location.href = origin + '?utm_source=BILIBILI&utm_campaign=launch&utm_content=video01&seed=FOO#daily';
-const tagged = createAcquisition();
+const referred = createAcquisition();
 assert.equal(window.location.href, origin + '?seed=FOO#daily');
-tagged.open('en', true);
-assert.equal(tagged.start().source, 'reddit');
-assert.equal(tagged.start().method, 'ref');
-assert.equal(tagged.finish(), undefined); // restarting before the first finish
+referred.open('en', true);
+assert.equal(referred.start().source, 'reddit');
+assert.equal(referred.start().order, 2);
+assert.equal(referred.finish(), undefined); // restarting before the first finish
 await Promise.resolve();
-assert.doesNotMatch(await sent[2].text(), /private|bilibili|launch|video01|campaign|content/i);
+const referral = JSON.parse(await sent[2].text()).visit;
+assert.deepEqual(referral, { source: 'reddit', minute: referred.current().minute, lang: 'en', mobile: true });
 // Saving a PNG always downloads the file, even when native sharing is available.
 const { platform } = await import('../src/core/platform.js');
 const canvas = { toBlob(cb) { cb(new Blob(['png'])); } };
@@ -64,7 +64,7 @@ assert.deepEqual(downloads, ['test.png']);
 assert.equal(shareCalls, 0);
 await Promise.resolve();
 assert.equal(sent.length, 3);
-tagged.share();
+referred.share();
 await Promise.resolve();
 assert.equal(sent.length, 4);
 assert.equal(JSON.parse(await sent.at(-1).text()).event, 'share_success');

@@ -17,7 +17,7 @@
 //   double5 : avgDistKm (or secondary numeric)
 
 import { readBoundedJson, isValidSide, utcDateKey } from './validate.js';
-import { normalizeChannel } from '../src/core/attribution.js';
+import { normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
@@ -404,11 +404,10 @@ const isMetricsBot = request => /(bot|crawler|spider|preview|facebookexternalhit
 export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now()) {
   if (!visit || typeof visit !== 'object' || !stage) return;
   if (isMetricsBot(request)) return;
-  const { source, method } = normalizeChannel(visit);
+  const source = normalizeSource(visit);
   const country = getRequestCountry(request) || 'XX';
   const client = (visit.lang === 'zh' ? 'z' : 'e') + (visit.mobile === true ? 'm' : 'd');
-  // Keep the two retired tag slots empty so historical and new rollups share a format.
-  const dim = [stage, source, method, '', '', country, client].join(':');
+  const dim = [stage, source, country, client].join(':');
   const landed = Number.isSafeInteger(visit.minute) ? visit.minute * 60_000 : nowMs;
   const at = landed <= nowMs && landed > nowMs - 86_400_000 ? landed : nowMs;
   enqueueMetricsRollup(env, ctx, [{ metric: 'acquisition', dim }], at);

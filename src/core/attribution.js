@@ -10,21 +10,22 @@ const SOURCE_HOSTS = {
   search: ['google.com', 'google.com.hk', 'bing.com', 'baidu.com', 'duckduckgo.com', 'sogou.com', 'search.yahoo.com'],
 };
 
-export function normalizeChannel({ source, method }) {
-  const known = typeof source === 'string' && Object.hasOwn(SOURCE_HOSTS, source);
-  if (method === 'ref' && (known || source === 'external')) return { source, method };
-  return { source: 'direct', method: 'none' };
+export function normalizeSource({ source, method }) {
+  // Older clients also sent a method. Only their referrer values are reliable here.
+  if (method !== undefined && method !== 'ref') return 'direct';
+  return typeof source === 'string' && (source === 'external' || Object.hasOwn(SOURCE_HOSTS, source))
+    ? source : 'direct';
 }
 
-export function resolveChannel(hostname, referrer) {
+export function referralSource(hostname, referrer) {
   try {
     const ref = new URL(referrer);
     const host = ref.hostname.replace(/\.$/, '');
     const matches = name => host === name || host.endsWith('.' + name);
     if (/^https?:$/.test(ref.protocol) && host !== hostname && !matches('droplet2000.com')) {
       const source = Object.keys(SOURCE_HOSTS).find(key => SOURCE_HOSTS[key].some(matches));
-      return { source: source || 'external', method: 'ref' };
+      return source || 'external';
     }
   } catch { /* A missing or opaque referrer is still a visit. */ }
-  return { source: 'direct', method: 'none' };
+  return 'direct';
 }
