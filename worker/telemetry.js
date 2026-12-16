@@ -17,7 +17,7 @@
 //   double5 : avgDistKm (or secondary numeric)
 
 import { readBoundedJson, isValidSide, utcDateKey } from './validate.js';
-import { normalizeChannel } from '../src/core/attribution.js';
+import { normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
@@ -387,7 +387,7 @@ function isAllowedMetricsOrigin(request, env) {
   return allowed.has(originHost);
 }
 
-// The hot key is limited to 48 characters, including source, post and country.
+// The hot key is limited to 48 characters, including source and country.
 // f + browser cohort + side (x before choice) + stage. Keep in sync with stats.
 const FIRST_COHORT = new Map([['new', 'n'], ['returning', 'r'], ['unknown', 'u']]);
 const FIRST_STAGES = new Map(Object.entries({
@@ -404,10 +404,10 @@ const isMetricsBot = request => /(bot|crawler|spider|preview|facebookexternalhit
 export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now()) {
   if (!visit || typeof visit !== 'object' || !stage) return;
   if (isMetricsBot(request)) return;
-  const { source, method, campaign, content } = normalizeChannel(visit);
+  const source = normalizeSource(visit);
   const country = getRequestCountry(request) || 'XX';
   const client = (visit.lang === 'zh' ? 'z' : 'e') + (visit.mobile === true ? 'm' : 'd');
-  const dim = [stage, source, method, campaign, content, country, client].join(':');
+  const dim = [stage, source, country, client].join(':');
   const landed = Number.isSafeInteger(visit.minute) ? visit.minute * 60_000 : nowMs;
   const at = landed <= nowMs && landed > nowMs - 86_400_000 ? landed : nowMs;
   enqueueMetricsRollup(env, ctx, [{ metric: 'acquisition', dim }], at);
