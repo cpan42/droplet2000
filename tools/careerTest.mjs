@@ -1,3 +1,4 @@
+import { createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
 import assert from 'node:assert/strict';
 import { readCareer, recordCareer, recordMilestone, summarizeDailyStreak, readDailyStreak, medals } from '../src/core/career.js';
 import { collectMoments, battleClips, clipSpeed } from '../src/core/highlights.js';
@@ -40,6 +41,36 @@ deleteBattleRecord(store, 25);
 assert.equal(readCareer(store).fleet.escaped, 248);
 assert.equal(recordCareer({ ...store, setStorage: () => false }, battle('droplet', 0), rec, 'custom', {}).status, 'unavailable');
 assert(!readCareer(store).awards.zero);
+
+// Hidden log requires these two specific crews in one human fleet battle.
+const pair = createWorld({ seed: 'DF-2208', playerSide: 'fleet' });
+const bronze = pair.ships[pair.heroMap.bronze];
+const quantum = pair.ships[pair.heroMap.quantum];
+const pairResult = () => computeMatchSummary(pair).survivorPair;
+bronze.state = ShipState.ESCAPED;
+pair.ships[pair.heroMap.ark].state = ShipState.ESCAPED;
+assert.equal(pairResult(), false);
+quantum.state = ShipState.AHEAD_FOUR;
+assert.equal(pairResult(), false);
+bronze.state = ShipState.DESTROYED;
+quantum.state = ShipState.ESCAPED;
+assert.equal(pairResult(), false);
+bronze.state = ShipState.ESCAPED;
+for (const ship of [bronze, quantum]) {
+  ship.overGDead = true;
+  assert.equal(pairResult(), false);
+  ship.overGDead = false;
+}
+pair.playerSide = 'droplet';
+assert.equal(pairResult(), false);
+pair.playerSide = 'fleet';
+assert.equal(pairResult(), true);
+const twin = battle('fleet', 3, { survivorPair: pairResult() });
+assert.equal(play(twin, { ...rec, featured: true }), null);
+assert.equal(play({ ...twin, seedCode: 'TUT-01' }), null);
+assert.deepEqual(play(twin).earned, ['twinLights']);
+assert.deepEqual(play(twin).earned, []);
+assert.equal(readCareer(store).awards.twinLights, 100);
 
 const moments = {};
 const world = { ships: [{ overGDead: true }, {}], droplet: { activeBox: { isAuto: true }, dragonTimer: 1 } };
@@ -117,4 +148,4 @@ assert.equal(broken.current, 0);
 assert.equal(broken.best, 3);
 assert.equal(broken.total, 4);
 
-console.log('PASS career: two sides, ties, storage, replay eviction, daily streak, all 20 achievements and five highlight types');
+console.log('PASS career: two sides, ties, storage, replay eviction, daily streak, all 21 achievements and five highlight types');

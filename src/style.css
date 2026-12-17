@@ -4942,3 +4942,54 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .mix-track { flex-wrap: wrap; padding: 16px 0 6px; }
 .mix-track output { font: 14px var(--mono); color: var(--brass); }
 .mix-track input { width: 100%; margin: 0; height: 38px; accent-color: var(--brass); cursor: pointer; }
+
+/* Twin Lights — a private flight log, available after a crewed escape. */
+#survivor-link {
+  display: block; width: 100%; text-align: left; margin-top: 12px;
+  padding: 10px 12px; cursor: pointer; font: 14px/1.6 var(--serif);
+  background: linear-gradient(100deg, #cbad6820, transparent);
+  border: 0; border-left: 2px solid var(--brass); color: var(--brass);
+}
+#survivor-link:hover, #survivor-link:focus-visible { color: var(--ink); }
+#flight-log {
+  position: fixed; inset: 0; margin: 0; padding: 0; overflow: hidden;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  border: 0; color: #f8f2e7; background: #010509;
+  --log-gutter: max(5vw, 20px);
+}
+#flight-log::backdrop { background: #010509; }
+#flight-log canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#flight-log header, #flight-log footer {
+  position: absolute; inset-inline: 0; padding-inline: var(--log-gutter);
+  display: flex; align-items: center; font: 12px var(--mono); letter-spacing: .12em;
+}
+#flight-log header {
+  top: 0; padding-top: max(env(safe-area-inset-top), 2vh); justify-content: space-between;
+  color: #ecd3a4; background: linear-gradient(#010609aa, transparent);
+}
+#flight-log footer {
+  bottom: 0; padding-bottom: max(env(safe-area-inset-bottom), 3vh);
+  justify-content: flex-end; gap: 24px; background: linear-gradient(transparent, #010609b8);
+}
+#flight-log button {
+  padding: 8px 0; background: none; border: none; color: #eceae2; cursor: pointer;
+  min-height: 44px; font: 14px var(--serif); text-shadow: 0 1px 5px #020609;
+}
+#flight-log button:hover { color: var(--brass); }
+.flight-caption {
+  position: absolute; bottom: 13%; left: 59%; right: var(--log-gutter);
+  text-shadow: 0 1px 14px #000; font: clamp(15px,1.25vw,24px)/1.8 var(--serif);
+}
+.flight-caption h2 { margin: 0 0 .15em; font-size: 2.25em; letter-spacing: .14em; }
+.flight-caption p { margin: 0; text-wrap: balance; }
+.flight-caption.final {
+  inset: 50% 8% auto; transform: translateY(-50%); text-align: center;
+  letter-spacing: .12em; font-size: clamp(18px,2vw,32px);
+}
+@media (max-aspect-ratio: 11/10) {
+  .flight-caption { left: var(--log-gutter); bottom: 14%; text-align: center; }
+}
+@media (max-height: 530px) {
+  .flight-caption { bottom: 18%; font-size: 13px; }
+  .flight-caption h2 { font-size: 1.6em; }
+}

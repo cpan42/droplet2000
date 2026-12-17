@@ -79,8 +79,18 @@ function reportSize(page) {
   const line = label + ': ' + kib(bytes) + ' KiB raw, ' + kib(gzip) + ' KiB gzip (' + orderedFiles.length + ' modules)';
   console.log(line);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ' + line + '\n');
-  if (bytes > 670 * 1024 || gzip > 245 * 1024) {
-    throw new Error('Page exceeds budget (670 KiB raw / 245 KiB gzip). Check the bundle before raising limits.');
+  // The optional film must also play offline. Count only its two modules
+  // against a dedicated allowance, plus up to 4 KiB for markup, CSS and hooks.
+  const film = compact(bundledChunks.filter(chunk =>
+    /^\/\/ === (render\/survivors|ui\/flightLog)\.js ===/.test(chunk)).join('\n'), 'js');
+  const filmBytes = Buffer.byteLength(film);
+  const filmGzip = gzipSync(film, { level: 9 }).length;
+  console.log('Flight log JS: ' + kib(filmBytes) + ' KiB raw, ' + kib(filmGzip) + ' KiB gzip');
+  if (filmBytes > 33 * 1024 || filmGzip > 16 * 1024) {
+    throw new Error('Flight log exceeds 33 KiB raw / 16 KiB gzip.');
+  }
+  if (bytes - filmBytes > (670 + 4) * 1024 || gzip - filmGzip > (245 + 2) * 1024) {
+    throw new Error('Page excluding flight log JS exceeds 674 KiB raw / 247 KiB gzip.');
   }
 }
 
