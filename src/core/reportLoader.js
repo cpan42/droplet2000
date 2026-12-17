@@ -1,5 +1,7 @@
 import { readBattleReport, recordingKey, updateBattleReports } from './reportStore.js';
-import { rebuildBattleReport } from './battleReport.js';
+import { fleetIndex } from './fleetReport.js';
+import { battleClips } from './highlights.js';
+import { createReplayWorldInstance, rebuildBattleReport } from './battleReport.js';
 
 let activeJob;
 let workerURL;
@@ -43,6 +45,10 @@ async function simulateReport(job) {
   return rebuildBattleReport(rec, progress, controller.signal);
 }
 
+function needsFleetUpgrade(report) {
+  return report?.summary?.playerSide === 'fleet' && !report.summary.fleetIndex;
+}
+
 function runReportJob(rec, previous, onProgress) {
   const key = recordingKey(rec);
   if (activeJob?.rec.id === rec.id && activeJob.key === key && !activeJob.controller.signal.aborted) {
@@ -56,7 +62,13 @@ function runReportJob(rec, previous, onProgress) {
     if (!result || job.controller.signal.aborted) return null;
     // An earlier report already has the original career and daily context.
     const report = previous || result;
-    if (previous) report.checkpoints = result.checkpoints;
+    if (previous) {
+      report.checkpoints = result.checkpoints;
+      if (needsFleetUpgrade(previous)) {
+        report.summary = result.summary;
+        report.clips = result.clips;
+      }
+    }
     updateBattleReports(rec, report);
     return report;
   }).finally(() => {
@@ -70,9 +82,24 @@ export async function loadBattleReport(rec, onProgress, signal) {
   if (signal.aborted) return null;
   pendingReports.delete(rec.id);
   visibleReports.delete(rec.id);
-  if (report?.checkpoints) return report;
+  // Old cached hunt highlights included the opponent's last breakout.
+  if (report?.summary?.playerSide === 'droplet') report.clips = report.clips.filter(c => c.kind !== 'escape');
+  // Legacy hunt reports include named impacts, but not the IDs for replay focus.
+  if (report?.summary?.playerSide === 'droplet' && !report.summary.fleetIndex) {
+    report.summary.fleetIndex = fleetIndex(createReplayWorldInstance(rec), report.summary.replay.escapeEvents);
+  }
+  const upgrade = needsFleetUpgrade(report);
+  if (report?.checkpoints && !upgrade) return report;
   const job = runReportJob(rec, report, report ? null : onProgress);
-  if (report) return report; // Never wait for an upgrade to an existing report.
+  if (upgrade) {
+    // Old caches already know each exit. Resolve immutable names and fleets
+    // immediately, without claiming to know the time of a missing flagship.
+    const index = fleetIndex(createReplayWorldInstance(rec), report.summary.replay.escapeEvents);
+    const summary = { ...report.summary, fleetIndex: { ...index, boats: null } };
+    const clips = battleClips({}, summary, rec.exactTicks || rec.totalTicks);
+    return { ...report, summary, clips, get checkpoints() { return report.checkpoints; }, upgrade: job.done };
+  }
+  if (report) return report;
   signal.addEventListener('abort', () => job.controller.abort(), { once: true });
   const result = await job.done;
   if (!result && !signal.aborted) throw new Error('Cannot restore report');
@@ -106,7 +133,7 @@ export async function warmNextReport(idle) {
   try {
     const report = await readBattleReport(rec);
     if (activeJob || queue.get(rec.id) !== rec) return;
-    if (!report?.checkpoints && !workerUnavailable) {
+    if ((!report?.checkpoints || needsFleetUpgrade(report)) && !workerUnavailable) {
       const job = runReportJob(rec, report);
       await job.done;
       if (job.controller.signal.aborted) return;

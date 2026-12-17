@@ -1,3 +1,13 @@
+export function reportRank(s, t) {
+  if (s.playerSide === 'fleet' && s.survivorPair && s.escaped === 2) {
+    return t.lang === 'en'
+      ? { title: 'Twin Lights', quote: 'As the Sun dimmed, each became a star for the other.' }
+      : { title: '两点微光', quote: '太阳暗下去以后，他们成了彼此的星。' };
+  }
+  const ranks = s.playerSide === 'fleet' ? t.dict().ranksFleet : t.dict().ranksDroplet;
+  return ranks[s.rank] || ranks.D;
+}
+
 // The poster uses the first four figures from the same report as the game.
 export function reportStats(s, t) {
   const stat = (key, value) => ({ label: t.t(key), value: String(value) });
@@ -5,9 +15,7 @@ export function reportStats(s, t) {
     return [
       stat('statBreakouts', s.escaped),
       stat('statRescued', s.rescuedCrew.toLocaleString()),
-      stat('statBreakoutRate', Number((100 * s.escaped / s.totalShips).toFixed(2)) + '%'),
-      stat('statHeroEscaped', s.heroEscaped),
-      stat('statLosses', s.destroyed),
+      stat('statHeroEscaped', s.heroEscaped + ' / ' + s.fleetIndex.heroes.length),
       stat('statTime', formatClock(s.elapsedSec)),
     ];
   }
@@ -42,4 +50,64 @@ export function reportComparison(s, t) {
 export function reportEvents(summary) {
   // Historical banners are pacing cues in the HUD, not events in this battle.
   return summary.eventLog.filter(item => item.tone !== 'history');
+}
+
+// Measure the current grade interval only. Never feed this display value into scoring.
+export function gradeGoal(s, words) {
+  const ranks = ['D', 'C', 'B', 'A', 'S', 'SSS'];
+  const i = ranks.indexOf(s.rank);
+  if (i === 5) return { title: words('最高评级已达成 · SSS', 'Top grade reached · SSS'), progress: 1 };
+  const grade = ranks[i + 1];
+  const fleet = s.playerSide === 'fleet';
+  const levels = fleet ? [0, 1, 4, 10, 30, 120] : [s.totalShips, 440, 220, 65, 20, 2];
+  const gap = Math.max(0, (levels[i + 1] - s.escaped) * (fleet ? 1 : -1));
+  const goals = [];
+  let progress = Math.max(0, 1 - gap / Math.abs(levels[i + 1] - levels[i]));
+  if (gap) goals.push(fleet ? words('再护送 ' + gap + ' 艘突围', 'Save ' + gap + ' more')
+    : words('再拦截 ' + gap + ' 艘', 'Intercept ' + gap + ' more'));
+  if (!fleet && grade === 'SSS' && s.destroyed < 1880) {
+    goals.push(words('歼灭至少 1,880 艘', 'Destroy at least 1,880'));
+    progress = Math.min(progress, s.destroyed / 1880);
+  }
+  return { title: goals.join(words('，', ' · ')) + words('，晋升 ' + grade + ' 级', ' for ' + grade), progress };
+}
+
+export function isDemo(rec) {
+  return rec?.featured || rec?.author === 'AI Coach';
+}
+
+export function demoComparison(s, baseline, words) {
+  const fleet = s.playerSide === 'fleet';
+  const delta = s.escaped - baseline.escaped;
+  const verb = fleet ? '救出' : '放跑';
+  const result = delta === 0 ? (fleet ? '突围数相同' : '逃脱数相同')
+    : 'AI ' + (delta > 0 ? '多' : '少') + verb + ' ' + Math.abs(delta) + ' 艘';
+  const unit = fleet ? words(' 艘突围', ' saved') : words(' 艘逃脱', ' escaped');
+  const signed = n => (n > 0 ? '+' : '') + n.toLocaleString();
+  const line = r => r.rank + ' · ' + r.escaped + unit + ' · ' + r.score.toLocaleString() + words(' 分', ' pts');
+  return {
+    title: words('同局对照 · ' + result, 'AI vs you · ' + signed(delta) + unit) +
+      ' · ' + signed(s.score - baseline.score) + words(' 分', ' pts'),
+    text: words('你　', 'You  ') + line(baseline) + '\nAI　' + line(s),
+  };
+}
+
+// Keep the strongest instance of each tactic and the bookends of recorded
+// breakouts/interceptions. The full log stays available for inspection/export.
+export function keyEvents(logs, side) {
+  const fleet = side === 'fleet';
+  const best = new Map();
+  const weight = e => e.vars?.chain ?? e.vars?.ds ?? e.vars?.count ?? e.vars?.n ?? 1;
+  for (const e of logs) {
+    const k = e.key;
+    if (k === 'evEscaped' || k === 'evSpearCut') {
+      if (!best.has(k)) best.set(k, e);
+      best.set(k + 'Last', e);
+      continue;
+    }
+    if (fleet ? !k.startsWith('evFleet') : !['evDragonOn', 'evFlareOn', 'evCritFusion', 'evCritClutch', 'evCritSweep'].includes(k)) continue;
+    if (weight(e) > 0 && (!best.has(k) || weight(e) > weight(best.get(k)))) best.set(k, e);
+  }
+  const chosen = new Set(best.values());
+  return chosen.size ? logs.filter(e => chosen.has(e)) : logs;
 }

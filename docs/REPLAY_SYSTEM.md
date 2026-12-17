@@ -46,7 +46,13 @@ A v1 record holds an ID, creation time, localized titles and notes, seed, player
 
 The theater offers 1×, 2×, 4× and 8× playback. Ordinary backward seeking rebuilds from the seed. Forward seeking consumes commands and simulation steps up to the target tick. The same-seed coach generates new commands live.
 
-[Highlight selection](../src/core/highlights.js) considers first impact, a Silver Dragon burst, peak chain, interception and the last living escape. A clip normally begins seven seconds before the event, adjusted to fit an eleven-second window. [Checkpoints](../src/core/clipCheckpoints.js) sample at 180-tick intervals and keep only relevant lead-ins. They capture ship fields, the spatial grid, RNG state and the input cursor. The player restores a nearby point and advances in interruptible batches. A missing checkpoint takes the slower reconstruction path.
+[Highlights](../src/core/highlights.js) follow the player's side. Droplet reports cover first impact, the Silver Dragon burst, peak chain, interception and the last crewed escape. Fleet reports select up to five moments from first, third and last breakouts, flagship escapes, narrow escapes, group breakouts, sacrificial clouds and magnetic braking. A narrow escape is the closest crossing within 120 km of the Droplet. A group breakout is the largest group of at least five ships within ten seconds. If no crewed ship escapes, the report includes the final transmission.
+
+Both [debriefs](../src/ui/debrief.js) and downloaded PNGs use the [same chart renderer](../src/render/reportChart.js). The hunt chart plots recorded turns, impacts and exits. Its snapshots stop at the selected tick. Flagship replays follow the ship ID, resolved for older reports by matching unique ship names to the original seeded formation.
+
+The [Fleet chart and roster](../src/core/fleetReport.js) exclude empty hulls. Lights show exit bearings with staggered radii to separate nearby ships. Players can search either language, filter by fleet and follow individual ships in replay. Older cached reports display recorded exits immediately. A background reconstruction fills in flagship losses and command highlights while preserving the original career and daily context.
+
+Clips normally start seven seconds before the event, adjusted to fit an eleven-second window. [Checkpoints](../src/core/clipCheckpoints.js) sample every 180 ticks and retain relevant lead-ins, including ship fields, spatial grid, RNG state and input cursor. Fleet reports retain up to eight additional sparse checkpoints for individual ships. Hunt reports reuse samples preceding the six flagship events. The player restores a nearby point and advances in interruptible batches. Missing checkpoints fall back to slower reconstruction.
 
 ## Regression fixtures
 

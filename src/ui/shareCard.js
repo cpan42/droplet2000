@@ -1,7 +1,8 @@
 // 3-Second "Calligraphy of Destruction" Replay, Pivotal Snapshots & 1080x1440 Star-Map Share Poster (V2.0)
 
-import { reportStats, reportComparison, formatClock } from './settlement.js';
-import { ShipState } from '../core/world.js';
+import { reportChart } from '../render/reportChart.js';
+import { reportScene } from '../core/fleetReport.js';
+import { reportRank, reportStats, reportComparison, formatClock } from './settlement.js';
 import { platform } from '../core/platform.js';
 
 const CARD_MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
@@ -10,146 +11,7 @@ const CARD_SERIF_EN = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times N
 const CARD_SANS_ZH = '"PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 const CARD_SANS_EN = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", "Noto Sans", sans-serif';
 
-export function drawCalligraphyArt(ctx, replay, rect, progress = 1.0, snapshot = null, lang = 'zh') {
-  const { x, y, w, h } = rect;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  ctx.clip();
-
-  ctx.fillStyle = '#050506';
-  ctx.fillRect(x, y, w, h);
-
-  const cx = x + w * 0.5;
-  const cy = y + h * 0.5;
-  const scale = Math.min(w, h) / 7400;
-
-  ctx.strokeStyle = 'rgba(232, 229, 222, 0.16)';
-  ctx.setLineDash([2, 6]);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 3500 * scale, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  const toCanvas = (wx, wy) => ({ px: cx + wx * scale, py: cy + wy * scale });
-
-  if (snapshot) {
-    for (let i = 0; i < snapshot.ships.length; i++) {
-      const [sx, sy, st] = snapshot.ships[i];
-      const { px, py } = toCanvas(sx, sy);
-      ctx.fillStyle = st === ShipState.DESTROYED ? 'rgba(212, 87, 60, 0.4)'
-        : st === ShipState.AHEAD_FOUR ? '#ffffff'
-        : st === ShipState.ESCAPED ? '#9fb9cc'
-        : st === ShipState.DEEP_SEA_READY ? '#f7ca4f'
-        : st === ShipState.DEEP_SEA_PREP ? '#4fd8ff'
-        : 'rgba(232, 229, 222, 0.5)';
-      ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
-    }
-    const dp = toCanvas(snapshot.dropletX, snapshot.dropletY);
-    ctx.strokeStyle = 'rgba(245, 248, 251, 0.8)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(dp.px, dp.py, 12, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(dp.px, dp.py, 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    const verts = replay.dropletVertices.filter((v) => v.tick <= snapshot.tick);
-    if (verts.length > 1) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      const v0 = toCanvas(verts[0].x, verts[0].y);
-      ctx.moveTo(v0.px, v0.py);
-      for (let i = 1; i < verts.length; i++) {
-        const vi = toCanvas(verts[i].x, verts[i].y);
-        ctx.lineTo(vi.px, vi.py);
-      }
-      ctx.stroke();
-    }
-
-    ctx.font = `400 13px ${CARD_MONO}`;
-    ctx.fillStyle = 'rgba(232, 229, 222, 0.7)';
-    ctx.fillText(`T=${(snapshot.tick / 60).toFixed(1)}s  |  Kills ${snapshot.destroyed}  |  Escaped ${snapshot.escaped}`, x + 14, y + 24);
-    ctx.restore();
-    return;
-  }
-
-  const maxTick = Math.max(1, (replay.dropletVertices[replay.dropletVertices.length - 1]?.tick || 1) * progress);
-
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-
-  // Cinnabar kill stamps
-  const kills = replay.killEvents;
-  for (let i = 0; i < kills.length; i++) {
-    const k = kills[i];
-    if (k.tick > maxTick) break;
-    const { px, py } = toCanvas(k.x, k.y);
-    ctx.fillStyle = k.isSpearCut ? 'rgba(255, 255, 255, 0.9)' : k.isFusion ? 'rgba(212, 87, 60, 0.5)' : 'rgba(190, 70, 48, 0.26)';
-    const r = k.isSpearCut ? 4.4 : k.isFusion ? 2.5 : 1.7;
-    ctx.fillRect(px - r * 0.5, py - r * 0.5, r, r);
-  }
-
-  // Ice-blue living escape beams & spectral violet Over-G dead ghost-ship beams
-  const escapes = replay.escapeEvents;
-  let labeled = 0;
-  for (let i = 0; i < escapes.length; i++) {
-    const e = escapes[i];
-    if (e.tick > maxTick) break;
-    const p0 = toCanvas(e.x0, e.y0);
-    const p1 = toCanvas(e.x1, e.y1);
-    const grad = ctx.createLinearGradient(p0.px, p0.py, p1.px, p1.py);
-    if (e.overGDead) {
-      grad.addColorStop(0, 'rgba(169, 148, 200, 0.12)');
-      grad.addColorStop(1, '#a994c8');
-    } else {
-      grad.addColorStop(0, 'rgba(159, 185, 204, 0.1)');
-      grad.addColorStop(1, e.isHero ? '#ffffff' : '#9fb9cc');
-    }
-    ctx.save();
-    if (e.overGDead) ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = e.isHero ? 2.6 : 1.5;
-    ctx.beginPath();
-    ctx.moveTo(p0.px, p0.py);
-    ctx.lineTo(p1.px, p1.py);
-    ctx.stroke();
-    ctx.restore();
-
-    if ((e.isHero || e.overGDead || labeled < 2) && progress > 0.75) {
-      if (!e.overGDead) labeled++;
-      ctx.font = `400 11px ${CARD_MONO}`;
-      ctx.fillStyle = e.overGDead ? '#a994c8' : 'rgba(232, 229, 222, 0.8)';
-      const prefix = e.overGDead ? '† ' : '↗ ';
-      ctx.fillText(`${prefix}${lang === 'en' ? e.nameEn : e.nameZh}`, Math.min(x + w - 95, Math.max(x + 8, p1.px - 22)), Math.min(y + h - 10, Math.max(y + 18, p1.py - 6)));
-    }
-  }
-
-  // Silver-white Droplet Postman polyline
-  const verts = replay.dropletVertices;
-  if (verts.length > 1) {
-    ctx.strokeStyle = 'rgba(245, 248, 251, 0.82)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    const v0 = toCanvas(verts[0].x, verts[0].y);
-    ctx.moveTo(v0.px, v0.py);
-    for (let i = 1; i < verts.length; i++) {
-      const v = verts[i];
-      if (v.tick > maxTick) break;
-      const vi = toCanvas(v.x, v.y);
-      ctx.lineTo(vi.px, vi.py);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.restore();
-}
-
-export function buildSharePosterCanvas(summary, t) {
+export function buildSharePosterCanvas(summary, t, demo = false) {
   const W = 1080;
   const H = 1440;
   const canvas = document.createElement('canvas');
@@ -175,7 +37,7 @@ export function buildSharePosterCanvas(summary, t) {
   const sideInk = getComputedStyle(document.documentElement)
     .getPropertyValue(summary.playerSide === 'fleet' ? '--fleet-ink' : '--droplet-ink').trim();
   ctx.fillStyle = sideInk;
-  ctx.fillText(`${sideTag}  #${summary.seedCode}`, W - M, 112);
+  ctx.fillText((demo ? 'AI · ' : '') + `${sideTag}  #${summary.seedCode}`, W - M, 112, W * .56);
   ctx.textAlign = 'left';
 
   ctx.strokeStyle = 'rgba(232, 229, 222, 0.14)';
@@ -185,8 +47,7 @@ export function buildSharePosterCanvas(summary, t) {
   ctx.lineTo(W - M, 140);
   ctx.stroke();
 
-  const rankMap = summary.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
-  const rankInfo = rankMap[summary.rank] || rankMap.D;
+  const rankInfo = reportRank(summary, t);
 
   ctx.fillStyle = '#f5f8fb';
   ctx.font = `400 150px ${cardSerif}`;
@@ -213,7 +74,9 @@ export function buildSharePosterCanvas(summary, t) {
 
   spacing(0);
   const artRect = { x: M, y: 372, w: W - M * 2, h: 640 };
-  drawCalligraphyArt(ctx, summary.replay, artRect, 1.0, null, t.lang);
+  const chart = document.createElement('canvas');
+  reportChart(chart, reportScene(summary, t.lang)).draw();
+  ctx.drawImage(chart, artRect.x, artRect.y, artRect.w, artRect.h);
   ctx.strokeStyle = 'rgba(232, 229, 222, 0.12)';
   ctx.strokeRect(artRect.x + 0.5, artRect.y + 0.5, artRect.w - 1, artRect.h - 1);
 
@@ -282,7 +145,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   if (line) ctx.fillText(line, x, cy);
 }
 
-export function buildShareCopy(summary, t) {
+export function buildShareCopy(summary, t, demo = false) {
   const oppositeSide = summary.playerSide === 'droplet' ? 'fleet' : 'droplet';
   const url = platform.buildChallengeUrl({
     seed: summary.seedCode,
@@ -292,7 +155,7 @@ export function buildShareCopy(summary, t) {
 
   const score = summary.score.toLocaleString();
   const fleet = summary.playerSide === 'fleet';
-  const result = fleet
+  const result = demo ? 'AI · ' + reportComparison(summary, t) : fleet
     ? t.t('challengeFleetResult', { n: summary.escaped })
     : t.t('challengeDropletResult', { n: summary.destroyed, time: formatClock(summary.elapsedSec) });
   const invitation = t.t(fleet ? 'challengeAsDroplet' : 'challengeAsFleet');

@@ -1,6 +1,7 @@
 // V2.0 Focused Single-Mode Deterministic 60Hz Engine
 // Core Innovation: "Kill-Box Postman Auto-Stitching" (Droplet macro-strategy) vs "Box-Command Deep-Sea Breakout" (Fleet)
 
+import { fleetIndex } from './fleetReport.js';
 import { createSeededRNG } from './rng.js';
 import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
@@ -3417,6 +3418,7 @@ export function computeMatchSummary(world) {
       return ship?.heroId === id && ship.state === ShipState.ESCAPED && !ship.overGDead;
     }),
     elapsedSec: Math.round(world.tick / 60),
+    fleetIndex: fleetIndex(world),
     fleetBreakdown: stats.fleets ? stats.fleets.map((f) => ({ ...f })) : null,
     eventLog: world.telemetryHistory ? world.telemetryHistory.slice() : [],
     replay: world.replay,

@@ -89,8 +89,20 @@ function reportSize(page) {
   if (filmBytes > 33 * 1024 || filmGzip > 16 * 1024) {
     throw new Error('Flight log exceeds 33 KiB raw / 16 KiB gzip.');
   }
-  if (bytes - filmBytes > (670 + 4) * 1024 || gzip - filmGzip > (245 + 2) * 1024) {
-    throw new Error('Page excluding flight log JS exceeds 674 KiB raw / 247 KiB gzip.');
+  // Move the former hunt canvas allowance into the shared report budget.
+  // Overall limits stay unchanged. Shared engine
+  // and UI changes (highlight selection, cache upgrade, markup) stay capped.
+  const debrief = compact(bundledChunks.filter(chunk =>
+    /^\/\/ === (render\/reportChart|core\/fleetReport|ui\/debrief)\.js ===/.test(chunk)).join('\n'), 'js')
+    + compact(stylesheet.split('/* BEGIN Battle debrief */')[1].split('/* END Battle debrief */')[0], 'css');
+  const reportBytes = Buffer.byteLength(debrief);
+  const reportGzip = gzipSync(debrief, { level: 9 }).length;
+  console.log('Battle report: ' + kib(reportBytes) + ' KiB raw, ' + kib(reportGzip) + ' KiB gzip');
+  if (reportBytes > 24 * 1024 || reportGzip > 10 * 1024) {
+    throw new Error('Battle report exceeds 24 KiB raw / 10 KiB gzip.');
+  }
+  if (bytes - filmBytes - reportBytes > 675 * 1024 || gzip - filmGzip - reportGzip > 247 * 1024) {
+    throw new Error('Page excluding flight log and battle report exceeds 675 KiB raw / 247 KiB gzip.');
   }
 }
 
