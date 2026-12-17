@@ -398,6 +398,7 @@ for (const testSeed of ['DF-2208', 'REG-D-PRO', 'REG-F-PRO', 'SEED-FLIP-A', 'SEE
   const w = createWorld({ seed: testSeed, playerSide: 'droplet', difficulty: 'normal' });
   const zhSet = new Set();
   const enSet = new Set();
+  const enNormalizedSet = new Set();
   const shipByZh = new Map();
   for (const s of w.ships) {
     if (!s.nameZh || !s.nameEn) fail(`ship-names(${testSeed}): empty name on ship #${s.id}`);
@@ -409,10 +410,15 @@ for (const testSeed of ['DF-2208', 'REG-D-PRO', 'REG-F-PRO', 'SEED-FLIP-A', 'SEE
     const enKey = s.nameEn.toLowerCase();
     if (enSet.has(enKey)) fail(`ship-names(${testSeed}): duplicate nameEn '${s.nameEn}'`);
     enSet.add(enKey);
+    const enNormalizedKey = enKey.replace(/[^a-z0-9]/g, '');
+    if (enNormalizedSet.has(enNormalizedKey)) {
+      fail(`ship-names(${testSeed}): duplicate normalized nameEn '${s.nameEn}'`);
+    }
+    enNormalizedSet.add(enNormalizedKey);
     shipByZh.set(s.nameZh, s);
   }
-  if (zhSet.size !== w.ships.length || enSet.size !== w.ships.length) {
-    fail(`ship-names(${testSeed}): expected ${w.ships.length} unique names, got zh=${zhSet.size} en=${enSet.size}`);
+  if (zhSet.size !== w.ships.length || enSet.size !== w.ships.length || enNormalizedSet.size !== w.ships.length) {
+    fail(`ship-names(${testSeed}): expected ${w.ships.length} unique names, got zh=${zhSet.size} en=${enSet.size} enNormalized=${enNormalizedSet.size}`);
   }
   for (const h of HERO_SHIP_DEFS) {
     if (!shipByZh.has(`${h.zh}号`)) fail(`ship-names(${testSeed}): missing hero ship '${h.zh}号'`);
