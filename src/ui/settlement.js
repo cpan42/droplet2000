@@ -1,3 +1,13 @@
+export function reportRank(s, t) {
+  if (s.playerSide === 'fleet' && s.survivorPair && s.escaped === 2) {
+    return t.lang === 'en'
+      ? { title: 'Twin Lights', quote: 'As the Sun dimmed, each became a star for the other.' }
+      : { title: '两点微光', quote: '太阳暗下去以后，他们成了彼此的星。' };
+  }
+  const ranks = s.playerSide === 'fleet' ? t.dict().ranksFleet : t.dict().ranksDroplet;
+  return ranks[s.rank] || ranks.D;
+}
+
 // The poster uses the first four figures from the same report as the game.
 export function reportStats(s, t) {
   const stat = (key, value) => ({ label: t.t(key), value: String(value) });
@@ -5,9 +15,7 @@ export function reportStats(s, t) {
     return [
       stat('statBreakouts', s.escaped),
       stat('statRescued', s.rescuedCrew.toLocaleString()),
-      stat('statBreakoutRate', Number((100 * s.escaped / s.totalShips).toFixed(2)) + '%'),
-      stat('statHeroEscaped', s.heroEscaped),
-      stat('statLosses', s.destroyed),
+      stat('statHeroEscaped', s.heroEscaped + ' / ' + s.fleetIndex.heroes.length),
       stat('statTime', formatClock(s.elapsedSec)),
     ];
   }

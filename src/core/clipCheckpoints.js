@@ -36,18 +36,27 @@ function captureClipPoint(world, actionIdx) {
 export class ClipCheckpoints {
   recent = [];
   selected = [];
+  // Bound the cost of jumping to arbitrary roster entries. At most eight
+  // extra points per match, independent of the number of escapes.
+  roster = [];
 
   observe(world, moments, actionIdx) {
     if (!world.tick || world.tick % checkpointStride || this.recent[0]?.tick === world.tick ||
         typeof structuredClone !== 'function') return;
     this.recent.unshift(captureClipPoint(world, actionIdx));
+    if (world.playerSide === 'fleet' && world.tick % 1800 === 0) {
+      this.roster.push(this.recent[0]);
+      if (this.roster.length > 8) this.roster = this.roster.filter((_, i) => i % 2 === 0);
+    }
     if (this.recent.length > 5) this.recent.pop();
-    this.selected = this.forClips(battleClips(moments, { replay: world.replay, maxChain: world.droplet.maxChainCount }, Infinity));
+    this.selected = this.forClips(battleClips(moments, { playerSide: world.playerSide, replay: world.replay, maxChain: world.droplet.maxChainCount }, Infinity), false);
   }
 
-  forClips(clips) {
+  forClips(clips, includeRoster = true) {
     const points = [...new Set([...this.recent, ...this.selected])].sort((a, b) => b.tick - a.tick);
-    return points.filter(p => clips.some(clip => points.find(q => q.tick <= clip.start) === p));
+    const selected = points.filter(p => clips.some(clip => points.find(q => q.tick <= clip.start) === p));
+    if (!includeRoster || !this.roster.length) return selected;
+    return [...new Set([...selected, ...this.roster])].sort((a, b) => b.tick - a.tick);
   }
 }
 

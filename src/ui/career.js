@@ -136,6 +136,24 @@ export function renderArchive(store, t, recent = [], playLog) {
 }
 
 export function momentTitle(clip, t) {
+  const en = t.lang === 'en';
+  const name = en ? clip.nameEn : clip.nameZh;
+  const fleet = en ? {
+    ship: 'Breakout', sunk: 'Final signal', close: 'Narrow escape', cloud: 'A cloud of steel',
+    hero: 'Flagship saved', history: 'Third ship through', breakout: 'First breakout',
+    formation: clip.count + ' ships in 10 seconds', brake: 'Magnetic brake', signal: 'Final transmission',
+  } : {
+    ship: '成功突围', sunk: '最后的信号', close: '极限逃脱', cloud: '舍身铸云',
+    hero: '名舰脱险', history: '第三艘突围', breakout: '首舰突围',
+    formation: '集群突围 · 10 秒内 ' + clip.count + ' 艘', brake: '电磁急停', signal: '最后一次通讯',
+  };
+  if (name && clip.kind === 'escape') fleet.escape = en ? 'Last breakout' : '末舰突围';
+  if (fleet[clip.kind]) {
+    let detail = name || '';
+    if (clip.kind === 'close') detail += ' · ' + Math.round(clip.km) + ' km';
+    if (clip.kind === 'cloud' && clip.count) detail = clip.count + (en ? ' ships committed' : ' 艘战舰驰援');
+    return fleet[clip.kind] + (detail ? ' · ' + detail : '');
+  }
   const names = t.lang === 'en' ? {
     first: 'First impact', dragon: 'Silver Dragon · ' + clip.count + ' kills in 1s',
     chain: 'Longest chain ×' + clip.count, cut: 'Outer interception', escape: 'Last escape',
@@ -146,10 +164,10 @@ export function momentTitle(clip, t) {
   return names[clip.kind];
 }
 
-export function renderMoments(clips, t, play) {
+export function renderMoments(clips, t, play, fleet = false) {
   const root = document.getElementById('battle-moments');
   root.classList.toggle('hidden', !clips.length);
-  root.replaceChildren(careerNode('h3', 'archive-heading', t.lang === 'en' ? 'Highlights' : '精彩时刻'));
+  root.replaceChildren(careerNode('h3', 'archive-heading', fleet ? (t.lang === 'en' ? 'Command highlights' : '指挥高光') : (t.lang === 'en' ? 'Highlights' : '精彩时刻')));
   for (const clip of clips) {
     const button = careerNode('button', 'moment');
     button.append(careerNode('span', 'mono', formatClock(clip.tick / 60)), careerNode('span', '', momentTitle(clip, t)));

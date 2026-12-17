@@ -23,7 +23,8 @@ import { ProceduralAudio } from './audio/audio.js';
 import { medals, readCareer, recordCareer, recordMilestone } from './core/career.js';
 import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
 import { renderBestLines, renderCareerResult, renderArchive, renderMoments } from './ui/career.js';
-import { formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
+import { renderFleetReport } from './ui/fleetReport.js';
+import { reportRank, formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
 import { drawCalligraphyArt, buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
 import { drawManualBackdrop } from './render/manualBackdrop.js';
 import { renderTutorialModalContent, clearManualLibrary } from './ui/fieldManual.js';
@@ -1161,8 +1162,7 @@ function populateSettlementUI() {
   $('settlement-overlay').classList.toggle('archived', Boolean(app.archivedReport));
   $('btn-settle-title').textContent = '← ' + t.t(app.archivedReport ? 'btnMyBattles' : 'backTitle');
   $('btn-settle-battles').textContent = t.t(app.archivedReport ? 'backTitle' : 'btnMyBattles');
-  const rankMap = s.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
-  const rankInfo = rankMap[s.rank] || rankMap.D;
+  const rankInfo = reportRank(s, t);
 
   const isDailyMatch = Boolean(dailyMatchKey && s.seedCode === dailySeedCode(dailyMatchKey));
   $('settle-seed-badge').textContent = isDailyMatch
@@ -1176,7 +1176,7 @@ function populateSettlementUI() {
   $('settle-score-label').textContent = t.t('statScore');
   $('settle-score').textContent = s.score.toLocaleString();
   renderCareerResult(careerResult, s.playerSide, t, () => app.archivedReport ? returnToBattles(true) : openBattlesModal('settlement', true));
-  renderMoments(clips, t, playMoment);
+  renderMoments(clips, t, playMoment, s.playerSide === 'fleet');
   $('settle-quote').textContent = rankInfo.quote;
   // Only a personally completed match has a career result. Never unlock via imported recordings.
   const log = $('survivor-link');
@@ -1192,9 +1192,7 @@ function populateSettlementUI() {
   $('settle-stats').innerHTML = reportStats(s, t).map(({ label, value }) =>
     `<div class="stat-box"><div class="k">${escapeHtml(label)}</div><div class="v mono">${escapeHtml(value)}</div></div>`
   ).join('');
-  $('settle-enemy-line').textContent = s.playerSide === 'fleet'
-    ? t.t('statEnemy', { chain: s.maxChain, cuts: s.spearCuts }) : '';
-
+  $('settle-enemy-line').textContent = '';
   $('settle-casualty').textContent = s.playerSide === 'droplet'
     ? t.t('casualtyNoteDroplet', { n: s.vaporizedCrew.toLocaleString() })
     : t.t('casualtyNoteFleet', { n: s.rescuedCrew.toLocaleString() });
@@ -1214,14 +1212,12 @@ function populateSettlementUI() {
 
   const distEl = $('settle-dist-line');
   distEl.textContent = '';
-  if (s.totalDistance) {
-    distEl.textContent = s.playerSide === 'droplet'
-      ? t.t('distLineDroplet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill, bonus: s.distanceBonus || 0 })
-      : t.t('distLineFleet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill });
+  if (s.totalDistance && s.playerSide === 'droplet') {
+    distEl.textContent = t.t('distLineDroplet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill, bonus: s.distanceBonus || 0 });
   }
 
   const flEl = $('settle-fleets-line');
-  if (flEl && s.fleetBreakdown) {
+  if (s.playerSide === 'droplet' && flEl && s.fleetBreakdown) {
     const a = s.fleetBreakdown[0];
     const e = s.fleetBreakdown[1];
     const na = s.fleetBreakdown[2];
@@ -1258,6 +1254,7 @@ function populateSettlementUI() {
     $('coach-card-diag').textContent = diag;
   }
 
+  renderFleetReport(currentReport(), t, playMoment, showToast);
   $('btn-snap-esc').classList.toggle('hidden', !s.replay.pivotalFirstEscape);
   $('btn-snap-chain').classList.toggle('hidden', !s.replay.pivotalMaxChain);
 
@@ -1840,6 +1837,16 @@ async function showBattleDetails(rec, button) {
       get checkpoints() { return report.checkpoints; }, // May arrive after an older report opens.
       scroll: $('battles-list').scrollTop, opener: button,
     };
+    const opened = app.archivedReport;
+    report.upgrade?.then(updated => {
+      if (!updated || opened !== app.archivedReport) return;
+      opened.summary = updated.summary;
+      opened.clips = updated.clips;
+      if (app.screen === 'settlement') {
+        renderMoments(updated.clips, t, playMoment, true);
+        opened.refreshFates?.(updated.summary);
+      }
+    });
     app.playerSide = rec.playerSide;
     app.seed = rec.seed;
     app.difficulty = rec.difficulty;
@@ -2532,7 +2539,7 @@ function frame(now) {
     renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip);
   }
 
-  if (app.screen === 'settlement' && currentReport().summary) {
+  if (app.screen === 'settlement' && currentReport().summary?.playerSide === 'droplet') {
     app.replayAnimTime = Math.min(3.0, app.replayAnimTime + rawDt);
     drawCalligraphyArt(
       replayCtx,

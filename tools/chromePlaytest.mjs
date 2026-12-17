@@ -610,6 +610,27 @@ async function runDesktopPlaytest() {
     await cdp.pressKey('Escape', 'Escape');
     if (await cdp.evalJS("document.querySelector('.btn-rep-share').offsetWidth || !document.activeElement.matches('.btn-rep-more')")) throw new Error('Replay actions did not close');
 
+    // The fleet report must use crewed ships from the real, packaged replay.
+    await cdp.evalJS("document.querySelectorAll('.battle-item.featured .btn-rep-details')[1].click()");
+    await cdp.waitForVisible('#fleet-chart');
+    const fleetReportOk = await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 248 &&
+      document.querySelector('#btn-snap-chain').offsetWidth === 0 &&
+      document.querySelector('#survivor-link').offsetWidth === 0 &&
+      document.querySelector('#fleet-list').scrollHeight > document.querySelector('#fleet-list').clientHeight`);
+    if (!fleetReportOk) throw new Error('Missing fleet roster or incorrect report side');
+    await cdp.clickSelector('#fleet-snap button:last-child');
+    if (!await cdp.evalJS("document.querySelector('.fleet-entry:last-child').matches('.selected')")) {
+      throw new Error('Last breakout did not select the final ship');
+    }
+    await cdp.clickSelector('#fleet-tabs button:nth-child(2)');
+    if (!await cdp.evalJS("document.querySelectorAll('.fleet-entry.flagship').length === 6")) {
+      throw new Error('Incomplete flagship report');
+    }
+    await cdp.clickSelector('#fleet-tabs button:last-child');
+    await cdp.waitForVisible('#event-log-list .event-log-row');
+    await cdp.pressKey('Escape', 'Escape');
+    await cdp.waitForVisible('.btn-rep-details');
+
     // An old recording has no saved report. Reconstruct it without launching the player.
     await cdp.clickSelector('.btn-rep-details');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');

@@ -4993,3 +4993,109 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   .flight-caption { bottom: 18%; font-size: 13px; }
   .flight-caption h2 { font-size: 1.6em; }
 }
+
+/* BEGIN Fleet debrief */
+#settlement-overlay[data-side="fleet"] {
+  background: radial-gradient(ellipse 62% 78% at 9% -12%, #613d264a, transparent), #070606f7;
+  --hair: #e4e2db22;
+}
+[data-side="fleet"] .settlement-grid { grid-template-columns: minmax(0,29fr) minmax(0,40fr) minmax(0,31fr); }
+[data-side="fleet"] :is(#replay-canvas, #replay-canvas + .snap-row, .settle-epilogue),
+[data-side="fleet"] .settle-event-panel:not(.show-log) :is(.settle-event-head, .event-log-filters, .event-log-list),
+.show-log :is(#fleet-list, #fleet-filters, #fleet-foot, #survivor-link) { display:none; }
+[data-side="fleet"] .rank-badge.r-top { font-size: clamp(48px, 4.5vw, 66px); }
+[data-side="fleet"] .rank-title { color:#f5e8d1; font-size: clamp(18px,1.55vw,24px); }
+[data-side="fleet"] .stat-box:first-child .v, [data-side="fleet"] .coach-card-title { color:var(--fleet-ink); }
+[data-side="fleet"] .coach-card-title { font-size:12px; letter-spacing:.06em; }
+#fleet-progress { display:block; width:100%; height:2px; margin:9px 0; appearance:none; border:none; background:var(--hair); accent-color:var(--fleet-ink); }
+#fleet-progress::-webkit-progress-bar { background:var(--hair); }
+#fleet-progress::-webkit-progress-value { background:linear-gradient(90deg,#916948,var(--fleet-ink)); }
+#fleet-progress::-moz-progress-bar { background:var(--fleet-ink); }
+#fleet-end { grid-column:1/-1; text-align:center; color:#dbcdb7; font:16px/1.6 var(--serif); letter-spacing:.1em; margin-top:24px; }
+#fleet-end::before, #fleet-end::after { content:'◇'; color:#9f855e; font-size:11px; margin-inline:1.4em; }
+#fleet-art { position:relative; }
+#fleet-chart { display:block; width:100%; border:1px solid var(--hair); }
+#fleet-caption, #fleet-chart-title { position:absolute; left:4%; pointer-events:none; letter-spacing:.12em; text-shadow:0 1px 4px #000; }
+#fleet-chart-title { top:4%; font:14px var(--serif); color:#d4c7ad; }
+#fleet-caption { bottom:48px; color:var(--fleet-ink); font:12px var(--mono); }
+#fleet-snap { margin:6px 0 0; gap:8px; }
+#fleet-snap .active { color:var(--fleet-ink); border-bottom-color:currentColor; }
+[data-side="fleet"] #btn-watch-this-replay { margin:8px 0 0; align-self:flex-end; font-size:12px; border:none; background:none; min-height:32px; padding:0; }
+[data-side="fleet"] #battle-moments .archive-heading { margin:-32px 0 0; width:49%; color:var(--ink); font:15px/32px var(--serif); }
+[data-side="fleet"] #battle-moments .moment { min-height:36px; text-align:left; }
+[data-side="fleet"] .moment:hover, .fleet-entry:hover, .fleet-entry.selected { color:var(--fleet-ink); background:linear-gradient(90deg,#eab97114,#dfb97008); }
+[data-side="fleet"] .settle-event-panel { max-height:none; font-size:13px; }
+:where(#fleet-tabs,#fleet-filters,#fleet-foot,#fleet-list) button:where(:not(.pill-btn)) {
+  font:inherit; color:inherit; background:none; border:0; cursor:pointer;
+}
+:where(#fleet-tabs,#fleet-filters,#fleet-foot,#fleet-list) button:hover { color:var(--ink); }
+#fleet-tabs, #fleet-filters, #fleet-foot { display:flex; align-items:center; justify-content:space-between; color:var(--ink-2); flex-shrink:0; }
+#fleet-tabs { border-bottom:1px solid var(--hair); margin-bottom:4px; }
+#fleet-tabs button { padding:5px 0 12px; letter-spacing:.04em; border-bottom:2px solid transparent; }
+#fleet-tabs .active { color:var(--fleet-ink); border-color:currentColor; }
+#fleet-filters { min-height:46px; font-size:12px; gap:6px; }
+#fleet-filters button { min-height:32px; }
+#fleet-filters .active { color:var(--ink); }
+#fleet-filters input { background:none; outline-offset:2px; border:none; border-bottom:1px solid var(--hair); color:var(--ink); padding:5px; min-width:0; flex:1; }
+#fleet-foot { margin-top:10px; font-size:11px; min-height:28px; }
+#fleet-foot button { padding:6px 0; }
+.fleet-find { width:25px; position:relative; }
+.fleet-find::before, .fleet-find::after { content:''; position:absolute; right:6px; top:9px; width:10px; height:10px; border:1px solid; border-radius:50%; }
+.fleet-find::after { right:2px; top:21px; width:7px; height:0; border-width:1px 0 0; transform:rotate(45deg); }
+.region-0 { --region:var(--f-asian); }
+.region-2 { --region:var(--f-american); }
+.region-1 { --region:var(--f-european); }
+#fleet-filters button:is(.region-0,.region-1,.region-2)::before { content:''; display:inline-block; width:6px; height:6px; margin-right:5px; background:var(--region); vertical-align:middle; }
+#fleet-list { flex:1 1 0; overflow:auto; min-height:0; scrollbar-width:thin; scrollbar-color:var(--hair-2) transparent; }
+#fleet-list>.pill-btn { display:block; margin-top:14px; }
+.fleet-entry { display:flex; border-bottom:1px solid var(--hair); min-height:44px; }
+.fleet-entry.selected { box-shadow:inset 2px 0 var(--fleet-ink); }
+.fleet-choose { display:grid; grid-template-columns:2.5em 1fr 4.4em 3.4em; flex:1; align-items:center; text-align:left; min-width:0; }
+.fleet-choose span:first-child, .fleet-choose time { font:11px var(--mono); text-align:center; color:var(--ink-2); }
+.fleet-choose span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:4px; }
+.fleet-choose span:nth-child(3) { font-size:11px; color:var(--region); }
+.fleet-choose time { text-align:right; }
+.flagship .fleet-choose span { color:var(--fleet-ink); }
+.missing .fleet-choose span { color:var(--ink-2); }
+.fleet-play { width:28px; color:var(--ink-2); }
+.fleet-play::after { content:''; display:inline-block; border:4px solid transparent; border-left:6px solid currentColor; margin-left:9px; }
+[data-side="fleet"] #survivor-link { margin:12px 0 0; padding:14px; border-block:1px solid #abd2ef42; background:radial-gradient(ellipse at 80% 50%,#394a565e,transparent 68%),#091015; color:#c8dcec; }
+@media(min-width:1061px) {
+  [data-side="fleet"] .settle-event-panel { contain:size; }
+  #settlement-overlay[data-side="fleet"] .settlement-card { max-width:1540px; padding-block:12px; max-height:98vh; }
+}
+@media(max-width:1060px) {
+  [data-side="fleet"] .settle-event-panel { order:0; height:390px; }
+  #fleet-end { margin-top:6px; }
+}
+@media(max-width:680px) {
+  #fleet-art { margin-top:16px; }
+  [data-side="fleet"] #btn-watch-this-replay { align-self:flex-end; width:auto; }
+  [data-side="fleet"] #battle-moments { order:0; }
+  [data-side="fleet"] .settle-event-panel { order:4; }
+  #fleet-end { order:6; font-size:14px; padding-block:10px; }
+  #fleet-tabs { font-size:12px; }
+  #fleet-filters { font-size:11px; }
+  #fleet-snap { gap:0; }
+  #fleet-snap button { padding-inline:6px; }
+}
+#fleet-filters input { user-select:text; -webkit-user-select:text; }
+#fleet-list { touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+@media(min-width:1061px) and (max-height:790px){
+  [data-side="fleet"] #battle-moments .moment { min-height:29px; }
+  [data-side="fleet"] #fleet-end { margin-top:10px; font-size:14px; }
+  #fleet-art { width:min(100%,54.3vh); margin-inline:auto; }
+  [data-side="fleet"] .settle-actions { margin-top:9px; padding-top:9px; }
+  [data-side="fleet"] .settlement-grid { margin-top:12px; }
+}
+
+#fleet-export { display:flex; flex-wrap:wrap; gap:6px; }
+[data-side="fleet"] .settle-actions-main { order:1; flex-direction:row-reverse; }
+[data-side="fleet"] #btn-export-png { display:none; }
+[data-side="fleet"] #btn-settle-replay { background:#ebddc2; border-color:#ebddc2; }
+[data-side="fleet"] #btn-settle-replay:hover { background:#fff0d4; }
+@media(max-width:680px) {
+  #fleet-export { margin:8px 0; }
+  [data-side="fleet"] .settle-actions-main { order:-1; }
+}
+/* END Fleet debrief */

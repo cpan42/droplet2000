@@ -271,7 +271,6 @@
           </div>
           <div id="career-result" class="career-result hidden"></div>
           <div id="settle-quote" class="settle-quote"></div>
-          <button id="survivor-link" class="hidden" type="button" aria-haspopup="dialog"></button>
           <div id="settle-history" class="settle-history"></div>
 
           <div id="settle-stats" class="stats-mini-grid"></div>
@@ -288,6 +287,7 @@
 
           <div id="coach-card" class="coach-card">
             <div id="coach-card-title" class="coach-card-title">战术复盘</div>
+            <progress id="fleet-progress" class="hidden"></progress>
             <div id="coach-card-diag" class="coach-card-diag"></div>
             <div class="coach-card-btns">
               <button id="btn-coach-same-seed" class="pill-btn"></button>
@@ -296,6 +296,11 @@
         </section>
 
         <section class="settle-map">
+          <div id="fleet-art" class="hidden">
+            <canvas id="fleet-chart"></canvas>
+            <span id="fleet-chart-title"></span><span id="fleet-caption"></span>
+            <div id="fleet-snap" class="snap-row"></div>
+          </div>
           <canvas id="replay-canvas" width="840" height="630"></canvas>
           <div class="snap-row">
             <button id="btn-snap-full" class="pill-btn snap-btn active"></button>
@@ -311,6 +316,11 @@
         </section>
 
         <section id="settle-event-panel" class="settle-event-panel">
+          <div id="fleet-tabs" class="hidden"></div>
+          <div id="fleet-filters" class="hidden"></div>
+          <div id="fleet-list" class="hidden"></div>
+          <button id="survivor-link" class="hidden" type="button" aria-haspopup="dialog"></button>
+          <div id="fleet-foot" class="hidden"></div>
           <div class="settle-event-head">
             <div id="t-event-log-title" class="settle-event-title">战局回顾</div>
             <button id="btn-copy-event-log" class="pill-btn">复制日志</button>
@@ -320,6 +330,7 @@
         </section>
       </div>
 
+      <div id="fleet-end" class="hidden"></div>
       <div id="daily-submit-bar" class="daily-submit-bar hidden">
         <div class="daily-submit-head">
           <span id="t-daily-submit-title" class="daily-submit-title">竞技场战绩</span>
@@ -336,6 +347,10 @@
       </div>
 
       <div class="controls-row settle-actions">
+        <div id="fleet-export" class="hidden">
+          <button id="fleet-png" class="pill-btn"></button>
+          <button id="fleet-copy" class="pill-btn"></button>
+        </div>
         <div class="settle-actions-main">
           <button id="btn-settle-replay" class="pill-btn primary"></button>
           <button id="btn-settle-swap" class="pill-btn"></button>

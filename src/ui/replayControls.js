@@ -238,7 +238,7 @@ export function createReplayControls({
   }
 
   function focusMoment(clip, snap = false) {
-    const target = clip.kind === 'escape' ? app.world.ships[clip.shipId] || clip : app.world.droplet;
+    const target = app.world.ships[clip.shipId] || app.world.droplet;
     camera.panToWorld(target.x, target.y, snap);
   }
 

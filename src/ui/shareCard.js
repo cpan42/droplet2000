@@ -1,6 +1,8 @@
 // 3-Second "Calligraphy of Destruction" Replay, Pivotal Snapshots & 1080x1440 Star-Map Share Poster (V2.0)
 
-import { reportStats, reportComparison, formatClock } from './settlement.js';
+import { breakoutChart } from '../render/breakoutChart.js';
+import { fleetRoster } from '../core/fleetReport.js';
+import { reportRank, reportStats, reportComparison, formatClock } from './settlement.js';
 import { ShipState } from '../core/world.js';
 import { platform } from '../core/platform.js';
 
@@ -185,8 +187,7 @@ export function buildSharePosterCanvas(summary, t) {
   ctx.lineTo(W - M, 140);
   ctx.stroke();
 
-  const rankMap = summary.playerSide === 'droplet' ? t.dict().ranksDroplet : t.dict().ranksFleet;
-  const rankInfo = rankMap[summary.rank] || rankMap.D;
+  const rankInfo = reportRank(summary, t);
 
   ctx.fillStyle = '#f5f8fb';
   ctx.font = `400 150px ${cardSerif}`;
@@ -213,7 +214,13 @@ export function buildSharePosterCanvas(summary, t) {
 
   spacing(0);
   const artRect = { x: M, y: 372, w: W - M * 2, h: 640 };
-  drawCalligraphyArt(ctx, summary.replay, artRect, 1.0, null, t.lang);
+  if (summary.playerSide === 'fleet') {
+    const chart = document.createElement('canvas');
+    breakoutChart(chart, fleetRoster(summary, t.lang)).draw();
+    ctx.drawImage(chart, artRect.x, artRect.y, artRect.w, artRect.h);
+  } else {
+    drawCalligraphyArt(ctx, summary.replay, artRect, 1.0, null, t.lang);
+  }
   ctx.strokeStyle = 'rgba(232, 229, 222, 0.12)';
   ctx.strokeRect(artRect.x + 0.5, artRect.y + 0.5, artRect.w - 1, artRect.h - 1);
 

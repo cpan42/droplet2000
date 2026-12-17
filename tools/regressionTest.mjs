@@ -39,7 +39,7 @@ import { openingQuotes, closingQuotes, quoteSource } from '../src/config/quotes.
 import { createQuotePicker } from '../src/ui/openingQuote.js';
 import { I18N, createTranslator } from '../src/core/i18n.js';
 import { CANONICAL_SHIPS, HERO_SHIP_DEFS } from '../src/core/names.js';
-import { reportComparison, reportEvents, reportStats } from '../src/ui/settlement.js';
+import { reportComparison, reportEvents, reportStats, formatClock } from '../src/ui/settlement.js';
 import { buildShareCopy } from '../src/ui/shareCard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -189,9 +189,9 @@ for (const rec of FEATURED_REPLAYS) {
     }
     const stats = reportStats(s, t);
     const expected = s.playerSide === 'fleet'
-      ? [s.escaped, s.rescuedCrew.toLocaleString(), s.escaped * 100 / s.totalShips + '%', w.stats.heroEscaped]
+      ? [s.escaped, s.rescuedCrew.toLocaleString(), w.stats.heroEscaped + ' / 6', formatClock(s.elapsedSec)]
       : [s.destroyed, s.escaped, '×' + s.maxChain, s.spearCuts];
-    if (stats.length !== 6 || expected.some((value, i) => stats[i].value !== String(value))) {
+    if (stats.length !== (s.playerSide === 'fleet' ? 4 : 6) || expected.some((value, i) => stats[i].value !== String(value))) {
       fail(`Incorrect ${lang} report figures for ${rec.id}`);
     }
     if (s.playerSide === 'fleet') {

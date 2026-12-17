@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
+import { battleClips, collectMoments, shipClip } from '../src/core/highlights.js';
+import { fleetRoster } from '../src/core/fleetReport.js';
+import { reportRank } from '../src/ui/settlement.js';
+import { createTranslator } from '../src/core/i18n.js';
+import { updateBattleReports } from '../src/core/reportStore.js';
+import { loadBattleReport } from '../src/core/reportLoader.js';
+
+const w = createWorld({ seed: 'DF-2208', playerSide: 'fleet' });
+const zh = createTranslator('zh');
+const m = {};
+const record = { id: 'fleet-test', seed: 'DF-2208', playerSide: 'fleet', exactTicks: 5000, actions: [] };
+function exit(id, tick, distance, overGDead = false) {
+  const ship = w.ships[id];
+  ship.overGDead = overGDead;
+  ship.state = ShipState.ESCAPED;
+  if (!overGDead) {
+    w.stats.escaped++;
+    if (ship.heroId) w.stats.heroEscaped++;
+  }
+  w.replay.escapeEvents.push({
+    shipId: id, tick, x0: 2900, y0: 0, x1: 3600, y1: 0,
+    nameZh: ship.nameZh, nameEn: ship.nameEn, isHero: !!ship.heroId, overGDead,
+  });
+  w.droplet.x = 3600 - distance;
+  w.droplet.y = 0;
+  collectMoments(m, w);
+}
+const clips = () => battleClips(m, computeMatchSummary(w), record.exactTicks);
+exit(w.heroMap.ark, 300, 1, true);
+assert.deepEqual(clips().map(c => c.kind), ['signal']);
+assert.equal(fleetRoster(computeMatchSummary(w), 'zh').ships.length, 0);
+w.events.push({ type: 'focus_pin_salvo', tick: 330 }, { type: 'cloud_cage_launch', tick: 510, count: 7 },
+  { type: 'kamikaze_impact', tick: 540 }, { type: 'dragon_overheat', tick: 620 });
+collectMoments(m, w);
+w.events.length = 0;
+assert.deepEqual(clips().map(c => c.kind), ['brake', 'cloud', 'signal']);
+assert.equal(clips()[1].count, 7);
+exit(w.heroMap.quantum, 800, 121);
+assert.equal(m.close, undefined);
+exit(w.heroMap.bronze, 980, 37);
+const pair = computeMatchSummary(w);
+assert.equal(reportRank(pair, zh).title, '两点微光');
+const roster = fleetRoster(pair, 'zh');
+assert.deepEqual(roster.ships.map(s => s.name), ['量子号', '青铜时代号']);
+assert.equal(roster.fates.length, 6);
+assert.equal(roster.fates.find(h => h.shipId === w.heroMap.ark).fate, 'lost');
+assert.equal(fleetRoster(pair, 'en').ships[0].name, 'Quantum');
+assert.equal(clips().find(c => c.kind === 'close').km, 37);
+const ordinary = w.ships.filter(s => !s.heroId).slice(0, 7);
+for (const [i, ship] of ordinary.entries()) exit(ship.id, 1100 + 100 * i, 900);
+const summary = computeMatchSummary(w);
+const all = fleetRoster(summary, 'zh');
+assert.equal(all.ships.length, 9);
+assert.equal(reportRank(summary, zh).title, '文明的火种');
+assert.ok(all.ships.every(s => s.fleet === w.ships[s.shipId].fleet && Number.isFinite(s.x)));
+assert.ok(clips().some(c => c.kind === 'formation' && c.count === 7));
+assert.ok(clips().every(c => !['dragon', 'cut', 'chain', 'first'].includes(c.kind)));
+assert.equal(clips().at(-1).shipId, ordinary.at(-1).id);
+assert.equal(shipClip({tick:4999},5000).end, 5000);
+
+// Simulate a pre-upgrade cache with no Worker support. Preserve personal
+// context and reconstruct the roster without replaying a whole match.
+delete summary.fleetIndex;
+const careerResult = { earned: [], status: 'first' };
+await updateBattleReports(record, { summary, careerResult, clips: [{kind:'chain'}], checkpoints: [] });
+const restored = await loadBattleReport(record, () => assert.fail('unexpected loading screen'), new AbortController().signal);
+assert.equal(restored.careerResult, careerResult);
+assert.equal(await restored.upgrade, null);
+assert.deepEqual(fleetRoster(restored.summary, 'zh').ships, all.ships);
+assert.ok(!restored.clips.some(c => c.kind === 'chain'));
+console.log('PASS Fleet report: crewed exits, flagship fates, highlights and legacy cache');
