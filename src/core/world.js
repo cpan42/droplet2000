@@ -3411,6 +3411,11 @@ export function computeMatchSummary(world) {
     vaporizedCrew: (K + (stats.overGEscaped || 0)) * crewPerShip,
     rescuedCrew,
     heroEscaped: stats.heroEscaped,
+    // ESCAPED also includes empty hulls. Match the two crewed ships by stable IDs.
+    survivorPair: playerSide === 'fleet' && ['bronze', 'quantum'].every(id => {
+      const ship = world.ships[world.heroMap[id]];
+      return ship?.heroId === id && ship.state === ShipState.ESCAPED && !ship.overGDead;
+    }),
     elapsedSec: Math.round(world.tick / 60),
     fleetBreakdown: stats.fleets ? stats.fleets.map((f) => ({ ...f })) : null,
     eventLog: world.telemetryHistory ? world.telemetryHistory.slice() : [],

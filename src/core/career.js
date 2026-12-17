@@ -64,6 +64,7 @@ export const medals = [
   ['beacon', 'fleet', '灯塔', 'Beacon', '掩护一艘名舰突围', 'Save a named flagship', s => s.heroEscaped >= 1],
   ['earth', 'fleet', '星舰地球', 'Starship Earth', '单局突围 120 艘或以上', 'Save at least 120 ships', s => s.escaped >= 120],
   ['dawn', 'fleet', '改写历史', 'Rewrite History', '单局突围 200 艘或以上', 'Save at least 200 ships', s => s.escaped >= 200],
+  ['twinLights', 'fleet', '两点微光', 'Twin Lights', '在同一局中护送青铜时代号和量子号载人逃逸', 'Save both Bronze Age and Quantum with their crews in one battle', s => s.survivorPair, true],
   ['lone', 'fleet', '幸存者', 'Sole Survivor', '仅有 1 艘载人战舰突围', 'Finish with exactly 1 crewed ship saved', s => s.escaped === 1, true],
 ];
 

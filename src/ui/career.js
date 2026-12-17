@@ -71,10 +71,11 @@ const insignia = {
   beacon: 'M9 19L12 8L15 19M5 12L9 10M15 10L19 12M7 6L9 8M15 8L17 6',
   earth: 'M4 12H20M12 4Q4 12 12 20Q20 12 12 4M6 8H18M6 16H18',
   dawn: 'M4 15H20M7 15A5 5 0 0 1 17 15M12 4V8M5 7L8 10M16 10L19 7M8 18H16',
+  twinLights: 'M4 14L10 10L9 13ZM11 10L19 5L17 9ZM4 18L14 13',
   lone: 'M5 17L19 7L15 15L5 17ZM6 9L10 7',
 };
 
-export function renderArchive(store, t, recent = []) {
+export function renderArchive(store, t, recent = [], playLog) {
   const profile = readCareer(store);
   const total = Object.keys(profile.awards).length;
   const en = t.lang === 'en';
@@ -122,6 +123,11 @@ export function renderArchive(store, t, recent = []) {
       info.append(careerNode('strong', '', secret ? (en ? 'Hidden achievement' : '隐藏成就') : en ? english : zh));
       if (!secret) info.append(careerNode('small', '', en ? description : hint));
       if (date) info.append(careerNode('time', 'mono', (recent.includes(id) ? (en ? 'NEW · ' : '本局解锁 · ') : '') + new Date(date).toLocaleDateString(t.lang)));
+      if (date && id === 'twinLights' && playLog) {
+        const watch = careerNode('button', 'medal-link', en ? 'View flight log  ›' : '查看航行日志  ›');
+        watch.onclick = playLog;
+        info.append(watch);
+      }
       item.append(mark, info);
       grid.append(item);
     }

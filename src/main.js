@@ -67,6 +67,7 @@ import { FirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
 import { closingQuotes, quoteSource } from './config/quotes.js';
 import { createQuotePicker } from './ui/openingQuote.js';
 import { createPauseTips } from './ui/pauseTips.js';
+import { createFlightLog } from './ui/flightLog.js';
 import { createAboutPage } from './ui/about.js';
 import { initFeedback } from './ui/feedback.js';
 import { observeVisit } from './core/journey.js';
@@ -1177,6 +1178,11 @@ function populateSettlementUI() {
   renderCareerResult(careerResult, s.playerSide, t, () => app.archivedReport ? returnToBattles(true) : openBattlesModal('settlement', true));
   renderMoments(clips, t, playMoment);
   $('settle-quote').textContent = rankInfo.quote;
+  // Only a personally completed match has a career result. Never unlock via imported recordings.
+  const log = $('survivor-link');
+  log.classList.toggle('hidden', !(careerResult && s.playerSide === 'fleet' && s.survivorPair));
+  log.textContent = t.lang === 'en' ? 'Two lights at the edge of the Solar System  ·  View flight log  ›'
+    : '太阳系边缘，仍有两点微光  ·  查看航行日志  ›';
   // Empty hulls that crossed the ring cannot carry on the fleet.
   const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
   $('settle-fleet-lost').textContent = fleetLost ? closingQuotes.fleetLost[t.lang] : '';
@@ -1309,7 +1315,7 @@ canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if ($('mix-dialog').open) return;
+  if (flightLog.opened || $('mix-dialog').open) return;
   if ($('arena-dialog').open) {
     if (e.code === 'Escape' && !e.isComposing) {
       e.preventDefault();
@@ -1791,7 +1797,7 @@ function formatDateShort(ts) {
 function announceMilestone(id, date) {
   if (!recordMilestone(platform, id, date)) return '';
   if (!$('battles-overlay').classList.contains('hidden')) {
-    renderArchive(platform, t, app.battlesReturnScreen === 'settlement' ? app.careerResult?.earned : []);
+    renderArchive(platform, t, app.battlesReturnScreen === 'settlement' ? app.careerResult?.earned : [], flightLog.open);
   }
   const medal = medals.find(item => item[0] === id);
   return t.lang === 'en' ? 'Achievement unlocked · ' + medal[3] : '解锁成就 · ' + medal[2];
@@ -1897,7 +1903,7 @@ $('tab-career').onclick = () => selectVaultPage(true);
 $('tab-replays').onclick = () => selectVaultPage(false);
 
 function openBattlesModal(returnScreen = app.screen, archive = false) {
-  renderArchive(platform, t, returnScreen === 'settlement' ? app.careerResult?.earned : []);
+  renderArchive(platform, t, returnScreen === 'settlement' ? app.careerResult?.earned : [], flightLog.open);
   selectVaultPage(archive);
   $('career-archive').scrollTop = 0;
   trackUiAction('my_battles_open');
@@ -2249,7 +2255,7 @@ function drawTitleBattle(now) {
 }
 
 function soundScene() {
-  if (aboutPage.opened || app.tutOpen) return 'silence';
+  if (flightLog.opened || aboutPage.opened || app.tutOpen) return 'silence';
   if (app.dailyModal.open) return 'arena';
   if (!$('battles-overlay').classList.contains('hidden')) return 'vault';
   if (app.obActive) return app.screen === 'playing' ? 'training' : 'silence';
@@ -2270,6 +2276,7 @@ function frame(now) {
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
   audio.update(soundScene(), app.world);
+  if (flightLog.opened) return flightLog.frame(now);
   const isTitle = app.screen === 'title';
   if (now >= nextReportWarmup) {
     nextReportWarmup = now + 250;
@@ -2589,6 +2596,8 @@ const {
 const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
 const mixer = createMixer(audio, platform, t, toggleAudioMute);
+const flightLog = createFlightLog(t, audio, titleMotion);
+$('survivor-link').onclick = flightLog.open;
 const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());
 $('mix-dialog').addEventListener('close', () => aboutPage.syncAudio());
 window.addEventListener('resize', resizeCanvas);

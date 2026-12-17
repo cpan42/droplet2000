@@ -271,6 +271,7 @@
           </div>
           <div id="career-result" class="career-result hidden"></div>
           <div id="settle-quote" class="settle-quote"></div>
+          <button id="survivor-link" class="hidden" type="button" aria-haspopup="dialog"></button>
           <div id="settle-history" class="settle-history"></div>
 
           <div id="settle-stats" class="stats-mini-grid"></div>
@@ -703,6 +704,16 @@
       <input type="range" min="0" max="100" id="mix-effects" />
     </div>
     <footer><button type="button" id="mix-default"></button><button type="button" id="mix-mute"></button></footer>
+  </dialog>
+
+  <dialog id="flight-log" aria-labelledby="flight-title">
+    <canvas aria-hidden="true"></canvas>
+    <header><span id="flight-title"></span><button id="flight-close" type="button" autofocus></button></header>
+    <div class="flight-caption" aria-live="polite"><h2></h2><p></p></div>
+    <footer>
+      <button id="flight-pause" type="button"></button>
+      <button id="flight-next" type="button"></button>
+    </footer>
   </dialog>
 
   <div id="toast" role="status" class="toast hidden"></div>
