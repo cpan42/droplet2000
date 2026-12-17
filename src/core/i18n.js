@@ -239,7 +239,7 @@ export const I18N = {
     evShipCollideCloud: '[盲飞碰撞] 「{a}」与「{b}」在金属残骸云中失明相撞殉爆！',
 
     // Settlement
-    settlementTitle: '末日之战 · 终局战报',
+    settlementTitle: '三体水滴　·　终局战报',
     pivotalFirstEscape: '首次突围',
     pivotalMaxKill: '最高连穿',
     pivotalFull: '全局航迹',
@@ -290,8 +290,6 @@ export const I18N = {
     eventLogCopiedToast: '已复制全部战局记录',
     btnCoachSameSeed: '看 AI 怎么打这一局',
     btnRepChallenge: '我来挑战此局',
-    coachTitleHelp: '下一局建议',
-    coachTitlePro: '战术复盘',
     coachDiagDropletLowS: '本局拉出了 {s} 个 S 级框。试着顺着一排战舰拉细长框，减少水滴折返。',
     coachDiagDropletLowSpear: '本局截杀了 {sp} 艘前进四战舰。留出 30 点能量，框住正在突围的目标，再按 Q 追击。',
     coachDiagDropletLowDS: '本局有 {e} 艘战舰逃脱。看到蓝圈时先按 E 延缓注液，再框选这些战舰。',
@@ -716,7 +714,7 @@ export const I18N = {
     evShipCollide: '[PANIC COLLISION] {a} and {b} collided head-on in dense evasion!',
     evShipCollideCloud: '[BLIND COLLISION] {a} and {b} collided inside the blinding metallic cloud!',
 
-    settlementTitle: 'DOOMSDAY BATTLE · DEBRIEF',
+    settlementTitle: 'Droplet · Battle report',
     pivotalFirstEscape: 'First breakout',
     pivotalMaxKill: 'Peak chain',
     pivotalFull: 'Full path',
@@ -767,8 +765,6 @@ export const I18N = {
     eventLogCopiedToast: 'Battle log copied',
     btnCoachSameSeed: 'Watch AI play this battle',
     btnRepChallenge: 'Challenge Seed',
-    coachTitleHelp: 'For your next match',
-    coachTitlePro: 'Tactical review',
     coachDiagDropletLowS: 'You drew {s} S-grade zones. Box a single row to cut down on turns.',
     coachDiagDropletLowSpear: 'You intercepted {sp} ships at Ahead Four. Keep 30 energy, box fleeing ships and press Q to close in.',
     coachDiagDropletLowDS: '{e} ships escaped. Use E to delay Deep Sea preparation, then box the ships with blue rings.',

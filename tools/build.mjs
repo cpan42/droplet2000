@@ -89,19 +89,20 @@ function reportSize(page) {
   if (filmBytes > 33 * 1024 || filmGzip > 16 * 1024) {
     throw new Error('Flight log exceeds 33 KiB raw / 16 KiB gzip.');
   }
-  // Charge the roster, chart and their styling separately. Shared engine
+  // Move the former hunt canvas allowance into the shared report budget.
+  // Overall limits stay unchanged. Shared engine
   // and UI changes (highlight selection, cache upgrade, markup) stay capped.
-  const fleet = compact(bundledChunks.filter(chunk =>
-    /^\/\/ === (render\/breakoutChart|(?:core|ui)\/fleetReport)\.js ===/.test(chunk)).join('\n'), 'js')
-    + compact(stylesheet.split('/* BEGIN Fleet debrief */')[1].split('/* END Fleet debrief */')[0], 'css');
-  const fleetBytes = Buffer.byteLength(fleet);
-  const fleetGzip = gzipSync(fleet, { level: 9 }).length;
-  console.log('Fleet report: ' + kib(fleetBytes) + ' KiB raw, ' + kib(fleetGzip) + ' KiB gzip');
-  if (fleetBytes > 21 * 1024 || fleetGzip > 9 * 1024) {
-    throw new Error('Fleet report exceeds 21 KiB raw / 9 KiB gzip.');
+  const debrief = compact(bundledChunks.filter(chunk =>
+    /^\/\/ === (render\/reportChart|core\/fleetReport|ui\/debrief)\.js ===/.test(chunk)).join('\n'), 'js')
+    + compact(stylesheet.split('/* BEGIN Battle debrief */')[1].split('/* END Battle debrief */')[0], 'css');
+  const reportBytes = Buffer.byteLength(debrief);
+  const reportGzip = gzipSync(debrief, { level: 9 }).length;
+  console.log('Battle report: ' + kib(reportBytes) + ' KiB raw, ' + kib(reportGzip) + ' KiB gzip');
+  if (reportBytes > 24 * 1024 || reportGzip > 10 * 1024) {
+    throw new Error('Battle report exceeds 24 KiB raw / 10 KiB gzip.');
   }
-  if (bytes - filmBytes - fleetBytes > (674 + 4) * 1024 || gzip - filmGzip - fleetGzip > (247 + 1) * 1024) {
-    throw new Error('Page excluding flight log and fleet report exceeds 678 KiB raw / 248 KiB gzip.');
+  if (bytes - filmBytes - reportBytes > 675 * 1024 || gzip - filmGzip - reportGzip > 247 * 1024) {
+    throw new Error('Page excluding flight log and battle report exceeds 675 KiB raw / 247 KiB gzip.');
   }
 }
 

@@ -44,7 +44,17 @@ export class ClipCheckpoints {
     if (!world.tick || world.tick % checkpointStride || this.recent[0]?.tick === world.tick ||
         typeof structuredClone !== 'function') return;
     this.recent.unshift(captureClipPoint(world, actionIdx));
-    if (world.playerSide === 'fleet' && world.tick % 1800 === 0) {
+    if (world.playerSide === 'droplet') {
+      // Only the six flagships are selectable on the hunt chart. Keep
+      // the nearest lead-in once per event, reusing the existing samples.
+      const pin = e => {
+        if (e.tick <= world.tick - checkpointStride) return;
+        const point = this.recent.find(p => p.tick <= e.tick - 420);
+        if (point && !this.roster.includes(point)) this.roster.push(point);
+      };
+      for (const e of world.replay.killEvents) if (e.isHero) pin(e);
+      for (const e of world.replay.escapeEvents) if (world.ships[e.shipId].heroId) pin(e);
+    } else if (world.tick % 1800 === 0) {
       this.roster.push(this.recent[0]);
       if (this.roster.length > 8) this.roster = this.roster.filter((_, i) => i % 2 === 0);
     }

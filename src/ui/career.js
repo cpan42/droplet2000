@@ -167,7 +167,9 @@ export function momentTitle(clip, t) {
 export function renderMoments(clips, t, play, fleet = false) {
   const root = document.getElementById('battle-moments');
   root.classList.toggle('hidden', !clips.length);
-  root.replaceChildren(careerNode('h3', 'archive-heading', fleet ? (t.lang === 'en' ? 'Command highlights' : '指挥高光') : (t.lang === 'en' ? 'Highlights' : '精彩时刻')));
+  root.replaceChildren();
+  document.getElementById('highlights-title').textContent = !clips.length ? '' :
+    fleet ? (t.lang === 'en' ? 'Command highlights' : '指挥高光') : (t.lang === 'en' ? 'Hunt highlights' : '猎杀高光');
   for (const clip of clips) {
     const button = careerNode('button', 'moment');
     button.append(careerNode('span', 'mono', formatClock(clip.tick / 60)), careerNode('span', '', momentTitle(clip, t)));

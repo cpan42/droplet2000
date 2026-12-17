@@ -614,7 +614,7 @@ async function runDesktopPlaytest() {
     await cdp.evalJS("document.querySelectorAll('.battle-item.featured .btn-rep-details')[1].click()");
     await cdp.waitForVisible('#fleet-chart');
     const fleetReportOk = await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 248 &&
-      document.querySelector('#btn-snap-chain').offsetWidth === 0 &&
+      !document.querySelector('#btn-snap-chain') &&
       document.querySelector('#survivor-link').offsetWidth === 0 &&
       document.querySelector('#fleet-list').scrollHeight > document.querySelector('#fleet-list').clientHeight`);
     if (!fleetReportOk) throw new Error('Missing fleet roster or incorrect report side');
@@ -640,6 +640,18 @@ async function runDesktopPlaytest() {
       document.querySelector('#daily-submit-bar').offsetWidth === 0 &&
       document.querySelector('#hud').offsetWidth === 0`);
     if (!reportOk) throw new Error('Incomplete saved battle report');
+    await cdp.clickSelector('#btn-snap-chain');
+    if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('03:50') &&
+        document.querySelector('#fleet-tabs .active').dataset.tab === '2' &&
+        document.querySelector('#fleet-export #btn-export-png').offsetWidth > 0`)) {
+      throw new Error('Hunt chart snapshot or shared report actions missing');
+    }
+    await cdp.clickSelector('#fleet-tabs button:last-child');
+    if (!await cdp.evalJS("document.querySelectorAll('.flagship .fleet-play').length === 6"))
+      throw new Error('Hunt flagship replays missing');
+    await cdp.clickSelector('.fleet-choose');
+    if (!await cdp.evalJS("document.querySelector('.fleet-entry.selected') && !!document.querySelector('#btn-snap-full.active')"))
+      throw new Error('Could not locate a flagship on the full hunt chart');
     await cdp.clickSelector('#btn-coach-same-seed');
     await cdp.waitForVisible('#replay-dock .rep-spd-btn.active[data-spd="1"]');
     await cdp.clickSelector('.rep-spd-btn[data-spd="2"]');

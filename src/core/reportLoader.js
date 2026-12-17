@@ -82,6 +82,10 @@ export async function loadBattleReport(rec, onProgress, signal) {
   if (signal.aborted) return null;
   pendingReports.delete(rec.id);
   visibleReports.delete(rec.id);
+  // Legacy hunt reports include named impacts, but not the IDs for replay focus.
+  if (report?.summary?.playerSide === 'droplet' && !report.summary.fleetIndex) {
+    report.summary.fleetIndex = fleetIndex(createReplayWorldInstance(rec), report.summary.replay.escapeEvents);
+  }
   const upgrade = needsFleetUpgrade(report);
   if (report?.checkpoints && !upgrade) return report;
   const job = runReportJob(rec, report, report ? null : onProgress);

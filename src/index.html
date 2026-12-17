@@ -287,7 +287,7 @@
 
           <div id="coach-card" class="coach-card">
             <div id="coach-card-title" class="coach-card-title">战术复盘</div>
-            <progress id="fleet-progress" class="hidden"></progress>
+            <progress id="fleet-progress"></progress>
             <div id="coach-card-diag" class="coach-card-diag"></div>
             <div class="coach-card-btns">
               <button id="btn-coach-same-seed" class="pill-btn"></button>
@@ -296,41 +296,34 @@
         </section>
 
         <section class="settle-map">
-          <div id="fleet-art" class="hidden">
+          <div id="fleet-art">
             <canvas id="fleet-chart"></canvas>
             <span id="fleet-chart-title"></span><span id="fleet-caption"></span>
             <div id="fleet-snap" class="snap-row"></div>
           </div>
-          <canvas id="replay-canvas" width="840" height="630"></canvas>
-          <div class="snap-row">
-            <button id="btn-snap-full" class="pill-btn snap-btn active"></button>
-            <button id="btn-snap-esc" class="pill-btn snap-btn hidden"></button>
-            <button id="btn-snap-chain" class="pill-btn snap-btn hidden"></button>
+          <div class="report-playback">
+            <h3 id="highlights-title"></h3>
+            <button id="btn-watch-this-replay" class="pill-btn gold"></button>
           </div>
-          <button id="btn-watch-this-replay" class="pill-btn gold"></button>
           <section id="battle-moments" class="hidden"></section>
-          <div class="settle-epilogue">
-            <div id="settle-fleet-lost"></div>
-            <div id="settle-silence"></div>
-          </div>
         </section>
 
         <section id="settle-event-panel" class="settle-event-panel">
-          <div id="fleet-tabs" class="hidden"></div>
-          <div id="fleet-filters" class="hidden"></div>
-          <div id="fleet-list" class="hidden"></div>
+          <div id="fleet-tabs"></div>
+          <div id="fleet-filters"></div>
+          <div id="fleet-list"></div>
           <button id="survivor-link" class="hidden" type="button" aria-haspopup="dialog"></button>
-          <div id="fleet-foot" class="hidden"></div>
+          <div id="fleet-foot"></div>
+          <div id="event-log-filters" class="event-log-filters"></div>
+          <div id="event-log-list" class="event-log-list"></div>
           <div class="settle-event-head">
             <div id="t-event-log-title" class="settle-event-title">战局回顾</div>
             <button id="btn-copy-event-log" class="pill-btn">复制日志</button>
           </div>
-          <div id="event-log-filters" class="event-log-filters"></div>
-          <div id="event-log-list" class="event-log-list"></div>
         </section>
       </div>
 
-      <div id="fleet-end" class="hidden"></div>
+      <div id="fleet-end"></div>
       <div id="daily-submit-bar" class="daily-submit-bar hidden">
         <div class="daily-submit-head">
           <span id="t-daily-submit-title" class="daily-submit-title">竞技场战绩</span>
@@ -347,21 +340,20 @@
       </div>
 
       <div class="controls-row settle-actions">
-        <div id="fleet-export" class="hidden">
-          <button id="fleet-png" class="pill-btn"></button>
+        <div id="fleet-export">
+          <button id="btn-export-png" class="pill-btn"></button>
           <button id="fleet-copy" class="pill-btn"></button>
         </div>
         <div class="settle-actions-main">
-          <button id="btn-settle-replay" class="pill-btn primary"></button>
-          <button id="btn-settle-swap" class="pill-btn"></button>
           <button id="btn-settle-battles" class="pill-btn"></button>
+          <button id="btn-settle-swap" class="pill-btn"></button>
+          <button id="btn-settle-replay" class="pill-btn primary"></button>
         </div>
         <details class="dialog-disclosure">
           <summary id="t-settle-share">分享与导出</summary>
           <div class="controls-row">
             <button id="btn-share-replay" class="pill-btn"></button>
             <button id="btn-export-replay" class="pill-btn"></button>
-            <button id="btn-export-png" class="pill-btn"></button>
             <button id="btn-copy-text" class="pill-btn"></button>
           </div>
         </details>

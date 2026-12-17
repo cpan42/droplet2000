@@ -42,7 +42,7 @@ The simulation advances by 1/60 second per tick. Rendering can sample multiple s
 
 [The build script](../tools/build.mjs) traverses the static relative imports of `core/reportWorker.js` first, then `main.js`, visiting shared modules once. Keep imports in the supported named, relative form. Top-level declarations share one function scope after flattening. A worker exits before any DOM initialization. The browser can serialize that function into a Blob without a second copy of the engine.
 
-Run `npm ci` for the pinned build-time esbuild binary. Native class fields must stay inside the serialized function. The packaged replay test catches missing helpers and mismatched scores. The build checks separate raw and gzip budgets for the main page, flight log and fleet report in `reportSize`. CI reports both sizes and the offline byte change.
+Run `npm ci` for the pinned build-time esbuild binary. Native class fields must stay inside the serialized function. The packaged replay test catches missing helpers and mismatched scores. The build checks separate raw and gzip budgets for the main page, flight log and shared battle report in `reportSize`. CI reports both sizes and the offline byte change.
 
 | Command | Output | Contract |
 | --- | --- | --- |

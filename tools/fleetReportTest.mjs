@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
 import { battleClips, collectMoments, shipClip } from '../src/core/highlights.js';
-import { fleetRoster } from '../src/core/fleetReport.js';
+import { fleetRoster, reportScene } from '../src/core/fleetReport.js';
 import { reportRank } from '../src/ui/settlement.js';
 import { createTranslator } from '../src/core/i18n.js';
 import { updateBattleReports } from '../src/core/reportStore.js';
@@ -71,3 +71,22 @@ assert.equal(await restored.upgrade, null);
 assert.deepEqual(fleetRoster(restored.summary, 'zh').ships, all.ships);
 assert.ok(!restored.clips.some(c => c.kind === 'chain'));
 console.log('PASS Fleet report: crewed exits, flagship fates, highlights and legacy cache');
+
+// Hunt reports also support an old cache where kills have names but no IDs.
+const huntRec = { ...record, playerSide: 'droplet', id: 'hunt-test' };
+const huntWorld = createWorld(huntRec);
+const target = huntWorld.ships[huntWorld.heroMap.quantum];
+const escaped = huntWorld.ships[huntWorld.heroMap.bronze];
+huntWorld.replay.killEvents.push({ tick: 600, nameZh: target.nameZh, isHero: true, x: 1800, y: -900 });
+huntWorld.replay.escapeEvents.push({ shipId: escaped.id, tick: 840, x1: 0, y1: 3600 });
+const hunt = computeMatchSummary(huntWorld);
+const scene = reportScene(hunt, 'en');
+assert.equal(scene.fates.length, 6);
+assert.deepEqual(scene.ships.map(b => [b.name, b.fate, b.x, b.y]), [
+  ['Quantum', 'sunk', 98, -49], ['Bronze Age', 'escaped', 0, 196],
+]);
+delete hunt.fleetIndex;
+await updateBattleReports(huntRec, { summary: hunt, checkpoints: [], clips: [] });
+const cached = await loadBattleReport(huntRec, () => assert.fail('unexpected rebuild'), new AbortController().signal);
+assert.deepEqual(reportScene(cached.summary, 'en'), scene);
+console.log('PASS Hunt report: flagship positions, outcomes and cached replay IDs');

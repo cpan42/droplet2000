@@ -57,3 +57,21 @@ export function fleetRoster(s, lang) {
     .sort((a, b) => Number(!!a.fate) - Number(!!b.fate) || a.tick - b.tick);
   return { ships, fates, lang };
 }
+
+// Hunt markers use actual impact coordinates and exit positions. Older
+// recordings identify impacts by unique ship names rather than a ship ID.
+export function reportScene(s, lang) {
+  if (s.playerSide === 'fleet') return fleetRoster(s, lang);
+  const { killEvents, escapeEvents } = s.replay;
+  const fates = s.fleetIndex.heroes.map(h => {
+    const k = killEvents.find(e => e.isHero && e.nameZh === h.nameZh);
+    const e = escapeEvents.find(e => e.shipId === h.shipId);
+    const fate = k ? 'sunk' : !e ? 'unknown' : e.overGDead ? 'lost' : 'escaped';
+    return {
+      ...h, isHero: true, name: lang === 'en' ? h.nameEn : h.nameZh, fate,
+      x: (k?.x ?? e?.x1) * (196 / 3600), y: (k?.y ?? e?.y1) * (196 / 3600),
+      tick: k?.tick ?? e?.tick ?? -1,
+    };
+  }).sort((a,b) => a.tick - b.tick);
+  return { fates, ships: fates.filter(h => h.tick >= 0), lang, hunt: s.replay };
+}

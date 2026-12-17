@@ -3418,7 +3418,7 @@ export function computeMatchSummary(world) {
       return ship?.heroId === id && ship.state === ShipState.ESCAPED && !ship.overGDead;
     }),
     elapsedSec: Math.round(world.tick / 60),
-    ...(playerSide === 'fleet' && { fleetIndex: fleetIndex(world) }),
+    fleetIndex: fleetIndex(world),
     fleetBreakdown: stats.fleets ? stats.fleets.map((f) => ({ ...f })) : null,
     eventLog: world.telemetryHistory ? world.telemetryHistory.slice() : [],
     replay: world.replay,

@@ -23,9 +23,9 @@ import { ProceduralAudio } from './audio/audio.js';
 import { medals, readCareer, recordCareer, recordMilestone } from './core/career.js';
 import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
 import { renderBestLines, renderCareerResult, renderArchive, renderMoments } from './ui/career.js';
-import { renderFleetReport } from './ui/fleetReport.js';
+import { renderDebrief } from './ui/debrief.js';
 import { reportRank, formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
-import { drawCalligraphyArt, buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
+import { buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
 import { drawManualBackdrop } from './render/manualBackdrop.js';
 import { renderTutorialModalContent, clearManualLibrary } from './ui/fieldManual.js';
 import { renderLiveOnboardingBeat, lessonCopy, renderLessonKeys } from './ui/tutorial.js';
@@ -86,8 +86,7 @@ import { createReplayControls } from './ui/replayControls.js';
 const journey = observeVisit(platform);
 const canvas = $('game-canvas');
 const ctx = canvas.getContext('2d');
-const replayCanvas = $('replay-canvas');
-const replayCtx = replayCanvas.getContext('2d');
+let updateHuntChart;
 
 const t = createTranslator(platform.detectLanguage());
 const camera = new Camera2D();
@@ -903,9 +902,6 @@ function applyI18n() {
   $('btn-rep-follow').textContent = t.t('repFollow');
   $('btn-rep-exit').textContent = t.t('repExit');
   updateMyBattlesBadge();
-  $('btn-snap-full').textContent = t.t('pivotalFull');
-  $('btn-snap-esc').textContent = t.t('pivotalFirstEscape');
-  $('btn-snap-chain').textContent = t.t('pivotalMaxKill');
 
   if (app.challengeInfo) {
     const b = $('challenge-banner');
@@ -1148,7 +1144,6 @@ function enterSettlement() {
   document.querySelectorAll('#settlement-overlay details').forEach((d) => {
     d.open = false;
   });
-  setActiveSnapBtn('btn-snap-full');
   $('settlement-overlay').classList.remove('hidden');
   activeEventLogFilter = 'all';
   populateSettlementUI();
@@ -1183,11 +1178,6 @@ function populateSettlementUI() {
   log.classList.toggle('hidden', !(careerResult && s.playerSide === 'fleet' && s.survivorPair));
   log.textContent = t.lang === 'en' ? 'Two lights at the edge of the Solar System  ·  View flight log  ›'
     : '太阳系边缘，仍有两点微光  ·  查看航行日志  ›';
-  // Empty hulls that crossed the ring cannot carry on the fleet.
-  const fleetLost = s.escaped === 0 && s.destroyed + s.overGEscaped === s.totalShips;
-  $('settle-fleet-lost').textContent = fleetLost ? closingQuotes.fleetLost[t.lang] : '';
-  $('settle-silence').textContent = closingQuotes.silence[t.lang];
-
   $('settle-history').textContent = reportComparison(s, t);
   $('settle-stats').innerHTML = reportStats(s, t).map(({ label, value }) =>
     `<div class="stat-box"><div class="k">${escapeHtml(label)}</div><div class="v mono">${escapeHtml(value)}</div></div>`
@@ -1236,7 +1226,6 @@ function populateSettlementUI() {
   if (coachCard) {
     const needsHelp = s.rank === 'B' || s.rank === 'C' || s.rank === 'D';
     coachCard.classList.toggle('highlight', needsHelp);
-    $('coach-card-title').textContent = t.t(needsHelp ? 'coachTitleHelp' : 'coachTitlePro');
     let diag = '';
     if (s.playerSide === 'droplet') {
       if (!needsHelp) {
@@ -1254,9 +1243,7 @@ function populateSettlementUI() {
     $('coach-card-diag').textContent = diag;
   }
 
-  renderFleetReport(currentReport(), t, playMoment, showToast);
-  $('btn-snap-esc').classList.toggle('hidden', !s.replay.pivotalFirstEscape);
-  $('btn-snap-chain').classList.toggle('hidden', !s.replay.pivotalMaxChain);
+  updateHuntChart = renderDebrief(currentReport(), t, playMoment, showToast, app);
 
   const dailyBar = $('daily-submit-bar');
   const canSubmitDaily =
@@ -1686,7 +1673,7 @@ function getEventLogCategory(key) {
 
 function renderEventLogPanel() {
   const logs = reportEvents(currentReport().summary);
-  $('t-event-log-title').textContent = `${t.t('eventLogTitle')} (${logs.length})`;
+  $('t-event-log-title').textContent = t.lang === 'en' ? logs.length + ' events' : '共 ' + logs.length + ' 条记录';
   const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0 };
   for (let i = 0; i < logs.length; i++) {
     const cat = getEventLogCategory(logs[i].key);
@@ -1735,17 +1722,6 @@ function renderEventLogPanel() {
     })
     .join('');
 }
-
-function setActiveSnapBtn(activeId) {
-  for (const id of ['btn-snap-full', 'btn-snap-esc', 'btn-snap-chain']) {
-    const el = $(id);
-    if (el) el.classList.toggle('active', id === activeId);
-  }
-}
-
-$('btn-snap-full').addEventListener('click', () => { app.activeSnapshot = null; app.replayAnimTime = 0; setActiveSnapBtn('btn-snap-full'); });
-$('btn-snap-esc').addEventListener('click', () => { app.activeSnapshot = currentReport().summary.replay.pivotalFirstEscape; setActiveSnapBtn('btn-snap-esc'); });
-$('btn-snap-chain').addEventListener('click', () => { app.activeSnapshot = currentReport().summary.replay.pivotalMaxChain; setActiveSnapBtn('btn-snap-chain'); });
 
 $('btn-export-png').addEventListener('click', async () => {
   if (!currentReport().summary) return;
@@ -1878,8 +1854,6 @@ function returnToBattles(archive = false) {
   $('settlement-overlay').classList.toggle('hidden', !live);
   if (live) {
     populateSettlementUI();
-    setActiveSnapBtn(!app.activeSnapshot ? 'btn-snap-full' :
-      app.activeSnapshot === app.summary.replay.pivotalFirstEscape ? 'btn-snap-esc' : 'btn-snap-chain');
   }
   if (archive) return openBattlesModal(app.screen, true);
   $('battles-overlay').classList.remove('hidden');
@@ -2539,17 +2513,7 @@ function frame(now) {
     renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip);
   }
 
-  if (app.screen === 'settlement' && currentReport().summary?.playerSide === 'droplet') {
-    app.replayAnimTime = Math.min(3.0, app.replayAnimTime + rawDt);
-    drawCalligraphyArt(
-      replayCtx,
-      currentReport().summary.replay,
-      { x: 0, y: 0, w: replayCanvas.width, h: replayCanvas.height },
-      app.replayAnimTime / 3.0,
-      app.activeSnapshot,
-      t.lang
-    );
-  }
+  if (app.screen === 'settlement') updateHuntChart?.(rawDt);
 }
 
 const acquisition = createAcquisition(platform);
