@@ -156,10 +156,10 @@ export function momentTitle(clip, t) {
   }
   const names = t.lang === 'en' ? {
     first: 'First impact', dragon: 'Silver Dragon · ' + clip.count + ' kills in 1s',
-    chain: 'Longest chain ×' + clip.count, cut: 'Outer interception', escape: 'Last escape',
+    chain: 'Longest chain ×' + clip.count, cut: 'Outer interception', flagship: 'Flagship destroyed · ' + name, finalHit: 'Final strike',
   } : {
     first: '首次穿刺', dragon: '银光巨龙 · 1 秒歼灭 ' + clip.count + ' 艘',
-    chain: '最高连穿 ×' + clip.count, cut: '最远截杀', escape: '最后一艘突围',
+    chain: '最高连穿 ×' + clip.count, cut: '最远截杀', flagship: '名舰摧毁 · ' + name, finalHit: '最后一次穿刺',
   };
   return names[clip.kind];
 }

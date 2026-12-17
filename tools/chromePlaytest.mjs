@@ -3,7 +3,7 @@
 // checks for ZERO runtime/console errors, and captures desktop + mobile screenshots for visual inspection!
 
 import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
-import { encodeReplayToShareCode } from '../src/core/replay.js';
+import { encodeReplayToShareCode, REPLAY_STORAGE_KEY } from '../src/core/replay.js';
 import { CREDITS } from '../src/config/credits.js';
 import { spawn } from 'child_process';
 import fs from 'fs';
@@ -173,6 +173,39 @@ async function assertNoBattleGuide(cdp) {
     document.querySelector('#first-guide-demo').offsetWidth || document.querySelector('#hud.guiding') !== null`)) {
     throw new Error('Control tips appeared without a player request');
   }
+}
+
+// In this isolated profile, stop issuing commands after the first ten inputs
+// to get a different personal result on the coach's exact map.
+async function checkCoachReport(cdp) {
+  const sample = FEATURED_REPLAYS[0];
+  const local = { id: 'personal', seed: sample.seed, playerSide: sample.playerSide, difficulty: sample.difficulty,
+    createdAt: Date.now(), actions: sample.actions.slice(0, 10) };
+  await cdp.evalJS(`localStorage.setItem('${REPLAY_STORAGE_KEY}', ${JSON.stringify(JSON.stringify([local]))})`);
+  await cdp.navigate(DIST_URL);
+  const career = await cdp.evalJS("localStorage.getItem('dd_career_v1')");
+  await cdp.clickSelector('#btn-my-battles');
+  await cdp.waitForVisible('.btn-rep-details');
+  await cdp.clickSelector('.btn-rep-details');
+  await cdp.waitForVisible('#btn-coach-same-seed');
+  const score = await cdp.evalJS("document.querySelector('#settle-score').innerText");
+  await cdp.clickSelector('#btn-coach-same-seed');
+  await cdp.waitForVisible('#replay-dock .rep-spd-btn.active[data-spd="1"]');
+  await cdp.clickSelector('.rep-spd-btn[data-spd="8"]');
+  for (let i = 0; i < 120 && !await cdp.evalJS("document.querySelector('#fleet-chart').offsetWidth"); i++) await sleep(1000);
+  if (!await cdp.evalJS(`document.querySelector('#t-settle-title').innerText.includes('AI') &&
+      document.querySelector('#coach-card').innerText.includes(${JSON.stringify(score)}) &&
+      document.querySelector('#settle-score').innerText !== ${JSON.stringify(score)} &&
+      !document.querySelector('#btn-coach-same-seed').offsetWidth &&
+      !document.querySelector('#daily-submit-bar').offsetWidth`)) throw new Error('Missing same-seed comparison');
+  if (career !== await cdp.evalJS("localStorage.getItem('dd_career_v1')")) throw new Error('Coach changed career');
+  await cdp.pressKey('Escape', 'Escape');
+  await cdp.waitForVisible('#btn-coach-same-seed');
+  if (score !== await cdp.evalJS("document.querySelector('#settle-score').innerText")) throw new Error('Lost original report');
+  await cdp.pressKey('Escape', 'Escape');
+  await cdp.waitForVisible('.btn-rep-details');
+  if (!await cdp.evalJS("document.activeElement.dataset.id === 'personal' && document.querySelectorAll('.battle-item').length === 4"))
+    throw new Error('Stale replay vault or lost focus after coach');
 }
 
 async function runDesktopPlaytest() {
@@ -618,6 +651,14 @@ async function runDesktopPlaytest() {
       document.querySelector('#survivor-link').offsetWidth === 0 &&
       document.querySelector('#fleet-list').scrollHeight > document.querySelector('#fleet-list').clientHeight`);
     if (!fleetReportOk) throw new Error('Missing fleet roster or incorrect report side');
+    const allTitle = await cdp.evalJS("document.querySelector('#fleet-chart-title').innerText");
+    await cdp.clickSelector('#fleet-filters .region-1');
+    if (!await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 90 &&
+        !document.querySelector('#fleet-snap .active') &&
+        document.querySelector('#fleet-chart-title').innerText !== ${JSON.stringify(allTitle)}`))
+      throw new Error('Fleet filter does not match the chart');
+    await cdp.clickSelector('#fleet-snap button:first-child');
+    if (!await cdp.evalJS("document.querySelectorAll('.fleet-entry').length === 248")) throw new Error('Full map did not reset filter');
     await cdp.clickSelector('#fleet-snap button:last-child');
     if (!await cdp.evalJS("document.querySelector('.fleet-entry:last-child').matches('.selected')")) {
       throw new Error('Last breakout did not select the final ship');
@@ -652,7 +693,11 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('.fleet-choose');
     if (!await cdp.evalJS("document.querySelector('.fleet-entry.selected') && !!document.querySelector('#btn-snap-full.active')"))
       throw new Error('Could not locate a flagship on the full hunt chart');
-    await cdp.clickSelector('#btn-coach-same-seed');
+    if (!await cdp.evalJS(`!document.querySelector('#btn-coach-same-seed').offsetWidth &&
+        document.querySelector('#t-settle-title').innerText.includes('AI') &&
+        document.querySelector('[data-ev-filter="key"].active') !== null`))
+      throw new Error('AI report offers recursive coaching or misses key events');
+    await cdp.clickSelector('#btn-watch-this-replay');
     await cdp.waitForVisible('#replay-dock .rep-spd-btn.active[data-spd="1"]');
     await cdp.clickSelector('.rep-spd-btn[data-spd="2"]');
     await cdp.waitForVisible('.rep-spd-btn.active[data-spd="2"]');
@@ -662,7 +707,7 @@ async function runDesktopPlaytest() {
       [...document.querySelectorAll('.moment')].at(-1).click();
       return document.querySelector('#rep-time-txt').innerText;
     })()`);
-    if (!lead?.startsWith('04:37')) throw new Error('Late highlight did not open at its cue: ' + lead);
+    if (!lead?.startsWith('05:04')) throw new Error('Late highlight did not open at its cue: ' + lead);
     await cdp.waitForVisible('#clip-progress:not(.seeking)');
     await cdp.pressKey('Escape', 'Escape');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
@@ -708,6 +753,7 @@ async function runDesktopPlaytest() {
         !document.getElementById('replay-import').offsetWidth`)) throw new Error('Imported recording misplaced');
     await cdp.clickSelector('.btn-rep-del');
     if (await cdp.evalJS("!!document.querySelector('.btn-rep-del')")) throw new Error('Delete failed');
+    await checkCoachReport(cdp);
 
     if (cdp.errors.length > 0) {
       throw new Error('Desktop browser errors:\n' + cdp.errors.join('\n'));

@@ -2169,6 +2169,7 @@ html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
 }
 
 .coach-card-diag {
+  white-space:pre-line;
   font-size: 12px;
   line-height: 1.7;
   color: var(--ink-2);
@@ -5012,7 +5013,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 #fleet-tabs .active { color:var(--side-ink); border-color:currentColor; }
 #fleet-filters { min-height:46px; font-size:12px; gap:6px; }
 #fleet-filters button { min-height:32px; }
-#fleet-filters .active { color:var(--ink); }
+#fleet-filters .active { color:var(--region,var(--side-ink)); box-shadow:inset 0 -2px currentColor; }
 #fleet-filters input { background:none; outline-offset:2px; border:none; border-bottom:1px solid var(--hair); color:var(--ink); padding:5px; min-width:0; flex:1; }
 #fleet-foot { margin-top:10px; font-size:11px; min-height:28px; }
 #fleet-foot button { padding:6px 0; }

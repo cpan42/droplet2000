@@ -11,7 +11,7 @@ const CARD_SERIF_EN = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times N
 const CARD_SANS_ZH = '"PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 const CARD_SANS_EN = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", "Noto Sans", sans-serif';
 
-export function buildSharePosterCanvas(summary, t) {
+export function buildSharePosterCanvas(summary, t, demo = false) {
   const W = 1080;
   const H = 1440;
   const canvas = document.createElement('canvas');
@@ -37,7 +37,7 @@ export function buildSharePosterCanvas(summary, t) {
   const sideInk = getComputedStyle(document.documentElement)
     .getPropertyValue(summary.playerSide === 'fleet' ? '--fleet-ink' : '--droplet-ink').trim();
   ctx.fillStyle = sideInk;
-  ctx.fillText(`${sideTag}  #${summary.seedCode}`, W - M, 112);
+  ctx.fillText((demo ? 'AI · ' : '') + `${sideTag}  #${summary.seedCode}`, W - M, 112, W * .56);
   ctx.textAlign = 'left';
 
   ctx.strokeStyle = 'rgba(232, 229, 222, 0.14)';
@@ -145,7 +145,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   if (line) ctx.fillText(line, x, cy);
 }
 
-export function buildShareCopy(summary, t) {
+export function buildShareCopy(summary, t, demo = false) {
   const oppositeSide = summary.playerSide === 'droplet' ? 'fleet' : 'droplet';
   const url = platform.buildChallengeUrl({
     seed: summary.seedCode,
@@ -155,7 +155,7 @@ export function buildShareCopy(summary, t) {
 
   const score = summary.score.toLocaleString();
   const fleet = summary.playerSide === 'fleet';
-  const result = fleet
+  const result = demo ? 'AI · ' + reportComparison(summary, t) : fleet
     ? t.t('challengeFleetResult', { n: summary.escaped })
     : t.t('challengeDropletResult', { n: summary.destroyed, time: formatClock(summary.elapsedSec) });
   const invitation = t.t(fleet ? 'challengeAsDroplet' : 'challengeAsFleet');

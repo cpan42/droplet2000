@@ -24,7 +24,7 @@ import { medals, readCareer, recordCareer, recordMilestone } from './core/career
 import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
 import { renderBestLines, renderCareerResult, renderArchive, renderMoments } from './ui/career.js';
 import { renderDebrief } from './ui/debrief.js';
-import { reportRank, formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
+import { isDemo, keyEvents, reportRank, formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
 import { buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
 import { drawManualBackdrop } from './render/manualBackdrop.js';
 import { renderTutorialModalContent, clearManualLibrary } from './ui/fieldManual.js';
@@ -1145,7 +1145,7 @@ function enterSettlement() {
     d.open = false;
   });
   $('settlement-overlay').classList.remove('hidden');
-  activeEventLogFilter = 'all';
+  activeEventLogFilter = 'key';
   populateSettlementUI();
   $('settlement-overlay').querySelector('.settlement-card').scrollTop = 0;
   $('event-log-list').scrollTop = 0;
@@ -1223,7 +1223,8 @@ function populateSettlementUI() {
 
   // Personalized Post-Match AI Coach Diagnosis & Learning Prompts!
   const coachCard = $('coach-card');
-  if (coachCard) {
+  coachCard.classList.toggle('hidden', !!isDemo(lastSavedRecord) && !currentReport().baseline);
+  if (!isDemo(lastSavedRecord)) {
     const needsHelp = s.rank === 'B' || s.rank === 'C' || s.rank === 'D';
     coachCard.classList.toggle('highlight', needsHelp);
     let diag = '';
@@ -1363,7 +1364,7 @@ window.addEventListener('keydown', (e) => {
   if (app.screen === 'settlement') {
     if (e.isComposing || e.repeat) return;
     if (e.code === 'Escape') backFromReport();
-    else if (e.code === 'KeyR') startNewMatch(app.playerSide, true, true);
+    else if (e.code === 'KeyR') $('btn-settle-replay').click();
     return;
   }
   if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
@@ -1640,7 +1641,10 @@ $('btn-daily-title').addEventListener('click', () => {
 });
 
 $('btn-settle-title').addEventListener('click', backFromReport);
-$('btn-settle-replay').addEventListener('click', () => startNewMatch(app.playerSide, true, true));
+$('btn-settle-replay').addEventListener('click', () => {
+  const demo = isDemo(currentReport().lastSavedRecord);
+  startNewMatch(app.playerSide, true, !demo, false, demo);
+});
 $('btn-settle-swap').addEventListener('click', () => startNewMatch(app.playerSide === 'droplet' ? 'fleet' : 'droplet', true, false));
 $('btn-copy-event-log').addEventListener('click', async () => {
   const logs = reportEvents(currentReport().summary);
@@ -1651,7 +1655,7 @@ $('btn-copy-event-log').addEventListener('click', async () => {
   showToast(ok ? t.t('eventLogCopiedToast') : t.t('copyFailed'));
 });
 
-let activeEventLogFilter = 'all';
+let activeEventLogFilter = 'key';
 
 function getEventLogCategory(key) {
   if (key === 'evCollision' || key === 'evShipCollide' || key === 'evShipCollideCloud') return 'collision';
@@ -1674,13 +1678,15 @@ function getEventLogCategory(key) {
 function renderEventLogPanel() {
   const logs = reportEvents(currentReport().summary);
   $('t-event-log-title').textContent = t.lang === 'en' ? logs.length + ' events' : '共 ' + logs.length + ' 条记录';
-  const counts = { all: logs.length, collision: 0, breakout: 0, combat: 0 };
+  const highlights = keyEvents(logs, currentReport().summary.playerSide);
+  const counts = { key: highlights.length, all: logs.length, collision: 0, breakout: 0, combat: 0 };
   for (let i = 0; i < logs.length; i++) {
     const cat = getEventLogCategory(logs[i].key);
     if (counts[cat] !== undefined) counts[cat]++;
   }
 
   const tabs = [
+    ['key', 'eventLogFilterKey'],
     ['all', 'eventLogFilterAll'],
     ['breakout', 'eventLogFilterBreakout'],
     ['combat', 'eventLogFilterCombat'],
@@ -1703,7 +1709,7 @@ function renderEventLogPanel() {
     });
   });
 
-  const filtered = activeEventLogFilter === 'all'
+  const filtered = activeEventLogFilter === 'key' ? highlights : activeEventLogFilter === 'all'
     ? logs
     : logs.filter((item) => getEventLogCategory(item.key) === activeEventLogFilter);
 
@@ -1727,7 +1733,8 @@ $('btn-export-png').addEventListener('click', async () => {
   if (!currentReport().summary) return;
   trackUiAction('export_png');
   try {
-    const poster = buildSharePosterCanvas(currentReport().summary, t);
+    const { summary, lastSavedRecord } = currentReport();
+    const poster = buildSharePosterCanvas(summary, t, isDemo(lastSavedRecord));
     const ok = await platform.shareOrDownloadImage(poster, `doomsday-${currentReport().summary.seedCode}.png`, t.t('title'));
     showToast(t.t(ok ? 'savedToast' : 'exportFailed'));
   } catch {
@@ -1738,7 +1745,8 @@ $('btn-copy-text').addEventListener('click', async () => {
   if (!currentReport().summary) return;
   trackUiAction('copy_summary');
   const copied = app.archivedReport ? null : acquisition.first.shareAttempt();
-  const ok = await platform.copyText(buildShareCopy(currentReport().summary, t));
+  const { summary, lastSavedRecord } = currentReport();
+  const ok = await platform.copyText(buildShareCopy(summary, t, isDemo(lastSavedRecord)));
   if (ok) { acquisition.share(); copied?.(); }
   showToast(ok ? t.t('copiedToast') : t.t('copyFailed'));
 });
@@ -1811,14 +1819,14 @@ async function showBattleDetails(rec, button) {
     app.archivedReport = {
       ...report, lastSavedRecord: rec, previous, filter: activeEventLogFilter,
       get checkpoints() { return report.checkpoints; }, // May arrive after an older report opens.
-      scroll: $('battles-list').scrollTop, opener: button,
+      scroll: $('battles-list').scrollTop,
     };
     const opened = app.archivedReport;
     report.upgrade?.then(updated => {
-      if (!updated || opened !== app.archivedReport) return;
+      if (!updated) return;
       opened.summary = updated.summary;
       opened.clips = updated.clips;
-      if (app.screen === 'settlement') {
+      if (opened === app.archivedReport && app.screen === 'settlement') {
         renderMoments(updated.clips, t, playMoment, true);
         opened.refreshFates?.(updated.summary);
       }
@@ -1845,7 +1853,7 @@ async function showBattleDetails(rec, button) {
 }
 
 function returnToBattles(archive = false) {
-  const { previous, filter, scroll, opener } = app.archivedReport;
+  const { previous, filter, scroll, lastSavedRecord } = app.archivedReport;
   app.archivedReport = null;
   Object.assign(app, previous);
   activeEventLogFilter = filter;
@@ -1857,12 +1865,25 @@ function returnToBattles(archive = false) {
   }
   if (archive) return openBattlesModal(app.screen, true);
   $('battles-overlay').classList.remove('hidden');
+  renderBattlesList();
   $('battles-list').scrollTop = scroll;
-  opener.focus({ preventScroll: true });
+  const button = [...document.querySelectorAll('.btn-rep-details')].find(b => b.dataset.id === String(lastSavedRecord.id));
+  (button || $('btn-close-battles')).focus({ preventScroll: true });
   drawVaultBackdrop($('vault-backdrop'), renderer.shipSprites);
 }
 
 function backFromReport() {
+  const origin = app.archivedReport?.coachOrigin;
+  if (origin) {
+    app.archivedReport = origin.archive;
+    app.activeSnapshot = origin.shot;
+    app.replayAnimTime = origin.time;
+    activeEventLogFilter = origin.filter;
+    populateSettlementUI();
+    $('settlement-overlay').querySelector('.settlement-card').scrollTop = origin.scroll;
+    $('btn-coach-same-seed').focus({ preventScroll: true });
+    return;
+  }
   if (app.archivedReport) returnToBattles();
   else leaveSettlement();
 }
@@ -1998,6 +2019,7 @@ function renderBattlesList() {
       row.querySelector('.battle-stats').title = path + avg;
     }
     const details = row.querySelector('.btn-rep-details');
+    details.dataset.id = rec.id;
     const warm = () => queueReports([rec]);
     details.addEventListener('pointerenter', warm);
     details.addEventListener('focus', warm);
@@ -2020,10 +2042,34 @@ function renderBattlesList() {
   }
 }
 
+function finishCoach(rec, report) {
+  const { summary: original, lastSavedRecord: source } = currentReport();
+  const coachOrigin = {
+    archive: app.archivedReport, shot: app.activeSnapshot, time: app.replayAnimTime,
+    filter: activeEventLogFilter, scroll: $('settlement-overlay').querySelector('.settlement-card').scrollTop,
+  };
+  // Keep comparison data local to the report, outside the shareable replay.
+  if (!source?._source && !String(source?.id).startsWith('imp_') &&
+      original.seedCode === rec.seed && original.playerSide === rec.playerSide && original.difficulty === rec.difficulty) {
+    const { rank, escaped, score } = original;
+    report.baseline = { rank, escaped, score };
+  }
+  saveBattleRecord(platform, rec, report);
+  updateMyBattlesBadge();
+  exitReplayPlayback();
+  app.archivedReport = { ...report, lastSavedRecord: rec, coachOrigin };
+  app.activeSnapshot = null;
+  app.replayAnimTime = 3;
+  enterSettlement();
+  $('btn-settle-title').focus({ preventScroll: true });
+}
+
 function exitReplayPlayback() {
   app.replayPlayer.active = false;
   app.replayPlayer.liveCoach = false;
   app.replayPlayer.record = null;
+  app.replayPlayer.clipRecorder = null;
+  app.replayPlayer.coachRecorder = null;
   $('replay-dock').classList.add('hidden');
   $('rep-coach-tip').classList.add('hidden');
   $('action-dock').classList.remove('hidden');
@@ -2075,8 +2121,8 @@ function importReplayFromText(raw) {
 }
 
 $('btn-coach-same-seed').addEventListener('click', () => {
-  const { summary } = currentReport();
-  if (!summary) return;
+  const { summary, lastSavedRecord } = currentReport();
+  if (!summary || isDemo(lastSavedRecord)) return;
   trackUiAction('ai_coach_same_seed');
   startLiveAiCoachDemo({
     seed: summary.seedCode,
@@ -2362,9 +2408,8 @@ function frame(now) {
               titleEn: `AI Same-Seed Demo (#${aiSum.seedCode} · Escaped ${aiSum.escaped})`,
             });
             const clips = battleClips(rp.moments, aiSum, app.world.tick);
-            saveBattleRecord(platform, savedAi, { summary: aiSum, clips, checkpoints: rp.clipRecorder.forClips(clips) });
-            updateMyBattlesBadge();
-            showToast(t.t('coachLiveDone', { k: aiSum.destroyed, e: aiSum.escaped, r: aiSum.rank }));
+            const report = { summary: aiSum, clips, checkpoints: rp.clipRecorder.forClips(clips) };
+            return finishCoach(savedAi, report);
           }
           updateReplayDockDom();
         }

@@ -201,9 +201,10 @@ export function reportChart(canvas, scene) {
     c.globalCompositeOperation = 'source-over';
   }
   let markers, targets;
+  const fateColor = { sunk: '#ffac86', escaped: '#bbe6ff', lost: '#c2a3ee' };
   function draw(active, group = -1, snapshot = null, progress = 1) {
     c.drawImage(bg, -w / 2, -h / 2, w, h);
-    markers = scene.ships;
+    markers = group < 0 ? scene.ships : scene.ships.filter(s => s.fleet === group);
     targets = [];
     if (hunt) {
       const tick = snapshot?.tick ?? (hunt.dropletVertices.at(-1)?.tick || 0) * progress;
@@ -214,8 +215,8 @@ export function reportChart(canvas, scene) {
       ? [active]
       : hunt ? markers.filter(s => Math.abs(s.x) > 65 || Math.abs(s.y) > 90)
       : many
-        ? scene.ships.filter(s => s.isHero)
-        : scene.ships.filter(s => s.isHero || s.index === 0 || s.index === scene.ships.length - 1);
+        ? markers.filter(s => s.isHero)
+        : markers.filter(s => s.isHero || s.index === 0 || s.index === scene.ships.length - 1);
     for (const s of mark) {
       const { x, y } = s;
       c.font = '18px "Songti SC",serif';
@@ -230,7 +231,7 @@ export function reportChart(canvas, scene) {
       if (targets.some(l => left < l.right + 5 && left + len > l.left - 5 && Math.abs(l.top - top) < 24))
         continue;
       targets.push({ left, right: left + len, top, ship: s });
-      const ink = hunt ? '#a4dcfc9e' : '#eacf9888';
+      const ink = hunt ? fateColor[s.fate] + '99' : '#eacf9888';
       line(c, x + sign * 9, y + v * 8, x + sign * 23, top, ink, 1);
       line(c, x + sign * 23, top, tx - sign * 6, top, ink, 1);
       c.textAlign = sign > 0 ? 'left' : 'right';
@@ -240,7 +241,7 @@ export function reportChart(canvas, scene) {
       c.lineWidth = 4;
       c.lineJoin = 'round';
       c.strokeText(s.name, tx, top + 6, limit);
-      c.fillStyle = hunt ? '#cff0ff' : '#f3dbac';
+      c.fillStyle = hunt ? fateColor[s.fate] : '#f3dbac';
       c.fillText(s.name, tx, top + 6, limit);
       c.shadowBlur = 0;
     }
@@ -263,6 +264,7 @@ export function reportChart(canvas, scene) {
       c.fillStyle = e.isSpearCut ? '#fff0c6' : e.isFusion ? '#e7603890' : '#c65c4360';
       c.fillRect(x - .75, y - .75, 1.5, 1.5);
       if (e.isSpearCut || e.isHero) light(c, x, y, 13, '#ff69378c');
+      else if (e.tick % 7 === 0) light(c, x, y, 18, '#b53b200f', .6);
     }
     for (const e of hunt.escapeEvents) {
       if (e.tick > tick) break;
@@ -276,28 +278,43 @@ export function reportChart(canvas, scene) {
       dot(c, x * scale, y * scale, 1.2, st === ShipState.DEEP_SEA_READY ? '#efc76c'
         : st === ShipState.DEEP_SEA_PREP ? '#4fd8ff' : st === ShipState.AHEAD_FOUR ? '#fff' : '#b8cbe577');
     }
+    const tail = new Path2D();
     c.beginPath();
     let last;
     for (const v of hunt.dropletVertices) {
       if (v.tick > tick) break;
       c.lineTo(v.x * scale, v.y * scale);
+      if (v.tick >= tick - 600) tail.lineTo(v.x * scale, v.y * scale);
       last = v;
     }
     if (snapshot) {
       last = { x: snapshot.dropletX, y: snapshot.dropletY };
       c.lineTo(last.x * scale, last.y * scale);
+      tail.lineTo(last.x * scale, last.y * scale);
     }
     c.lineJoin = 'round';
-    for (const [width, color] of [[6, '#398ccd18'], [2.4, '#4aa7e641'], [0.92, '#ccedffcf']]) {
+    for (const [width, color] of [[5, '#398ccd13'], [2, '#4aa7e62b'], [0.92, '#ccedff9e']]) {
       c.strokeStyle = color;
       c.lineWidth = width;
       c.stroke();
     }
+    c.strokeStyle = '#b3eaff90';
+    c.stroke(tail);
     if (last) star(c, last.x * scale, last.y * scale, snapshot ? 4 : 2.6, false);
+    c.globalCompositeOperation = 'source-over';
+    c.textAlign = 'right';
+    c.font = '15px sans-serif';
+    let y = -225;
+    for (const [fate, zh, en] of [['sunk', '名舰摧毁', 'Destroyed'], ['escaped', '名舰逃脱', 'Escaped'], ['lost', '名舰过载', 'Over-G']]) {
+      if (!markers.some(s => s.fate === fate)) continue;
+      c.fillStyle = fateColor[fate];
+      c.fillText((scene.lang === 'en' ? en : zh) + '  ○', 322, y);
+      y += 20;
+    }
     for (const s of markers) {
       const r = active === s ? 12 : 6;
       star(c, s.x, s.y, r / 3, s.fate === 'sunk');
-      c.strokeStyle = s.fate === 'sunk' ? '#ff9569cc' : '#c4eaff';
+      c.strokeStyle = fateColor[s.fate];
       c.lineWidth = 1;
       c.beginPath();
       c.arc(s.x, s.y, r, 0, tau);

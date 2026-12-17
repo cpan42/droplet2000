@@ -10,6 +10,11 @@ export function collectMoments(m, world) {
     if (e.type !== 'nuke_kill' && e.type !== 'graze_kill') continue;
     if (!e.isChain) {
       if (!m.first) m.first = { tick: e.tick };
+      const ship = world.ships[e.shipId];
+      if (!ship.overGDead) {
+        m.lastHit = { tick: e.tick };
+        if (ship.heroId) m.flagship = { tick: e.tick, shipId: e.shipId, nameZh: ship.nameZh, nameEn: ship.nameEn };
+      }
       const box = world.droplet.activeBox;
       if (box && !box.isAuto && e.type === 'nuke_kill') {
         if (box !== m.box || e.combo === 1) m.run = 0;
@@ -82,22 +87,21 @@ function fleetClips(m, escapes, duration) {
 
 export function battleClips(m, summary, duration) {
   const { pivotalMaxChain: peak, escapeEvents } = summary.replay;
-  const escapes = escapeEvents.filter(e => !e.overGDead);
-  if (summary.playerSide === 'fleet') return fleetClips(m, escapes, duration);
-  const last = escapes.at(-1);
+  if (summary.playerSide === 'fleet') return fleetClips(m, escapeEvents.filter(e => !e.overGDead), duration);
   const candidates = [
-    ['first', m.first],
+    ['flagship', m.flagship],
     ['dragon', m.dragon?.count >= 5 && m.dragon],
     ['chain', peak && { tick: peak.tick, count: summary.maxChain }],
     ['cut', m.intercept],
-    ['escape', last && { tick: last.tick, shipId: last.shipId, x: last.x1, y: last.y1 }],
+    ['finalHit', m.lastHit && m.lastHit.tick !== m.first?.tick && m.lastHit],
+    ['first', m.first],
   ];
   const clips = [];
   for (const [kind, event] of candidates) {
-    if (!event || event.tick > duration) continue;
+    if (!event || event.tick > duration || clips.some(c => c.tick === event.tick)) continue;
     clips.push(shipClip(event, duration, kind));
   }
-  return clips.sort((a, b) => a.tick - b.tick);
+  return clips.slice(0, 5).sort((a, b) => a.tick - b.tick);
 }
 
 export function clipSpeed(clip, tick) {

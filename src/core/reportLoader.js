@@ -82,6 +82,8 @@ export async function loadBattleReport(rec, onProgress, signal) {
   if (signal.aborted) return null;
   pendingReports.delete(rec.id);
   visibleReports.delete(rec.id);
+  // Old cached hunt highlights included the opponent's last breakout.
+  if (report?.summary?.playerSide === 'droplet') report.clips = report.clips.filter(c => c.kind !== 'escape');
   // Legacy hunt reports include named impacts, but not the IDs for replay focus.
   if (report?.summary?.playerSide === 'droplet' && !report.summary.fleetIndex) {
     report.summary.fleetIndex = fleetIndex(createReplayWorldInstance(rec), report.summary.replay.escapeEvents);

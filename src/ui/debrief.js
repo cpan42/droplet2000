@@ -4,34 +4,12 @@ import { closingQuotes } from '../config/quotes.js';
 import { fleetRoster, reportScene } from '../core/fleetReport.js';
 import { reportChart } from '../render/reportChart.js';
 import { shipClip } from '../core/highlights.js';
-import { formatClock } from './settlement.js';
-
-function gradeGoal(s, words) {
-  const progress = $('fleet-progress');
-  const title = $('coach-card-title');
-  if (s.rank === 'SSS') {
-    title.textContent = words('最高评级已达成 · SSS', 'Top grade reached · SSS');
-    progress.max = progress.value = 1;
-  } else if (s.playerSide === 'droplet') {
-    const [n, grade] = { D: [440, 'C'], C: [220, 'B'], B: [65, 'A'], A: [20, 'S'], S: [2, 'SSS'] }[s.rank];
-    const goal = words('冲击 ' + grade + ' 级 · 逃脱 ≤ ', 'Reach ' + grade + ' · Escapes ≤ ') + n;
-    title.textContent = goal + (grade === 'SSS' ? words('，歼灭 ≥ 1880', ', kills ≥ 1880') : '');
-    progress.max = 1;
-    progress.value = Math.min((s.totalShips - s.escaped) / (s.totalShips - n),
-      grade === 'SSS' ? s.destroyed / 1880 : 1);
-  } else {
-    const [n, grade] = { D: [1, 'C'], C: [4, 'B'], B: [10, 'A'], A: [30, 'S'], S: [120, 'SSS'] }[s.rank];
-    const gap = n - s.escaped;
-    title.textContent = words('距 ' + grade + ' 级还差 ' + gap + ' 艘', gap + ' more for ' + grade) + '　' + s.escaped + ' / ' + n;
-    progress.max = n;
-    progress.value = s.escaped;
-  }
-  progress.setAttribute('aria-label', title.textContent);
-}
+import { formatClock, gradeGoal, demoComparison, isDemo } from './settlement.js';
 
 export function renderDebrief(report, t, play, toast, app) {
   const { summary: s, lastSavedRecord: rec } = report;
   const fleet = s.playerSide === 'fleet';
+  const ai = isDemo(rec);
   const panel = $('settle-event-panel');
   const words = (zh, en) => (t.lang === 'en' ? en : zh);
   $('t-settle-title').textContent = fleet
@@ -44,14 +22,28 @@ export function renderDebrief(report, t, play, toast, app) {
   $('fleet-copy').onclick = async () => {
     const title = $('settle-rank-title').textContent;
     const text = [
-      title + '  #' + s.seedCode,
+      (ai ? 'AI · ' : '') + title + '  #' + s.seedCode,
       s.rank + ' · ' + s.score.toLocaleString() + ' ' + t.t('scoreUnit'),
       $('settle-history').textContent,
       $('settle-casualty').textContent,
     ].join('\n');
     toast((await platform.copyText(text)) ? words('已复制战报', 'Report copied') : t.t('copyFailed'));
   };
-  gradeGoal(s, words);
+  if (ai) $('t-settle-title').textContent = (fleet ? words('人类联合舰队', 'United Fleet') : words('三体水滴', 'Droplet')) +
+    words('　·　AI 战术示范', ' · AI demonstration');
+  if (report.coachOrigin) $('btn-settle-title').textContent = report.baseline ? words('← 返回我的战报', '← My report')
+    : words('← 返回原战报', '← Original report');
+  $('btn-settle-replay').textContent = ai ? words('挑战同一战局 (R)', 'Play this seed (R)') : t.t('btnReplaySame');
+  $('btn-coach-same-seed').classList.toggle('hidden', !!ai);
+  const compare = ai && report.baseline;
+  const goal = compare ? demoComparison(s, report.baseline, words) : gradeGoal(s, words);
+  $('coach-card-title').textContent = goal.title;
+  if (compare) $('coach-card-diag').textContent = goal.text;
+  const bar = $('fleet-progress');
+  bar.classList.toggle('hidden', !!compare);
+  bar.max = 1;
+  bar.value = goal.progress ?? 0;
+  bar.setAttribute('aria-label', goal.title);
   const scene = reportScene(s, t.lang);
   const { ships, fates } = scene;
   const count = ships.length;
@@ -72,7 +64,7 @@ export function renderDebrief(report, t, play, toast, app) {
   };
   const stamp = ship => (ship.tick >= 0 ? formatClock(ship.tick / 60) : '—');
   const time = rec?.exactTicks || rec?.totalTicks || s.elapsedSec * 60;
-  $('fleet-chart-title').textContent = fleet ? words('突围星图', 'Breakout chart') : words('猎杀星图', 'Hunt chart');
+  const chartTitle = fleet ? words('突围星图', 'Breakout chart') : words('猎杀星图', 'Hunt chart');
   canvas.setAttribute('aria-label', fleet ? words('选择星点查看对应战舰', 'Select a light to locate its ship')
     : words('猎杀星图，可在名舰命运中查看各舰回放', 'Hunt chart. Ship replays are available under Flagships.'));
   if (!fleet) {
@@ -129,6 +121,7 @@ export function renderDebrief(report, t, play, toast, app) {
     return el;
   }
   function drawChart() {
+    $('fleet-chart-title').textContent = (group >= 0 ? names[group] + ' · ' : '') + chartTitle;
     chart.draw(current, group, app.activeSnapshot, app.replayAnimTime / 3);
     const shot = app.activeSnapshot;
     $('fleet-caption').textContent = current ? stamp(current) + '　' + current.name :
@@ -146,7 +139,7 @@ export function renderDebrief(report, t, play, toast, app) {
     pin = ship;
     focus(ship);
     if (!fleet) return;
-    const index = !ship ? 0 : ship.index === 0 ? 1 : ship.index === count - 1 ? 2 : -1;
+    const index = !ship ? (group >= 0 || query ? -1 : 0) : ship.index === 0 ? 1 : ship.index === count - 1 ? 2 : -1;
     Array.from(snap.children).forEach((btn, i) => mark(btn, i === index));
   }
   function locate(ship) {
@@ -342,7 +335,7 @@ export function renderDebrief(report, t, play, toast, app) {
       btn.dataset.index = i;
     });
   } else if (count) {
-    button(snap, words('突围全图', 'All routes'), () => locate(null), 'pill-btn snap-btn');
+    button(snap, words('突围全图', 'All routes'), () => openTab(0), 'pill-btn snap-btn');
     button(snap, words('首舰突围', 'First escape'), () => locate(ships[0]), 'pill-btn snap-btn');
     if (count > 1)
       button(snap, words('末舰突围', 'Last escape'), () => locate(ships.at(-1)), 'pill-btn snap-btn');
