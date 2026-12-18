@@ -179,6 +179,7 @@ export function finalizeReplayRecord(recorder, summary, meta = {}) {
     summary: {
       rank: summary.rank,
       score: summary.score,
+      scoreVersion: summary.scoreVersion,
       destroyed: summary.destroyed,
       escaped: summary.escaped,
       overGEscaped: summary.overGEscaped || 0,

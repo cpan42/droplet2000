@@ -72,9 +72,10 @@ At 78% resolved, the player gains a fourth channel. A group of 1–8 ships in an
 
 ## Scores and rankings
 
-Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped. At a natural finish `K + E + G = 2,000`. A hull in G never counts toward E. Tactical scores round to the nearest integer with a floor of zero. See `computeMatchSummary` in [world.js](../src/core/world.js).
+Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped. At a natural finish `K + E + G = 2,000`. A hull in G never counts toward E. Fleet scores round to the nearest integer with a floor of zero. See `computeMatchSummary` in [world.js](../src/core/world.js).
 
-- **Droplet** earns `6500 × K/2000`, up to 1,200 for the longest chain (capped at 120), 320 per spear cut, 120 each for the first 25 Deep-Sea kills and first 10 S boxes. The distance bonus scales with the kill fraction and falls linearly from 1,800 at 95 km per kill to zero at 260. Subtract 180 for each of the first 25 living escapes. For E ≤ 2 add `1600 + 400 × (2 − E) + 15 × max(0, 260 − elapsedSeconds)`.
+- **Droplet** scores always increase when one fewer crewed ship escapes. Write `[x]+ = max(0, x)`. The base is `B(E) = 2(2000−E) + 30[440−E]+ + 90[20−E]+ + 500[3−E]+`. Add a tactical bonus of `min(W−1, floor(W × T/10000))` where `W = B(E−1)−B(E)`.
+  - T includes the kill fraction scaled to 2,000, up to 1,200 for the longest chain (120 hits), 120 each for the first 25 Deep-Sea kills and spear cuts combined, and 120 each for the first 10 S boxes. The distance bonus starts at 50 kills, scales with the kill fraction and falls linearly from 1,800 at 95 km per kill to zero at 260. For E ≤ 2, add 10 per second under 260 seconds, up to 800.
 - **Fleet** earns `7000 × E/75 + 600 × escapedHeroes + 1000 × rescuedShipEquivalents/2000 + 80 × min(18, tacticalCount)`.
 
 | Grade, first match wins | Droplet | Fleet |
@@ -87,6 +88,8 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 | D | Otherwise | Otherwise |
 
 [Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time and earlier submission. Rankings and letter grades serve different purposes.
+
+V5.1 has separate daily standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
 
 ## After the battle
 

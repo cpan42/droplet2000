@@ -24,7 +24,7 @@ import { medals, readCareer, recordCareer, recordMilestone } from './core/career
 import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
 import { renderBestLines, renderCareerResult, renderArchive, renderMoments } from './ui/career.js';
 import { renderDebrief } from './ui/debrief.js';
-import { isDemo, keyEvents, reportRank, formatClock, reportComparison, reportEvents, reportStats } from './ui/settlement.js';
+import { isDemo, keyEvents, reportRank, formatClock, reportComparison, reportEvents, reportStats, fleetAdvice } from './ui/settlement.js';
 import { buildSharePosterCanvas, buildShareCopy } from './ui/shareCard.js';
 import { drawManualBackdrop } from './render/manualBackdrop.js';
 import { renderTutorialModalContent, clearManualLibrary } from './ui/fieldManual.js';
@@ -1248,7 +1248,7 @@ function populateSettlementUI() {
         diag = t.t('coachDiagDropletLowDS', { e: s.escaped });
       }
     } else {
-      diag = needsHelp ? t.t('coachDiagFleetLow', { e: s.escaped }) : t.t('coachDiagFleetPro');
+      diag = fleetAdvice(s, t);
     }
     $('coach-card-diag').textContent = diag;
   }
@@ -2067,7 +2067,7 @@ function finishCoach(rec, report) {
   if (!source?._source && !String(source?.id).startsWith('imp_') &&
       original.seedCode === rec.seed && original.playerSide === rec.playerSide && original.difficulty === rec.difficulty) {
     const { rank, escaped, score } = original;
-    report.baseline = { rank, escaped, score };
+    report.baseline = { rank, escaped, score, scoreVersion: original.scoreVersion };
   }
   saveBattleRecord(platform, rec, report);
   updateMyBattlesBadge();
@@ -2453,6 +2453,11 @@ function frame(now) {
         accumulator += rawDt * app.obStep.pace;
         while (accumulator >= DT) {
           const next = advanceTraining(app.obBattle, app.obStep);
+          if (app.obStep.id === 'brake') {
+            const power = Math.min(50, Math.floor(app.world.fleetState.energy));
+            const label = (t.lang === 'en' ? 'Power ' : '算力 ') + power + ' / 50' + (power === 50 ? ' ✓' : '');
+            if ($('lesson-pace').textContent !== label) $('lesson-pace').textContent = label;
+          }
           if (app.obBattle.signalTick != null) {
             if (!app.uiState.trainingOverview) {
               app.uiState.trainingOverview = true;

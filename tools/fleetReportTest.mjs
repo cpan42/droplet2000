@@ -2,13 +2,24 @@ import assert from 'node:assert/strict';
 import { createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
 import { battleClips, collectMoments, shipClip } from '../src/core/highlights.js';
 import { fleetRoster, reportScene } from '../src/core/fleetReport.js';
-import { reportRank, gradeGoal, keyEvents, isDemo, demoComparison } from '../src/ui/settlement.js';
+import { fleetAdvice, reportRank, gradeGoal, keyEvents, isDemo, demoComparison } from '../src/ui/settlement.js';
 import { createTranslator } from '../src/core/i18n.js';
 import { updateBattleReports } from '../src/core/reportStore.js';
 import { loadBattleReport } from '../src/core/reportLoader.js';
 
 const w = createWorld({ seed: 'DF-2208', playerSide: 'fleet' });
 const zh = createTranslator('zh');
+for (const t of [zh, createTranslator('en')]) {
+  const advice = (maxBoxes, clouds, covered, rank = 'A') =>
+    fleetAdvice({ rank, fleetOrders: { maxBoxes, clouds, covered } }, t);
+  assert.equal(advice(1, 0, 0), t.t('coachDiagFleetLow'));
+  assert.equal(advice(2, 0, 0), t.t('coachDiagFleetSave'));
+  assert.equal(advice(3, 2, 0), t.t('coachDiagFleetTiming', { n: 2 }));
+  assert.equal(advice(2, 1, 1), t.t('coachDiagFleetRepeat'));
+  assert.equal(advice(2, 0, 0, 'SSS'), t.t('coachDiagFleetPro'));
+  assert.equal(fleetAdvice({ rank: 'B', escaped: 5 }, t), t.t('coachDiagFleetLow'));
+  assert.equal(fleetAdvice({ rank: 'A', escaped: 15 }, t), t.t('coachDiagFleetPro'));
+}
 const m = {};
 const record = { id: 'fleet-test', seed: 'DF-2208', playerSide: 'fleet', exactTicks: 5000, actions: [] };
 function exit(id, tick, distance, overGDead = false) {

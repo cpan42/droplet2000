@@ -44,7 +44,7 @@ export async function rebuildBattleReport(rec, onProgress, signal) {
       if (signal) await new Promise(resolve => setTimeout(resolve, 0)); // Only yield on the UI thread.
     }
   }
-  const summary = computeMatchSummary(w);
+  const summary = computeMatchSummary(w, rec.summary?.scoreVersion ?? 1);
   for (const key of ['score', 'rank', 'destroyed', 'escaped', 'overGEscaped', 'totalDistance']) {
     if (rec.summary?.[key] != null && rec.summary[key] !== summary[key]) {
       throw new Error('Replay result differs from saved battle');

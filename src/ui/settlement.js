@@ -1,3 +1,14 @@
+export function fleetAdvice(s, t) {
+  const orders = s.fleetOrders;
+  if (s.rank === 'SSS') return t.t('coachDiagFleetPro');
+  if (!orders) return t.t(s.escaped < 10 ? 'coachDiagFleetLow' : 'coachDiagFleetPro');
+  if (orders.maxBoxes < 2) return t.t('coachDiagFleetLow');
+  if (!orders.clouds) return t.t('coachDiagFleetSave');
+  if (!orders.covered) return t.t('coachDiagFleetTiming', { n: orders.clouds });
+  if (orders.clouds === 1) return t.t('coachDiagFleetRepeat');
+  return t.t('coachDiagFleetPro');
+}
+
 export function reportRank(s, t) {
   if (s.playerSide === 'fleet' && s.survivorPair && s.escaped === 2) {
     return t.lang === 'en'
@@ -88,7 +99,8 @@ export function demoComparison(s, baseline, words) {
   const line = r => r.rank + ' · ' + r.escaped + unit + ' · ' + r.score.toLocaleString() + words(' 分', ' pts');
   return {
     title: words('同局对照 · ' + result, 'AI vs you · ' + signed(delta) + unit) +
-      ' · ' + signed(s.score - baseline.score) + words(' 分', ' pts'),
+      ((s.scoreVersion ?? 1) === (baseline.scoreVersion ?? 1)
+        ? ' · ' + signed(s.score - baseline.score) + words(' 分', ' pts') : ''),
     text: words('你　', 'You  ') + line(baseline) + '\nAI　' + line(s),
   };
 }

@@ -81,7 +81,7 @@ export function createTrainingBattle(side) {
   };
   droplet.energy = world.cfg.energyMax;
   fleetState.energy = fleetState.energyMax;
-  fleetState.energyRegenPerSec = 12;
+  // Use live command-power regeneration so the last 50 must be saved for cover.
   // Keep the real entry point, blindness, damage and unlock conditions. The
   // initial route draws the Droplet away from the squad we'll select at unlock.
   if (fleet) setDropletKillBox(world, -1130, -170, -590, 260, true);

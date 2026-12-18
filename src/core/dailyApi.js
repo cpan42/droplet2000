@@ -1,7 +1,7 @@
 // Thin same-origin API client for Daily Battle & Hall of Fame (droplet2000.com).
 // Automatically disabled (zero network calls) in offline standalone dist/index.html builds!
 
-export const DAILY_ENGINE_VER = 'V5.0';
+export const DAILY_ENGINE_VER = 'V5.1';
 const DAILY_TOKEN_KEY = 'dd_daily_token_v1';
 const DAILY_NICK_KEY = 'dd_daily_nick_v1';
 const DAILY_NICK_AUTO_KEY = 'dd_daily_nick_auto_v1';
