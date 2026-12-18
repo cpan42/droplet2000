@@ -218,6 +218,37 @@ async function runDesktopPlaytest() {
     const s1 = await cdp.screenshot('01-title-desktop.png');
     console.log('Shot:', s1);
 
+    // Regression guard: OS prefers-reduced-motion must NOT freeze the title battle; only in-game Settings controls it.
+    await cdp.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    const snapTitle = () => cdp.evalJS("document.getElementById('game-canvas').toDataURL()");
+    const titleBefore = await snapTitle();
+    await sleep(450);
+    const titleAfter = await snapTitle();
+    if (titleBefore === titleAfter) {
+      throw new Error('Title battle froze under OS prefers-reduced-motion: reduce');
+    }
+    await cdp.clickSelector('#btn-mix');
+    await cdp.waitForVisible('#mix-dialog[open] #chk-flash');
+    await cdp.clickSelector('#chk-flash');
+    if (!await cdp.evalJS("document.documentElement.classList.contains('reduce-motion') && localStorage.getItem('dd_flash') === 'true'")) {
+      throw new Error('In-game Reduce flashing toggle did not enable reduce-motion');
+    }
+    await sleep(120);
+    const frozen1 = await snapTitle();
+    await sleep(260);
+    const frozen2 = await snapTitle();
+    if (frozen1 !== frozen2) {
+      throw new Error('Title battle did not pause when in-game Reduce flashing was enabled');
+    }
+    await cdp.clickSelector('#chk-flash');
+    if (await cdp.evalJS("document.documentElement.classList.contains('reduce-motion')")) {
+      throw new Error('Unchecking Reduce flashing did not clear reduce-motion');
+    }
+    await cdp.clickSelector('#mix-dismiss');
+    await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+
     // The closing sequence owns the title canvas and sound until dismissed.
     await cdp.clickSelector('#btn-about');
     await cdp.waitForVisible('#about-credits');

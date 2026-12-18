@@ -318,7 +318,7 @@ export function renderDebrief(report, t, play, toast, app) {
     button(tabs, labels[i], () => openTab(i)).dataset.tab = i;
   snap.replaceChildren();
   const snapshots = [null, s.replay.pivotalFirstEscape, s.replay.pivotalMaxChain];
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = document.documentElement.classList.contains('reduce-motion');
   function showSnapshot(shot, animate) {
     app.activeSnapshot = shot;
     app.replayAnimTime = animate && !reduceMotion ? 0 : 3;

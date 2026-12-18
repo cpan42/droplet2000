@@ -330,10 +330,8 @@ body.is-title #game-canvas {
   white-space: nowrap;
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #btn-site-like.liked:has(+ #site-like-note:not(:empty)) svg { animation: like-pulse .38s ease-out; }
-  @keyframes like-pulse { 40% { transform: scale(1.24); } }
-}
+:root:not(.reduce-motion) #btn-site-like.liked:has(+ #site-like-note:not(:empty)) svg { animation: like-pulse .38s ease-out; }
+@keyframes like-pulse { 40% { transform: scale(1.24); } }
 @media (max-width: 510px) {
   .title-bar { position: relative; }
   .title-bar:has(.site-like:not(.hidden)), .title-brand { gap: 4px; }
@@ -1068,9 +1066,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .act-btn.ready-flash { animation: none; }
-}
+:root.reduce-motion .act-btn.ready-flash { animation: none; }
 
 .act-btn:hover {
   border-color: rgba(232, 229, 222, 0.38);
@@ -1394,9 +1390,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   76% { width: 100%; height: 100%; opacity: 1; }
   95%, 100% { width: 100%; height: 100%; opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #first-guide-demo i { animation: none; }
-}
+:root.reduce-motion #first-guide-demo i { animation: none; }
 @media (max-width: 1100px) {
   #hud.guiding .hud-telemetry { top: calc(150px + var(--safe-top)); }
 }
@@ -1452,10 +1446,8 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   flex: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .live-guide-bar:not(.done) { animation: guide-cue .5s ease-out; }
-  .live-guide-bar.done .lesson-dot { animation: lesson-pulse 1.2s ease-in-out infinite; }
-}
+:root:not(.reduce-motion) .live-guide-bar:not(.done) { animation: guide-cue .5s ease-out; }
+:root:not(.reduce-motion) .live-guide-bar.done .lesson-dot { animation: lesson-pulse 1.2s ease-in-out infinite; }
 @keyframes guide-cue {
   from { box-shadow: 0 14px 40px rgba(0, 0, 0, 0.62), 0 0 22px var(--guide-accent-soft); }
 }
@@ -1957,9 +1949,7 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
 @media (max-height: 420px) {
   #btn-skip-departure { top: var(--safe-top); bottom: auto; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #departure-quote, #intro-overlay > * { animation: none; }
-}
+:root.reduce-motion :is(#departure-quote, #intro-overlay > *) { animation: none; }
 
 #settlement-overlay {
   background: radial-gradient(ellipse 65% 80% at 12% 0%, color-mix(in srgb, var(--side-shade) 54%, transparent), transparent), rgba(3, 3, 4, 0.9);
@@ -4775,12 +4765,10 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .about-link { color: var(--brass); text-decoration: none; border-bottom: 1px solid rgba(214,184,116,.35); }
 .about-link:hover { color: #f4dfac; border-bottom-color: var(--brass); }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+:root.reduce-motion :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* Local records and the medal archive */
@@ -4792,10 +4780,8 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 }
 .record-up, .medal-link { color: var(--side-ink); }
 .archive-tabs [aria-pressed=true] { color: var(--brass); }
-@media (prefers-reduced-motion: no-preference) {
-  .record-up { animation: record-light 1.6s ease-out both; }
-  @keyframes record-light { 40% { color: color-mix(in srgb, var(--side-ink) 50%, white); text-shadow: 0 0 14px var(--side-ink); } }
-}
+:root:not(.reduce-motion) .record-up { animation: record-light 1.6s ease-out both; }
+@keyframes record-light { 40% { color: color-mix(in srgb, var(--side-ink) 50%, white); text-shadow: 0 0 14px var(--side-ink); } }
 .medal-link, .moment {
   background: none; border: 0; padding: 5px 0; font: inherit; text-align: left; cursor: pointer;
 }

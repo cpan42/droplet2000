@@ -65,7 +65,7 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
     el.style.setProperty('--bar', `${Math.max(0, Math.min(100, barPct)).toFixed(1)}%`);
     const subEl = el.querySelector('.sub');
     if (subEl && subEl.textContent !== subText) subEl.textContent = subText;
-    if (prevReady === false && isReady && !settings.reducedFx) {
+    if (prevReady === false && isReady && !settings.reduceFlash) {
       el.classList.remove('ready-flash');
       void el.offsetWidth;
       el.classList.add('ready-flash');
