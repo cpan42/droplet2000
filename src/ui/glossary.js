@@ -53,8 +53,8 @@ export function glossaryNotes(t) {
     'Among six named ships, Quantum and Bronze Age fill 18% faster, and Bronze Age flies 22% faster in Ahead Four. Each crewed escape adds 600 points.',
     null, '量子号 青铜时代号 方舟号 北方号 万年鲲鹏号 爱因斯坦号 quantum bronze age ark northern eternal roc einstein hero');
   add('zoom', '逃逸线', 'Escape ring',
-    '缩小视野可见半径 3,600 km 的虚线大圆。普通机动无法越界；载人战舰进入前进四后抵达圆周，立即计为成功逃逸。',
-    'Zoom out to see the 3,600 km dashed circle. Ordinary flight turns back here, while a crewed Ahead Four ship escapes on contact.',
+    '缩小视野可见半径 3,200 km 的虚线大圆。普通机动无法越界；载人战舰进入前进四后抵达圆周，立即计为成功逃逸。',
+    'Zoom out to see the 3,200 km dashed circle. Ordinary flight turns back here, while a crewed Ahead Four ship escapes on contact.',
     null, '战场边界 逃逸圈 外环 大圆 boundary');
   add('grade', '猎杀框评级', 'Kill box grades',
     '水滴拉框按紧凑度评为 S/A/B/C。细长 S 框速度可达 1.30 倍且清框回收 14 点能量；未手动拉框时灰虚线自动续航仅 0.78 倍速。',

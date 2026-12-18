@@ -20,10 +20,10 @@ function exit(id, tick, distance, overGDead = false) {
     if (ship.heroId) w.stats.heroEscaped++;
   }
   w.replay.escapeEvents.push({
-    shipId: id, tick, x0: 2900, y0: 0, x1: 3600, y1: 0,
+    shipId: id, tick, x0: 2600, y0: 0, x1: 3200, y1: 0,
     nameZh: ship.nameZh, nameEn: ship.nameEn, isHero: !!ship.heroId, overGDead,
   });
-  w.droplet.x = 3600 - distance;
+  w.droplet.x = 3200 - distance;
   w.droplet.y = 0;
   collectMoments(m, w);
 }
@@ -77,8 +77,8 @@ const huntRec = { ...record, playerSide: 'droplet', id: 'hunt-test' };
 const huntWorld = createWorld(huntRec);
 const target = huntWorld.ships[huntWorld.heroMap.quantum];
 const escaped = huntWorld.ships[huntWorld.heroMap.bronze];
-huntWorld.replay.killEvents.push({ tick: 600, nameZh: target.nameZh, isHero: true, x: 1800, y: -900 });
-huntWorld.replay.escapeEvents.push({ shipId: escaped.id, tick: 840, x1: 0, y1: 3600 });
+huntWorld.replay.killEvents.push({ tick: 600, nameZh: target.nameZh, isHero: true, x: 1600, y: -800 });
+huntWorld.replay.escapeEvents.push({ shipId: escaped.id, tick: 840, x1: 0, y1: 3200 });
 const hunt = computeMatchSummary(huntWorld);
 const scene = reportScene(hunt, 'en');
 assert.equal(scene.fates.length, 6);

@@ -266,7 +266,7 @@ export class FXSystem {
       } else if (ev.type === 'fleet_endgame_climax') {
         // V4.3 Last-Stand Breakout Climax: dramatic gold-cyan global shockwave & adrenaline pulse!
         this.triggerFlash(0.22, '#d6b874', settings.reduceFlash);
-        this.spawnShockwave(0, 0, 3600, '#d6b874', 1.25);
+        this.spawnShockwave(0, 0, 3200, '#d6b874', 1.25);
         this.spawnShockwave(ev.x, ev.y, 750, '#c9d7e2', 0.85);
         camera.addShake(6.0, settings.reduceShake);
         this.spawnCallout(

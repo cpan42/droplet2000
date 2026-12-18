@@ -153,8 +153,8 @@ export function pauseNotes(side, t, touch) {
     add('advanced', 'mapOrder', '小地图也能下令', side === 'fleet' ? '指挥解锁后，右键单击小地图上的舰群，直接在远处开突围框。' : '右键单击小地图上的突围舰，直接下达拦截指令，无需先移动镜头。',
       'Order from the minimap', side === 'fleet' ? 'After command unlocks, right-click a group on the minimap to start a distant breakout.' : 'Right-click a breakout on the minimap to order an intercept without moving the camera.');
   }
-  add('basics', 'zoom', '缩远，找到逃逸线', (touch ? '双指捏合' : '向下滚动鼠标滚轮') + '缩小视野。大虚线圆是半径 3,600 km 的逃逸线。',
-    'Find the escape ring', (touch ? 'Pinch inward' : 'Scroll down') + ' to zoom out. The dashed ring marks the 3,600 km escape radius.');
+  add('basics', 'zoom', '缩远，找到逃逸线', (touch ? '双指捏合' : '向下滚动鼠标滚轮') + '缩小视野。大虚线圆是半径 3,200 km 的逃逸线。',
+    'Find the escape ring', (touch ? 'Pinch inward' : 'Scroll down') + ' to zoom out. The dashed ring marks the 3,200 km escape radius.');
   add('basics', 'scope', '一边看全局，一边看近景', touch ? '展开左上角跟拍小窗，切换倍率。主画面可以继续观察全局。' : '按 V 切换跟拍小窗倍率，主镜头仍可保留全局视野。',
     'Keep the big picture', touch ? 'Open the tracking scope at top left and switch magnification without changing the main view.' : 'Press V to change the tracking scope zoom without moving the main view.');
   add('basics', 'fleets', '认舰型，看战损', '双叉、尖锥和后掠翼分别对应亚洲、北美和欧洲舰队。顶部同色短条显示各舰队余量。',

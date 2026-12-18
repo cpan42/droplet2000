@@ -677,19 +677,19 @@ async function runDesktopPlaytest() {
     // The fleet report must use crewed ships from the real, packaged replay.
     await cdp.evalJS("document.querySelectorAll('.battle-item.featured .btn-rep-details')[1].click()");
     await cdp.waitForVisible('#fleet-chart');
-    const fleetReportOk = await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 248 &&
+    const fleetReportOk = await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 212 &&
       !document.querySelector('#btn-snap-chain') &&
       document.querySelector('#survivor-link').offsetWidth === 0 &&
       document.querySelector('#fleet-list').scrollHeight > document.querySelector('#fleet-list').clientHeight`);
     if (!fleetReportOk) throw new Error('Missing fleet roster or incorrect report side');
     const allTitle = await cdp.evalJS("document.querySelector('#fleet-chart-title').innerText");
     await cdp.clickSelector('#fleet-filters .region-1');
-    if (!await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 90 &&
+    if (!await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 63 &&
         !document.querySelector('#fleet-snap .active') &&
         document.querySelector('#fleet-chart-title').innerText !== ${JSON.stringify(allTitle)}`))
       throw new Error('Fleet filter does not match the chart');
     await cdp.clickSelector('#fleet-snap button:first-child');
-    if (!await cdp.evalJS("document.querySelectorAll('.fleet-entry').length === 248")) throw new Error('Full map did not reset filter');
+    if (!await cdp.evalJS("document.querySelectorAll('.fleet-entry').length === 212")) throw new Error('Full map did not reset filter');
     await cdp.clickSelector('#fleet-snap button:last-child');
     if (!await cdp.evalJS("document.querySelector('.fleet-entry:last-child').matches('.selected')")) {
       throw new Error('Last breakout did not select the final ship');
@@ -706,14 +706,14 @@ async function runDesktopPlaytest() {
     // An old recording has no saved report. Reconstruct it without launching the player.
     await cdp.clickSelector('.btn-rep-details');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
-    const reportOk = await cdp.evalJS(`document.querySelector('#settle-seed-badge').textContent.includes('CEIL-01') &&
+    const reportOk = await cdp.evalJS(`document.querySelector('#settle-seed-badge').textContent.includes('AI-M03') &&
       document.querySelectorAll('#event-log-list > *').length > 0 &&
       document.querySelector('#btn-snap-chain').offsetWidth > 0 &&
       document.querySelector('#daily-submit-bar').offsetWidth === 0 &&
       document.querySelector('#hud').offsetWidth === 0`);
     if (!reportOk) throw new Error('Incomplete saved battle report');
     await cdp.clickSelector('#btn-snap-chain');
-    if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('03:50') &&
+    if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('02:52') &&
         document.querySelector('#fleet-tabs .active').dataset.tab === '2' &&
         document.querySelector('#fleet-export #btn-export-png').offsetWidth > 0`)) {
       throw new Error('Hunt chart snapshot or shared report actions missing');
@@ -738,7 +738,7 @@ async function runDesktopPlaytest() {
       [...document.querySelectorAll('.moment')].at(-1).click();
       return document.querySelector('#rep-time-txt').innerText;
     })()`);
-    if (!lead?.startsWith('05:04')) throw new Error('Late highlight did not open at its cue: ' + lead);
+    if (!lead?.startsWith('03:40')) throw new Error('Late highlight did not open at its cue: ' + lead);
     await cdp.waitForVisible('#clip-progress:not(.seeking)');
     await cdp.pressKey('Escape', 'Escape');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
@@ -780,7 +780,7 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('.btn-rep-more');
     await cdp.waitForVisible('.btn-rep-del');
     if (!await cdp.evalJS(`document.querySelector('.battle-item .battle-seed').textContent === '#AI-F03' &&
-        document.querySelector('.battle-stats dd').textContent === '25,798' &&
+        document.querySelector('.battle-stats dd').textContent === '21,239' &&
         !document.getElementById('replay-import').offsetWidth`)) throw new Error('Imported recording misplaced');
     await cdp.clickSelector('.btn-rep-del');
     if (await cdp.evalJS("!!document.querySelector('.btn-rep-del')")) throw new Error('Delete failed');

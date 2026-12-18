@@ -149,7 +149,7 @@ export const I18N = {
     slowMoBadge: '战术缓时 0.28×',
     boxShips: '{n} 舰',
     boxEmpty: '空域',
-    escapeRingLabel: '深空逃逸线　3,600 KM',
+    escapeRingLabel: '深空逃逸线　3,200 KM',
 
     // HUD
     fleetAsian: '亚洲舰队',
@@ -625,7 +625,7 @@ export const I18N = {
     slowMoBadge: 'TACTICAL SLOW-MO 0.28×',
     boxShips: '{n} SHIPS',
     boxEmpty: 'EMPTY',
-    escapeRingLabel: 'DEEP-SPACE ESCAPE LINE　3,600 KM',
+    escapeRingLabel: 'DEEP-SPACE ESCAPE LINE　3,200 KM',
 
     fleetAsian: 'ASIAN',
     fleetAmerican: 'N.AMER',

@@ -430,7 +430,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
       }
       if (id === 'zoom') {
         line(210, 90, 283, 90, gold);
-        label('3,600 km', 343, 90, gold, 16);
+        label('3,200 km', 343, 90, gold, 16);
       } else if (id === 'mapOrder') {
         ring(251, 74, 18, gold, 1, 2);
         ring(251, 74, 27, gold + '55');
