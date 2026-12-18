@@ -69,7 +69,7 @@ export function reportScene(s, lang) {
     const fate = k ? 'sunk' : !e ? 'unknown' : e.overGDead ? 'lost' : 'escaped';
     return {
       ...h, isHero: true, name: lang === 'en' ? h.nameEn : h.nameZh, fate,
-      x: (k?.x ?? e?.x1) * (196 / 3600), y: (k?.y ?? e?.y1) * (196 / 3600),
+      x: (k?.x ?? e?.x1) * (196 / 3200), y: (k?.y ?? e?.y1) * (196 / 3200),
       tick: k?.tick ?? e?.tick ?? -1,
     };
   }).sort((a,b) => a.tick - b.tick);

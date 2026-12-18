@@ -18,7 +18,7 @@ export class Camera2D {
     this.shakeY = 0;
     this.userPanX = 0;
     this.userPanY = 0;
-    this.escapeRadius = 3600;
+    this.escapeRadius = 3200;
   }
 
   _recomputeBounds() {

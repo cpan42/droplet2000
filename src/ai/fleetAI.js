@@ -47,12 +47,12 @@ export function updateFleetAI(world) {
     const rx = sq.cx / outLen;
     const ry = sq.cy / outLen;
 
-    if (outLen > 2720) {
+    if (outLen > 2440) {
       // Already near the outer belt: orbit tangentially away from Droplet instead of slamming into the boundary!
       const t1x = -ry;
       const t1y = rx;
       const tSign = (t1x * (sq.cx - droplet.x) + t1y * (sq.cy - droplet.y)) >= 0 ? 1 : -1;
-      const inward = outLen > 3050 ? 0.35 : 0.08;
+      const inward = outLen > 2740 ? 0.35 : 0.08;
       commandFleetScatter(world, [sq.id], t1x * tSign * 0.92 - rx * inward, t1y * tSign * 0.92 - ry * inward);
     } else if (dist < scatterR) {
       const ox = sq.cx - droplet.x;

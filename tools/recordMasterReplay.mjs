@@ -60,12 +60,12 @@ function playAndRecord(seed, side) {
         : `AI Human Fleet Masterclass (${summary.escaped} Escaped!)`,
     note:
       side === 'droplet'
-        ? '纯标准操控实录：窄条S框高效回能 + 强光扫深海暂停2.6s + 30⚡锐角穿刺极速斩矛（触达原著≤2艘逃逸天花板）'
-        : '纯标准操控实录：1 全军离心散开 + 2 垂直分流 + 120° 三角对角一键深海 + E 自动电磁卡位',
+        ? '纯标准操控实录：窄条S框高效回能 + 强光扫深海暂停2.6s + 30ϟ锐角穿刺极速斩矛（触达原著≤2艘逃逸天花板）'
+        : `纯标准操控实录：多槽深海突围框 + Q 电磁急停 + E 超压注液 + Space 舍身铸云致盲，终盘绝境超频突围 ${summary.escaped} 艘`,
     noteEn:
       side === 'droplet'
-        ? '100% legit commands: S-grade strips + 2.6s Flare stall + 30⚡ Snap Spear-Cuts (Canon <=2 escape ceiling!)'
-        : '100% legit commands: Radial Scatter + Split Vector + 120° Triangulated Deep-Sea + Auto Railgun stalls',
+        ? '100% legit commands: S-grade strips + 2.6s Flare stall + 30ϟ Snap Spear-Cuts (Canon <=2 escape ceiling!)'
+        : `100% legit commands: multi-slot Deep-Sea Breakout Boxes + Q EM Brake + E Overpressure + Space Kamikaze Cloud blackout (${summary.escaped} escaped)`,
   });
   return { record, summary, exactTicks: world.tick };
 }
