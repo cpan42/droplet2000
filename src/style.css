@@ -761,6 +761,11 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 .hud-bottom:lang(en) { --dock-width: 642px; }
 
 #breakout-slots, #hud[data-side="fleet"] .m-res, #hud[data-side="fleet"] #energy-bar-lbl { display: none; }
+/* Keep map labels behind the slot count on narrow screens and during replays. */
+#hud[data-side="fleet"] .energy-bar-wrap {
+  background: #060709f2;
+  box-shadow: 0 0 0 3px #060709f2;
+}
 #hud[data-side="fleet"] #breakout-slots {
   display: inline-flex;
   align-items: center;
