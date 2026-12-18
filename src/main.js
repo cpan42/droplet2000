@@ -833,7 +833,6 @@ function applyI18n() {
   $('t-title').setAttribute('aria-label', t.t('title'));
   $('t-kicker-droplet').textContent = t.t('kickerDroplet');
   $('t-kicker-fleet').textContent = t.t('kickerFleet');
-  $('t-subtitle').textContent = t.t('subtitle');
   for (const button of [$('btn-lang'), $('btn-about-lang')]) {
     button.textContent = t.lang === 'en' ? '中文' : 'EN';
     button.lang = t.lang === 'en' ? 'zh-CN' : 'en';
@@ -845,7 +844,6 @@ function applyI18n() {
   $('t-play-fleet').textContent = t.t('playFleet');
   $('t-play-fleet-desc').textContent = t.t('playFleetDesc');
   $('t-tribute').textContent = t.t('disclaimer');
-  $('t-disclaimer').textContent = isDailyOnlineEnabled() ? t.t('privacyNote') : '';
   $('btn-about').textContent = t.t('btnAbout');
   aboutPage.localize();
   $('t-about-sub').textContent = t.t('aboutSub');
