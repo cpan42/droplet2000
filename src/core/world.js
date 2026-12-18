@@ -2434,7 +2434,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
 
   fleetState.ghostAge += DT;
   if (fleetState.globalRadialCd > 0) fleetState.globalRadialCd = Math.max(0, fleetState.globalRadialCd - DT);
-  // V4.3 Fleet Last-Stand Climax detection (<18% ships remaining -> final ~60s white-knuckle sprint: 4 slots, lone-ark S-speed, overdrive regen & faster CDs!)
+  // The fourth slot opens at 22% remaining. Faster cooldowns and regen start below 18%.
   const fleetResolvedRatio =
     (world.stats.destroyed + world.stats.escaped + world.stats.overGEscaped) / Math.max(1, world.stats.totalShips);
   const fleetEndgameFrac =

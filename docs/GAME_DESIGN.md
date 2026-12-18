@@ -62,6 +62,8 @@ Breakout boxes use three channels. Up to 24 eligible targets nearest the center 
 | B | 0.86× | At most 26 original candidates, area ≤ 1,020,000 |
 | C | 0.70× | Other nonempty boxes |
 
+The breakout strip above Command Power counts empty slots and replaceable AUTO orders as available. Each slot shows the remaining ships in preparation, blue fill progress or an amber countdown to the next launch. A pause symbol flags suppressed ships. A red timer shows remaining suppression. The slot clears once the whole group has launched or been lost.
+
 At 78% resolved, the player gains a fourth channel. A group of 1–8 ships in an area ≤ 360,000 gets 1.34×. Other S and A boxes reach 1.32× and 1.14×. Ignition shortens progressively with the remaining fleet. Command power starts at 50/100, with 2.85 per second recovery in normal play, 6 for a manual launch and 2 per living escape.
 
 | Skill | Cost | Base cooldown | Use |

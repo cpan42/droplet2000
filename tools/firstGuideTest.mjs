@@ -6,10 +6,38 @@ import assert from 'node:assert/strict';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { dispatchPlayerAction } from '../src/core/replay.js';
-import { BATTLE_CFG, computeMatchSummary, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
+import { getActiveBreakoutBoxes, BATTLE_CFG, computeMatchSummary, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
 import { fleetLockSeconds } from '../src/render/fleetOpening.js';
 import { Camera2D } from '../src/render/camera.js';
 import { FirstGuide, guideRect, skillFailure } from '../src/ui/firstGuide.js';
+import { assignBreakoutSlots, breakoutStatus } from '../src/ui/breakoutSlots.js';
+
+// Losing a box must not shuffle the remaining groups, including during overdrive.
+{
+  const a = { id: 1 }, b = { id: 2 }, auto = { id: 3, isAuto: true };
+  const full = assignBreakoutSlots([], [a, b, auto], 3);
+  const open = assignBreakoutSlots(full, [b, auto], 4);
+  assert.deepEqual(open, [null, b, auto, null]);
+  assert.deepEqual(assignBreakoutSlots(open, [b, auto, a], 4), [a, b, auto, null]);
+
+  const w = createWorld({ playerSide: 'fleet', seed: 'SLOTS' });
+  const [first, second] = w.ships;
+  w.fleetState.breakoutBoxes = [{ id: 1, shipIds: [0, 1] }];
+  const status = () => breakoutStatus(getActiveBreakoutBoxes(w)[0], w.ships);
+  Object.assign(first, { state: ShipState.DEEP_SEA_PREP, prepProgress: .62 });
+  Object.assign(second, { state: ShipState.DEEP_SEA_PREP, prepProgress: .21 });
+  assert.deepEqual(status(), { state: 'fill', value: '62%', progress: 62 });
+  first.deepSeaStallTimer = 1.32;
+  assert.equal(status().value, 'Ⅱ 1.4s');
+  Object.assign(second, { state: ShipState.DEEP_SEA_READY, readyCountdown: 1.7 });
+  assert.equal(status().value, 'Ⅱ 1.7s');
+  Object.assign(first, { state: ShipState.DEEP_SEA_READY, readyCountdown: .3, deepSeaStallTimer: 0 });
+  assert.equal(status().value, '0.3s');
+  first.state = ShipState.ESCAPED;
+  assert.equal(status().value, '1.7s');
+  second.state = ShipState.ESCAPED;
+  assert.equal(getActiveBreakoutBoxes(w).length, 0);
+}
 
 // The retinal clock and skill labels count down in real seconds during live play.
 {
@@ -32,9 +60,14 @@ const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 760], [14
 for (const [width, height] of [...sizes, [680, 320]]) {
   const camera = new Camera2D();
   camera.resize(width, height);
-  const radius = camera.escapeRadius * camera.minZoom;
-  assert.ok(camera.centerY - radius >= camera.hudTopPad, `Top HUD overlaps at ${width}×${height}`);
-  assert.ok(camera.centerY + radius <= height - camera.hudBottomPad, `Bottom HUD overlaps at ${width}×${height}`);
+  const original = camera.hudBottomPad;
+  for (const playerSide of ['fleet', 'droplet']) {
+    camera.resetForWorld({ playerSide });
+    assert.equal(camera.hudBottomPad, original + (playerSide === 'fleet' ? 33 : 0));
+    const radius = camera.escapeRadius * camera.minZoom;
+    assert.ok(camera.centerY - radius >= camera.hudTopPad, `Top HUD overlaps at ${width}×${height}`);
+    assert.ok(camera.centerY + radius <= height - camera.hudBottomPad, `Bottom HUD overlaps at ${width}×${height}`);
+  }
 }
 
 for (const playerSide of ['droplet', 'fleet']) {

@@ -331,7 +331,7 @@ function frameLesson(smooth = false) {
   frameTrainingBattle(camera, app.world);
   if (app.uiState.trainingOverview) {
     const top = $('live-guide-bar').getBoundingClientRect().bottom;
-    const dock = $('energy-bar-wrap').getBoundingClientRect();
+    const dock = document.querySelector('.hud-bottom').getBoundingClientRect();
     frameTrainingOverview(camera, top, dock.top || camera.height);
   }
   if (smooth && !titleMotion.matches) Object.assign(camera, { x, y, zoom });

@@ -103,8 +103,8 @@ export function pauseNotes(side, t, touch) {
       'Draw it away', 'A hot, wide box can draw the Droplet toward one flank while a tight S group fills on the other.');
     add('basics', 'slots', '给下一组留个位置', '常规阶段最多同时维持 3 个突围框。等一组全部起飞或损失后，再补新框。',
       'Watch the slots', 'You have three slots before Last Stand. Refill a slot when the entire group launches or is lost.', 3);
-    add('strategy', 'slots', '自动框可以让位', '槽位占满时，手动框选会优先替换自动框，不必等自动框完成。',
-      'Replace an auto box', 'When all slots are full, a manual order can replace an automatic box. No need to wait.', 0);
+    add('strategy', 'slots', '自动框可以让位', '标有 AUTO 的槽位也计入「可用」。槽位占满时，新画的手动框会替换自动框。',
+      'Replace an auto box', 'AUTO slots count as free. When all slots are occupied, your next box replaces an automatic one.', 0);
     add('advanced', 'states', '黄圈也能加速', '已经开始点火时用 E，通常能把倒计时缩短 1.3 秒。越接近零，收益越小。',
       'Speed up ignition', 'E normally cuts 1.3 s from an active ignition countdown. Use it before the ring nearly runs out.', ['gold', 1, '3.0 s', 'gold', .57, '1.7 s', 'E']);
     add('advanced', 'keys', '一次开框，一次回能', '每个手动突围框的首舰起飞时回收 6 点算力。每艘活舰成功逃逸再加 2 点。',
@@ -132,8 +132,8 @@ export function pauseNotes(side, t, touch) {
       'A stronger cloud', 'A critical Space refunds 20 power and extends the cloud to 5.5 seconds.', [['Space', '4.5 s', .75], ['Space ✦', '5.5 s', .92]]);
     add('endgame', 'bars', '绝境中的逃生暴击', '活舰起飞满 0.45 秒后被水滴贴近，有机会加速 85%，持续 1.8 秒。绝境时机会更高。',
       'A close escape', 'From 0.45 s after launch, a close pursuit can give a crewed ship 85% extra speed for 1.8 s. Odds rise in Last Stand.', [['≤520 km', '32%', .64], ['≤620 km ✦', '46%', .92]]);
-    add('endgame', 'slots', '剩余 18% 时多开一框', '进入绝境后，第 4 个突围槽解锁。留意远处还没开始注液的散舰。',
-      'Use the fourth slot', 'With 18% of the fleet left, Last Stand unlocks a fourth slot. Look for stragglers on the far flank.', 4);
+    add('endgame', 'slots', '余舰 ≤22% 时多开一框', '进入绝境后，第 4 个突围槽解锁。留意远处还没开始注液的散舰。',
+      'Use the fourth slot', 'With 22% or less of the fleet left, Last Stand unlocks a fourth slot. Look for stragglers on the far flank.', 4);
     add('endgame', 'keys', '起飞后还要掩护', '进入前进四的活舰要飞满 ' + cfg.aheadFourEscapeDuration + ' 秒或抵达逃逸线才算脱险。必要时用 Q 掩护。',
       'Cover the final stretch', 'Crewed ships need ' + cfg.aheadFourEscapeDuration + ' s in Ahead Four or must reach the ring. Use Q to cover them.', ['Q', cfg.aheadFourEscapeDuration + ' s', '✓']);
     add('scoring', 'bars', '看活舰逃逸数冲评级', '活舰逃逸 10 艘达到 A，30 艘达到 S。想拿 SSS，需要护送至少 120 艘。',

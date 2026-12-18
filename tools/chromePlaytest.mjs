@@ -515,6 +515,7 @@ async function runDesktopPlaytest() {
     await sleep(600);
 
     await assertNoBattleGuide(cdp);
+    if (await cdp.evalJS("document.getElementById('breakout-slots').offsetWidth")) throw new Error('Fleet slots in Droplet HUD');
     // 3. Play as Droplet (Scheme 3A): RIGHT-DRAG an S-grade narrow Kill-Box + LEFT-DRAG pan map + Q / E!
     await cdp.drag(520, 350, 960, 410, 'right', 10);
     await sleep(500);
@@ -637,9 +638,16 @@ async function runDesktopPlaytest() {
     await sleep(600);
     await assertNoBattleGuide(cdp);
     await cdp.waitForVisible('#act-fleet-pin.blocked');
+    if (!await cdp.evalJS(`document.querySelectorAll('#breakout-slots [data-state="locked"]').length === 3 &&
+        document.getElementById('breakout-slots').offsetWidth && !document.getElementById('h-res-val').offsetWidth`)) {
+      throw new Error('Missing locked fleet slots or duplicate top counter');
+    }
     await cdp.screenshot('04-fleet-countdown.png');
     await cdp.waitForVisible('#act-fleet-pin:not(.blocked)');
     if (!/^00:1[5-9]$/.test(await read('h-time-val'))) throw new Error('Fleet controls unlocked off the battle clock');
+    if (!await cdp.evalJS(`document.querySelector('#breakout-slots small').textContent.endsWith('3/3')`)) {
+      throw new Error('Fleet slots did not unlock with the controls');
+    }
     await cdp.drag(480, 320, 760, 520, 'right', 8); // Unified V4.5 Right-Drag Breakout Box!
     await sleep(250);
     await cdp.drag(620, 420, 520, 340, 'left', 6); // Unified V4.5 Left-Drag Pan!
@@ -774,6 +782,17 @@ async function runDesktopPlaytest() {
     await cdp.evalJS(`document.getElementById('inp-import-code').value = ${JSON.stringify(code)}`);
     await cdp.clickSelector('#btn-import-code');
     await cdp.waitForVisible('#btn-rep-exit');
+    // AI-F03 crosses the fourth-slot threshold. Rewinding must remove it.
+    for (const [position, slots] of [[910, 4], [160, 3]]) {
+      if (!await cdp.evalJS(`(() => {
+        const scrubber = document.getElementById('rep-scrubber');
+        scrubber.value = ${position};
+        scrubber.dispatchEvent(new Event('change'));
+        const bar = document.getElementById('breakout-slots');
+        return bar.offsetWidth > 0 && bar.querySelectorAll('[data-state]').length === ${slots}
+          && bar.querySelector('small').textContent.endsWith('/${slots}') && !!bar.querySelector('[data-state="fill"]');
+      })()`)) throw new Error('Incorrect fleet breakout slots at ' + position);
+    }
     await cdp.clickSelector('#btn-rep-exit');
     await cdp.waitForVisible('#btn-my-battles');
     await cdp.clickSelector('#btn-my-battles');

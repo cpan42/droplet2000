@@ -65,8 +65,8 @@ export function glossaryNotes(t) {
     'Tight boxes of 4–12 earn S grade (1.24× fill, hidden until 74%). Wide boxes or groups within 950 km emit high heat—useful as decoys.',
     null, '隐蔽 高热 诱饵 侦测 暴露 S级 突围框评级 槽位 stealth');
   add('last', '绝境期', 'Last stand',
-    '场上余舰 ≤18% 时激活：舰队解锁第 4 个突围槽，紧框 1–8 艘即可拿 S 级（1.34× 注液），三项技能冷却同步提速 1.38 倍。',
-    'At ≤18% fleet remaining, a 4th breakout slot unlocks, tight groups of 1–8 earn 1.34× S fill, and skill cooldowns run 1.38× faster.',
+    '余舰 ≤22% 时解锁第 4 个突围槽，紧框 1–8 艘可获 S 级（1.34× 注液）。余舰低于 18% 后，技能冷却提速至 1.38 倍。',
+    'At ≤22% remaining, a fourth slot opens and tight groups of 1–8 earn 1.34× S fill. Below 18%, skill cooldowns run 1.38× faster.',
     null, '残局 终局 槽位 endgame');
 
   // 3. Faction abilities (8)
