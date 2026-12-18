@@ -36,10 +36,11 @@ export function formatClock(sec) {
 
 export function reportComparison(s, t) {
   if (s.playerSide === 'droplet') {
-    if (s.escaped === 0) return t.t('historyCompareDropletZero', { time: formatClock(s.elapsedSec) });
-    if (s.escaped === 1) return t.t('historyCompareDropletOne');
-    if (s.escaped === 2) return t.t('historyCompareDropletEqual');
-    return t.t('historyCompareDropletOver', { e: s.escaped, n: s.escaped - 2 });
+    const duration = t.t('statTime') + ' ' + formatClock(s.elapsedSec) + ' · ';
+    if (s.escaped === 0) return duration + t.t('historyCompareDropletZero');
+    if (s.escaped === 1) return duration + t.t('historyCompareDropletOne');
+    if (s.escaped === 2) return duration + t.t('historyCompareDropletEqual');
+    return duration + t.t('historyCompareDropletOver', { e: s.escaped, n: s.escaped - 2 });
   }
   if (s.escaped === 0) return t.t('historyCompareFleetZero');
   if (s.escaped === 1) return t.t('historyCompareFleetOne');

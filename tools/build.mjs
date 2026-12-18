@@ -1,5 +1,7 @@
 // Flatten the game and its offline worker into one self-contained page.
 // --site additionally emits the production metadata and static assets.
+import assert from 'node:assert/strict';
+import { I18N } from '../src/core/i18n.js';
 import { transformSync } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -49,9 +51,44 @@ for (const file of fs.readdirSync(srcDir, { recursive: true })) {
   }
 }
 
+// Store each translation key once. Use the Chinese key order for both
+// dictionaries, independent of how translators order the English source.
+function packMessages(code) {
+  const { zh, en } = I18N;
+  const values = Object.keys(zh).map(key => en[key]);
+  const expression = `(() => {
+    const zh = ${JSON.stringify(zh)}, values = ${JSON.stringify(values)};
+    return { zh, en: Object.fromEntries(Object.keys(zh).map((key, i) => [key, values[i]])) };
+  })()`;
+  // Also catch missing keys, changed types or property mangling in production.
+  const check = compact('const I18N = ' + expression, 'js');
+  assert.deepEqual(new Function(check + '\nreturn I18N;')(), I18N);
+  const result = code.replace(/^export const I18N = \{[\s\S]*?^\};/m, () => 'const I18N = ' + expression + ';');
+  assert.notEqual(result, code, 'Missing translation dictionary');
+  return result;
+}
+
+// Only private UI, camera and effects properties. Never include names
+// from browser APIs, the simulator, saved records or message payloads.
+const privateProperties = new RegExp('^(?:' + [
+  'ob(?:Active|Open|Step|Battle|Mode|Pause|Hint|Anchor|Skipped|SkipTour)|uiState|replayPlayer',
+  'archivedReport|battlesReturnScreen|activeSnapshot|simTimeScale|dailyModal|challengeInfo',
+  'modalPrevScreen|urlSeedLocked|lastSavedRecord|replayAnimTime|activeTouches|fleetOpening|previewBox',
+  'trainingTargets|trainingOverview|fleetBreakoutPreview|pipOpen|minimapOpen|pipBoost|tutOpen|tutOpener',
+  'guideCountdown|slowMoAlpha|userPanX|userPanY|targetZoom|portraitRotated|lowPerfMode',
+  'trainingHideAutoBox|fpsSamples|clipRecorder|dailySubmitted|pendingSharedReplay|pendingDailyHash',
+  'spawnShockwave|spawnCallout|spawnTracer|spawnFireball|triggerFlash|addShake|consumeWorldEvents',
+  'resetForWorld|shockwaves|callouts|fireballs|flashAlpha|flashColor|shakeAmp|minimapPings',
+  'addMinimapPing|shipSprites|pipCamX|pipCamY|getPipRect|getMinimapRect|strokeBracketFrame|worldToScreen',
+  'screenToWorld|panToWorld|panByScreenDelta|followDroplet|hudTopPad|hudBottomPad|minZoom',
+  'lastPinchCenter|lastPinchDist|keysDown|minimapPan|previewIsQueue|pipInit|coachRecorder|coachTipAge',
+  'coachTipKey|lastActionAge|lastActionText',
+].join('|') + ')$');
+
 const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);
   let code = fs.readFileSync(abs, 'utf8');
+  if (rel === 'core/i18n.js') code = packMessages(code);
   // Strip ES module import statements
   code = code.replace(/^\s*import\s+[\s\S]*?from\s+['"].+?['"];?\s*$/gm, '');
   // Strip leading export keywords while keeping declarations intact
@@ -65,8 +102,7 @@ const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.jo
 // hoist helpers outside it, leaving the worker without those definitions.
 function compact(code, loader) {
   return transformSync(code, {
-    // Private UI fields only. Keep replay, world and storage schemas untouched.
-    mangleProps: loader === 'js' ? /^(?:ob(?:Active|Open|Step|Battle|Mode|Pause|Hint|Anchor|Skipped|SkipTour)|uiState|replayPlayer|archivedReport|battlesReturnScreen|activeSnapshot|simTimeScale|dailyModal|challengeInfo|modalPrevScreen|urlSeedLocked|lastSavedRecord|replayAnimTime|activeTouches|fleetOpening|previewBox|trainingTargets|trainingOverview|fleetBreakoutPreview|pipOpen|minimapOpen|pipBoost|tutOpen|tutOpener|guideCountdown|slowMoAlpha|userPanX|userPanY|targetZoom|portraitRotated|lowPerfMode|trainingHideAutoBox|fpsSamples|clipRecorder|dailySubmitted|pendingSharedReplay|pendingDailyHash)$/ : undefined,
+    mangleProps: loader === 'js' ? privateProperties : undefined,
     loader, target: 'esnext', minify: true, charset: 'utf8', legalComments: 'inline',
   }).code.trim();
 }
@@ -122,7 +158,27 @@ const defined = new Set([...stylesheet.matchAll(/(?:^|[;{])\s*(--[a-zA-Z0-9_-]+)
 const used = new Set([...shared, ...stylesheet.match(variable)]);
 const aliases = new Map();
 let next = 0;
-const css = compact(stylesheet.replace(variable, name => {
+// Only static, hyphenated class names shared by HTML and CSS. Preserve
+// all IDs and anything referenced by scripts, even in string literals.
+const classes = new Map();
+const classAttr = / class="([\w -]+)"/g;
+const reserved = new Set((source + html + stylesheet).match(/[\w-]+/g));
+let index = 0;
+html = html.replace(classAttr, (_, names) => {
+  const compactNames = names.split(' ').map(name => {
+    if (!name.includes('-') || source.includes(name)) return name;
+    if (!classes.has(name)) {
+      let alias;
+      do { alias = '_' + (index++).toString(36); } while (reserved.has(alias));
+      classes.set(name, alias);
+    }
+    return classes.get(name);
+  });
+  return ` class="${compactNames.join(' ')}"`;
+});
+const styled = stylesheet.replace(/\.([\w-]+)/g, (match, name) =>
+  classes.has(name) ? '.' + classes.get(name) : match);
+const css = compact(styled.replace(variable, name => {
   if (!defined.has(name) || shared.has(name) || name.length <= 4) return name;
   if (!aliases.has(name)) {
     let alias;

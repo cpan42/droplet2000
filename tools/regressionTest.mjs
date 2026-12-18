@@ -208,15 +208,17 @@ for (const rec of FEATURED_REPLAYS) {
       }
     } else {
       for (const escaped of [0, 1, 2, 5]) {
-        const text = reportComparison({ ...s, escaped }, t);
+        const text = reportComparison({ ...s, escaped, elapsedSec: 309.8 }, t);
         const expectedText = escaped === 0
-          ? t.t('historyCompareDropletZero', { time: `${String(Math.floor(s.elapsedSec / 60)).padStart(2, '0')}:${String(Math.floor(s.elapsedSec % 60)).padStart(2, '0')}` })
+          ? t.t('historyCompareDropletZero')
           : escaped === 1
             ? t.t('historyCompareDropletOne')
             : escaped === 2
               ? t.t('historyCompareDropletEqual')
               : t.t('historyCompareDropletOver', { e: escaped, n: escaped - 2 });
-        if (text !== expectedText) fail(`Incorrect ${lang} droplet comparison for ${escaped} ships`);
+        if (text !== t.t('statTime') + ' 05:09 · ' + expectedText || text.split('05:09').length !== 2) {
+          fail(`Incorrect ${lang} droplet duration or comparison for ${escaped} ships`);
+        }
       }
     }
   }

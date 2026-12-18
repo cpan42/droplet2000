@@ -21,7 +21,7 @@ On a touchscreen, drag with one finger to give orders and use two fingers to pan
 ## Play again
 
 - **Daily Arena** gives both sides a shared seed that resets at midnight UTC. Yesterday’s map remains available for practice. Online results are replayed on the server for verification.
-- **My battles** keeps up to 24 local recordings alongside two master demonstrations. Open Details for the map and log, jump to a highlight, or export a recording before switching devices.
+- **My battles** keeps up to 24 local recordings alongside two master demonstrations. Open Details to see the battle duration and log, trace the probe’s route or find a surviving ship on the breakout map. Jump to a highlight or export the recording before switching devices.
 - Track personal bests and 21 achievements. Try the other side on the same seed to see how differently the battle unfolds.
 
 ## Run locally
