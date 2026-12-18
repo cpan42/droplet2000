@@ -185,6 +185,7 @@ export function createDailyArena({
       rec.title = `${res.nickname} · ${res.dailyKey}${suffix}`;
       rec.titleEn = `${res.nickname} · ${res.dailyKey}${suffix}`;
       if (res.shareCode) rec.shareCode = res.shareCode;
+      if (!rec.engineVer && res.engineVer) rec.engineVer = res.engineVer;
       rec._source = 'daily';
       const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
       closeDailyModal();

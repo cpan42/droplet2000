@@ -2,6 +2,7 @@ import { readBattleReport, recordingKey, updateBattleReports } from './reportSto
 import { fleetIndex } from './fleetReport.js';
 import { battleClips } from './highlights.js';
 import { createReplayWorldInstance, rebuildBattleReport } from './battleReport.js';
+import { isLegacyReplay } from './replay.js';
 
 let activeJob;
 let workerURL;
@@ -88,6 +89,10 @@ export async function loadBattleReport(rec, onProgress, signal) {
   if (report?.summary?.playerSide === 'droplet' && !report.summary.fleetIndex) {
     report.summary.fleetIndex = fleetIndex(createReplayWorldInstance(rec), report.summary.replay.escapeEvents);
   }
+  if (isLegacyReplay(rec)) {
+    if (report) return report;
+    throw new Error('Legacy replay report unavailable');
+  }
   const upgrade = needsFleetUpgrade(report);
   if (report?.checkpoints && !upgrade) return report;
   const job = runReportJob(rec, report, report ? null : onProgress);
@@ -131,6 +136,11 @@ export async function warmNextReport(idle) {
   reading = true;
   const rec = queue.values().next().value;
   try {
+    if (isLegacyReplay(rec)) {
+      pendingReports.delete(rec.id);
+      visibleReports.delete(rec.id);
+      return;
+    }
     const report = await readBattleReport(rec);
     if (activeJob || queue.get(rec.id) !== rec) return;
     if ((!report?.checkpoints || needsFleetUpgrade(report)) && !workerUnavailable) {

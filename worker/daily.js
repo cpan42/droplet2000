@@ -957,7 +957,7 @@ export async function handleGetReplay(request, env, id) {
     return jsonResponse({ error: 'Invalid replay id' }, { status: 400 });
   }
   const row = await env.DB.prepare(
-    `SELECT id, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
+    `SELECT id, engine_ver, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
      FROM daily_entries
      WHERE id = ?1 AND verify_status IN ('verified', 'pending')`
   )
@@ -979,6 +979,7 @@ export async function handleGetReplay(request, env, id) {
   return jsonResponse(
     {
       id: row.id,
+      engineVer: row.engine_ver || '',
       shareCode: row.share_code || '',
       dailyKey: row.daily_key,
       seed: row.seed,
