@@ -24,8 +24,7 @@ export class Camera2D {
   _recomputeBounds() {
     // Match the HUD bands in style.css. Narrow screens move the fleet strip to row two.
     this.hudTopPad = this.width <= 760 ? 64 : 44;
-    // Fleet breakout row plus the dock gap.
-    this.hudBottomPad = (this.width <= 680 ? 70 : 62) + (this.fleetDock ? 33 : 0);
+    this.hudBottomPad = this.width <= 680 ? 70 : 62;
     const availW = Math.max(200, this.width - 24);
     const availH = Math.max(1, this.height - this.hudTopPad - this.hudBottomPad);
     this.centerY = this.hudTopPad + availH * 0.5;
@@ -51,7 +50,6 @@ export class Camera2D {
 
   // Panoramic strategic framing: fits the entire 100x20 matrix + outer breakout space clearly!
   resetForWorld(world) {
-    this.fleetDock = world?.playerSide === 'fleet';
     this.userPanX = 0;
     this.userPanY = 0;
     this.shakeAmp = 0;

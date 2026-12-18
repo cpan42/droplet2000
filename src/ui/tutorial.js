@@ -99,13 +99,13 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     diversion: {
       title: pick('第一框 · 佯动', 'Box 1 · Draw pursuit'),
-      task: pick(drag + '，让 20 艘先注液，引开水滴。', drag + ' around 20 ships to draw the Droplet away.'),
-      done: pick('水滴转向佯动队了。另一翼有机会了！', 'The Droplet took the bait. The far flank is clear!'),
+      task: pick('每个框占 1 个突围槽。' + drag + '，让 20 艘先注液，引开水滴。', 'Each box uses one breakout slot. ' + drag + ' around 20 ships to draw the Droplet away.'),
+      done: pick('水滴上钩了！看底栏，两个金色短格表示还有 2 个突围槽。', 'The Droplet took the bait. Two gold bars below mean two free slots.'),
     },
     breakout: {
       title: pick('第二框 · 突围', 'Box 2 · Slip away'),
-      task: pick('不用等第一框结束。' + drag + '，让另一翼的 5 艘同时注液。', 'Keep the first box running. ' + drag + ' around the five ships on the far flank.'),
-      done: pick('两翼同时注液。看下方算力槽，舍身铸云需要 50 点。', 'Both boxes are filling. Watch your power gauge. Cloud Blackout costs 50.'),
+      task: pick('还有 2 个突围槽，不用等。' + drag + '，让另一翼的 5 艘同时注液。', 'Two slots are still free. ' + drag + ' around the five ships on the far flank.'),
+      done: pick('两翼同时注液，还剩 1 个突围槽。整组起飞后就能腾出一槽。', 'Both wings are filling. One slot is free. Each group frees its slot when it launches.'),
     },
     boost: {
       title: pick('双线提速 · 超压注液', 'Boost both boxes'),
@@ -125,10 +125,10 @@ export function lessonCopy(step, side, lang, skipped = false) {
     finish: {
       title: pick(skipped ? '演练结束' : '演练圆满完成', skipped ? 'Practice ended' : 'Training complete'),
       body: pick(fleet
-        ? '两翼同时拉框。舍身铸云即将就绪时，暂缓急停和注液加速，留足 50 点算力，等水滴逼近再出手。'
+        ? '看到金色短格就能补框。通常有 3 个突围槽，绝境时增至 4 个。两翼同时突围，留足 50 点算力，等水滴逼近再铸云。'
         : '黄圈优先，点火后仍可追击。别忘了折返。',
         fleet
-          ? 'Keep two boxes active. As Cloud Blackout recharges, hold off on Brake and Overpressure. Save 50 power and cast when the Droplet closes in.'
+          ? 'Gold bars mark free slots. You have three slots, four in Last Stand. Use both flanks and save 50 power for Cloud Blackout when the Droplet closes in.'
           : 'Prioritize gold rings. You can still intercept after ignition. Remember to double back.'),
     },
   };

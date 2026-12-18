@@ -85,8 +85,8 @@ function manualOverview(t, _labels, settings) {
         <ol class="tut-steps">
           <li><span>${t('开场约 10 秒后指挥解锁。在远离水滴的一侧紧框 <b>4–12 艘</b>，降低暴露热信号。',
             'Orders unlock in ~10 seconds. Box <b>4–12 nearby ships</b> far from the Droplet to stay hidden.')}</span></li>
-          <li><span>${t('首组自动注液时，立刻在<b>另一翼</b>再开一框，迫使水滴长距离折返。',
-            'While the first group fills automatically, open a second box on the <b>opposite flank</b>.')}</span></li>
+          <li><span>${t('每框占 1 个<b>突围槽</b>。底栏还有金色短格，就能在<b>另一翼</b>同时拉框。',
+            'Each box uses one <b>breakout slot</b>. A gold bar means you can open another on the <b>opposite flank</b>.')}</span></li>
         </ol>
       </section>
     </div>

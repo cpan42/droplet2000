@@ -42,7 +42,7 @@ export function glossaryNotes(t) {
     'The crew evacuated, leaving a powerless hull marked by a gray dashed ring. It cannot escape and can be left for last.',
     null, '灰圈 灰色虚线 熄火 空壳 漂浮 derelict');
 
-  // 2. Battlefield & command mechanics (6)
+  // 2. Battlefield & command mechanics (7)
   category = 'mechanics';
   add('blind', '盲视期', 'Opening blind spot',
     '舰队开场尚未察觉水滴，前 15 秒战局时间以 1.5 倍速推进（实际约 10 秒）或战损超 18% 时水滴显形、指挥权解锁。',
@@ -60,6 +60,10 @@ export function glossaryNotes(t) {
     '水滴拉框按紧凑度评为 S/A/B/C。细长 S 框速度可达 1.30 倍且清框回收 14 点能量；未手动拉框时灰虚线自动续航仅 0.78 倍速。',
     'Droplet boxes grade S to C by density. Narrow S strips reach 1.30× speed and refund 14 energy on clear; dashed auto-hunt runs at 0.78×.',
     null, '框选质量 颜色 S框 S级 自动续航区 自动框 grade');
+  add('slots', '突围槽', 'Breakout slots',
+    '每框占 1 槽，底栏金色短格表示可用。整组起飞或损失后腾出一槽，自动框可被手动框替换。常规有 3 槽，余舰 ≤22% 时开放第 4 槽。',
+    'Each box uses one slot. Gold bars show free slots. A slot clears when the group launches or is lost. Manual orders can replace auto boxes. At ≤22% remaining, three slots become four.',
+    3, '槽位 金色短格 自动框 可用突围槽 突围槽已满 free slots auto');
   add('decoy', '突围框与热信号', 'Breakout grades & heat',
     '舰队常规阶段紧框 4–12 艘易拿 S 级（1.24× 注液、74% 才暴露）；大框或距水滴不足 950 km 会产生高热信号，可用于声东击西。',
     'Tight boxes of 4–12 earn S grade (1.24× fill, hidden until 74%). Wide boxes or groups within 950 km emit high heat—useful as decoys.',

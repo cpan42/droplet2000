@@ -76,8 +76,8 @@ export function pauseNotes(side, t, touch) {
   } else {
     add('basics', 'breakout', '从远处的小队开始', drag + '，紧框远离水滴的 4–12 艘。常规阶段 S 框注液倍率为 1.24。',
       'Start with a distant group', drag + ' tightly around 4–12 distant ships. An S box gives a 1.24× fill multiplier before Last Stand.');
-    add('strategy', 'split', '让水滴往返奔波', '第一组开始注液后，在战场另一侧再开一框，给两边争取点火时间。',
-      'Split the pursuit', 'Start a second group on the opposite flank. Long crossings buy time for the other group to ignite.');
+    add('strategy', 'split', '用两个突围槽牵制水滴', '每框占 1 槽。第一组注液时，底栏还有金色短格，就能在另一翼再开一框。',
+      'Use two breakout slots', 'Each box uses one slot. If a gold bar remains as the first group fills, open a second box on the opposite flank.');
     add('advanced', 'fill', '多组注液，一起加速', '等几组蓝圈同时出现再用 E。每个蓝圈通常前进 28 个百分点。',
       'Boost multiple groups', 'Use E while several blue rings are active. Each normally gains 28 percentage points of fill.');
     add('strategy', 'salvo', '齐射，掩护突围', '水滴扑向突围框时用 Q。附近最多 16 艘战舰齐射电磁弹，通常让水滴降至原速的 32%。',
@@ -101,9 +101,9 @@ export function pauseNotes(side, t, touch) {
       'Give the box room', 'A box centered within 950 km of the Droplet gives off a strong signal, even with an S grade.', '950 km');
     add('strategy', 'decoy', '用大框引开水滴', '在一侧拉高热大框吸引水滴，另一侧用紧凑的 S 框悄悄注液。',
       'Draw it away', 'A hot, wide box can draw the Droplet toward one flank while a tight S group fills on the other.');
-    add('basics', 'slots', '给下一组留个位置', '常规阶段最多同时维持 3 个突围框。等一组全部起飞或损失后，再补新框。',
-      'Watch the slots', 'You have three slots before Last Stand. Refill a slot when the entire group launches or is lost.', 3);
-    add('strategy', 'slots', '自动框可以让位', '标有 AUTO 的槽位也计入「可用」。槽位占满时，新画的手动框会替换自动框。',
+    add('basics', 'slots', '留意底栏的突围槽', '常规有 3 个突围槽。整组起飞或损失后，底栏会亮起一个金色短格，提醒你可以补框。',
+      'Watch the slots', 'You start with three slots. A gold bar lights up when a group launches or is lost. You can now open another box.', 3);
+    add('strategy', 'slots', '自动框可以让位', '自动框也计入可用突围槽。没有空槽时，新画的手动框会替换自动框。',
       'Replace an auto box', 'AUTO slots count as free. When all slots are occupied, your next box replaces an automatic one.', 0);
     add('advanced', 'states', '黄圈也能加速', '已经开始点火时用 E，通常能把倒计时缩短 1.3 秒。越接近零，收益越小。',
       'Speed up ignition', 'E normally cuts 1.3 s from an active ignition countdown. Use it before the ring nearly runs out.', ['gold', 1, '3.0 s', 'gold', .57, '1.7 s', 'E']);
