@@ -252,10 +252,10 @@ export function reportChart(canvas, scene) {
       c.fillText(scene.lang === 'en' ? 'No breakout signals' : '未收到突围信号', 0, 110);
     }
   }
-  // Plot recorded turns and impacts on the 3,600 km ring. Snapshots stop
+  // Plot recorded turns and impacts on the 3,200 km ring. Snapshots stop
   // exactly at the selected tick, including the final partial segment.
   function drawHunt(tick, snapshot, active) {
-    const scale = 196 / 3600;
+    const scale = 196 / 3200;
     c.save();
     c.globalCompositeOperation = 'lighter';
     for (const e of hunt.killEvents) {

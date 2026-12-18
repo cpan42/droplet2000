@@ -23,23 +23,23 @@ export const BATTLE_CFG = {
   shipHitRadius: 11,
   aoeRadius: 34,
   cloudMaxRadius: 95,
-  escapeRadius: 3600,
-  baseDropletSpeeds: [305, 490, 810], // V2.10 escalating-ceiling pace: smooth 90%+, hard 99%, godlike <=2 escapes!
+  escapeRadius: 3200,
+  baseDropletSpeeds: [355, 615, 910],  // V5.0 3200km calm: ~3:30-4:15 balanced pace; late stays well below Q Snap (2450)
   autoBoxSpeedMult: 0.78,              // Smooth auto fallback without letting AFK farm high ranks
-  snapDashSpeed: 2300,                 // Crisp cross-map Apex Snap pierce speed
-  transitBoxMult: 2.00,                // Brisk inter-box cruising that still rewards short Postman paths
+  snapDashSpeed: 2450,                 // Crisp cross-map Apex Snap pierce speed (always fastest non-crit motion)
+  transitBoxMult: 2.10,                // Brisk inter-box cruising that still rewards short Postman paths
   dragonSpeedMult: 1.18,               // Modest speed boost during Silver Dragon (true power is cloud/core chain blast!)
-  dragonDuration: 4.6,
-  dragonCd: 8.5,
+  dragonDuration: 4.3,
+  dragonCd: 7.4,
   dragonOverheatRadius: 64,            // Chain-detonation radius on fuel core hit during Silver Dragon
-  flareDuration: 5.2,
-  flareCd: 15.5,                       // Prevents permastun; forces intentional scan timing
+  flareDuration: 4.8,
+  flareCd: 13.6,                       // Prevents permastun; forces intentional scan timing
   flareDeepSeaSetback: 0.20,           // Rewinds Deep-Sea prep by 20%
   flareDeepSeaStall: 2.6,              // Clear tactical window without freezing the whole map
   flareShipImmuneTime: 14.0,           // Per-ship immunity window so one squad cannot be permastunned forever
   energyMax: 100,
   energyStart: 55,
-  energyRegenPerSec: 2.8,              // Rewards S-box (+14), Deep-Sea snipe (+3) & Spear-Cut (+20)!
+  energyRegenPerSec: 3.25,             // Rewards S-box (+14), Deep-Sea snipe (+3) & Spear-Cut (+20)!
   energyRewardSBox: 14,
   energyRewardABox: 6,
   energyRewardDeepSeaKill: 3,          // Bonus propulsion energy for sniping Deep-Sea ships inside Kill Boxes
@@ -48,11 +48,11 @@ export const BATTLE_CFG = {
   skillCostDragon: 65,
   skillCostFlare: 25,
   skillGlobalCd: 0.48,
-  aheadThreeSpeed: 26,                 // Canon slow dispersion with chaotic scatter
-  aheadFourSpeed: 495,                 // Authentic 120G ramp (~6.3s escape window)
-  aheadFourEscapeDuration: 6.3,
-  deepSeaTime: 14.8,                   // Stage 1 (Blue): hydraulic fluid injection (~14.8s base)
-  deepSeaIgniteTime: 3.0,              // Stage 2 (Yellow): 3.0s pre-ignition launch countdown!
+  aheadThreeSpeed: 30,                 // Canon slow dispersion scaled to 3,200 km arena
+  aheadFourSpeed: 495,                 // Authentic 120G ramp matching 3,200 km rim crossing window
+  aheadFourEscapeDuration: 5.8,
+  deepSeaTime: 12.6,                   // Stage 1 (Blue): hydraulic fluid injection (~12.6s base, readable)
+  deepSeaIgniteTime: 2.8,              // Stage 2 (Yellow): 2.8s pre-ignition launch countdown!
   deepSeaWingSize: 12,                 // Max ships per Deep-Sea hydraulic sync channel (3 channels × 12 = 36 max charging!)
   deepSeaSlots: 3,
 };
@@ -982,7 +982,7 @@ export function createWorld({
       // Shared Command Power (0-100⚡) + Context-Sensitive Box (Breakout vs Sacrifice Pin) + 3 High-Drama Skills (Q/E/Space)!
       energy: 50,
       energyMax: 100,
-      energyRegenPerSec: 2.3,
+      energyRegenPerSec: 2.85,
       breakoutBoxes: [],
       nextBreakoutBoxId: 1,
       sacrificeBox: null,
@@ -1651,7 +1651,7 @@ export function commandFleetFocusPin(world) {
   const picked = shooters.slice(0, 16);
 
   fleetState.energy = Math.max(0, fleetState.energy - 30);
-  fleetState.pinSkillCd = 8.0;
+  fleetState.pinSkillCd = 7.0;
   fleetState.lastPlayerOrderTick = world.tick;
   fleetState.tacticalScoreCount++;
 
@@ -1711,7 +1711,7 @@ export function commandFleetOverpressure(world) {
   if (affected === 0) return false;
 
   fleetState.energy = Math.max(0, fleetState.energy - 35);
-  fleetState.overpressSkillCd = 10.0;
+  fleetState.overpressSkillCd = 8.6;
   fleetState.lastPlayerOrderTick = world.tick;
   fleetState.tacticalScoreCount++;
 
@@ -1791,7 +1791,7 @@ export function commandFleetCloudCage(world) {
   const martyrs = pool.slice(0, Math.min(desiredCount, pool.length));
 
   fleetState.energy = Math.max(0, fleetState.energy - 50);
-  fleetState.cageSkillCd = 14.0;
+  fleetState.cageSkillCd = 12.2;
   fleetState.lastPlayerOrderTick = world.tick;
   fleetState.tacticalScoreCount++;
 
@@ -2011,12 +2011,12 @@ function stepFleetAutonomousBaseline(world) {
       const fx = detCos(fanAng);
       const fy = detSin(fanAng);
 
-      if (curR > 2720) {
-        // Reached outer rim belt [2720..3300]: glide tangentially around the 360° perimeter away from Droplet!
+      if (curR > 2440) {
+        // Reached outer rim belt [2440..2920]: glide tangentially around the 360° perimeter away from Droplet!
         const t1x = -ry;
         const t1y = rx;
         const tSign = (t1x * ox + t1y * oy) >= 0 ? 1 : -1;
-        const inward = curR > 3080 ? 0.35 : 0.06;
+        const inward = curR > 2760 ? 0.35 : 0.06;
         commandFleetScatter(world, [sq.id], t1x * tSign * 0.92 - rx * inward, t1y * tSign * 0.92 - ry * inward);
       } else if (dist < 1450) {
         // Dodge perpendicularly off Droplet's nose while expanding outward toward the outer rim!
@@ -2109,8 +2109,8 @@ export function commandFleetIntercept(world, squadIds) {
       droplet.deflectAngle = detAtan2(sq.cy - droplet.y, sq.cx - droplet.x);
       droplet.laserGlareTimer = Math.max(droplet.laserGlareTimer, 1.35);
       if (droplet.dragonTimer <= 0 && droplet.flareTimer <= 0) {
-        droplet.slowFactor = Math.min(droplet.slowFactor, 0.50);
-        droplet.slowTimer = Math.max(droplet.slowTimer, 2.8);
+        droplet.slowFactor = Math.min(droplet.slowFactor, 0.62);
+        droplet.slowTimer = Math.max(droplet.slowTimer, 2.2);
         fleetState.tacticalScoreCount++;
         if (world.playerSide === 'droplet') pushTelemetry(world, 'evRailgunHit', null, 'warn');
       }
@@ -2430,7 +2430,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     world.playerSide === 'fleet' && fleetResolvedRatio >= 0.82
       ? Math.min(1, (fleetResolvedRatio - 0.82) / 0.18)
       : 0;
-  if (world.playerSide === 'fleet' && fleetState.phase >= 1 && fleetResolvedRatio >= 0.82 && !fleetState.endgameClimaxTriggered) {
+  if (world.playerSide === 'fleet' && fleetState.phase >= 1 && fleetResolvedRatio >= 0.78 && !fleetState.endgameClimaxTriggered) {
     fleetState.endgameClimaxTriggered = true;
     fleetState.endgameClimaxBannerTimer = 6.5;
     pushEvent(world, 'fleet_endgame_climax', { x: droplet.x, y: droplet.y });
@@ -2643,8 +2643,8 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     }
   }
 
-  // Compute effective Droplet speed (V2.4 proportional +15% pace + brisk endgame mop-up so natural finish stays ~3.2-4.2m!)
-  const tier = sec >= 165 || lossRatio >= 0.72 ? 2 : sec >= 65 ? 1 : 0;
+  // Compute effective Droplet speed (V5.0 experimental <4m pace: authentic mid-game dispersion + brisk empty-gap hops + clean endgame mop-up)
+  const tier = sec >= 115 || lossRatio >= 0.62 ? 2 : sec >= 45 || lossRatio >= 0.28 ? 1 : 0;
   droplet.tier = tier;
   let effSpeed = 0;
 
@@ -2703,20 +2703,33 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     // Endgame mop-up acceleration (Canon Stage IV Metal Cloud): starts at >72% resolved.
     // On Human Fleet side (V4.3), keep enemy Droplet blistering fast (2450 cap) yet readable so the final 18% is a white-knuckle Last-Stand climax!
     const resolvedRatio = (world.stats.destroyed + world.stats.escaped) / Math.max(1, world.stats.totalShips);
-    const endgameFrac = resolvedRatio > 0.72 ? (resolvedRatio - 0.72) / 0.28 : 0;
-    const endgameBoxBoost = 1 + endgameFrac * (world.playerSide === 'fleet' ? 0.82 : 1.20);
-    const endgameTransitBoost = 1 + endgameFrac * (world.playerSide === 'fleet' ? 1.15 : 2.00);
-    const boxMult = insideBox && box ? box.speedMult * endgameBoxBoost : cfg.transitBoxMult * endgameTransitBoost;
+    const endgameFrac = resolvedRatio > 0.62 ? (resolvedRatio - 0.62) / 0.38 : 0;
+    const endgameBoxBoost = 1 + endgameFrac * (world.playerSide === 'fleet' ? 0.85 : 0.72);
+    const endgameTransitBoost = 1 + endgameFrac * (world.playerSide === 'fleet' ? 1.20 : 1.30);
+    // In-box long-hop assist: when ships inside a mid/late dispersed box are far apart (>160u),
+    // cruise briskly across empty void while preserving S/A/B/C speed grades on tight kills.
+    let effBoxMult = box ? box.speedMult : 1.0;
+    if (insideBox && box && droplet.currentTargetId >= 0) {
+      const ts = ships[droplet.currentTargetId];
+      if (ts && ts.state !== ShipState.DESTROYED && ts.state !== ShipState.ESCAPED) {
+        const hopDist = detHypot(ts.x - droplet.x, ts.y - droplet.y);
+        if (hopDist > 160) {
+          const hopBlend = Math.min(1, (hopDist - 160) / 280);
+          effBoxMult = effBoxMult + (Math.max(effBoxMult, 1.42) - effBoxMult) * hopBlend;
+        }
+      }
+    }
+    const boxMult = insideBox && box ? effBoxMult * endgameBoxBoost : cfg.transitBoxMult * endgameTransitBoost;
     const dragonMult = droplet.dragonTimer > 0 ? cfg.dragonSpeedMult : 1.0;
     const critMult = droplet.critTimer > 0 ? droplet.critSpeedMult : 1.0;
     const speedCap =
       world.playerSide === 'fleet'
-        ? 2450
+        ? 2400
         : droplet.critTimer > 0 && droplet.critSpeedMult >= 1.9
-          ? 3600
+          ? 3300
           : droplet.critTimer > 0
-            ? 3100
-            : 2700;
+            ? 2850
+            : 2150;
     const aiMult = world.playerSide === 'fleet'
       ? (world.difficulty === 'easy' ? 0.86 : world.difficulty === 'hard' ? 1.68 : 1.00)
       : 1.0;

@@ -50,7 +50,7 @@ const insert = db.prepare(`INSERT INTO daily_entries
   (id,engine_ver,daily_key,seed,player_side,player_token_hash,nickname,rank,score,destroyed,escaped,
    elapsed_sec,action_count,replay_ddr1,replay_hash,verify_status,created_at,updated_at)
   VALUES (?,?,'2026-12-13','D-20261213',?,?, 'Demo','S',1000,?,?,200,8,'',?,?,1,1)`);
-function add(side, place, state, version = ENGINE_VER) {
+function add(side, place, state, version = 'V4.8') {
   const key = side + place;
   const escaped = side === 'fleet' ? 300 - place : place;
   insert.run(key, version, side, key, 2000 - escaped, escaped, key, state);
@@ -80,6 +80,14 @@ for (const side of sides) {
   assert.equal(earned(side + 21), 103);
   update(side + 0, 'verified', 104);
   assert.equal(earned(side + 0), 101);
+  // Active engine version (e.g. V5.0+) triggers independently of historical V4.8 backfill.
+  if (ENGINE_VER !== 'V4.8') {
+    const curKey = `${side}_${ENGINE_VER}_1`;
+    insert.run(curKey, ENGINE_VER, side, curKey, 1998, 2, curKey, 'pending');
+    assert.equal(earned(curKey), undefined);
+    update(curKey, 'verified', 205);
+    assert.equal(earned(curKey), 205);
+  }
 }
 db.close();
 console.log('PASS arena honors: verified Top 20 on each side, backfill, first entry, displacement and promotion');

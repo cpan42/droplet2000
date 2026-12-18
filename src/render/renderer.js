@@ -472,7 +472,7 @@ export class BattleRenderer {
 
     if (uiState) {
       ctx.save();
-      const rimLabel = uiState.trainingOverview ? '3,600 km' : t.t('escapeRingLabel');
+      const rimLabel = uiState.trainingOverview ? '3,200 km' : t.t('escapeRingLabel');
       ctx.font = `400 ${Math.round(10 / Math.max(0.06, z))}px ${MONO}`;
       setSpacing(ctx, 3 / Math.max(0.06, z));
       ctx.textAlign = 'center';
@@ -2226,7 +2226,7 @@ export class BattleRenderer {
 
   minimapScreenToWorld(sx, sy, camera, world) {
     const r = this.getMinimapRect(camera);
-    const worldSpan = (world && world.cfg ? world.cfg.escapeRadius : 3600) * 1.07;
+    const worldSpan = (world && world.cfg ? world.cfg.escapeRadius : 3200) * 1.07;
     const nx = Math.max(-1, Math.min(1, ((sx - r.plotX) / Math.max(1, r.plotSize)) * 2 - 1));
     const ny = Math.max(-1, Math.min(1, ((sy - r.plotY) / Math.max(1, r.plotSize)) * 2 - 1));
     return { x: nx * worldSpan, y: ny * worldSpan };

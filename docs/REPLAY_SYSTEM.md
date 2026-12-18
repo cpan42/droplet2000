@@ -58,7 +58,7 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| CEIL-01 | 18,935 | 1,999 | 0 | 1 | 17,209 |
-| AI-F03 | 16,707 | 1,752 | 248 | 0 | 25,798 |
+| AI-M03 | 13,917 | 1,999 | 1 | 0 | 19,465 |
+| AI-F03 | 14,158 | 1,788 | 212 | 0 | 21,239 |
 
 Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Leave fixtures untouched for UI or packaging changes.

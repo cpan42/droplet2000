@@ -59,8 +59,8 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     zoom: {
       title: pick('缩放视野 · 逃逸线', 'Zoom view · Escape ring'),
-      task: pick('试试' + zoom + '。外围 3,600 公里虚线大圆即为深空逃逸边界。',
-        'Try it now: ' + zoom + '. The dashed 3,600 km circle marks the deep-space escape boundary.'),
+      task: pick('试试' + zoom + '。外围 3,200 公里虚线大圆即为深空逃逸边界。',
+        'Try it now: ' + zoom + '. The dashed 3,200 km circle marks the deep-space escape boundary.'),
     },
     pan: {
       title: pick('平移视野 · 巡视两翼', 'Pan camera · Check the flanks'),

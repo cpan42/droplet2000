@@ -67,9 +67,18 @@ export function createTrainingBattle(side) {
   const world = createWorld({ playerSide: side, seed: 'TUT-01' });
   const { droplet, fleetState } = world;
   const fleet = side === 'fleet';
-  // Faster refills and preparation are local to the drill. Never mutate BATTLE_CFG.
-  // Both sides need time to see the approach before the intercept.
-  world.cfg = { ...world.cfg, energyRegenPerSec: 10, deepSeaTime: fleet ? 11 : 7.6, transitBoxMult: 1.5 };
+  // Drill choreography uses fixed local pacing so every camera beat and sightline stays deterministic across viewports.
+  world.cfg = {
+    ...world.cfg,
+    baseDropletSpeeds: [305, 490, 810],
+    snapDashSpeed: 2300,
+    transitBoxMult: 1.5,
+    aheadThreeSpeed: 26,
+    aheadFourEscapeDuration: 6.3,
+    deepSeaTime: fleet ? 11 : 7.6,
+    deepSeaIgniteTime: 3.0,
+    energyRegenPerSec: 10,
+  };
   droplet.energy = world.cfg.energyMax;
   fleetState.energy = fleetState.energyMax;
   fleetState.energyRegenPerSec = 12;
