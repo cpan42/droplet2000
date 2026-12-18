@@ -2449,7 +2449,7 @@ html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
 
 .battle-item, .battle-head {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) 42% 158px;
+  grid-template-columns: 52px minmax(0, 1fr) 34% 156px;
   align-items: center;
   column-gap: 10px;
   padding: 12px 4px;
@@ -2483,9 +2483,17 @@ html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
 }
 .battle-item time:not(:empty) { margin-top: 4px; }
 .battle-tag { color: var(--ink-2); font-size: 11px; }
+.battle-legacy {
+  color: var(--brass);
+  font-size: 10px;
+  line-height: 1.3;
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--brass) 38%, transparent);
+  border-radius: 2px;
+}
 .battle-columns {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   text-align: right;
   margin: 0 16px 0 0;
 }

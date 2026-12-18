@@ -7,6 +7,7 @@ import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
+export const ENGINE_VER = 'V5.1';
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;

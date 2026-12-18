@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
+import { ENGINE_VER, createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
+import { isLegacyReplay, encodeReplayToShareCode, decodeReplayInput } from '../src/core/replay.js';
 import { battleClips, collectMoments, shipClip } from '../src/core/highlights.js';
 import { fleetRoster, reportScene } from '../src/core/fleetReport.js';
 import { fleetAdvice, reportRank, gradeGoal, keyEvents, isDemo, demoComparison } from '../src/ui/settlement.js';
@@ -21,7 +22,7 @@ for (const t of [zh, createTranslator('en')]) {
   assert.equal(fleetAdvice({ rank: 'A', escaped: 15 }, t), t.t('coachDiagFleetPro'));
 }
 const m = {};
-const record = { id: 'fleet-test', seed: 'DF-2208', playerSide: 'fleet', exactTicks: 5000, actions: [] };
+const record = { id: 'fleet-test', engineVer: ENGINE_VER, seed: 'DF-2208', playerSide: 'fleet', exactTicks: 5000, actions: [] };
 function exit(id, tick, distance, overGDead = false) {
   const ship = w.ships[id];
   ship.overGDead = overGDead;
@@ -125,4 +126,16 @@ const events = ['evShipCollide', 'evFlareOn', 'evEscaped', 'evFleetCloudCage', '
 assert.deepEqual(keyEvents(events, 'droplet').map(e => e.tick), [2, 4, 6]);
 assert.deepEqual(keyEvents(events, 'fleet').map(e => e.tick), [2, 3, 6]);
 assert.equal(events.length, 7);
-console.log('PASS Grade intervals, AI comparison and key event filters');
+// Legacy replay detection & DDR1 engineVer round-trip.
+assert.equal(isLegacyReplay({ id: 'old-1', seed: 'DF-2208' }), true);
+assert.equal(isLegacyReplay({ id: 'old-2', engineVer: 'V4.8', seed: 'DF-2208' }), true);
+assert.equal(isLegacyReplay({ engineVer: 'V5.0', seed: 'DF-2208' }), false);
+assert.equal(isLegacyReplay({ id: 'cur-1', engineVer: ENGINE_VER, seed: 'DF-2208' }), false);
+assert.equal(isLegacyReplay({ id: 'feat-1', featured: true, seed: 'AI-M03' }), false);
+const v5Code = encodeReplayToShareCode({ engineVer: ENGINE_VER, seed: 'DF-2208', playerSide: 'droplet', summary: { score: 1 }, actions: [[0, 'S']] });
+assert.equal(decodeReplayInput(v5Code).engineVer, ENGINE_VER);
+const legacyCode = encodeReplayToShareCode({ seed: 'DF-2208', playerSide: 'droplet', summary: { score: 1 }, actions: [[0, 'S']] });
+assert.equal(decodeReplayInput(legacyCode).engineVer, '');
+assert.equal(isLegacyReplay(decodeReplayInput(legacyCode)), true);
+await assert.rejects(() => loadBattleReport({ id: 'legacy-missing', engineVer: 'V4.8', seed: 'DF-2208', playerSide: 'droplet', exactTicks: 600, actions: [] }, () => {}, new AbortController().signal));
+console.log('PASS Grade intervals, AI comparison, key event filters and legacy replay checks');

@@ -4,6 +4,7 @@
 
 import { updateBattleReports } from './reportStore.js';
 import {
+  ENGINE_VER,
   setDropletKillBox,
   queueDropletKillBox,
   quickInterceptAt,
@@ -33,6 +34,11 @@ import {
 
 export const REPLAY_STORAGE_KEY = 'dd_my_battles_v1';
 export const REPLAY_MAX_SAVED = 24;
+
+export function isLegacyReplay(rec) {
+  // V5.0 and V5.1 share battle physics. Only the Droplet score changed.
+  return Boolean(rec && !rec.featured && rec.engineVer !== ENGINE_VER && rec.engineVer !== 'V5.0');
+}
 
 export function createReplayRecorder({ seed, playerSide, difficulty }) {
   return {
@@ -163,6 +169,7 @@ export function finalizeReplayRecord(recorder, summary, meta = {}) {
   const id = meta.id || `rep_${ts.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   return {
     v: 1,
+    engineVer: meta.engineVer || ENGINE_VER,
     id,
     featured: Boolean(meta.featured),
     title: meta.title || '',
@@ -237,8 +244,10 @@ export function encodeReplayToShareCode(rec) {
     const rem = 2000 - sm.destroyed - sm.escaped;
     if (rem >= 0 && rem <= 10) sm.overGEscaped = rem;
   }
+  const ev = rec.engineVer || (rec.featured ? ENGINE_VER : '');
   const payload = {
     v: 1,
+    ...(ev ? { ev } : {}),
     t: rec.title || '',
     te: rec.titleEn || '',
     a: rec.author || '',
@@ -266,6 +275,7 @@ export function decodeReplayInput(rawText) {
       if (!p || !p.s || !Array.isArray(p.ac)) return null;
       return {
         v: 1,
+        engineVer: typeof p.ev === 'string' ? p.ev.slice(0, 12) : '',
         id: `imp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
         featured: false,
         title: p.t || '',
@@ -285,6 +295,7 @@ export function decodeReplayInput(rawText) {
     if (!obj || !obj.seed || !Array.isArray(obj.actions)) return null;
     return {
       v: 1,
+      engineVer: typeof obj.engineVer === 'string' ? obj.engineVer.slice(0, 12) : '',
       id: obj.id || `imp_${Date.now().toString(36)}`,
       featured: false,
       title: obj.title || '',

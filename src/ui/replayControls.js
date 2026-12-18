@@ -1,11 +1,11 @@
-import { stepWorld } from '../core/world.js';
+import { ENGINE_VER, stepWorld } from '../core/world.js';
 import { updateDropletAI } from '../ai/dropletAI.js';
 import { updateFleetAI } from '../ai/fleetAI.js';
 import { createCoachState } from '../ai/masterCoach.js';
 import { clipSpeed } from '../core/highlights.js';
 import { momentTitle } from './career.js';
 import { formatClock } from './settlement.js';
-import { createReplayRecorder, applyReplayAction } from '../core/replay.js';
+import { createReplayRecorder, applyReplayAction, isLegacyReplay } from '../core/replay.js';
 import { ClipCheckpoints, restoreClipPoint } from '../core/clipCheckpoints.js';
 import { createReplayWorldInstance } from '../core/battleReport.js';
 import { sendGameplayMetric } from '../core/dailyApi.js';
@@ -24,6 +24,7 @@ export function createReplayControls({
   updateHudDom,
   currentReport,
   cancelReportLoad,
+  showToast,
   acquisition,
   resetClock,
 }) {
@@ -135,6 +136,7 @@ export function createReplayControls({
       ? (rec.titleEn || rec.title || `#${rec.seed}`)
       : (rec.title || `#${rec.seed}`);
     enterReplayVisualChrome(`${t.t('repBanner')} · ${rTitle}`, false);
+    if (isLegacyReplay(rec)) showToast?.(t.t('repLegacyNotice', { ver: ENGINE_VER }));
 
     const replayMode = rec.featured
       ? 'featured'
