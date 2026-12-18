@@ -103,6 +103,11 @@ const settings = {
   trackpadMode: Boolean(platform.getStorage('dd_trackpad', false)),
 };
 audio.setMuted(settings.muted);
+const motionListeners = [];
+const titleMotion = {
+  get matches() { return settings.reduceFlash; },
+  addEventListener(_type, fn) { motionListeners.push(fn); },
+};
 
 const app = {
   screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'departure' | 'settlement'
@@ -184,6 +189,7 @@ const app = {
     pipBoost: false, // false = Zoom Sync, true = Macro 2x Boost
     minimapOpen: window.innerWidth >= 820,
     slowMoAlpha: 0,
+    reducedFx: settings.reduceFlash,
   },
   fpsSamples: [],
   toastTimer: null,
@@ -778,6 +784,11 @@ function toggleAudioMute() {
   audio.unlock();
   settings.muted = !settings.muted;
   audio.setMuted(settings.muted);
+const motionListeners = [];
+const titleMotion = {
+  get matches() { return settings.reduceFlash; },
+  addEventListener(_type, fn) { motionListeners.push(fn); },
+};
   platform.setStorage('dd_muted', settings.muted);
   syncAudioButtonsUI();
   trackUiAction('audio_toggle');
@@ -1588,6 +1599,7 @@ $('btn-pause-title').addEventListener('click', quitToTitle);
 function syncTrackpadHint() {
   $('settings-input-hint').textContent = t.t(settings.trackpadMode ? 'trackpadHintOn' : 'trackpadHintOff');
 }
+document.documentElement.classList.toggle('reduce-motion', settings.reduceFlash);
 for (const [id, key] of [['flash', 'reduceFlash'], ['shake', 'reduceShake'], ['trackpad', 'trackpadMode']]) {
   const input = $('chk-' + id);
   input.checked = settings[key];
@@ -1595,6 +1607,11 @@ for (const [id, key] of [['flash', 'reduceFlash'], ['shake', 'reduceShake'], ['t
     settings[key] = input.checked;
     platform.setStorage('dd_' + id, input.checked);
     if (id === 'trackpad') syncTrackpadHint();
+    if (id === 'flash') {
+      app.uiState.reducedFx = input.checked;
+      document.documentElement.classList.toggle('reduce-motion', input.checked);
+      for (const fn of motionListeners) fn();
+    }
   };
 }
 
@@ -2236,7 +2253,6 @@ let lastTime = performance.now();
 let accumulator = 0;
 let hudCounter = 0;
 
-const titleMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let lastTitleFrame = -Infinity;
 
 function fitTitleCamera() {
