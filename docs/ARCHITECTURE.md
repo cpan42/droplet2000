@@ -44,6 +44,8 @@ The simulation advances by 1/60 second per tick. Rendering can sample multiple s
 
 Run `npm ci` for the pinned build-time esbuild binary. Native class fields must stay inside the serialized function. The packaged replay test catches missing helpers and mismatched scores. The build checks separate raw and gzip budgets for the main page, flight log and shared battle report in `reportSize`. CI reports both sizes and the offline byte change.
 
+The bundle stores one set of translation keys and orders English values by the Chinese keys. The build checks both reconstructed dictionaries against the source. Hyphenated classes used only in static markup and CSS can be shortened. Use stable IDs or complete class names in script selectors. The property allowlist covers private interface and rendering state. Simulation, storage and replay fields keep their original names.
+
 | Command | Output | Contract |
 | --- | --- | --- |
 | `make dev` | HTTP server for `src/` | Uncompressed modules, no production bindings |

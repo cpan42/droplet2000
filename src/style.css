@@ -358,7 +358,7 @@ html[lang="en"] .pill-btn { letter-spacing: 0.02em; }
 html[lang="en"] .overlay h2 { letter-spacing: 0.03em; }
 html[lang="en"] .hud-metric .m-lbl { letter-spacing: 0.08em; }
 html[lang="en"] .energy-bar-wrap { letter-spacing: 0.08em; }
-html[lang="en"] :is(.arena-side span, .tut-body h3, .tut-body .tut-index b, .tut-tip-grid h4, .medal strong, .credit-block p, .credit-block small, .credit-dedication, .ob-card .ob-title, #mix-dialog h2) { letter-spacing: 0.015em; }
+html[lang="en"] :is(.arena-side span, .tut-body h3, .tut-tip-grid h4, .medal strong, .credit-block p, .credit-block small, .credit-dedication, .ob-card .ob-title, #mix-dialog h2) { letter-spacing: 0.015em; }
 .hero-quote { margin: 0; font: 15px/1.6 var(--serif); letter-spacing: .15em; color: #c3c9ce; }
 .challenge-banner { padding-top: 12px; color: var(--side-ink); font-size: 13px; }
 .side-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: clamp(36px,7vh,72px); border-block: 1px solid var(--hair-2); }
