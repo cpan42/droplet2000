@@ -11,6 +11,23 @@ for (const key of ['--safe-top', '--droplet-ink', '--fleet-ink', '--bar', '--met
   assert.ok(css.includes(key), 'Missing shared CSS variable ' + key);
 }
 
+// Match each static class to the same element before and after packing.
+// Scripted classes and IDs must retain their public names.
+const template = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+const markup = page.split('<body>')[1].split('<script>')[0];
+const tokens = html => [...html.matchAll(/ class="([^"]+)"/g)].flatMap(m => m[1].split(' '));
+const original = tokens(template);
+const packed = tokens(markup);
+const aliases = new Map(original.map((name, i) => [name, packed[i]]));
+assert.deepEqual(packed, original.map(name => aliases.get(name)));
+assert.equal(new Set(packed).size, aliases.size, 'Two classes share one alias');
+assert.deepEqual(markup.match(/ id="[^"]+"/g), template.match(/ id="[^"]+"/g));
+const selectors = new Set(css.match(/\.[\w-]+/g));
+for (const [name, alias] of aliases) {
+  if (name !== alias) assert.ok(selectors.has('.' + alias), 'Missing selector for ' + name);
+}
+for (const name of ['side-grid', 'hidden', 'active']) assert.equal(aliases.get(name), name);
+
 const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1);
 const script = scripts[0][1].trim();
