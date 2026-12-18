@@ -10,6 +10,16 @@ import { BATTLE_CFG, computeMatchSummary, createWorld, stepWorld, ShipState, eva
 import { fleetLockSeconds } from '../src/render/fleetOpening.js';
 import { Camera2D } from '../src/render/camera.js';
 import { FirstGuide, guideRect, skillFailure } from '../src/ui/firstGuide.js';
+import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
+
+{
+  const manual = { isAuto: false };
+  const auto = { isAuto: true };
+  assert.equal(availableBreakoutSlots([], 3), 3);
+  assert.equal(availableBreakoutSlots([manual, auto, manual], 3), 1);
+  assert.equal(availableBreakoutSlots([manual, manual, manual], 3), 0);
+  assert.equal(availableBreakoutSlots([manual, manual, manual], 4), 1);
+}
 
 // The retinal clock and skill labels count down in real seconds during live play.
 {
@@ -32,9 +42,14 @@ const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 760], [14
 for (const [width, height] of [...sizes, [680, 320]]) {
   const camera = new Camera2D();
   camera.resize(width, height);
-  const radius = camera.escapeRadius * camera.minZoom;
-  assert.ok(camera.centerY - radius >= camera.hudTopPad, `Top HUD overlaps at ${width}×${height}`);
-  assert.ok(camera.centerY + radius <= height - camera.hudBottomPad, `Bottom HUD overlaps at ${width}×${height}`);
+  const original = camera.hudBottomPad;
+  for (const playerSide of ['fleet', 'droplet']) {
+    camera.resetForWorld({ playerSide });
+    assert.equal(camera.hudBottomPad, original);
+    const radius = camera.escapeRadius * camera.minZoom;
+    assert.ok(camera.centerY - radius >= camera.hudTopPad, `Top HUD overlaps at ${width}×${height}`);
+    assert.ok(camera.centerY + radius <= height - camera.hudBottomPad, `Bottom HUD overlaps at ${width}×${height}`);
+  }
 }
 
 for (const playerSide of ['droplet', 'fleet']) {

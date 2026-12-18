@@ -1,9 +1,12 @@
 import { fleetLockSeconds } from '../render/fleetOpening.js';
 import { getActiveBreakoutBoxes } from '../core/world.js';
+import { createBreakoutSlots } from './breakoutSlots.js';
 import { $, escapeHtml } from './dom.js';
 
 // Read the active world on every render. Replays and training replace it in place.
 export function createBattleHud({ app, t, camera, audio, settings, updateArrivalClock, trySkill }) {
+  const updateSlots = createBreakoutSlots($('breakout-slots'), t, settings);
+
   function buildActionDock() {
     $('hud').dataset.side = app.playerSide;
     const dock = $('action-dock');
@@ -149,8 +152,6 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
       }
     } else {
       const activeBoxes = getActiveBreakoutBoxes(w);
-      const maxSlots = fleetState.endgameClimaxTriggered ? cfg.deepSeaSlots + 1 : cfg.deepSeaSlots;
-      const freeSlots = Math.max(0, maxSlots - activeBoxes.length);
       const locked = fleetState.phase === 0;
       const lockRem = Math.ceil(fleetLockSeconds(w, app.uiState.fleetOpening));
       const lockPct = locked ? (w.tick / Math.max(1, fleetState.awakeTick)) * 100 : 100;
@@ -158,15 +159,11 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
       const eNow = Math.floor(fleetState.energy || 0);
       const eMax = fleetState.energyMax || 100;
 
-      $('h-res-lbl').textContent = t.t('deepSeaSlots');
-      $('h-res-val').textContent = locked ? `${lockRem}s` : `${freeSlots}/${maxSlots}`;
+      updateSlots(w, activeBoxes, lockRem);
       $('h-spd-lbl').textContent = t.t('commandPower');
       $('h-spd-val').innerHTML = `${eNow}<small>ϟ</small>`;
 
-      $('energy-bar-lbl').textContent = fleetState.endgameClimaxTriggered
-        ? (t.lang === 'en' ? `${t.t('commandPower')} · OVERDRIVE` : `${t.t('commandPower')} · 绝境超频`)
-        : t.t('commandPower');
-      $('energy-bar-val').textContent = `${eNow} / ${eMax} ϟ`;
+      $('energy-bar-val').textContent = `${t.t('commandPower')}  ${eNow} / ${eMax} ϟ`;
       $('energy-bar-fill').style.width = `${Math.min(100, (eNow / eMax) * 100).toFixed(1)}%`;
       updateEnergyTicks(fleetState.energy || 0);
 

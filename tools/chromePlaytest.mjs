@@ -408,11 +408,16 @@ async function runDesktopPlaytest() {
       if (id === 'diversion' && (await read('h-time-val') !== '00:15' || !(await kills()))) {
         throw new Error('Unexpected fleet unlock');
       }
+      const slots = id === 'diversion' ? '3/3' : '2/3';
+      if (!await cdp.evalJS(`document.querySelector('#breakout-slots b').textContent === '${slots}' &&
+          /突围槽|slots?/i.test(document.getElementById('live-guide-bar').innerText)`)) throw new Error('Missing slot coaching at ' + id);
       const r = await guideBounds();
       await cdp.screenshot('00-fleet-' + id + '.png');
       await cdp.drag(r.left, r.top, r.right, r.bottom, 'right', 8);
     }
     await cdp.waitForVisible('#act-fleet-overpress.lesson-focus');
+    if (!await cdp.evalJS(`document.querySelector('#breakout-slots b').textContent === '1/3' &&
+        document.querySelectorAll('#breakout-slots .lit').length === 1`)) throw new Error('Expected a spare slot after two boxes');
     await cdp.screenshot('00-fleet-two-boxes.png');
     await cdp.pressKey('e', 'KeyE');
     await cdp.waitForVisible('#act-fleet-pin.lesson-focus');
@@ -467,7 +472,8 @@ async function runDesktopPlaytest() {
     const glossaryOk = await cdp.evalJS(`(() => {
       const list = document.getElementById('tut-tip-list');
       const input = document.querySelector('#tut-body input[type="search"]');
-      const pills = [...document.querySelectorAll('.tut-topic-pill')];
+      // Filtering rebuilds the pills, so click the current buttons each time.
+      const pills = () => document.querySelectorAll('.tut-topic-pill');
       const count = () => list.querySelectorAll('article').length;
       const find = term => {
         input.value = term;
@@ -475,16 +481,17 @@ async function runDesktopPlaytest() {
         return count();
       };
       const allCount = count();
-      if (pills.length !== 5 || list.querySelectorAll('section').length !== 4 || allCount !== 24) return false;
+      if (pills().length !== 5 || list.querySelectorAll('section').length !== 4 || allCount !== 25) return false;
       let sum = 0;
-      for (const pill of pills.slice(1)) {
-        pill.click();
+      for (let i = 1; i < pills().length; i++) {
+        pills()[i].click();
         if (list.querySelectorAll('section').length !== 1 || !count()) return false;
         sum += count();
       }
       if (sum !== allCount) return false;
-      pills[3].click();
+      pills()[3].click();
       const abilitiesCount = count();
+      if (find('突围槽') !== 1 || !list.textContent.includes('22%')) return false;
       if (find('死舰') !== 1 || !list.querySelector('h4').textContent.includes('†')) return false;
       if (find('Silver Dragon') !== 1 || find('E') !== 2 || find('Space') !== 2) return false;
       return find('zzzz') === 0 && list.textContent.trim().length > 0 && find('') === abilitiesCount;
@@ -515,6 +522,7 @@ async function runDesktopPlaytest() {
     await sleep(600);
 
     await assertNoBattleGuide(cdp);
+    if (await cdp.evalJS("document.getElementById('breakout-slots').offsetWidth")) throw new Error('Fleet slots in Droplet HUD');
     // 3. Play as Droplet (Scheme 3A): RIGHT-DRAG an S-grade narrow Kill-Box + LEFT-DRAG pan map + Q / E!
     await cdp.drag(520, 350, 960, 410, 'right', 10);
     await sleep(500);
@@ -637,9 +645,17 @@ async function runDesktopPlaytest() {
     await sleep(600);
     await assertNoBattleGuide(cdp);
     await cdp.waitForVisible('#act-fleet-pin.blocked');
+    if (!await cdp.evalJS(`document.querySelector('#breakout-slots b').textContent.endsWith('s') &&
+        document.querySelectorAll('#breakout-slots em').length === 3 &&
+        document.getElementById('breakout-slots').offsetWidth && !document.getElementById('h-res-val').offsetWidth`)) {
+      throw new Error('Missing locked fleet slots or duplicate top counter');
+    }
     await cdp.screenshot('04-fleet-countdown.png');
     await cdp.waitForVisible('#act-fleet-pin:not(.blocked)');
     if (!/^00:1[5-9]$/.test(await read('h-time-val'))) throw new Error('Fleet controls unlocked off the battle clock');
+    if (!await cdp.evalJS(`document.querySelector('#breakout-slots b').textContent === '3/3'`)) {
+      throw new Error('Fleet slots did not unlock with the controls');
+    }
     await cdp.drag(480, 320, 760, 520, 'right', 8); // Unified V4.5 Right-Drag Breakout Box!
     await sleep(250);
     await cdp.drag(620, 420, 520, 340, 'left', 6); // Unified V4.5 Left-Drag Pan!
@@ -774,6 +790,17 @@ async function runDesktopPlaytest() {
     await cdp.evalJS(`document.getElementById('inp-import-code').value = ${JSON.stringify(code)}`);
     await cdp.clickSelector('#btn-import-code');
     await cdp.waitForVisible('#btn-rep-exit');
+    // AI-F03 crosses the fourth-slot threshold. Rewinding must remove it.
+    for (const [position, slots, free] of [[910, 4, 1], [160, 3, 0]]) {
+      if (!await cdp.evalJS(`(() => {
+        const scrubber = document.getElementById('rep-scrubber');
+        scrubber.value = ${position};
+        scrubber.dispatchEvent(new Event('change'));
+        const bar = document.getElementById('breakout-slots');
+        return bar.offsetWidth > 0 && bar.querySelectorAll('em').length === ${slots}
+          && bar.querySelector('b').textContent === '${free}/${slots}' && bar.querySelectorAll('.lit').length === ${free};
+      })()`)) throw new Error('Incorrect fleet breakout slots at ' + position);
+    }
     await cdp.clickSelector('#btn-rep-exit');
     await cdp.waitForVisible('#btn-my-battles');
     await cdp.clickSelector('#btn-my-battles');

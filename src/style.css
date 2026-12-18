@@ -760,6 +760,34 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 
 .hud-bottom:lang(en) { --dock-width: 642px; }
 
+#breakout-slots, #hud[data-side="fleet"] .m-res, #hud[data-side="fleet"] #energy-bar-lbl { display: none; }
+/* Keep map labels behind the slot count on narrow screens and during replays. */
+#hud[data-side="fleet"] .energy-bar-wrap {
+  background: #060709f2;
+  box-shadow: 0 0 0 3px #060709f2;
+}
+#hud[data-side="fleet"] #breakout-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fleet-ink);
+  font-size: 11px;
+  line-height: 13px;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+#hud[data-side="fleet"] #breakout-slots.idle { color: #afaba4; }
+#breakout-slots b { font-size: 12px; }
+#breakout-slots i { display: flex; gap: 3px; }
+#breakout-slots em { width: 12px; height: 5px; background: #595751; transform: skewX(-15deg); }
+#breakout-slots .lit { background: var(--fleet-ink); box-shadow: 0 0 6px #dbab4d50; }
+#hud[data-side="fleet"] #energy-bar-val { font-size: 11px; letter-spacing: .03em; white-space: nowrap; }
+@media (max-width: 389px) {
+  #hud[data-side="fleet"] #breakout-slots { gap: 5px; letter-spacing: 0; }
+  #breakout-slots em { width: 8px; }
+  #hud[data-side="fleet"] #energy-bar-val { font-size: 10px; letter-spacing: 0; }
+}
+
 .energy-bar-wrap {
   position: relative;
   width: min(var(--dock-width), 100%);
@@ -1532,6 +1560,12 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   background: linear-gradient(to top, #050506 0, #050506eb 72px, transparent 110px);
 }
 .in-training :is(.hud-telemetry, .pip-controls) { display: none; }
+.in-training:is([data-lesson="diversion"], [data-lesson="breakout"]) #breakout-slots {
+  background: #e3c38919;
+  box-shadow: 0 0 12px #e3c38930;
+  outline: 1px solid #e3c38975;
+  outline-offset: 2px;
+}
 .in-training .act-btn.lesson-focus {
   border-color: rgba(125, 200, 240, 0.72);
   background: rgba(125, 200, 240, 0.09);
