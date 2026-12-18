@@ -179,7 +179,7 @@ async function assertNoBattleGuide(cdp) {
 // to get a different personal result on the coach's exact map.
 async function checkCoachReport(cdp) {
   const sample = FEATURED_REPLAYS[0];
-  const local = { id: 'personal', seed: sample.seed, playerSide: sample.playerSide, difficulty: sample.difficulty,
+  const local = { id: 'personal', engineVer: sample.engineVer, seed: sample.seed, playerSide: sample.playerSide, difficulty: sample.difficulty,
     createdAt: Date.now(), actions: sample.actions.slice(0, 10) };
   await cdp.evalJS(`localStorage.setItem('${REPLAY_STORAGE_KEY}', ${JSON.stringify(JSON.stringify([local]))})`);
   await cdp.navigate(DIST_URL);
@@ -656,7 +656,8 @@ async function runDesktopPlaytest() {
     await sleep(350);
     const rowsOk = await cdp.evalJS(`[...document.querySelectorAll('.battle-item.featured')].every(row =>
       row.querySelector('.battle-seed').textContent.startsWith('#') &&
-      row.querySelectorAll('.battle-stats dd').length === 4 &&
+      row.querySelectorAll('.battle-stats dd').length === 3 &&
+      !row.querySelector('.battle-legacy') &&
       !row.querySelector('.battle-name').textContent.includes('km'))`);
     if (!rowsOk) throw new Error('Inconsistent masterclass listing');
     const s6 = await cdp.screenshot('06-my-battles-modal.png');
@@ -780,10 +781,35 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('.btn-rep-more');
     await cdp.waitForVisible('.btn-rep-del');
     if (!await cdp.evalJS(`document.querySelector('.battle-item .battle-seed').textContent === '#AI-F03' &&
-        document.querySelector('.battle-stats dd').textContent === '21,239' &&
+        document.querySelectorAll('.battle-item .battle-stats dd')[0].textContent === '212' &&
+        document.querySelectorAll('.battle-item .battle-stats dd')[1].textContent === '21,239' &&
+        !document.querySelector('.battle-item .battle-legacy') &&
         !document.getElementById('replay-import').offsetWidth`)) throw new Error('Imported recording misplaced');
     await cdp.clickSelector('.btn-rep-del');
     if (await cdp.evalJS("!!document.querySelector('.btn-rep-del')")) throw new Error('Delete failed');
+    // Verify legacy (pre-V5.0) saved replay badge and graceful uncached details notice.
+    await cdp.evalJS(`localStorage.setItem('dd_my_battles_v1', JSON.stringify([{
+      v: 1, id: 'legacy_v48_demo', seed: 'D-20261215', playerSide: 'droplet', difficulty: 'normal',
+      createdAt: Date.now() - 86400000, exactTicks: 18000,
+      summary: { rank: 'A', score: 17601, destroyed: 1970, escaped: 29, elapsedSec: 390 },
+      actions: [[0, 'S']],
+    }]))`);
+    await cdp.clickSelector('#btn-close-battles');
+    await cdp.waitForVisible('#btn-my-battles');
+    await cdp.clickSelector('#btn-my-battles');
+    await cdp.waitForVisible('.battle-item.legacy .battle-legacy');
+    if (!await cdp.evalJS(`document.querySelectorAll('.battle-item.legacy .battle-stats dd')[0].textContent === '29' &&
+        document.querySelectorAll('.battle-item.legacy .battle-stats dd')[1].textContent === '17,601'`)) {
+      throw new Error('Legacy replay row missing expected 3-column stats');
+    }
+    await cdp.clickSelector('.battle-item.legacy .btn-rep-details');
+    await sleep(250);
+    if (!await cdp.evalJS("document.getElementById('toast').textContent.includes('旧版') || document.getElementById('toast').textContent.includes('older engine')")) {
+      throw new Error('Legacy uncached report did not show legacy toast');
+    }
+    await cdp.clickSelector('.battle-item.legacy .btn-rep-more');
+    await cdp.waitForVisible('.battle-item.legacy .btn-rep-del');
+    await cdp.clickSelector('.battle-item.legacy .btn-rep-del');
     await checkCoachReport(cdp);
 
     if (cdp.errors.length > 0) {

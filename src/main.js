@@ -35,6 +35,7 @@ import {
   applyReplayAction,
   finalizeReplayRecord,
   decodeReplayInput,
+  isLegacyReplay,
   REPLAY_MAX_SAVED,
   loadSavedBattles,
   saveBattleRecord,
@@ -1858,7 +1859,7 @@ async function showBattleDetails(rec, button) {
     $('btn-settle-title').focus({ preventScroll: true });
   } catch {
     if (app.archivedReport) returnToBattles();
-    showToast(t.t('reportUnavailable'));
+    showToast(t.t(isLegacyReplay(rec) ? 'reportLegacyUnavailable' : 'reportUnavailable'));
   } finally {
     button.textContent = t.t('btnDetails');
     button.disabled = false;
@@ -1964,7 +1965,7 @@ function renderBattlesList() {
   }
 
   const en = t.lang === 'en';
-  const columns = en ? ['Score', 'Destroyed', 'Escaped', 'Time'] : ['得分', '歼灭', '逃逸', '用时'];
+  const columns = en ? ['Escaped', 'Score', 'Time'] : ['逃逸', '得分', '用时'];
   listEl.innerHTML = `
     <div class="battle-head" aria-hidden="true">
       <span>${en ? 'Rank' : '评级'}</span><span>${en ? 'Side' : '阵营'}</span>
@@ -1973,6 +1974,7 @@ function renderBattlesList() {
   for (const rec of items) {
     const sm = rec.summary || {};
     const fleet = rec.playerSide === 'fleet';
+    const legacy = isLegacyReplay(rec);
     const side = fleet ? (en ? 'Fleet' : '人类舰队') : (en ? 'Droplet' : '三体水滴');
     const title = `${side} #${rec.seed}`;
     const tag = rec.featured ? 'badgeFeatured'
@@ -1981,11 +1983,11 @@ function renderBattlesList() {
       : /^D-\d{8}$/.test(rec.seed) ? 'vaultDaily' : '';
     const date = formatDateShort(rec.createdAt);
     const count = n => Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
-    const stats = [count(sm.score), count(sm.destroyed), count(sm.escaped),
+    const stats = [count(sm.escaped), count(sm.score),
       Number.isFinite(sm.elapsedSec) ? formatClock(sm.elapsedSec) : '—'];
     const rank = /^(SSS|SS|[SABCD])$/.test(sm.rank) ? sm.rank : '—';
     const row = document.createElement('div');
-    row.className = `battle-item${rec.featured ? ' featured' : ''}`;
+    row.className = `battle-item${rec.featured ? ' featured' : ''}${legacy ? ' legacy' : ''}`;
     row.setAttribute('role', 'group');
     row.dataset.side = fleet ? 'fleet' : 'droplet';
     row.setAttribute('aria-label', title + ' · ' + date);
@@ -2000,6 +2002,7 @@ function renderBattlesList() {
             ${side}
           </strong>
           ${tag ? `<span class="battle-tag">${t.t(tag)}</span>` : ''}
+          ${legacy ? `<span class="battle-tag battle-legacy" title="${escapeHtml(t.t('vaultLegacyTip'))}">${t.t('vaultLegacy')}</span>` : ''}
         </div>
         <time title="${date}">${date.startsWith(year) ? date.slice(5) : date}</time>
       </div>
@@ -2027,12 +2030,15 @@ function renderBattlesList() {
     };
     const original = en ? rec.titleEn || rec.title : rec.title;
     if (original && tag === 'vaultImported') row.querySelector('.battle-seed').title = original;
+    const tipParts = [];
+    if (Number.isFinite(sm.destroyed)) tipParts.push((en ? 'Destroyed ' : '歼灭 ') + count(sm.destroyed));
     if (Number.isFinite(sm.totalDistance) && sm.totalDistance > 0) {
-      const path = (en ? 'Flight path ' : '航程 ') + count(sm.totalDistance) + ' km';
-      const avg = sm.destroyed && Number.isFinite(sm.avgDistPerKill)
-        ? ' · ' + sm.avgDistPerKill + (en ? ' km per kill' : ' km/舰') : '';
-      row.querySelector('.battle-stats').title = path + avg;
+      tipParts.push((en ? 'Flight path ' : '航程 ') + count(sm.totalDistance) + ' km');
+      if (sm.destroyed && Number.isFinite(sm.avgDistPerKill)) {
+        tipParts.push(sm.avgDistPerKill + (en ? ' km per kill' : ' km/舰'));
+      }
     }
+    if (tipParts.length) row.querySelector('.battle-stats').title = tipParts.join(' · ');
     const details = row.querySelector('.btn-rep-details');
     details.dataset.id = rec.id;
     const warm = () => queueReports([rec]);
@@ -2178,6 +2184,7 @@ async function openSharedReplayByCode(code, importing = false) {
     rec.title = `${res.nickname} · ${labelDate}${suffix}`;
     rec.titleEn = `${res.nickname} · ${labelDate}${suffix}`;
     rec.shareCode = res.shareCode || code;
+    if (!rec.engineVer && res.engineVer) rec.engineVer = res.engineVer;
     rec._source = 'shared';
     if (!importing) landingReplay = rec;
     if (importing) {
@@ -2614,7 +2621,7 @@ const {
   playMoment, prepareMoment, focusMoment, updateReplayDockDom,
 } = createReplayControls({
   app, t, camera, fx, renderer, audio, setFirstGuide, syncPipControlsUI, updateHudDom,
-  currentReport, cancelReportLoad, acquisition, resetClock: () => { accumulator = 0; },
+  currentReport, cancelReportLoad, showToast, acquisition, resetClock: () => { accumulator = 0; },
 });
 const {
   getDailyNowMs, syncDailyModalChrome, renderCurrentDailyBoard,

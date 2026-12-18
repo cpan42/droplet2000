@@ -27,9 +27,9 @@ function formatClockSec(sec) {
 
 async function lookupSharedBattleByCode(db, code, includeReplay = true) {
   const colsDaily = includeReplay
-    ? `id, share_code, daily_key, seed, player_side, nickname, country, rank, score, destroyed, escaped,
+    ? `id, engine_ver, share_code, daily_key, seed, player_side, nickname, country, rank, score, destroyed, escaped,
        over_g_escaped, avg_dist_km, elapsed_sec, verify_status, replay_ddr1, created_at`
-    : `id, share_code, daily_key, seed, player_side, nickname, country, rank, score, destroyed, escaped,
+    : `id, engine_ver, share_code, daily_key, seed, player_side, nickname, country, rank, score, destroyed, escaped,
        over_g_escaped, avg_dist_km, elapsed_sec, verify_status, created_at`;
 
   const dailyRow = await db
@@ -44,6 +44,7 @@ async function lookupSharedBattleByCode(db, code, includeReplay = true) {
   if (dailyRow) {
     return {
       source: 'daily',
+      engineVer: dailyRow.engine_ver || '',
       shareCode: dailyRow.share_code,
       dailyKey: dailyRow.daily_key || '',
       seed: dailyRow.seed,
@@ -65,9 +66,9 @@ async function lookupSharedBattleByCode(db, code, includeReplay = true) {
   }
 
   const colsShared = includeReplay
-    ? `share_code, seed, player_side, nickname, rank, score, destroyed, escaped,
+    ? `engine_ver, share_code, seed, player_side, nickname, rank, score, destroyed, escaped,
        over_g_escaped, avg_dist_km, elapsed_sec, views, replay_ddr1, created_at`
-    : `share_code, seed, player_side, nickname, rank, score, destroyed, escaped,
+    : `engine_ver, share_code, seed, player_side, nickname, rank, score, destroyed, escaped,
        over_g_escaped, avg_dist_km, elapsed_sec, views, created_at`;
 
   const sharedRow = await db
@@ -82,6 +83,7 @@ async function lookupSharedBattleByCode(db, code, includeReplay = true) {
   if (sharedRow) {
     return {
       source: 'shared',
+      engineVer: sharedRow.engine_ver || '',
       shareCode: sharedRow.share_code,
       dailyKey: '',
       seed: sharedRow.seed,
