@@ -394,6 +394,7 @@ for (const [k, v] of Object.entries(I18N.zh)) {
 }
 
 // Verify 2,000-ship roster uniqueness, zero digits, hero presence, and canonical fleet dispersion across seeds
+let referenceRoster;
 for (const testSeed of ['DF-2208', 'REG-D-PRO', 'REG-F-PRO', 'SEED-FLIP-A', 'SEED-FLIP-B']) {
   const w = createWorld({ seed: testSeed, playerSide: 'droplet', difficulty: 'normal' });
   const zhSet = new Set();
@@ -419,6 +420,12 @@ for (const testSeed of ['DF-2208', 'REG-D-PRO', 'REG-F-PRO', 'SEED-FLIP-A', 'SEE
   }
   if (zhSet.size !== w.ships.length || enSet.size !== w.ships.length || enNormalizedSet.size !== w.ships.length) {
     fail(`ship-names(${testSeed}): expected ${w.ships.length} unique names, got zh=${zhSet.size} en=${enSet.size} enNormalized=${enNormalizedSet.size}`);
+  }
+  const roster = new Map(w.ships.map(s => [s.nameZh, s.nameEn]));
+  if (roster.size !== 2000) fail(`ship-names(${testSeed}): expected 2,000 ships`);
+  if (!referenceRoster) referenceRoster = roster;
+  else if (!isDeepStrictEqual(roster, referenceRoster)) {
+    fail(`ship-names(${testSeed}): bilingual roster differs across openings`);
   }
   for (const h of HERO_SHIP_DEFS) {
     if (!shipByZh.has(`${h.zh}号`)) fail(`ship-names(${testSeed}): missing hero ship '${h.zh}号'`);
