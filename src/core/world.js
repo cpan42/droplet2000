@@ -7,7 +7,7 @@ import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
-export const ENGINE_VER = 'V5.0';
+export const ENGINE_VER = 'V5.1';
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;
@@ -969,6 +969,9 @@ export function createWorld({
       selectedSquadIds: [],
       selectedShipCount: 0,
       tacticalScoreCount: 0,
+      maxManualBoxes: 0,
+      cloudCasts: 0,
+      multiBoxClouds: 0,
       aiPersonality: L.pick(aiPersonalities),
       aiDecoyCount: 0,
       aiOverGCount: 0,
@@ -1621,6 +1624,7 @@ export function setFleetBreakoutBox(world, x0, y0, x1, y1, isAuto = false) {
   };
   fleetState.breakoutBoxes.push(boxObj);
   if (!isAuto) {
+    fleetState.maxManualBoxes = Math.max(fleetState.maxManualBoxes, active.filter(b => !b.isAuto).length);
     fleetState.lastPlayerOrderTick = world.tick;
     fleetState.tacticalScoreCount++;
   }
@@ -1793,6 +1797,12 @@ export function commandFleetCloudCage(world) {
 
   fleetState.energy = Math.max(0, fleetState.energy - 50);
   fleetState.cageSkillCd = 12.2;
+  // Count actual launches, before assigning the interceptors. Never prune
+  // or update boxes from diagnostics, since that would affect the simulation.
+  fleetState.cloudCasts++;
+  const charging = fleetState.breakoutBoxes.filter(b => !b.isAuto && b.shipIds.some(id =>
+    ships[id].state === ShipState.DEEP_SEA_PREP || ships[id].state === ShipState.DEEP_SEA_READY));
+  if (charging.length >= 2) fleetState.multiBoxClouds++;
   fleetState.lastPlayerOrderTick = world.tick;
   fleetState.tacticalScoreCount++;
 
@@ -3346,7 +3356,20 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   }
 }
 
-export function computeMatchSummary(world) {
+// Each escape count owns a disjoint integer interval. Even perfect tactics
+// cannot outrank one more interception. Weight the last 440, 20 and 3 ships.
+function containmentPoints(escaped, total) {
+  return 2 * (total - escaped) + 30 * Math.max(0, 440 - escaped) +
+    90 * Math.max(0, 20 - escaped) + 500 * Math.max(0, 3 - escaped);
+}
+
+function dropletScore(escaped, total, quality) {
+  const base = containmentPoints(escaped, total);
+  const width = containmentPoints(escaped - 1, total) - base;
+  return base + Math.min(width - 1, Math.floor(width * quality / 10000));
+}
+
+export function computeMatchSummary(world, scoreVersion = 2) {
   const { stats, droplet, fleetState, playerSide } = world;
   const N = Math.max(1, stats.totalShips);
   const K = stats.destroyed;
@@ -3367,16 +3390,22 @@ export function computeMatchSummary(world) {
     const effRatio = K >= 50 ? Math.max(0, Math.min(1, (260 - avgDistPerKill) / (260 - 95))) : 0;
     distanceBonus = Math.round(1800 * effRatio * killRatio);
     const containedRatio = (N - E) / N; // Abandoned Ghost Decoy hulls are NOT human survivors!
-    const raw =
-      6500 * killRatio +
-      1200 * Math.min(1, droplet.maxChainCount / 120) +
-      320 * stats.spearCuts +
-      120 * Math.min(25, stats.deepSeaKills) +
-      120 * Math.min(10, stats.sBoxesCreated) +
-      distanceBonus +
-      (E <= 2 && containedRatio >= 0.995 ? 1600 + (2 - E) * 400 + 15 * speedBonusSec : 0) -
-      180 * Math.min(25, E);
-    score = Math.max(0, Math.round(raw));
+    const chain = 1200 * Math.min(1, droplet.maxChainCount / 120);
+    const boxes = 120 * Math.min(10, stats.sBoxesCreated);
+    if (scoreVersion === 1) {
+      // Only used when rebuilding a pre-V5.1 local recording.
+      const raw = 6500 * killRatio + chain + 320 * stats.spearCuts +
+        120 * Math.min(25, stats.deepSeaKills) + boxes + distanceBonus +
+        (E <= 2 && containedRatio >= 0.995 ? 1600 + (2 - E) * 400 + 15 * speedBonusSec : 0) -
+        180 * Math.min(25, E);
+      score = Math.max(0, Math.round(raw));
+    } else {
+      // Reward intercepting during preparation just as much as after ignition.
+      const quality = 2000 * killRatio + chain + boxes + distanceBonus +
+        120 * Math.min(25, stats.deepSeaKills + stats.spearCuts) +
+        (E <= 2 ? Math.min(800, 10 * speedBonusSec) : 0);
+      score = dropletScore(E, N, quality);
+    }
     // V4.8 Canon Ceiling Rank Curve: Easy to kill 89%+, hard to break 99%, godlike to reach/beat Canon <=2 escapes!
     if (E <= 2 && K >= 1880) rank = 'SSS';
     else if (E <= 20 && containedRatio >= 0.99) rank = 'S';
@@ -3408,6 +3437,7 @@ export function computeMatchSummary(world) {
     variantId: 'V2',
     playerSide,
     difficulty: world.difficulty,
+    scoreVersion: playerSide === 'droplet' ? scoreVersion : 1,
     score,
     rank,
     totalShips: N,
@@ -3426,6 +3456,9 @@ export function computeMatchSummary(world) {
     vaporizedCrew: (K + (stats.overGEscaped || 0)) * crewPerShip,
     rescuedCrew,
     heroEscaped: stats.heroEscaped,
+    fleetOrders: playerSide === 'fleet' ? {
+      maxBoxes: fleetState.maxManualBoxes, clouds: fleetState.cloudCasts, covered: fleetState.multiBoxClouds,
+    } : null,
     // ESCAPED also includes empty hulls. Match the two crewed ships by stable IDs.
     survivorPair: playerSide === 'fleet' && ['bronze', 'quantum'].every(id => {
       const ship = world.ships[world.heroMap[id]];

@@ -3,13 +3,24 @@ import { ENGINE_VER, createWorld, computeMatchSummary, ShipState } from '../src/
 import { isLegacyReplay, encodeReplayToShareCode, decodeReplayInput } from '../src/core/replay.js';
 import { battleClips, collectMoments, shipClip } from '../src/core/highlights.js';
 import { fleetRoster, reportScene } from '../src/core/fleetReport.js';
-import { reportRank, gradeGoal, keyEvents, isDemo, demoComparison } from '../src/ui/settlement.js';
+import { fleetAdvice, reportRank, gradeGoal, keyEvents, isDemo, demoComparison } from '../src/ui/settlement.js';
 import { createTranslator } from '../src/core/i18n.js';
 import { updateBattleReports } from '../src/core/reportStore.js';
 import { loadBattleReport } from '../src/core/reportLoader.js';
 
 const w = createWorld({ seed: 'DF-2208', playerSide: 'fleet' });
 const zh = createTranslator('zh');
+for (const t of [zh, createTranslator('en')]) {
+  const advice = (maxBoxes, clouds, covered, rank = 'A') =>
+    fleetAdvice({ rank, fleetOrders: { maxBoxes, clouds, covered } }, t);
+  assert.equal(advice(1, 0, 0), t.t('coachDiagFleetLow'));
+  assert.equal(advice(2, 0, 0), t.t('coachDiagFleetSave'));
+  assert.equal(advice(3, 2, 0), t.t('coachDiagFleetTiming', { n: 2 }));
+  assert.equal(advice(2, 1, 1), t.t('coachDiagFleetRepeat'));
+  assert.equal(advice(2, 0, 0, 'SSS'), t.t('coachDiagFleetPro'));
+  assert.equal(fleetAdvice({ rank: 'B', escaped: 5 }, t), t.t('coachDiagFleetLow'));
+  assert.equal(fleetAdvice({ rank: 'A', escaped: 15 }, t), t.t('coachDiagFleetPro'));
+}
 const m = {};
 const record = { id: 'fleet-test', engineVer: ENGINE_VER, seed: 'DF-2208', playerSide: 'fleet', exactTicks: 5000, actions: [] };
 function exit(id, tick, distance, overGDead = false) {
@@ -118,6 +129,7 @@ assert.equal(events.length, 7);
 // Legacy replay detection & DDR1 engineVer round-trip.
 assert.equal(isLegacyReplay({ id: 'old-1', seed: 'DF-2208' }), true);
 assert.equal(isLegacyReplay({ id: 'old-2', engineVer: 'V4.8', seed: 'DF-2208' }), true);
+assert.equal(isLegacyReplay({ engineVer: 'V5.0', seed: 'DF-2208' }), false);
 assert.equal(isLegacyReplay({ id: 'cur-1', engineVer: ENGINE_VER, seed: 'DF-2208' }), false);
 assert.equal(isLegacyReplay({ id: 'feat-1', featured: true, seed: 'AI-M03' }), false);
 const v5Code = encodeReplayToShareCode({ engineVer: ENGINE_VER, seed: 'DF-2208', playerSide: 'droplet', summary: { score: 1 }, actions: [[0, 'S']] });

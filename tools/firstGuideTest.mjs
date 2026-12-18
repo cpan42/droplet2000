@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { dispatchPlayerAction } from '../src/core/replay.js';
-import { BATTLE_CFG, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
+import { BATTLE_CFG, computeMatchSummary, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
 import { fleetLockSeconds } from '../src/render/fleetOpening.js';
 import { Camera2D } from '../src/render/camera.js';
 import { FirstGuide, guideRect, skillFailure } from '../src/ui/firstGuide.js';
@@ -232,6 +232,8 @@ for (const side of ['droplet', 'fleet']) {
         assert.ok(targets.every((s, j) => Math.abs(s.prepProgress - prep[j] - boost) < 1e-6));
       }
       if (step.id === 'brake') {
+        assert.ok(w.fleetState.energy < 50, 'The player should see the reserve refill');
+        assert.equal(w.fleetState.energyRegenPerSec, spawn.fleetState.energyRegenPerSec);
         const salvo = w.events.find(e => e.type === 'focus_pin_salvo');
         assert.equal(salvo.beams.length, 16);
         assert.ok(droplet.slowTimer > 0 && droplet.slowFactor < 1);
@@ -256,6 +258,7 @@ for (const side of ['droplet', 'fleet']) {
       if (!size) demoSeconds[side].push(seconds + (step.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS));
       if (step.id === 'cloud') {
         assert.ok(inFlight);
+        assert.deepEqual(computeMatchSummary(w).fleetOrders, { maxBoxes: 2, clouds: 1, covered: 1 });
         assert.ok(battle.signalTick && w.tick > battle.signalTick);
         assert.ok(!droplet.snapDash?.active);
       }
@@ -313,6 +316,7 @@ for (const side of ['droplet', 'fleet']) {
         if (step.id === 'boost') {
           assert.ok(distance > 600 && distance <= 650, 'Q should follow a visible approach');
         } else {
+          assert.ok(w.fleetState.energy >= 50, 'Do not prompt the cloud before it is affordable');
           assert.ok(distance > 350 && distance <= 400, 'Space should be prompted near the group');
           assert.ok(targets.every(s => s.state === ShipState.DEEP_SEA_READY && s.readyCountdown > 1));
         }

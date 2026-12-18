@@ -223,6 +223,9 @@ for (const rec of FEATURED_REPLAYS) {
     }
   }
 
+  if (rec.seed === 'AI-M03' && (rec.summary.scoreVersion !== 2 || computeMatchSummary(w, 1).score !== 19465)) {
+    fail('AI-M03 must reproduce both its original and current score');
+  }
   const checks = [
     ['exactTicks', rec.exactTicks, w.tick],
     ['rank', rec.summary.rank, s.rank],
@@ -291,6 +294,28 @@ const SCENARIO_DEFS = [
   { id: 'fleet_master', seed: 'REG-F-PRO', playerSide: 'fleet', mode: 'master' },
   { id: 'spectator_normal', seed: 'DF-2208', playerSide: 'spectator', mode: 'spectator' },
 ];
+
+// Compare the worst and best possible tactics on either side of every
+// escape-count boundary, including 0, 2, 20, 440 and the old 25-ship cap.
+{
+  const w = createWorld({ seed: 'REG-SCORE', playerSide: 'droplet' });
+  const total = w.stats.totalShips;
+  let previousMin = Infinity;
+  for (let escaped = 0; escaped <= total; escaped++) {
+    Object.assign(w.stats, { escaped, destroyed: total - escaped, spearCuts: 0, deepSeaKills: 0, sBoxesCreated: 0 });
+    Object.assign(w.droplet, { maxChainCount: 0, totalDistance: total * 300 });
+    w.tick = 300 * 60;
+    const low = computeMatchSummary(w).score;
+    Object.assign(w.stats, { spearCuts: 25, sBoxesCreated: 10 });
+    Object.assign(w.droplet, { maxChainCount: 120, totalDistance: 0 });
+    w.tick = 180 * 60;
+    const high = computeMatchSummary(w).score;
+    if (low < 0 || high < low || high >= previousMin) fail('Overlapping scores at E=' + escaped);
+    previousMin = low;
+    Object.assign(w.stats, { spearCuts: 0, deepSeaKills: 25 });
+    if (computeMatchSummary(w).score !== high) fail('Penalty for early interception at E=' + escaped);
+  }
+}
 
 const currentScenarios = {};
 for (const def of SCENARIO_DEFS) {

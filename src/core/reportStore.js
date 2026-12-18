@@ -29,7 +29,10 @@ function openReportDatabase() {
 
 // Imported files can reuse IDs. A report must belong to the same recording.
 export function recordingKey(rec) {
-  return JSON.stringify([rec.seed, rec.playerSide, rec.difficulty, rec.exactTicks, rec.actions]);
+  const key = [rec.seed, rec.playerSide, rec.difficulty, rec.exactTicks, rec.actions];
+  // Preserve old cached reports and their local career / coach metadata.
+  if (rec.summary?.scoreVersion > 1) key.push(rec.summary.scoreVersion, rec.summary.score);
+  return JSON.stringify(key);
 }
 
 export async function readBattleReport(rec) {

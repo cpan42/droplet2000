@@ -105,30 +105,30 @@ export function lessonCopy(step, side, lang, skipped = false) {
     breakout: {
       title: pick('第二框 · 突围', 'Box 2 · Slip away'),
       task: pick('不用等第一框结束。' + drag + '，让另一翼的 5 艘同时注液。', 'Keep the first box running. ' + drag + ' around the five ships on the far flank.'),
-      done: pick('两个框同时注液。水滴还在追击佯动队。', 'Both boxes are filling while the Droplet pursues the decoys.'),
+      done: pick('两翼同时注液。看下方算力槽，舍身铸云需要 50 点。', 'Both boxes are filling. Watch your power gauge. Cloud Blackout costs 50.'),
     },
     boost: {
       title: pick('双线提速 · 超压注液', 'Boost both boxes'),
-      task: pick(prompt + '，让两边的蓝圈同时加速。', prompt + ' to boost every active box. Watch both sets of blue rings.'),
+      task: pick(prompt + '，给两个框一起提速。花费 35 点，还能留出 50 点铸云。', prompt + ' to boost both boxes for 35 power. Keep 50 in reserve for cover.'),
       done: pick('两队同时提速！水滴正在折返，准备掩护 5 艘突围舰。', 'Both squads surge ahead. The Droplet is turning back toward the five.'),
     },
     brake: {
       title: pick('迎头阻击 · 电磁急停', 'Slow the hunter · EM Brake'),
       task: pick('水滴正在高速逼近！' + prompt + '，令周边战舰齐射电磁弹强行压低其航速。', 'The Droplet is closing fast! ' + prompt + ' to fire a converging EM salvo and brake it.'),
-      done: pick('电磁弹幕命中，水滴航速骤降，为小队争取到了关键数秒。', 'Direct EM hit — the Droplet slows sharply, buying precious seconds.'),
+      done: pick('水滴减速了。先别再用技能，等算力回到 50 点。', 'The Droplet slows. Hold fire while power recovers to 50.'),
     },
     cloud: {
       title: pick('绝境护航 · 舍身铸云', 'Final cover · Cloud Blackout'),
-      task: pick('水滴迫近突围框！' + prompt + '，遣近舰决死撞击铸出致盲金属云，掩护突围！', 'The Droplet is close. ' + prompt + ' to blind it and cover launch.'),
+      task: pick('算力已足，水滴逼近黄圈！' + prompt + '，用金属云致盲水滴，掩护点火。', 'Power ready. The Droplet is closing in. ' + prompt + ' to blind it and cover launch.'),
       done: pick('金属云成功致盲水滴，黄圈倒计时归零，突围小队即将冲入前进四……', 'Metal cloud blinds the Droplet — yellow countdown expiring for Ahead Four launch…'),
     },
     finish: {
       title: pick(skipped ? '演练结束' : '演练圆满完成', skipped ? 'Practice ended' : 'Training complete'),
       body: pick(fleet
-        ? '大队引开水滴，小队趁机突围。实战里留意水滴的航迹，它随时可能折返。'
+        ? '两翼同时拉框。舍身铸云即将就绪时，暂缓急停和注液加速，留足 50 点算力，等水滴逼近再出手。'
         : '黄圈优先，点火后仍可追击。别忘了折返。',
         fleet
-          ? 'The decoys bought time for the five. Watch the trail in battle. The Droplet can turn back.'
+          ? 'Keep two boxes active. As Cloud Blackout recharges, hold off on Brake and Overpressure. Save 50 power and cast when the Droplet closes in.'
           : 'Prioritize gold rings. You can still intercept after ignition. Remember to double back.'),
     },
   };

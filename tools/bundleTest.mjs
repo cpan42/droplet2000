@@ -35,7 +35,13 @@ assert.match(script, /^\(function \w+\(\)\{[\s\S]*\}\)\(\);$/, 'Worker must be a
 
 // Load only what reportLoader sends to the worker, without the browser DOM.
 const bootstrap = new Function('self', script);
-for (const replay of FEATURED_REPLAYS) {
+// Same inputs, original score and no scoring marker in the V5.0 archive.
+const archive = structuredClone(FEATURED_REPLAYS.find(r => r.seed === 'AI-M03'));
+archive.engineVer = 'V5.0';
+archive.featured = false;
+archive.summary.score = 19465;
+delete archive.summary.scoreVersion;
+for (const replay of [...FEATURED_REPLAYS, archive]) {
   let report;
   const self = {
     postMessage(message) {

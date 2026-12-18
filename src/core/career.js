@@ -105,8 +105,8 @@ export function recordCareer(store, summary, record, mode, moments) {
   const old = profile[side];
   const delta = old ? (summary.escaped - old.escaped) * (side === 'fleet' ? 1 : -1) : 0;
   const status = !old ? 'first' : delta > 0 ? 'better' : delta === 0 ? 'tie' : 'behind';
-  if (!old || delta > 0 || (delta === 0 && summary.score > old.score)) {
-    profile[side] = { escaped: summary.escaped, score: summary.score, rank: summary.rank,
+  if (!old || delta > 0 || (delta === 0 && ((summary.scoreVersion ?? 1) > (old.scoreVersion ?? 1) || summary.score > old.score))) {
+    profile[side] = { escaped: summary.escaped, score: summary.score, scoreVersion: summary.scoreVersion, rank: summary.rank,
       seed: summary.seedCode, date: record.createdAt, mode };
   }
   if (mode === 'daily') {

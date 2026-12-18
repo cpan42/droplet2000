@@ -25,6 +25,8 @@ Wire codes are independent of key bindings. For example, pressing Q as the Dropl
 
 A v1 record holds an ID, creation time, localized titles and notes, seed, player side, difficulty, duration, summary and action array. Prefer `exactTicks` over `totalTicks`. The `DDR1:` string contains Base64URL-encoded UTF-8 JSON. Its short keys include `s` for seed, `p` for side, `d` for difficulty, `k` for ticks, `sm` for summary and `ac` for actions. Preserve the distinction between zero and an absent legacy field. Older files may omit `overGEscaped`.
 
+V5.1 Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
+
 - **Offline** users can export a JSON file, copy a DDR1 code and import it through My battles.
 - **Online** sharing posts the replay to [the replay service](../worker/replays.js). A `/r/:code` page carries per-match social preview tags and starts the shared recording. Long `#replay=DDR1:…` links remain readable. A seed challenge starts a playable match rather than replaying the sender’s actions.
 - **Daily Arena** verification is separate from opening a shared recording. [The scheduled verifier](../tools/verifyDailyReplays.mjs) replays pending submissions and sends verdicts to the service. A local report is never proof of rank.
@@ -58,7 +60,7 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| AI-M03 | 13,917 | 1,999 | 1 | 0 | 19,465 |
+| AI-M03 | 13,917 | 1,999 | 1 | 0 | 20,428 |
 | AI-F03 | 14,158 | 1,788 | 212 | 0 | 21,239 |
 
 Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Leave fixtures untouched for UI or packaging changes.
