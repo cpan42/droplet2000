@@ -17,7 +17,23 @@ export function bindBattlePointer({
   const isTrackpad = () => Boolean(settings?.trackpadMode);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  const clearHover = () => { app.uiState.shipHover = null; };
+  function resetDrag() {
+    app.pointer.down = app.pointer.minimapPan = app.pointer.panning = false;
+    app.pointer.orderMode = app.pointer.shiftKey = false;
+    canvas.style.cursor = 'default';
+  }
+
+  function updateHover(e) {
+    if (e.pointerType !== 'mouse' || e.buttons || app.obActive || app.screen !== 'playing') return;
+    // Keep screen coordinates so moving ships and zoom track a stationary mouse.
+    app.uiState.shipHover = { x: e.clientX, y: e.clientY };
+  }
+
+  canvas.addEventListener('pointerleave', clearHover);
+  canvas.addEventListener('pointercancel', clearHover);
   canvas.addEventListener('pointerdown', (e) => {
+    clearHover();
     audio.unlock();
     if (app.screen !== 'playing' || !app.world) return;
 
@@ -115,6 +131,18 @@ export function bindBattlePointer({
 
   canvas.addEventListener('pointermove', (e) => {
     if (app.screen !== 'playing' || !app.world) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      // The HUD or another window may have received the release. Cancel the
+      // stale gesture without issuing an order when the mouse returns.
+      if (app.pointer.down && !app.pointer.isTouch) {
+        resetDrag();
+        app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+        app.uiState.previewIsQueue = false;
+      }
+      if (!app.pointer.down) updateHover(e);
+      return;
+    }
+    clearHover();
 
     if (e.pointerType === 'touch' && app.activeTouches.has(e.pointerId)) {
       app.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -180,9 +208,7 @@ export function bindBattlePointer({
     }
     if (!app.pointer.down) return;
     if (app.pointer.minimapPan) {
-      app.pointer.down = false;
-      app.pointer.minimapPan = false;
-      canvas.style.cursor = 'default';
+      resetDrag();
       return;
     }
     const screenDrag = Math.hypot(e.clientX - app.pointer.startX, e.clientY - app.pointer.startY);
@@ -192,11 +218,8 @@ export function bindBattlePointer({
     const isOrderBtn = Boolean(app.pointer.orderMode);
     const wasPanning = app.pointer.panning;
     const isQueue = Boolean(e.shiftKey || app.pointer.shiftKey);
-    app.pointer.down = false;
-    app.pointer.panning = false;
-    app.pointer.orderMode = false;
-    app.pointer.shiftKey = false;
-    canvas.style.cursor = 'default';
+    resetDrag();
+    if (e.type === 'pointerup') updateHover(e);
 
     if (e.type === 'pointercancel' || app.screen !== 'playing' || !app.world || app.replayPlayer.active) {
       app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;

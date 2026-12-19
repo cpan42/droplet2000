@@ -539,6 +539,8 @@ export class BattleRenderer {
     // V4.7 Balanced cosmic-depth warship scale: sleek & spacious inside the enlarged 3,600km circle while staying crisp with zero star dots!
     const showRescueHull = playerSide === 'fleet' && uiState && !uiState.trainingOverview &&
       !uiState.trainingTargets && !uiState.trainingHideAutoBox;
+    const mouse = uiState?.shipHover;
+    let hover = null;
     const isTightArray = fleetState.phase === 0;
     const minScreenPx = !isTightArray && camera.zoom < 0.22 ? 5.2 : 4.8;
     const maxLen = isTightArray ? 30 : 46;
@@ -718,8 +720,9 @@ export class BattleRenderer {
       const highlighted = (isDeepSea || isAheadFour) && uiState?.trainingTargets?.includes(s);
       const shipW = highlighted ? Math.max(22, 8 / camera.zoom) : s.heroId ? baseShipLen * 1.32 : baseShipLen;
       const shipH = shipW * spriteAspect;
-      const rescue = showRescueHull && (s.heroId === 'quantum' || s.heroId === 'bronze') &&
+      const rescue = showRescueHull && s.heroId &&
         !isAbandoned && !s.overGDead && !s.kamikazeTimer && s.state !== ShipState.RED_HOT;
+      const hullW = rescue && !isDeepSea && !isAheadFour ? Math.max(shipW, Math.min(13 / z, shipW * 2.4)) : shipW;
       const sprite = this._getShipSprite(s, rescue);
       if (sprite) {
         ctx.save();
@@ -728,19 +731,18 @@ export class BattleRenderer {
         if (s.angle !== 0) ctx.rotate(s.angle);
         // A steady, hull-aligned glint. Preserve the true size of all status rings.
         if (rescue) {
-          const w = isDeepSea || isAheadFour ? shipW : Math.max(shipW, Math.min(13 / z, shipW * 2.4));
-          const r = Math.min(16 / z, w * 1.15);
+          const r = Math.min(16 / z, hullW * 1.15);
           const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
           glow.addColorStop(0, '#fff5a6');
           glow.addColorStop(0.3, '#ffbc27cf');
           glow.addColorStop(1, '#ffae1400');
           ctx.fillStyle = glow;
           ctx.save();
-          ctx.globalAlpha *= 0.8;
+          ctx.globalAlpha *= 0.3;
           ctx.scale(1, 0.53);
           ctx.fillRect(-r, -r, 2 * r, 2 * r);
           ctx.restore();
-          ctx.scale(w / shipW, w / shipW);
+          ctx.scale(hullW / shipW, hullW / shipW);
         }
         ctx.drawImage(sprite, -shipW * 0.485, -shipH * 0.5, shipW, shipH);
         ctx.restore();
@@ -833,10 +835,22 @@ export class BattleRenderer {
         ctx.restore();
       }
 
-      // Subtle golden landmark label for Quantum / Bronze Age / Ark (staggered vertically so they never collide!)
-      if (uiState && !uiState.trainingOverview && !uiState.trainingTargets && s.heroId && (s.heroId === 'quantum' || s.heroId === 'bronze' || s.heroId === 'ark')) {
-        const yOff = s.heroId === 'bronze' ? 24 / camera.zoom : -18 / camera.zoom;
-        drawWorldLabel(ctx, t.lang === 'en' ? s.nameEn : s.nameZh, s.x, s.y + yOff, camera.zoom, camera.portraitRotated, `rgba(${BRASS}, 0.78)`, 10, 400);
+      if (!s.heroId || !uiState || uiState.trainingOverview || uiState.trainingTargets) continue;
+      if (s.heroId === 'quantum' || s.heroId === 'bronze') {
+        const yOff = s.heroId === 'bronze' ? 24 / z : -18 / z;
+        drawWorldLabel(ctx, t.lang === 'en' ? s.nameEn : s.nameZh, s.x, s.y + yOff, z, camera.portraitRotated, `rgba(${BRASS}, 0.78)`, 10, 400);
+      } else if (mouse && !uiState.trainingHideAutoBox) {
+        // Cover the glow even when the hull is only a few CSS pixels wide.
+        const point = camera.worldToScreen(s.x, s.y);
+        const dx = mouse.x - point.x, dy = mouse.y - point.y;
+        const angle = s.angle + (camera.portraitRotated ? Math.PI / 2 : 0);
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        const along = (dx * cos + dy * sin) / Math.max(13, hullW * z * 0.5 + 3);
+        const across = (dy * cos - dx * sin) / Math.max(12, hullW * z * spriteAspect * 0.5 + 3);
+        const dist = dx * dx + dy * dy;
+        if (along * along + across * across <= 1 && (!hover || dist < hover.dist)) {
+          hover = { ship: s, point, dist };
+        }
       }
     }
 
@@ -1199,6 +1213,18 @@ export class BattleRenderer {
     // The drill marks its detached ships directly, not their original squad centroid.
     if (playerSide === 'droplet' && !uiState?.trainingTargets) {
       this._drawThreatPointers(ctx, world, camera, timeSec, t);
+    }
+
+    if (hover && !this.hitTestMinimap(mouse.x, mouse.y, camera, uiState)) {
+      const pip = uiState.pipOpen && this.getPipRect(camera);
+      if (!pip || mouse.x < pip.x || mouse.x > pip.x + pip.w || mouse.y < pip.y || mouse.y > pip.y + pip.h) {
+        const { ship, point } = hover;
+        const name = t.lang === 'en' ? ship.nameEn : ship.nameZh;
+        const x = Math.max(64, Math.min(W - 64, point.x));
+        const top = Math.min(point.y, mouse.y);
+        const y = top < camera.hudTopPad + 36 ? Math.max(point.y, mouse.y) + 28 : top - 17;
+        drawWorldLabel(ctx, name, x, y, 1, false, '#ffe6a3', 13, 500, true);
+      }
     }
 
     if ((playerSide === 'droplet' || playerSide === 'fleet') && uiState && uiState.pipOpen) {

@@ -183,6 +183,7 @@ const app = {
   keysDown: new Set(),
   simTimeScale: 1.0,
   uiState: {
+    shipHover: null,
     previewBox: null,
     previewIsQueue: false,
     fleetDrag: null,
@@ -965,6 +966,7 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   setFirstGuide(null);
   app.difficulty = 'normal'; // V2.9 One True Standard Mode (unified global leaderboard & comparison scale!)
   app.fleetMobileMode = 'select';
+  app.uiState.shipHover = null;
   app.uiState.previewBox = null;
   app.uiState.fleetDrag = null;
   app.uiState.fleetBreakoutPreview = null;
@@ -1194,9 +1196,12 @@ function populateSettlementUI() {
     const signals = twinSignals(s);
     const ship = signals.find(Boolean);
     const en = t.lang === 'en';
-    let text = en ? 'Two ships were meant to meet in deep space.' : '有两艘战舰，本该在深空中相遇。';
-    if (pair) text = en ? 'Two lights at the edge of the Solar System · View flight log ›' : '太阳系边缘，仍有两点微光。　查看航行日志 ›';
-    else if (ship) text = en ? ship.nameEn + ' awaits a signal from another ship…' : ship.nameZh + '已驶入深空。它还在等待另一艘战舰的信号……';
+    let text = en ? 'Twin Lights · Save Quantum and Bronze Age together.' : '两点微光 · 同局救出量子号和青铜时代号。';
+    if (pair) text = en ? 'Twin Lights · View flight log ›' : '两点微光　·　查看航行日志 ›';
+    else if (ship) {
+      const other = signals[0] ? (en ? 'Quantum' : '量子号') : (en ? 'Bronze Age' : '青铜时代号');
+      text = en ? ship.nameEn + ' awaits a signal from ' + other + '…' : ship.nameZh + '已突围，仍在等待' + other + '的信号……';
+    }
     flightLog.showSignal(pair ? log : hint, signals, text);
   }
   $('settle-history').textContent = reportComparison(s, t);
@@ -2158,6 +2163,7 @@ $('btn-coach-same-seed').addEventListener('click', () => {
   trackUiAction('ai_coach_same_seed');
   startLiveAiCoachDemo({
     seed: summary.seedCode,
+    engineVer: lastSavedRecord?.engineVer,
     playerSide: summary.playerSide,
     difficulty: summary.difficulty,
     returnScreen: 'settlement',
@@ -2436,6 +2442,7 @@ function frame(now) {
             const savedAi = finalizeReplayRecord(rp.coachRecorder, aiSum, {
               exactTicks: app.world.tick,
               author: 'AI Coach',
+              engineVer: rp.record.engineVer,
               title: `AI 同种子示范（#${aiSum.seedCode} · 逃逸 ${aiSum.escaped}）`,
               titleEn: `AI Same-Seed Demo (#${aiSum.seedCode} · Escaped ${aiSum.escaped})`,
             });
@@ -2691,6 +2698,8 @@ if (missingReplay) {
   }
   app.pendingDailyHash = null;
   openDailyModal('title', app.playerSide);
+} else if (location.search === '?preview=twin-lights' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  flightLog.open();
 }
 // Start with the two recent personal battles and the two pinned demos.
 queueReports([...loadSavedBattles(platform).slice(0, 2), ...FEATURED_REPLAYS]);

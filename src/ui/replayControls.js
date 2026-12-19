@@ -106,6 +106,7 @@ export function createReplayControls({
     app.difficulty = rec.difficulty || 'normal';
     app.seed = rec.seed;
     app.recorder = null;
+    app.uiState.shipHover = null;
     app.uiState.previewBox = null;
     app.uiState.fleetDrag = null;
     app.uiState.fleetBreakoutPreview = null;
@@ -155,17 +156,18 @@ export function createReplayControls({
   }
 
   // Watch the Grandmaster AI play the player's EXACT same seed & difficulty LIVE with tactical commentary!
-  function startLiveAiCoachDemo({ seed, playerSide, difficulty, returnScreen = 'settlement' }) {
+  function startLiveAiCoachDemo({ seed, engineVer = ENGINE_VER, playerSide, difficulty, returnScreen = 'settlement' }) {
     audio.unlock();
     app.battlesReturnScreen = returnScreen;
     app.playerSide = playerSide || 'droplet';
     app.difficulty = difficulty || 'normal';
     app.seed = seed || app.seed;
     app.recorder = null;
+    app.uiState.shipHover = null;
     app.uiState.previewBox = null;
     app.uiState.fleetDrag = null;
 
-    const stub = { seed: app.seed, playerSide: app.playerSide, difficulty: app.difficulty };
+    const stub = { seed: app.seed, engineVer, playerSide: app.playerSide, difficulty: app.difficulty };
     app.world = createReplayWorldInstance(stub);
     fx.clear();
     camera.resetForWorld(app.world);
@@ -320,6 +322,7 @@ export function createReplayControls({
       if (rp.liveCoach) {
         startLiveAiCoachDemo({
           seed: rp.record.seed,
+          engineVer: rp.record.engineVer,
           playerSide: rp.record.playerSide,
           difficulty: rp.record.difficulty,
           returnScreen: app.battlesReturnScreen,

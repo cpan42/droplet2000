@@ -32,6 +32,8 @@ export function recordingKey(rec) {
   const key = [rec.seed, rec.playerSide, rec.difficulty, rec.exactTicks, rec.actions];
   // Preserve old cached reports and their local career / coach metadata.
   if (rec.summary?.scoreVersion > 1) key.push(rec.summary.scoreVersion, rec.summary.score);
+  // A V5.2 input log can have the same ticks and score but different flagship IDs.
+  if (rec.engineVer === 'V5.2') key.push(rec.engineVer);
   return JSON.stringify(key);
 }
 

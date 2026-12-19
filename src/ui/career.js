@@ -1,4 +1,4 @@
-import { medals, readCareer } from '../core/career.js';
+import { medals, medalHistory, readCareer } from '../core/career.js';
 import { formatClock } from './settlement.js';
 
 function careerNode(tag, css, text) {
@@ -18,7 +18,7 @@ export function renderBestLines(store, t) {
   const en = t.lang === 'en';
   const hint = !profile.awards.twinLights && profile.fleetGames % 4 === 3;
   document.getElementById('t-play-fleet-desc').textContent = hint
-    ? (en ? 'Which two ships escaped in the novel?' : '原著中逃出的那两艘战舰，你还记得它们的名字吗？')
+    ? (en ? 'Can you save Quantum and Bronze Age together?' : '试试在同一局里救出量子号和青铜时代号。')
     : t.t('playFleetDesc');
   for (const side of ['droplet', 'fleet']) {
     const best = profile[side];
@@ -46,7 +46,7 @@ export function renderCareerResult(result, side, t, open) {
   const label = messages[result.status] + (result.status === 'behind' ? ' · ' + bestLine(side, result.best, en) : '');
   root.append(careerNode('span', result.status === 'better' ? 'record-up' : '', label));
   if (!result.earned.length) return;
-  const first = medals.find(([id]) => id === result.earned[0]);
+  const first = medalHistory.find(([id]) => id === result.earned[0]);
   const more = result.earned.length - 1;
   const btn = careerNode('button', 'medal-link', (en ? 'Unlocked · ' : '解锁成就 · ') + first[en ? 3 : 2] +
     (more ? '  +' + more : '') + '   ›');
@@ -76,12 +76,16 @@ const insignia = {
   earth: 'M4 12H20M12 4Q4 12 12 20Q20 12 12 4M6 8H18M6 16H18',
   dawn: 'M4 15H20M7 15A5 5 0 0 1 17 15M12 4V8M5 7L8 10M16 10L19 7M8 18H16',
   twinLights: 'M4 14L10 10L9 13ZM11 10L19 5L17 9ZM4 18L14 13',
+  firstTruth: 'M3 12Q12 2 21 12Q12 22 3 12ZM9 12A3 3 0 1 1 15 12A3 3 0 1 1 9 12',
+  noSacrifice: 'M12 4L19 7V11Q19 17 12 20Q5 17 5 11V7ZM8 12H16M12 8V16',
+  lastLight: 'M6 19H18M9 16Q5 13 11 7L12 4Q21 13 15 16ZM12 16V12',
+  sixStars: 'M12 3V9M9 6H15M5 9V13M3 11H7M19 9V13M17 11H21M7 15V19M5 17H9M17 15V19M15 17H19M12 10V16M9 13H15',
   lone: 'M5 17L19 7L15 15L5 17ZM6 9L10 7',
 };
 
 export function renderArchive(store, t, recent = [], playLog) {
   const profile = readCareer(store);
-  const total = Object.keys(profile.awards).length;
+  const total = medals.filter(([id]) => profile.awards[id]).length;
   const en = t.lang === 'en';
   const root = document.getElementById('career-archive');
   const tab = document.getElementById('tab-career');
@@ -105,10 +109,18 @@ export function renderArchive(store, t, recent = [], playLog) {
   root.append(careerNode('p', 'career-note', en
     ? 'Personal bests come from completed games on this device. Deleting a replay keeps your records.'
     : '个人最佳仅统计本机完成的正式对局。删除录像不影响纪录与成就。'));
-  for (const [group, name] of [['both', en ? 'Journey' : '征途'], ['droplet', t.t('playDroplet')], ['fleet', t.t('playFleet')], ['ultimate', en ? 'Ultimate' : '终极成就']]) {
-    const list = medals.filter(item => item[1] === group);
+  const groups = [
+    ['both', en ? 'Journey' : '征途'],
+    ['droplet', t.t('playDroplet')],
+    ['fleet', t.t('playFleet')],
+    ['ultimate', en ? 'Ultimate' : '终极成就'],
+    ['legacy', en ? 'Retired achievements' : '往期成就'],
+  ];
+  for (const [group, name] of groups) {
+    const list = medalHistory.filter(([id, category]) => category === group && (group !== 'legacy' || profile.awards[id]));
+    if (!list.length) continue;
     const count = list.filter(([id]) => profile.awards[id]).length;
-    const heading = careerNode('h3', 'archive-heading', name + '   ·   ' + count + ' / ' + list.length);
+    const heading = careerNode('h3', 'archive-heading', group === 'legacy' ? name : name + '   ·   ' + count + ' / ' + list.length);
     root.append(heading);
     const grid = careerNode('div', 'medals-grid');
     if (group === 'droplet' || group === 'fleet') {
@@ -126,8 +138,6 @@ export function renderArchive(store, t, recent = [], playLog) {
       const info = careerNode('div', '');
       info.append(careerNode('strong', '', secret ? (en ? 'Hidden achievement' : '隐藏成就') : en ? english : zh));
       if (!secret) info.append(careerNode('small', '', en ? description : hint));
-      else if (id === 'twinLights') info.append(careerNode('small', '',
-        en ? 'Try changing the fate of two flagships.' : '试着改变两艘名舰的命运。'));
       if (date) info.append(careerNode('time', 'mono', (recent.includes(id) ? (en ? 'NEW · ' : '本局解锁 · ') : '') + new Date(date).toLocaleDateString(t.lang)));
       if (date && id === 'twinLights' && playLog) {
         const watch = careerNode('button', 'medal-link', en ? 'View flight log  ›' : '查看航行日志  ›');

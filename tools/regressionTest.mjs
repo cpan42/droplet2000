@@ -5,6 +5,7 @@
 //   UPDATE_BASELINE=1 node tools/regressionTest.mjs  # Explicitly update baseline after intentional balance tuning
 
 import { BattleRenderer } from '../src/render/renderer.js';
+import { bindBattlePointer } from '../src/ui/battlePointer.js';
 import { isDeepStrictEqual } from 'node:util';
 import { ClipCheckpoints, restoreClipPoint } from '../src/core/clipCheckpoints.js';
 import { battleClips, collectMoments } from '../src/core/highlights.js';
@@ -123,17 +124,7 @@ for (const rec of FEATURED_REPLAYS) {
     fail(`DDR1 round-trip mismatch for ${rec.id}`);
   }
 
-  const w = createWorld({
-    seed: rec.seed,
-    playerSide: rec.playerSide,
-    difficulty: rec.difficulty || 'normal',
-  });
-  if (rec.playerSide === 'fleet') {
-    const qId = w.heroMap.quantum;
-    const sqId = qId !== undefined ? w.ships[qId].squadId : 0;
-    w.fleetState.selectedSquadIds = [sqId];
-    w.fleetState.selectedShipCount = w.squads[sqId]?.aliveCount || 50;
-  }
+  const w = createReplayWorldInstance(decoded);
 
   let idx = 0;
   const actions = rec.actions;
@@ -357,6 +348,23 @@ if (updateMode) {
 // 4. UI DOM & i18n Integrity Contract (Zero broken IDs or missing keys)
 // =========================================================================
 console.log('[4/5] Checking HTML DOM IDs & i18n zh/en key parity...');
+// A release outside the canvas must not leave a pending order blocking ship names.
+{
+  const canvas = Object.assign(new EventTarget(), { style: {} });
+  const app = {
+    screen: 'playing', world: {}, pointer: { down: true, orderMode: true },
+    uiState: { fleetBreakoutPreview: {} },
+  };
+  bindBattlePointer({ app, canvas });
+  const move = Object.assign(new Event('pointermove'), { pointerType: 'mouse', buttons: 0, clientX: 57, clientY: 83 });
+  canvas.dispatchEvent(move);
+  if (app.pointer.down || app.pointer.orderMode || app.uiState.fleetBreakoutPreview ||
+      !isDeepStrictEqual(app.uiState.shipHover, { x: 57, y: 83 })) {
+    fail('Ship hover did not recover after releasing an order over the HUD');
+  }
+  canvas.dispatchEvent(new Event('pointerleave'));
+  if (app.uiState.shipHover) fail('Ship hover persisted outside the canvas');
+}
 // Capture the actual canvas labels and strokes without requiring a browser.
 {
   const auto = { cx: 0, cy: 50, createdTick: 200, isAuto: true };
