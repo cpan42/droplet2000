@@ -194,42 +194,8 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
   const replayHash = await sha256Hex(body.replayDdr1);
   const origin = `${url.protocol}//${url.host}`;
 
-  // 1. Reuse existing Daily Battle short code if this exact replay is already on the Daily Board
-  const existingDaily = await env.DB.prepare(
-    `SELECT share_code FROM daily_entries
-     WHERE replay_hash = ?1 AND verify_status IN ('verified', 'pending') AND share_code IS NOT NULL AND share_code != ''`
-  )
-    .bind(replayHash)
-    .first();
-
-  if (existingDaily?.share_code) {
-    const code = existingDaily.share_code;
-    recordBusinessEvent(env, 'replay_shared', {
-      ctx,
-      nowMs,
-      side: sm.playerSide,
-      mode: 'daily',
-      rank: sm.rank,
-      country,
-      detail: 'reused:daily',
-      score: sm.score,
-      escaped: sm.escaped,
-      destroyed: sm.destroyed,
-      elapsedSec: sm.elapsedSec,
-      avgDistKm: sm.avgDistKm,
-      rollupRows: [{ metric: 'replay_shared', dim: 'daily:reused' }],
-      logFields: { shareCode: code, seed: sm.seed, reused: true, source: 'daily' },
-    });
-    return jsonResponse({
-      shareCode: code,
-      path: `/r/${code}`,
-      url: `${origin}/r/${code}`,
-      source: 'daily',
-      reused: true,
-    });
-  }
-
-  // 2. Reuse existing shared_replays short code if already shared
+  // A daily entry follows the player's best. Only immutable snapshots
+  // are valid targets when sharing a particular recording.
   const existingShared = await env.DB.prepare(
     `SELECT share_code FROM shared_replays WHERE replay_hash = ?1`
   )
@@ -263,7 +229,7 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
     });
   }
 
-  // 3. Enforce per-IP daily share allocation quota before writing a brand-new row
+  // Enforce per-IP daily share allocation quota before writing a brand-new row
   const dailyQuota = await checkDailyQuota(env.DB, ctx, request, env, {
     limitPerDay: 50,
     scope: 'share_day',
@@ -286,7 +252,7 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
     );
   }
 
-  // 4. Allocate a fresh unique 8-char share code and persist
+  // Allocate a fresh unique 8-char share code and persist
   let shareCode = '';
   for (let attempt = 0; attempt < 5; attempt++) {
     const candidate = generateShareCode(8);
@@ -306,7 +272,7 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
          ?1, ?2, ?3, ?4, ?5, ?6, ?7,
          ?8, ?9, ?10, ?11, ?12,
          ?13, ?14, ?15, ?16, 0, ?17
-       ) ON CONFLICT(share_code) DO NOTHING`
+       ) ON CONFLICT DO NOTHING`
     )
       .bind(
         candidate,
@@ -332,6 +298,13 @@ export async function handleShareReplay(request, env, ctx, url, nowMs = Date.now
     if (ins?.meta?.changes) {
       shareCode = candidate;
       break;
+    }
+    // Concurrent callers may have uploaded the identical recording.
+    const winner = await env.DB.prepare('SELECT share_code FROM shared_replays WHERE replay_hash = ?1')
+      .bind(replayHash).first();
+    if (winner) {
+      const code = winner.share_code;
+      return jsonResponse({ shareCode: code, path: `/r/${code}`, url: `${origin}/r/${code}`, source: 'shared', reused: true });
     }
   }
 

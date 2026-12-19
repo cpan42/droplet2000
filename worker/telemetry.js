@@ -230,6 +230,11 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
           const name = 'j:' + r.metric + ':' + r.dim;
           hotSeen.set(name, (hotSeen.get(name) || 0) + (r.cnt ?? 1));
         }
+        if (r.metric === 'fleet_tactics') {
+          for (const [i, n] of [r.cnt, r.sum1, r.sum2, r.sum3].entries()) {
+            if (n) hotSeen.set('fleet:' + r.dim + ':' + i, n);
+          }
+        }
         // Numeric sums use the same event minute as their denominator.
         if (r.metric === 'match_end' || r.metric === 'daily_verified') {
           const prefix = r.metric === 'daily_verified' ? 'verify' : 'total:' + r.dim[0];
@@ -556,6 +561,13 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
       record(['end:' + suffix, 'finish:' + mode, ...(b.active ? ['active:' + suffix] : []),
         ...[...'SDFHRZ'].filter(k => Array.isArray(b.skills) && b.skills.includes(k)).map(k => 'skill:' + k)]);
     }
+    // Only completed, actively played fleet matches running an instrumented client.
+    const brake = side === 'fleet' && b.active === true && b.brake;
+    const tactics = brake && ['warnings', 'interrupts', 'saved', 'clouds'].every(k =>
+      Number.isSafeInteger(brake[k]) && brake[k] >= 0 && brake[k] <= 2000)
+      && brake.saved <= Math.min(brake.interrupts, escaped)
+      ? [{ metric: 'fleet_tactics', dim: 'brake', cnt: 1, sum1: brake.warnings, sum2: brake.interrupts, sum3: brake.saved },
+         { metric: 'fleet_tactics', dim: 'cloud', cnt: 1, sum1: brake.clouds }] : [];
     recordBusinessEvent(env, 'match_end', {
       ctx,
       nowMs,
@@ -578,6 +590,7 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
           sum2: escaped,
           sum3: elapsedSec,
         },
+        ...tactics,
       ],
       logFields: { score, destroyed, escaped, elapsedSec, avgDistKm, lang, device },
     });

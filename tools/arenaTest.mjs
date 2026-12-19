@@ -7,9 +7,11 @@ import {
   sanitizeClientCallsign, setSavedDailyNickname,
 } from '../src/core/dailyApi.js';
 
+import { ENGINE_VER as GAME_VERSION } from '../src/core/world.js';
 import { ENGINE_VER, sanitizeNickname } from '../worker/validate.js';
 import { arenaEntryTime, arenaTarget, submissionRegion } from '../src/ui/dailyModal.js';
 
+assert.equal(ENGINE_VER, GAME_VERSION);
 const podium = [{ escaped: 2 }, { escaped: 11 }, { escaped: 18 }];
 const fourth = { position: 4, escaped: 29 };
 assert.equal(arenaTarget('droplet', { position: 1 }, podium), null);
@@ -88,6 +90,27 @@ for (const side of sides) {
     update(curKey, 'verified', 205);
     assert.equal(earned(curKey), 205);
   }
+}
+apply('0009_verified_bests.sql');
+for (const side of sides) {
+  const id = side + 3;
+  update(id, 'verified', 300);
+  const get = () => db.prepare('SELECT * FROM daily_entries WHERE id = ?').get(id);
+  const prior = () => db.prepare('SELECT * FROM daily_verified WHERE id = ?').get(id + '_pb');
+  const improve = hash => db.prepare(`UPDATE daily_entries SET replay_hash = ?, replay_ddr1 = ?,
+    verify_status = 'pending', score = score + 1, attempts = attempts + 1 WHERE id = ?`).run(hash, hash, id);
+  const original = get();
+  improve(id + 'B');
+  improve(id + 'C');
+  assert.equal(prior().replay_hash, original.replay_hash);
+  assert.equal(get().replay_hash, id + 'C');
+  update(id, 'rejected', 305);
+  assert.equal(prior(), undefined);
+  assert.deepEqual({...get()}, {...original, attempts: original.attempts + 2, updated_at: 305});
+  improve(id + 'D');
+  update(id, 'verified', 306);
+  assert.equal(get().replay_ddr1, id + 'D');
+  assert.equal(prior(), undefined);
 }
 db.close();
 console.log('PASS arena honors: verified Top 20 on each side, backfill, first entry, displacement and promotion');

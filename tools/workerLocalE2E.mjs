@@ -261,6 +261,40 @@ try {
     assert.ok(!hall.leaderboard.some((e) => e.id === coachId), 'Built-in AI Coach clone must be rejected and hidden');
   }
 
+  // Race two replacements against a previously certified personal best.
+  if (!subReal.duplicate) {
+    const headers = { Authorization: 'Bearer ' + ADMIN_TOKEN, 'Content-Type': 'application/json' };
+    async function replace(delta) {
+      const replayDdr1 = encodeReplayToShareCode({
+        ...realRec, summary: { ...realRec.summary, score: realRec.summary.score + delta },
+      });
+      const res = await fetch(BASE + '/api/daily/submit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ engineVer: ENGINE_VER, dailyKey: today, playerSide: 'droplet',
+          nickname: claimedRealNick, playerToken: realToken, replayDdr1 }),
+      });
+      assert.equal((await res.json()).improved, true);
+      const pending = await (await fetch(BASE + '/api/internal/pending', { headers })).json();
+      return pending.items.find(item => item.id === realId).replayHash;
+    }
+    const previous = await replace(100);
+    const current = await replace(200);
+    assert.ok(previous && current && previous !== current);
+    const interim = await (await fetch(BASE + '/api/daily?mode=alltime&side=droplet&token=' + realToken)).json();
+    assert.equal(interim.myEntry.score, realEntry.score);
+    const retained = await (await fetch(BASE + '/api/daily/replay/' + interim.myEntry.id)).json();
+    assert.equal(retained.replayDdr1, realDdr1);
+    const stale = await fetch(BASE + '/api/internal/verify-results', {
+      method: 'POST', headers,
+      body: JSON.stringify({ results: [{ id: realId, replayHash: previous, status: 'verified' }] }),
+    });
+    assert.equal((await stale.json()).updated, 0);
+    const stats = await runVerifierBatchLoop({ origin: BASE, token: ADMIN_TOKEN, limit: 25, maxBatches: 1 });
+    assert.equal(stats.totalRejected, 1);
+    const restored = await (await fetch(BASE + '/api/daily/replay/' + realId)).json();
+    assert.equal(restored.replayDdr1, realDdr1);
+  }
+
   // 10. Shareable Battle Short URLs (/api/replays/share, /api/replays/:code, /r/:code dynamic OG)
   const verifiedEntry = hall.leaderboard.find((e) => e.id === realId);
   assert.ok(verifiedEntry.shareCode && verifiedEntry.shareCode.length >= 6, 'Daily entry must include shareCode');
