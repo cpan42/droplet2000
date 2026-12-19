@@ -25,7 +25,9 @@ Wire codes are independent of key bindings. For example, pressing Q as the Dropl
 
 A v1 record holds an ID, creation time, localized titles and notes, seed, player side, difficulty, duration, summary and action array. Prefer `exactTicks` over `totalTicks`. The `DDR1:` string contains Base64URL-encoded UTF-8 JSON. Its short keys include `s` for seed, `p` for side, `d` for difficulty, `k` for ticks, `sm` for summary and `ac` for actions. Preserve the distinction between zero and an absent legacy field. Older files may omit `overGEscaped`.
 
-V5.1 Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
+The recording’s `engineVer` (`ev` in DDR1) selects the flagship layout. V5.0 and V5.1 use the original fixed slots. V5.2 derives a separate random stream from the normalized seed. Playback, report reconstruction and the same-seed coach preserve the original layout. The arena verifies only current-engine recordings.
+
+Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
 
 - **Offline** users can export a JSON file, copy a DDR1 code and import it through My battles.
 - **Online** sharing posts the replay to [the replay service](../worker/replays.js). A `/r/:code` page carries per-match social preview tags and starts the shared recording. Long `#replay=DDR1:…` links remain readable. A seed challenge starts a playable match rather than replaying the sender’s actions.

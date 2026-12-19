@@ -13,6 +13,8 @@ make dev
 
 Open http://localhost:8080/ to work on the ES modules in `src/`. Reload after editing. For another port use `make dev PORT=8081`. The game runs without third-party scripts or external assets. esbuild is a build dependency.
 
+To preview the Twin Lights flight log, open http://127.0.0.1:8080/?preview=twin-lights with `make dev` running. This loopback-only shortcut leaves achievements untouched. Refresh to restart the scene.
+
 ## Test your change
 
 ```sh

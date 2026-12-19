@@ -2,12 +2,12 @@
 // Core Innovation: "Kill-Box Postman Auto-Stitching" (Droplet macro-strategy) vs "Box-Command Deep-Sea Breakout" (Fleet)
 
 import { fleetIndex } from './fleetReport.js';
-import { createSeededRNG } from './rng.js';
+import { createSeededRNG, hashSeed, mulberry32 } from './rng.js';
 import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
-export const ENGINE_VER = 'V5.1';
+export const ENGINE_VER = 'V5.2';
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;
@@ -741,8 +741,48 @@ export function commandDropletFlareSkill(world) {
 // World Initialization
 // =========================================================================
 
+// Slots follow HERO_SHIP_DEFS order. Mirror the far corner with the incoming ray.
+function flagshipSlots(world, csx, csy, engineVer, opening) {
+  const { ships, cfg, rng } = world;
+  const at = (col, row) => ships[row * cfg.matrixCols + col];
+  const farCol = csx < 0 ? cfg.matrixCols - 1 : 0;
+  const farRow = csy < 0 ? cfg.matrixRows - 1 : 0;
+  const nearCol = csx < 0 ? 0 : cfg.matrixCols - 1;
+  const corner = (x, y) => at(farCol + csx * x, farRow + csy * y);
+
+  // V5.0/5.1 replays depend on exact ship IDs, including for skill targeting.
+  if (engineVer === 'V5.0' || engineVer === 'V5.1') {
+    return [corner(0, 0), corner(7, 0), at(35, 5), at(50, 10), at(nearCol, farRow), at(50, farRow)];
+  }
+
+  // A private stream keeps attack angles, ship traits and both AI streams intact.
+  const random = mulberry32(hashSeed(rng.seedCode + ':flagships'));
+  const pick = n => Math.floor(random() * n);
+  // Same far squad, outer three rows, five to nine columns apart.
+  const row = pick(3);
+  const x = pick(4);
+  const slots = [corner(x, row), corner(x + 5 + pick(5 - x), row)];
+
+  // Leave two grid spacings around the first kill box while command is locked.
+  const [x0, y0, x1, y1] = opening;
+  const left = Math.min(x0, x1) - 2 * cfg.shipSpacingX;
+  const right = Math.max(x0, x1) + 2 * cfg.shipSpacingX;
+  const top = Math.min(y0, y1) - 2 * cfg.shipSpacingY;
+  const bottom = Math.max(y0, y1) + 2 * cfg.shipSpacingY;
+  const inOpening = s => s.x >= left && s.x <= right && s.y >= top && s.y <= bottom;
+
+  // Preserve the fleet counts used by the bilingual roster. Einstein stays on
+  // the opposite flank. Each remaining flagship leads a different squad.
+  for (const fleet of [0, 2, at(nearCol, farRow).fleet, 2]) {
+    const candidates = ships.filter(s => s.fleet === fleet && !inOpening(s) && !slots.some(h => h.squadId === s.squadId));
+    slots.push(candidates[pick(candidates.length)]);
+  }
+  return slots;
+}
+
 export function createWorld({
   seed = 'DF-2208',
+  engineVer = ENGINE_VER,
   playerSide = 'droplet',
   difficulty = 'normal',
 } = {}) {
@@ -845,30 +885,6 @@ export function createWorld({
     }
   }
 
-  // Assign iconic canonical named ships (Quantum & Bronze Age at farthest corner from Mantis!)
-  const farCol = csx < 0 ? cfg.matrixCols - 1 : 0;
-  const farRow = csy < 0 ? cfg.matrixRows - 1 : 0;
-  const nearCol = csx < 0 ? 0 : cfg.matrixCols - 1;
-  const heroCoords = [
-    { def: HERO_SHIP_DEFS[0], c: farCol, r: farRow }, // Quantum
-    { def: HERO_SHIP_DEFS[1], c: Math.max(0, Math.min(cfg.matrixCols - 1, farCol + (csx < 0 ? -7 : 7))), r: farRow }, // Bronze Age (spaced cleanly so labels never overlap!)
-    { def: HERO_SHIP_DEFS[2], c: 35, r: 5 }, // Northern
-    { def: HERO_SHIP_DEFS[3], c: 50, r: 10 }, // Eternal Roc
-    { def: HERO_SHIP_DEFS[4], c: nearCol, r: farRow }, // Einstein
-    { def: HERO_SHIP_DEFS[5], c: 50, r: farRow }, // Ark
-  ];
-  const heroMap = {};
-  for (const hc of heroCoords) {
-    const s = ships[hc.r * cfg.matrixCols + hc.c];
-    if (s) {
-      s.heroId = hc.def.id;
-      s.nameZh = `${hc.def.zh}号`;
-      s.nameEn = hc.def.en;
-      heroMap[hc.def.id] = s.id;
-    }
-  }
-  assignFleetShipNames(ships);
-
   // Randomized 360° Mantis origin & incoming attack ray into the fleet matrix
   const mantisX = entryCos * (halfW + 460);
   const mantisY = entrySin * (halfH + 400);
@@ -949,7 +965,7 @@ export function createWorld({
     mantisY,
     ships,
     squads,
-    heroMap,
+    heroMap: {},
     droplet,
     debrisClouds: [],
     lifeboats: [],
@@ -1059,38 +1075,39 @@ export function createWorld({
   recomputeSquadCentroids(world);
   rebuildSpatialGrid(world);
 
-  // Dynamically generate the initial default Kill-Box aligned with Droplet's randomized attack vector!
-  let bx0, by0, bx1, by1;
-  const clampX = (v) => Math.max(-halfW - 25, Math.min(halfW + 25, v));
-  const clampY = (v) => Math.max(-halfH - 25, Math.min(halfH + 25, v));
-
-  if (Math.abs(ux) >= 0.80) {
-    // Horizontal flank skewer along entry rows
-    const spanX = L.range(880, 1480);
-    const cy = Math.max(-halfH + 55, Math.min(halfH - 55, entryY));
-    bx0 = clampX(entryX - ux * 25);
-    bx1 = clampX(entryX + ux * spanX);
-    by0 = clampY(cy - 56);
-    by1 = clampY(cy + 56);
-  } else if (Math.abs(uy) >= 0.62) {
-    // Vertical plunge through column corridor
-    const cx = Math.max(-halfW + 85, Math.min(halfW - 85, entryX));
-    bx0 = clampX(cx - 82);
-    bx1 = clampX(cx + 82);
-    by0 = -halfH - 25;
-    by1 = halfH + 25;
-  } else {
-    // Oblique / corner diagonal breach corridor
-    const proj = L.range(420, 580);
+  function openingBox(range) {
+    const clampX = v => Math.max(-halfW - 25, Math.min(halfW + 25, v));
+    const clampY = v => Math.max(-halfH - 25, Math.min(halfH + 25, v));
+    if (Math.abs(ux) >= 0.80) {
+      const spanX = range(880, 1480);
+      const cy = Math.max(-halfH + 55, Math.min(halfH - 55, entryY));
+      return [clampX(entryX - ux * 25), clampY(cy - 56), clampX(entryX + ux * spanX), clampY(cy + 56)];
+    }
+    if (Math.abs(uy) >= 0.62) {
+      const cx = Math.max(-halfW + 85, Math.min(halfW - 85, entryX));
+      return [clampX(cx - 82), -halfH - 25, clampX(cx + 82), halfH + 25];
+    }
+    const proj = range(420, 580);
     const endX = clampX(entryX + ux * proj);
     const endY = clampY(entryY + uy * proj);
-    bx0 = clampX(Math.min(entryX, endX) - 65);
-    bx1 = clampX(Math.max(entryX, endX) + 65);
-    by0 = clampY(Math.min(entryY, endY) - 65);
-    by1 = clampY(Math.max(entryY, endY) + 65);
+    return [
+      clampX(Math.min(entryX, endX) - 65), clampY(Math.min(entryY, endY) - 65),
+      clampX(Math.max(entryX, endX) + 65), clampY(Math.max(entryY, endY) + 65),
+    ];
   }
 
-  setDropletKillBox(world, bx0, by0, bx1, by1, true);
+  // Fleet-only overload rolls change the actual box length. Reserve its maximum
+  // extent on both sides so the same seed always yields the same flagship IDs.
+  const flagships = flagshipSlots(world, csx, csy, engineVer, openingBox((min, max) => max));
+  for (const [i, ship] of flagships.entries()) {
+    const def = HERO_SHIP_DEFS[i];
+    ship.heroId = def.id;
+    ship.nameZh = `${def.zh}号`;
+    ship.nameEn = def.en;
+    world.heroMap[def.id] = ship.id;
+  }
+  assignFleetShipNames(ships);
+  setDropletKillBox(world, ...openingBox(L.range), true);
   return world;
 }
 
@@ -3430,6 +3447,11 @@ export function computeMatchSummary(world, scoreVersion = 2) {
     else rank = 'D';
   }
 
+  // Empty hulls also reach ESCAPED. Match the crews by stable ship ID.
+  const savedFlagships = playerSide === 'fleet' ? HERO_SHIP_DEFS.filter(({ id }) => {
+    const ship = world.ships[world.heroMap[id]];
+    return ship?.heroId === id && ship.state === ShipState.ESCAPED && !ship.overGDead;
+  }).map(h => h.id) : [];
   const crewPerShip = 500;
   const rescuedCrew = Math.max(0, Math.round((E + stats.lifeboatRescuedShips) * crewPerShip - (fleetState.forcedCrewLoss || 0)));
   return {
@@ -3459,11 +3481,8 @@ export function computeMatchSummary(world, scoreVersion = 2) {
     fleetOrders: playerSide === 'fleet' ? {
       maxBoxes: fleetState.maxManualBoxes, clouds: fleetState.cloudCasts, covered: fleetState.multiBoxClouds,
     } : null,
-    // ESCAPED also includes empty hulls. Match the two crewed ships by stable IDs.
-    survivorPair: playerSide === 'fleet' && ['bronze', 'quantum'].every(id => {
-      const ship = world.ships[world.heroMap[id]];
-      return ship?.heroId === id && ship.state === ShipState.ESCAPED && !ship.overGDead;
-    }),
+    savedFlagships,
+    survivorPair: savedFlagships.includes('bronze') && savedFlagships.includes('quantum'),
     elapsedSec: Math.round(world.tick / 60),
     fleetIndex: fleetIndex(world),
     fleetBreakdown: stats.fleets ? stats.fleets.map((f) => ({ ...f })) : null,

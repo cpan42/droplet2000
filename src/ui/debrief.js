@@ -1,10 +1,10 @@
 import { $, escapeHtml } from './dom.js';
 import { platform } from '../core/platform.js';
-import { closingQuotes } from '../config/quotes.js';
+import { flagshipHistory } from '../config/quotes.js';
 import { fleetRoster, reportScene } from '../core/fleetReport.js';
 import { reportChart } from '../render/reportChart.js';
 import { shipClip } from '../core/highlights.js';
-import { formatClock, gradeGoal, demoComparison, isDemo } from './settlement.js';
+import { formatClock, reportEnding, gradeGoal, demoComparison, isDemo } from './settlement.js';
 
 export function renderDebrief(report, t, play, toast, app) {
   const { summary: s, lastSavedRecord: rec } = report;
@@ -67,23 +67,8 @@ export function renderDebrief(report, t, play, toast, app) {
   const chartTitle = fleet ? words('突围星图', 'Breakout chart') : words('猎杀星图', 'Hunt chart');
   canvas.setAttribute('aria-label', fleet ? words('选择星点查看对应战舰', 'Select a light to locate its ship')
     : words('猎杀星图，可在名舰命运中查看各舰回放', 'Hunt chart. Ship replays are available under Flagships.'));
-  if (!fleet) {
-    const lost = !s.escaped && s.destroyed + s.overGEscaped === s.totalShips;
-    $('fleet-end').textContent = lost ? closingQuotes.fleetLost[t.lang] : s.escaped
-      ? words(s.escaped + ' 艘战舰逃入深空。那片太空沉寂下来。',
-          s.escaped + (s.escaped === 1 ? ' ship escaped.' : ' ships escaped.') + ' Space fell silent.')
-      : closingQuotes.silence[t.lang];
-  } else {
-    $('fleet-end').textContent = !count
-      ? s.rescuedCrew
-        ? words('微弱的信号，来自幸存的救生艇。', 'A faint signal from the lifeboats.')
-        : words('那片太空沉寂下来。', 'The silence returned.')
-      : s.survivorPair && count === 2
-        ? words('太阳系边缘，仍有两点微光。', 'Two lights at the edge of the Solar System.')
-        : words(
-            count + ' 艘战舰驶入深空。人类的故事还没有结束。',
-            count + (count === 1 ? ' ship sails' : ' ships sail') + ' into deep space. Our story continues.',
-          );
+  $('fleet-end').textContent = reportEnding(s, t.lang);
+  if (fleet) {
     $('settle-enemy-line').textContent =
       t.t('statLosses') +
       ' ' +
@@ -207,6 +192,12 @@ export function renderDebrief(report, t, play, toast, app) {
         '</span><time>' +
         stamp(b) +
         '</time>';
+      const canon = tab === 1 && flagshipHistory[b.nameEn]?.[t.lang];
+      if (canon) {
+        const note = document.createElement('small');
+        note.textContent = words('原著 · ', 'Novel · ') + canon;
+        choose.append(note);
+      }
       if (rec && b.tick >= 0) {
         const go = button(row, '', watch, 'fleet-play');
         go.setAttribute('aria-label', words('回放 ', 'Replay ') + choose.title);

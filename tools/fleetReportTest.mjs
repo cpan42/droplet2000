@@ -1,12 +1,63 @@
+import { flagshipHistory } from '../src/config/quotes.js';
+import { HERO_SHIP_DEFS } from '../src/core/names.js';
 import assert from 'node:assert/strict';
 import { ENGINE_VER, createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
 import { isLegacyReplay, encodeReplayToShareCode, decodeReplayInput } from '../src/core/replay.js';
 import { battleClips, collectMoments, shipClip } from '../src/core/highlights.js';
 import { fleetRoster, reportScene, twinSignals } from '../src/core/fleetReport.js';
-import { fleetAdvice, reportRank, gradeGoal, keyEvents, isDemo, demoComparison } from '../src/ui/settlement.js';
+import { reportEnding, fleetAdvice, reportRank, gradeGoal, keyEvents, isDemo, demoComparison } from '../src/ui/settlement.js';
 import { createTranslator } from '../src/core/i18n.js';
-import { updateBattleReports } from '../src/core/reportStore.js';
+import { createReplayWorldInstance } from '../src/core/battleReport.js';
+import { ENGINE_VER as dailyVersion } from '../worker/validate.js';
+import { recordingKey, updateBattleReports } from '../src/core/reportStore.js';
 import { loadBattleReport } from '../src/core/reportLoader.js';
+
+// Both sides and DDR1 playback must agree on the rescue objectives before tick 1.
+assert.equal(ENGINE_VER, dailyVersion);
+const layouts = new Set();
+const positions = HERO_SHIP_DEFS.map(() => new Set());
+for (let i = 0; i < 32; i++) {
+  const seed = i ? 'DF-' + (2200 + i) : 'D-20261219';
+  const rec = { seed, engineVer: ENGINE_VER, playerSide: 'fleet', actions: [], summary: {} };
+  const live = createWorld(rec);
+  const decoded = decodeReplayInput(encodeReplayToShareCode(rec));
+  const replay = createReplayWorldInstance(decoded);
+  assert.deepEqual(replay.heroMap, live.heroMap);
+  assert.deepEqual(createWorld({ seed, playerSide: 'droplet' }).heroMap, live.heroMap);
+  const heroes = HERO_SHIP_DEFS.map(({ id }, j) => {
+    const ship = live.ships[live.heroMap[id]];
+    assert.equal(ship.heroId, id);
+    positions[j].add(ship.id);
+    return ship;
+  });
+  layouts.add(JSON.stringify(live.heroMap));
+  const [q, b] = heroes;
+  assert.deepEqual(replay.fleetState.selectedSquadIds, [q.squadId]);
+  assert.equal(q.squadId, b.squadId);
+  assert.equal(q.row, b.row);
+  const gap = Math.abs(q.col - b.col);
+  assert.ok(gap >= 5 && gap <= 9);
+  assert.equal(new Set(heroes.map(h => h.squadId)).size, 5);
+  const box = live.droplet.activeBox;
+  for (const h of heroes.slice(2)) {
+    assert.ok(h.x < box.minX - 50 || h.x > box.maxX + 50 || h.y < box.minY - 72 || h.y > box.maxY + 72);
+  }
+
+  const old = { ...rec, engineVer: 'V5.1' };
+  assert.equal(isLegacyReplay(old), false);
+  assert.notEqual(recordingKey(rec), recordingKey(old));
+  const original = createReplayWorldInstance(old);
+  assert.deepEqual(original.heroMap, createReplayWorldInstance({ ...old, engineVer: 'V5.0' }).heroMap);
+  assert.equal(original.heroMap.northern, 535);
+  assert.equal(original.heroMap.kunpeng, 1050);
+  const corner = original.ships[original.heroMap.quantum];
+  assert.ok(Math.abs(q.row - corner.row) <= 2 && Math.abs(q.col - corner.col) <= 3);
+  for (const h of heroes) assert.equal(h.fleet, original.ships[original.heroMap[h.heroId]].fleet);
+  assert.deepEqual(live.droplet.activeBox, original.droplet.activeBox);
+  for (const stream of ['logic', 'fx']) assert.equal(live.rng[stream].next.state(), original.rng[stream].next.state());
+}
+assert.ok(layouts.size > 28 && positions.every(slots => slots.size > 8));
+console.log('PASS seeded flagship slots, fleet assignments, opening clearance and archive playback');
 
 const w = createWorld({ seed: 'DF-2208', playerSide: 'fleet' });
 const zh = createTranslator('zh');
@@ -144,4 +195,14 @@ const legacyCode = encodeReplayToShareCode({ seed: 'DF-2208', playerSide: 'dropl
 assert.equal(decodeReplayInput(legacyCode).engineVer, '');
 assert.equal(isLegacyReplay(decodeReplayInput(legacyCode)), true);
 await assert.rejects(() => loadBattleReport({ id: 'legacy-missing', engineVer: 'V4.8', seed: 'DF-2208', playerSide: 'droplet', exactTicks: 600, actions: [] }, () => {}, new AbortController().signal));
+
+for (const { en } of HERO_SHIP_DEFS) {
+  assert.ok(flagshipHistory[en]?.zh && flagshipHistory[en]?.en);
+}
+const ending = { playerSide: 'fleet', escaped: 2, survivorPair: true };
+assert.match(reportEnding(ending, 'zh'), /两点微光/);
+assert.match(reportEnding({ ...ending, escaped: 3 }, 'en'), /3 ships sail/);
+assert.match(reportEnding({ ...ending, escaped: 0, rescuedCrew: 500 }, 'zh'), /救生艇/);
+assert.match(reportEnding({ ...ending, playerSide: 'droplet' }, 'en'), /2 ships escaped/);
+
 console.log('PASS Grade intervals, AI comparison, key event filters and legacy replay checks');

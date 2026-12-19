@@ -92,3 +92,13 @@ export const closingQuotes = {
     en: 'Like those million restless souls, it would drift forever in the cold silence at the edge of the Solar System.',
   },
 };
+
+// Battle outcomes only. Archived reports identify flagships by their English names.
+export const flagshipHistory = {
+  Quantum: { zh: '听从丁仪建议，提前进入深海状态后逃脱。', en: 'Followed Ding Yi’s advice, entered Deep Sea early and escaped.' },
+  'Bronze Age': { zh: '与量子号一同启动前进四，逃离战场。', en: 'Escaped alongside Quantum at Ahead Four.' },
+  Northern: { zh: '赵鑫发现异常航迹，北方号未能突围。', en: 'Zhao Xin spotted an odd flight path in optical images. The ship was lost.' },
+  'Eternal Roc': { zh: '李维看出只有一个目标。该舰未能突围。', en: 'Li Wei traced the strikes to a single object. The ship was lost.' },
+  Einstein: { zh: '为保住舰体强启前进四，仍被水滴击毁。', en: 'Forced Ahead Four to save the hull. The droplet caught and destroyed it.' },
+  Ark: { zh: '冲出金属云，成为最后一艘被击毁的战舰。', en: 'Cleared the metal cloud and was the last ship destroyed by the droplet.' },
+};

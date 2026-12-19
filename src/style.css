@@ -4848,6 +4848,7 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .ultimate .insignia, .ultimate strong { color: var(--brass); }
 .medal { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-top: 1px solid var(--hair); color: var(--ink-2); }
 .medal strong { display: block; font: 16px/1.5 var(--serif); letter-spacing: .045em; }
+.medals-grid[data-side="fleet"] .medal:last-child { grid-column:1/-1; }
 .medal.earned { color: var(--ink); }
 .medal time { display: block; color: var(--side-ink, var(--brass)); font-size: 10px; margin-top: 4px; }
 .insignia { flex: 0 0 40px; color: #757779; }
@@ -5071,6 +5072,8 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .fleet-choose span:nth-child(2) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-right:4px; }
 .fleet-choose span:nth-child(3) { font-size:11px; color:var(--region); }
 .fleet-choose time { text-align:right; }
+.fleet-choose:has(small) { padding-block:8px; row-gap:4px; }
+.fleet-choose small { grid-column:2/-1; color:var(--ink-2); font:11px/1.6 var(--sans); }
 .flagship .fleet-choose span { color:var(--side-ink); }
 .missing .fleet-choose span { color:var(--ink-2); }
 .fleet-play { width:28px; color:var(--ink-2); }

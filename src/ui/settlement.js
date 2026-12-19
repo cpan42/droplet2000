@@ -1,3 +1,22 @@
+import { closingQuotes } from '../config/quotes.js';
+
+export function reportEnding(s, lang) {
+  const en = lang === 'en';
+  const count = s.escaped;
+  if (s.playerSide === 'droplet') {
+    if (!count) return (s.destroyed + s.overGEscaped === s.totalShips ? closingQuotes.fleetLost : closingQuotes.silence)[lang];
+    return en ? count + (count === 1 ? ' ship escaped.' : ' ships escaped.') + ' Space fell silent.'
+      : count + ' 艘战舰逃入深空。那片太空沉寂下来。';
+  }
+  if (!count) {
+    if (s.rescuedCrew) return en ? 'A faint signal from the lifeboats.' : '微弱的信号，来自幸存的救生艇。';
+    return en ? 'The silence returned.' : '那片太空沉寂下来。';
+  }
+  if (s.survivorPair && count === 2) return en ? 'Two lights at the edge of the Solar System.' : '太阳系边缘，仍有两点微光。';
+  return en ? count + (count === 1 ? ' ship sails' : ' ships sail') + ' into deep space. Our story continues.'
+    : count + ' 艘战舰驶入深空。人类的故事还没有结束。';
+}
+
 export function fleetAdvice(s, t) {
   const orders = s.fleetOrders;
   if (s.rank === 'SSS') return t.t('coachDiagFleetPro');

@@ -1,6 +1,6 @@
-import { createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
+import { createWorld, computeMatchSummary, ShipState, stepWorld } from '../src/core/world.js';
 import assert from 'node:assert/strict';
-import { readCareer, recordCareer, recordMilestone, summarizeDailyStreak, readDailyStreak, medals } from '../src/core/career.js';
+import { medalHistory, readCareer, recordCareer, recordMilestone, summarizeDailyStreak, readDailyStreak, medals } from '../src/core/career.js';
 import { collectMoments, battleClips, clipSpeed } from '../src/core/highlights.js';
 import { saveBattleRecord, deleteBattleRecord } from '../src/core/replay.js';
 
@@ -15,6 +15,9 @@ const battle = (playerSide, escaped, extra) => ({
   destroyed: 2000 - escaped, escaped, overGEscaped: 0, ...extra,
 });
 const play = (summary, record = rec, moments = {}) => recordCareer(store, summary, record, 'custom', moments);
+assert.equal(medals.length, 24);
+assert.equal(medals.filter(m => m[1] === 'fleet').length, 11);
+assert(!medals.some(m => m[1] === 'fleet' && m[7]));
 assert.equal(medals.length, new Set(medals.map(item => item[0])).size);
 assert.equal(play(battle('fleet', 10), { ...rec, featured: true }), null);
 assert.equal(play(battle('fleet', 10, { seedCode: 'TUT-01' })), null);
@@ -76,6 +79,48 @@ assert.equal(play({ ...twin, seedCode: 'TUT-01' }), null);
 assert.deepEqual(play(twin).earned, ['twinLights']);
 assert.deepEqual(play(twin).earned, []);
 assert.equal(readCareer(store).awards.twinLights, 100);
+
+// Single-battle, crewed flagships only. No credit from the retired one-ship medal.
+function flagshipCrossing(overload) {
+  const w = createWorld({ seed: 'DF-2208', playerSide: 'fleet' });
+  for (const ship of w.ships) {
+    if (!ship.heroId) {
+      ship.state = ShipState.DESTROYED;
+      w.stats.destroyed++;
+      continue;
+    }
+    ship.state = ShipState.AHEAD_FOUR;
+    ship.aheadFourTimer = w.cfg.aheadFourEscapeDuration;
+    ship.overGDead = ship.heroId === overload;
+  }
+  stepWorld(w);
+  return computeMatchSummary(w);
+}
+const stars = flagshipCrossing();
+const five = flagshipCrossing('ark');
+assert.equal(stars.heroEscaped, 6);
+assert.equal(five.heroEscaped, 5);
+assert.equal(five.overGEscaped, 1);
+assert(!readCareer(store).awards.lone);
+assert.equal(play(stars, { ...rec, featured: true }), null);
+assert.equal(play({ ...stars, seedCode: 'TUT-01' }), null);
+assert.deepEqual(play({ ...stars, playerSide: 'droplet', survivorPair: false }).earned, []);
+assert.deepEqual(play(flagshipCrossing('northern')).earned, ['noSacrifice', 'lastLight']);
+assert.deepEqual(play(flagshipCrossing('kunpeng')).earned, []);
+assert.deepEqual(play(five).earned, ['firstTruth']);
+assert.deepEqual(play(five).earned, []);
+assert.deepEqual(play(stars).earned, ['sixStars']);
+assert.deepEqual(play(stars).earned, []);
+
+const legacy = { data: { awards: { lone: 42 } }, getStorage() { return this.data; },
+  setStorage(key, data) { this.data = data; return true; } };
+assert.equal(medalHistory.find(([id]) => id === 'lone')[2], '幸存者');
+assert(!medals.some(([id]) => id === 'lone'));
+assert(!readCareer(legacy).awards.sixStars);
+assert(!recordCareer(legacy, flagshipCrossing('einstein'), rec, 'custom', {}).earned.includes('noSacrifice'));
+assert.deepEqual(recordCareer(legacy, stars, rec, 'custom', {}).earned, ['echo', 'noSacrifice', 'sixStars']);
+assert.equal(readCareer(legacy).awards.lone, 42);
+assert.equal(readCareer(legacy).awards.sixStars, 100);
 
 const moments = {};
 const world = { ships: [{ overGDead: true }, {}], droplet: { activeBox: { isAuto: true }, dragonTimer: 1 } };
@@ -161,4 +206,4 @@ assert.equal(broken.current, 0);
 assert.equal(broken.best, 3);
 assert.equal(broken.total, 4);
 
-console.log('PASS career: two sides, ties, storage, replay eviction, daily streak, all 21 achievements and five highlight types');
+console.log('PASS career: two sides, ties, storage, replay eviction, daily streak, all 24 achievements and five highlight types');
