@@ -51,7 +51,7 @@ Auto-sweep uses 0.78×. Propulsion starts at 55/100 and recovers 3.25 per second
 | Skill | Cost | Effect |
 | --- | ---: | --- |
 | Q · Apex Snap | 30 | Dash at 2,450 km/s to intercept a target |
-| E · Deep-Sea Flare | 25 | Reveal for 4.8 s, set preparation back 20 percentage points and stall it for 2.6 s, with 14 s immunity per ship and 13.6 s cooldown |
+| E · Deep-Sea Flare | 25 | Reveal for 4.8 s, blue loses up to 20 percentage points and stalls for 2.6 s, gold returns to 86% blue and stalls for 1.95 s, with 14 s immunity per ship and 13.6 s cooldown |
 | Space · Silver Dragon | 65 | Gain 1.18× speed and ignite debris for 4.3 s, with a 7.4 s cooldown |
 
 ## Joint Fleet

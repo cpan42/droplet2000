@@ -93,9 +93,9 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
     $('h-time-lbl').textContent = t.t('timeLeft');
     $('h-time-val').textContent = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`;
 
-    $('h-kills-lbl').textContent = t.t('destroyed');
+    $('h-kills-lbl').textContent = t.t(playerSide === 'fleet' ? 'lostShips' : 'destroyed');
     $('h-kills-val').innerHTML = `${stats.destroyed}<small>/ ${stats.totalShips}</small>`;
-    $('h-esc-lbl').textContent = t.t('escaped');
+    $('h-esc-lbl').textContent = t.t(playerSide === 'fleet' ? 'arenaRescues' : 'escaped');
     $('h-esc-val').textContent = String(stats.escaped);
 
     if (playerSide === 'droplet') {
@@ -239,7 +239,7 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
         if (bar) bar.style.width = `${pct.toFixed(1)}%`;
         if (lbl) lbl.textContent = t.t(fKeys[f]);
         if (val) val.textContent = camera.width < 1120 ? `${fl.alive}` : `${fl.alive}/${fl.total}`;
-        if (esc) esc.textContent = fl.escaped > 0 ? t.t('fleetEscTag', { n: fl.escaped }) : '';
+        if (esc) esc.textContent = fl.escaped > 0 ? t.t(playerSide === 'fleet' ? 'fleetSavedTag' : 'fleetEscTag', { n: fl.escaped }) : '';
       }
     }
 
@@ -260,8 +260,6 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
           b: t.lang === 'en' && item.vars.bEn ? item.vars.bEn : item.vars.b,
         }
       : null;
-    // Cached pre-V5.3 critical events did not store their duration.
-    if (item.key === 'evFleetCritCage' && vars) vars.dur ??= 5.5;
     return t.t(item.key, vars);
   }
 

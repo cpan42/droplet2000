@@ -58,7 +58,7 @@ export function renderDebrief(report, t, play, toast, app) {
   const names = region.map(k => t.t(k));
   const status = {
     sunk: fleet ? words('战沉', 'Sunk') : words('摧毁', 'Destroyed'),
-    escaped: words('逃脱', 'Escaped'),
+    escaped: fleet ? words('突围', 'Saved') : words('逃逸', 'Escaped'),
     lost: words('过载', 'Over-G'),
     unknown: words('未确认', 'Unconfirmed'),
   };
@@ -213,7 +213,7 @@ export function renderDebrief(report, t, play, toast, app) {
     if (!visible.length) {
       list.textContent = count
         ? words('未找到匹配的战舰', 'No matches')
-        : words('没有载人战舰突围', 'No crewed ships escaped');
+        : words('没有载人舰突围', 'No crewed ships escaped');
       button(
         list,
         count ? words('查看全部', 'Show all') : words('查看名舰命运', 'View flagships'),

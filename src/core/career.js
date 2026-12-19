@@ -57,9 +57,9 @@ export const medals = [
   ['dragon', 'droplet', '银光巨龙', 'Silver Dragon', '银光巨龙期间引发连锁爆破', 'Trigger a chain blast during Silver Dragon', s => s.dragonBlast],
   ['light', 'droplet', '深海之光', 'Deep Light', '击毁 10 艘注液中的战舰', 'Destroy 10 ships during infusion', s => s.deepSeaKills >= 10],
   ['spear', 'droplet', '最后一刻', 'Last Instant', '截获一艘载人前进四战舰', 'Intercept a crewed ship at Ahead Four', s => s.intercepted],
-  ['tear', 'droplet', '水滴的眼泪', 'A Single Tear', '恰好 2 艘载人战舰逃脱', 'Allow exactly 2 crewed ships to escape', s => s.escaped === 2],
+  ['tear', 'droplet', '水滴的眼泪', 'A Single Tear', '恰好 2 艘载人舰逃逸', 'Allow exactly 2 crewed ships to escape', s => s.escaped === 2],
   ['zero', 'droplet', '绝对零度', 'Absolute Zero', '全歼 2,000 艘战舰', 'Destroy all 2,000 ships', s => s.destroyed === 2000, true],
-  ['ahead', 'fleet', '自然选择，前进四！', 'Natural Selection, Ahead Four!', '掩护首艘载人战舰突围', 'Get a crewed ship through the ring', s => s.escaped >= 1],
+  ['ahead', 'fleet', '自然选择，前进四！', 'Natural Selection, Ahead Four!', '掩护首艘载人舰突围', 'Save a crewed ship', s => s.escaped >= 1],
   ['spark', 'fleet', '文明的火种', 'Embers of Civilization', '至少 3 艘战舰成功突围', 'Save at least 3 ships', s => s.escaped >= 3],
   ['cloud', 'fleet', '舍身铸云', 'A Cloud of Steel', '成功发动舍身铸云', 'Activate the fleet’s sacrificial cloud', s => s.commands.Z >= 1],
   ['beacon', 'fleet', '灯塔', 'Beacon', '掩护一艘名舰突围', 'Save a named flagship', s => s.heroEscaped >= 1],
@@ -76,7 +76,7 @@ export const medals = [
 // Retired medals can appear in old reports, but never count toward current progress.
 export const medalHistory = [
   ...medals,
-  ['lone', 'legacy', '幸存者', 'Sole Survivor', '仅有 1 艘载人战舰突围', 'Finish with exactly 1 crewed ship saved'],
+  ['lone', 'legacy', '幸存者', 'Sole Survivor', '仅有 1 艘载人舰突围', 'Finish with exactly 1 crewed ship saved'],
 ];
 
 export function readCareer(store) {

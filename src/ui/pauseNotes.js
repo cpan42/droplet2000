@@ -1,14 +1,14 @@
 // Each note pairs one decision with a diagram. Keep copy short enough for the three-second cycle.
 import { BATTLE_CFG, BRAKE_WINDOW_SECONDS, BRAKE_COOLDOWN, OVERPRESS_COOLDOWN, CLOUD_COOLDOWN, FLEET_COOLDOWN_RATE } from '../core/world.js';
 
-export function pauseNotes(side, t, touch) {
+export function pauseNotes(side, t, touch, trackpad = false) {
   const cfg = BATTLE_CFG;
   const notes = [];
   function add(category, art, zhTitle, zh, enTitle, en, data) {
     notes.push({ category, art, title: t(zhTitle, enTitle), body: t(zh, en), data });
   }
-  const drag = touch ? t('单指拖动', 'Drag with one finger') : t('按住鼠标右键拖动', 'Right-drag');
-  const tap = touch ? t('轻点', 'Tap') : t('单击鼠标右键', 'Right-click');
+  const drag = touch ? t('单指拖动', 'Drag with one finger') : trackpad ? t('按住左键拖动', 'Left-drag') : t('按住鼠标右键拖动', 'Right-drag');
+  const tap = touch ? t('轻点', 'Tap') : trackpad ? t('单击左键', 'Left-click') : t('单击鼠标右键', 'Right-click');
   if (side === 'droplet') {
     add('basics', 'strip', '贴着一排战舰拉框', drag + '，沿密集舰列框住至少 12 艘。细长的 S 级框内速度可达 1.30 倍。',
       'Follow a single row', drag + ' along a dense row of 12 or more ships. A narrow S strip gives 1.30× speed.');
@@ -18,7 +18,7 @@ export function pauseNotes(side, t, touch) {
       'Gold rings go first', 'Blue rings are filling. Gold rings are counting down to launch. At equal range, box gold first.');
     add('strategy', 'chase', '前进四也能拦截', '框住尾迹前端的战舰，用 Q 追击。它飞满 ' + cfg.aheadFourEscapeDuration + ' 秒或触及逃逸线就会脱离。',
       'Pursue Ahead Four', 'Box the ship at the head of the trail. Dash with Q before it reaches the ring or flies for ' + cfg.aheadFourEscapeDuration + ' s.');
-    add('advanced', 'crit', '追击时的双倍速', '活舰进入前进四满 0.45 秒后，在图示距离内追击有机会暴击。独立冷却 18 秒。',
+    add('advanced', 'crit', '追击时的双倍速', '载人舰进入前进四满 0.45 秒后，在图示距离内追击有机会暴击。独立冷却 18 秒。',
       'A critical burst', 'Once a crewed ship has flown in Ahead Four for 0.45 s, pursuit in this range can trigger a burst. Cooldown is 18 s.');
     add('endgame', 'abandoned', '灰色弃舰，留到最后', '灰色虚线圈里的舰体已经断电，无法逃逸。优先拦截还在点火的战舰。',
       'Skip abandoned hulls', 'A gray dashed ring marks an unpowered hull. It cannot escape. Catch ships at ignition first.');
@@ -26,10 +26,10 @@ export function pauseNotes(side, t, touch) {
       'Know the pursuit order', 'Inside the same box, the Droplet prioritizes Ahead Four, then ignition, then ships still filling.');
     add('advanced', 'route', '水滴在框内，Q 会找谁', '水滴已进入猎杀框时，按 Q 会优先寻找紧急突围目标。要指定远处目标，先框再冲。',
       'Aim your dash', 'Inside a box, Q looks for urgent breakouts. To choose a distant target yourself, box it before dashing.', 'Q');
-    add('basics', 'quick', '点一下，追单舰', tap + '瞄准逃跑的战舰，水滴会在附近寻找突围目标，自动生成小框。',
+    add('basics', 'quick', '点一下，追单舰', tap + '瞄准正在突围的战舰，水滴会在附近寻找突围目标，自动生成小框。',
       'Pick off a lone ship', tap + ' near a fleeing ship. The Droplet looks for a nearby breakout and draws a small box.', false);
-    if (!touch) add('advanced', 'route', '提前排好下一框', '手动猎杀时，按住 Shift 用鼠标右键再拉一框。当前框清完后自动接上。',
-      'Queue your next box', 'During a manual sweep, hold Shift and right-drag. The next box starts when this one clears.', 'Shift');
+    if (!touch) add('advanced', 'route', '提前排好下一框', '按住 Shift，' + drag + '预排下一框。当前框清完后自动接上。',
+      'Queue your next box', 'Hold Shift and ' + drag.toLowerCase() + ' to queue a box for the next sweep.', 'Shift');
     else add('advanced', 'route', '换框会立刻转向', '想让水滴扫完这一排，就等它清框后再单指拉下一框。',
       'Time your next order', 'A new box redirects the Droplet immediately. Let the current sweep finish before drawing the next one.', '→');
     add('basics', 'auto', '别让水滴一直巡航', '灰色虚线框是自动续航区，框内速度只有 0.78 倍。主动框选接管路线。',
@@ -45,10 +45,10 @@ export function pauseNotes(side, t, touch) {
       'Save enough for Space', 'Silver Dragon costs 65. From full energy you can dash once and still afford it.', ['100', 'Q −30', '70']);
     add('advanced', 'keys', '强光之后再冲刺', 'E 和 Q 合计消耗 55 点。技能共用 0.48 秒间隔，按完 E 稍等再按 Q。',
       'Space out your skills', 'E and Q cost 55 together. Wait for the shared 0.48 s cooldown before dashing.', ['E', '0.48 s', 'Q']);
-    add('advanced', 'states', '强光能拖慢蓝圈', 'E 让未免疫的蓝圈回退 20 个百分点，随后暂停注液 2.6 秒。',
-      'Stall a blue ring', 'E knocks 20 percentage points off a non-immune blue ring and stalls it for 2.6 s.', ['blue', .7, '70%', 'stall', .5, '50%', 'E']);
-    add('strategy', 'states', '抢在黄圈消失前按 E', '未免疫的黄圈会退回到 86% 注液进度。趁这段时间重新框选。',
-      'Reset ignition', 'E sends a non-immune gold ring back to 86% fill. Use the delay to line up a new box.', ['gold', .2, t('点火','Ignition'), 'stall', .86, '86%', 'E']);
+    add('advanced', 'states', '强光能拖慢蓝圈', 'E 让未免疫的蓝圈最多回退 20 个百分点，随后暂停注液 2.6 秒。',
+      'Stall a blue ring', 'E knocks up to 20 percentage points off a non-immune blue ring and stalls it for 2.6 s.', ['blue', .7, '70%', 'stall', .5, '50%', 'E']);
+    add('strategy', 'states', '抢在黄圈消失前按 E', '未免疫的黄圈退回 86% 蓝圈，暂停 1.95 秒。趁机重新框选。',
+      'Reset ignition', 'E resets a non-immune gold ring to 86% blue and stalls it for 1.95 s.', ['gold', .2, t('点火','Ignition'), 'stall', .86, '86%', 'E']);
     add('strategy', 'radar', '找不到蓝圈时扫全场', '强光覆盖整个战场。按 E 后有 ' + cfg.flareDuration + ' 秒观察分散在远处的突围舰。',
       'Scan for distant groups', 'E reveals distant launch groups across the field for ' + cfg.flareDuration + ' seconds. Check both flanks.', 'E');
     add('advanced', 'keys', '被减速时也能用强光', '电磁弹让航速骤降时，E 能清除当前减速。密集舰群里也可用 Space。',
@@ -65,13 +65,13 @@ export function pauseNotes(side, t, touch) {
       'Check the opposite flank', 'Late in battle, small groups can launch together from opposite sides. Look beyond your current box.', '↔');
     add('endgame', 'states', '红焰是追击的好时机', '前进四起飞后的头 2 秒是红焰。趁它还在加速，尽早截住。',
       'Catch the red trail', 'The first 2 seconds of Ahead Four leave a red trail. Close in while the ship is accelerating.', ['red', 1, '0–2 s', 'flight', 1, '2 s +', '→']);
-    add('scoring', 'bars', '高分看最长连穿', '单局最长连穿达到 120 艘，就能拿满这一项的 1,200 分。',
-      'Score a long chain', 'Your longest chain earns up to 1,200 points. The bonus caps at 120 ships.', [['60', '+600', .5], ['120', '+1,200', 1]]);
-    add('scoring', 'keys', '别放过途中那一艘', '每次直接截杀前进四，战报额外加 320 分。预判它和航线的交点。',
-      'Score a direct intercept', 'A direct hit on a ship in Ahead Four earns 320 bonus points. Aim for the crossing point.', ['Q', '✦', '+320']);
-    add('scoring', 'bars', '手动 S 框有额外得分', '每个手动 S 框奖励 120 分，最多计 10 个。拉框时先看评级。',
-      'Score your S boxes', 'Each manual S box earns 120 points, up to ten boxes. Check the grade before release.', [['S × 1', '+120', .1], ['S × 10', '+1,200', 1]]);
-    add('scoring', 'keys', '水滴的 SSS 门槛', '歼灭至少 1,880 艘，并把活舰逃逸数压到 2 艘以内。',
+    add('scoring', 'bars', '拦截优先于连穿', '少放走 1 艘载人舰，比连穿更重要。最高连穿计入战术表现，上限 120 艘。',
+      'Intercept before chaining', 'One fewer escape beats any chain. Only your longest chain counts, up to 120 ships.', [['60', '50%', .5], ['120', '100%', 1]]);
+    add('scoring', 'keys', '斩矛回能', '直接截杀前进四可回收 20 点能量。斩矛和深海击杀合计前 25 艘计入战术表现。',
+      'Spear cuts', 'A direct Ahead Four kill restores 20 energy. Up to 25 spear cuts and Deep Sea kills combined count toward tactics.', ['Q', '✦', '+20 ϟ']);
+    add('scoring', 'bars', '拉好前 10 个 S 框', '前 10 个手动 S 框计入战术表现，之后仍可提速和清框回能。',
+      'Make the first ten count', 'Up to ten manual S boxes count toward tactics. Later boxes still boost speed and can restore energy.', [['S × 5', '50%', .5], ['S × 10', '100%', 1]]);
+    add('scoring', 'keys', '水滴的 SSS 门槛', '歼灭至少 1,880 艘，并把载人舰逃逸数压到 2 艘以内。',
       'Aim for SSS', 'Destroy at least 1,880 ships and allow at most two crewed ships to escape.', ['≥1,880', '≤2', 'SSS']);
   } else {
     add('basics', 'breakout', '从远处的小队开始', drag + '，紧框远离水滴的 4–12 艘。常规阶段 S 框注液倍率为 1.24。',
@@ -86,8 +86,8 @@ export function pauseNotes(side, t, touch) {
       'Time the cloud', 'Space sacrifices 2–8 ships to form a cloud. The first hit blinds for 4s. Later hits do not extend it.');
     add('endgame', 'last', '绝境中，单舰也能突围', '进入绝境后，紧框 1–8 艘也能拿到 S 级，注液倍率可达 1.34。',
       'A lone ship can escape', 'In Last Stand, even 1–8 ships in a tight box can earn an S grade with a 1.34× fill multiplier.');
-    add('basics', 'keys', '开场先看哪边受创', '开场约 10 秒内，舰队尚未发现水滴。观察受创方向，解锁后从另一侧突围。',
-      'Watch the opening hits', 'Orders unlock in about 10 seconds. Watch where ships are lost and start on the other side.', ['00:00', '···', '00:15']);
+    add('basics', 'keys', '开场先看哪边受创', '开场倒计时 10 秒，战损超过 18% 可提前接管。看清哪边受创，接管后从另一侧突围。',
+      'Watch the opening hits', 'Command unlocks after a 10 s countdown or earlier if losses exceed 18%. Break out on the flank opposite the hits.', ['10', '05', '00']);
     add('basics', 'quick', '来不及拖动时点选', '指挥解锁后，' + tap + '一小群战舰，就能在落点附近快速开框。',
       'Give a quick order', 'Once command unlocks, ' + tap.toLowerCase() + ' a group to place a compact breakout box.', true);
     add('basics', 'bars', '太小的框也有代价', '常规阶段只框 1–3 艘会判为 T 级。附近有余舰时，尽量凑到 4 艘。',
@@ -106,11 +106,13 @@ export function pauseNotes(side, t, touch) {
     add('strategy', 'slots', '自动框可以让位', '自动框也计入可用突围槽。没有空槽时，新画的手动框会替换自动框。',
       'Replace an auto box', 'AUTO slots count as free. When all slots are occupied, your next box replaces an automatic one.', 0);
     add('advanced', 'states', '黄圈也能加速', '已经开始点火时用 E，通常能把倒计时缩短 1.3 秒。越接近零，收益越小。',
-      'Speed up ignition', 'E normally cuts 1.3 s from an active ignition countdown. Use it before the ring nearly runs out.', ['gold', 1, '3.0 s', 'gold', .57, '1.7 s', 'E']);
-    add('advanced', 'keys', '一次开框，一次回能', '每个手动突围框的首舰起飞时回收 6 点算力。每艘活舰成功逃逸再加 2 点。',
+      'Speed up ignition', 'E normally cuts 1.3 s from an active ignition countdown. Use it before the ring nearly runs out.', [
+        'gold', 1, cfg.deepSeaIgniteTime + ' s', 'gold', 1 - 1.3 / cfg.deepSeaIgniteTime, (cfg.deepSeaIgniteTime - 1.3).toFixed(1) + ' s', 'E',
+      ]);
+    add('advanced', 'keys', '一次开框，一次回能', '每个手动突围框的首舰起飞时回收 6 点算力。每艘载人舰突围再加 2 点。',
       'Earn power on launch', 'The first launch from each manual box restores 6 power. Each crewed escape adds 2 more.', [t('首舰','First'), '+6', '+2 / ' + t('舰','ship')]);
-    add('endgame', 'bars', '绝境时留意技能栏', '绝境深入后，三个技能的冷却速度提高到 1.38 倍。铸云约 9 秒就能再用。',
-      'Watch the faster cooldowns', 'In Last Stand, skills recharge 1.38× as fast. Space can be ready again in about 9 seconds.',
+    add('endgame', 'bars', '绝境时留意技能栏', '余舰低于 18% 时冷却加快至 1.38 倍，铸云约 9 秒可再用。',
+      'Watch the faster cooldowns', 'Below 18% remaining, cooldowns run at 1.38×. Space can be ready again in about 9 seconds.',
       [['Q', BRAKE_COOLDOWN], ['E', OVERPRESS_COOLDOWN], ['Space', CLOUD_COOLDOWN]].map(([key, cd]) =>
         [key, '≈' + (cd / FLEET_COOLDOWN_RATE).toFixed(1) + ' s', cd / CLOUD_COOLDOWN]));
     add('advanced', 'bars', '红框一亮，立即按 Q', `前进四载人舰遭穿刺时，红框和双音最多提前 ${BRAKE_WINDOW_SECONDS} 秒预警。此时 Q 必定打断穿刺。其他时候需要暴击才能打断。`,
@@ -131,13 +133,13 @@ export function pauseNotes(side, t, touch) {
       'An overpressure critical', 'A critical E adds 44 percentage points of fill and cuts 2.2 s from active ignition countdowns.', ['blue', .45, '45%', 'blue', .89, '89%', 'E ✦']);
     add('advanced', 'bars', '铸云暴击能返还算力', 'Space 暴击会返还 20 点算力，金属云的持续时间也延长到 5 秒。',
       'A stronger cloud', 'A critical Space refunds 20 power and extends the cloud to 5 seconds.', [['Space', '4 s', .8], ['Space ✦', '5 s', 1]]);
-    add('endgame', 'bars', '绝境中的逃生暴击', '活舰起飞满 0.45 秒后被水滴贴近，有机会加速 85%，持续 1.8 秒。绝境时机会更高。',
+    add('endgame', 'bars', '绝境中的逃生暴击', '载人舰起飞满 0.45 秒后被水滴贴近，有机会加速 85%，持续 1.8 秒。绝境时机会更高。',
       'A close escape', 'From 0.45 s after launch, a close pursuit can give a crewed ship 85% extra speed for 1.8 s. Odds rise in Last Stand.', [['≤520 km', '32%', .64], ['≤620 km ✦', '46%', .92]]);
     add('endgame', 'slots', '余舰 ≤22% 时多开一框', '进入绝境后，第 4 个突围槽解锁。留意远处还没开始注液的散舰。',
       'Use the fourth slot', 'With 22% or less of the fleet left, Last Stand unlocks a fourth slot. Look for stragglers on the far flank.', 4);
-    add('endgame', 'keys', '起飞后还要掩护', '进入前进四的活舰要飞满 ' + cfg.aheadFourEscapeDuration + ' 秒或抵达逃逸线才算脱险。必要时用 Q 掩护。',
+    add('endgame', 'keys', '起飞后还要掩护', '进入前进四的载人舰要飞满 ' + cfg.aheadFourEscapeDuration + ' 秒或抵达逃逸线才算脱险。必要时用 Q 掩护。',
       'Cover the final stretch', 'Crewed ships need ' + cfg.aheadFourEscapeDuration + ' s in Ahead Four or must reach the ring. Use Q to cover them.', ['Q', cfg.aheadFourEscapeDuration + ' s', '✓']);
-    add('scoring', 'bars', '看活舰逃逸数冲评级', '活舰逃逸 10 艘达到 A，30 艘达到 S。想拿 SSS，需要护送至少 120 艘。',
+    add('scoring', 'bars', '看突围数冲评级', '载人舰突围 10 艘达到 A 级，30 艘达到 S 级，120 艘达到 SSS 级。',
       'Count crewed escapes', 'Get 10 crewed ships out for A, 30 for S or 120 for SSS.', [['A', '10', 10/120], ['S', '30', .25], ['SSS', '120', 1]]);
   }
 
@@ -145,8 +147,8 @@ export function pauseNotes(side, t, touch) {
     'Take time to aim', 'Dragging a box slows the battle toward 0.28× speed. Check your selection before releasing.');
   add('basics', 'map', '用小地图跳转', touch ? '轻点右下角小地图即可跳到远处。拖动白色视口框，沿途查看战况。' : '按 M 展开小地图。左键点击或拖动，就能把主镜头移到另一侧。',
     'Jump across the field', touch ? 'Tap the minimap to jump, then drag the white viewport to scout nearby groups.' : 'Press M to open the minimap. Left-click or drag to move the main view.');
-  add('basics', 'pan', '移镜头，保留原指令', touch ? '用双指一起拖动画面，单指留给框选。' : '按住鼠标左键或中键拖动画面。也可以用方向键移动视野。',
-    'Pan without new orders', touch ? 'Drag with two fingers to move the camera. Save one finger for box selection.' : 'Drag with the left or middle button to pan. Arrow keys also move the view.');
+  add('basics', 'pan', '移镜头，保留原指令', touch ? '用双指一起拖动画面，单指留给框选。' : trackpad ? '右键拖动或用方向键移图。' : '按住左键或中键拖动，也可用方向键移图。',
+    'Pan without new orders', touch ? 'Drag with two fingers to move the camera. Save one finger for box selection.' : trackpad ? 'Right-drag or use arrow keys to pan.' : 'Left or middle drag to pan, or use arrow keys.');
   if (touch) {
     add('advanced', 'mapOrder', '两步操作远处舰群', '先轻点小地图跳转，再在主画面单指拉框，就能迅速切换到另一侧。',
       'Reach a distant group', 'Tap the minimap to jump to the far side, then use one finger to draw a box on the main view.');
@@ -154,7 +156,7 @@ export function pauseNotes(side, t, touch) {
     add('advanced', 'mapOrder', '小地图也能下令', side === 'fleet' ? '指挥解锁后，右键单击小地图上的舰群，直接在远处开突围框。' : '右键单击小地图上的突围舰，直接下达拦截指令，无需先移动镜头。',
       'Order from the minimap', side === 'fleet' ? 'After command unlocks, right-click a group on the minimap to start a distant breakout.' : 'Right-click a breakout on the minimap to order an intercept without moving the camera.');
   }
-  add('basics', 'zoom', '缩远，找到逃逸线', (touch ? '双指捏合' : '向下滚动鼠标滚轮') + '缩小视野。大虚线圆是半径 3,200 km 的逃逸线。',
+  add('basics', 'zoom', '缩远，找到逃逸线', (touch ? '双指捏合' : trackpad ? '双指向下滚动' : '向下滚动鼠标滚轮') + '缩小视野。大虚线圆是半径 3,200 km 的逃逸线。',
     'Find the escape ring', (touch ? 'Pinch inward' : 'Scroll down') + ' to zoom out. The dashed ring marks the 3,200 km escape radius.');
   add('basics', 'scope', '一边看全局，一边看近景', touch ? '展开左上角跟拍小窗，切换倍率。主画面可以继续观察全局。' : '按 V 切换跟拍小窗倍率，主镜头仍可保留全局视野。',
     'Keep the big picture', touch ? 'Open the tracking scope at top left and switch magnification without changing the main view.' : 'Press V to change the tracking scope zoom without moving the main view.');
@@ -162,9 +164,9 @@ export function pauseNotes(side, t, touch) {
     'Read the three fleets', 'Match the fork, wedge and swept wings to the colored fleet bars at the top of the screen.');
   add('strategy', 'heroes', '留意两艘特殊战舰', '量子号和青铜时代号注液快 18%。青铜时代号进入前进四后还有 22% 的速度加成。',
     'Watch the flagships', 'Quantum and Bronze Age fill 18% faster. Bronze Age also gains 22% speed in Ahead Four.');
-  add('scoring', 'states', '紫色尾焰代表过载', '暗紫尾焰表示船员已因过载遇难。空舰即使逃逸，也不计入活舰逃逸数。',
+  add('scoring', 'states', '紫色尾焰代表过载', '暗紫尾焰表示船员已因过载遇难。空舰越界不计入成绩。',
     'Spot a violet trail', 'Violet means the crew died from overload. These ships do not count as crewed escapes.',
-    ['violet', 1, t('过载死舰 †','Crew lost †'), 'flight', 1, t('活舰','Crewed'), '']);
+    ['violet', 1, t('过载死舰 †','Crew lost †'), 'flight', 1, t('载人舰','Crewed'), '']);
   add('endgame', 'debris', '穿过残骸云会减速', '前进四战舰穿过浓密残骸云时，速度会降至原来的 62%。',
     'Debris slows a launch', 'A ship in Ahead Four slows to 62% speed inside dense debris clouds.');
 

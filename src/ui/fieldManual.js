@@ -66,13 +66,13 @@ function manualOverview(t, _labels, settings) {
           <h3>${t('水滴', 'Droplet')}</h3>
           <span class="tut-side-badge">${t('猎杀拦截', 'Intercept')}</span>
         </div>
-        <b class="tut-side-goal">${t('拦截突围的战舰，把活舰逃逸压到最低。', 'Intercept escaping ships and hold crewed escapes to a minimum.')}</b>
+        <b class="tut-side-goal">${t('尽量拦截突围舰。逃逸的载人舰越少，得分越高。', 'Intercept escaping ships and hold crewed escapes to a minimum.')}</b>
         ${manualDiagram(false)}
         <ol class="tut-steps">
           <li><span>${t('先沿队列框住<b>一排战舰</b>，拿到高速 S 级猎杀框，水滴会自动规划穿刺路线。',
             'Box <b>one column of ships</b> for a fast S-grade strip; the Droplet plots its own path.')}</span></li>
-          <li><span>${t('看到<b>蓝圈与黄圈</b>时优先拉框拦截，抢在 3 秒点火结束前截杀。',
-            'Watch for <b>blue and gold rings</b> next—box gold rings first before ignition finishes.')}</span></li>
+          <li><span>${t('距离相近时，<b>先拦黄圈，再拦蓝圈</b>。已经起飞的载人舰也能追击。',
+            'At similar range, prioritize <b>gold over blue</b>. Launched ships can still be intercepted.')}</span></li>
         </ol>
       </section>
       <section class="tut-fleet tut-side-card">
@@ -80,11 +80,11 @@ function manualOverview(t, _labels, settings) {
           <h3>${t('人类舰队', 'Human fleet')}</h3>
           <span class="tut-side-badge">${t('掩护突围', 'Escort')}</span>
         </div>
-        <b class="tut-side-goal">${t('在死局中调度多线突围，护送尽量多的载人战舰逃生。', 'Coordinate multi-flank breakouts to get as many crewed ships out as possible.')}</b>
+        <b class="tut-side-goal">${t('多线突围，掩护尽可能多的载人舰脱险。', 'Coordinate multi-flank breakouts to get as many crewed ships out as possible.')}</b>
         ${manualDiagram(true)}
         <ol class="tut-steps">
-          <li><span>${t('开场约 10 秒后指挥解锁。在远离水滴的一侧紧框 <b>4–12 艘</b>，降低暴露热信号。',
-            'Orders unlock in ~10 seconds. Box <b>4–12 nearby ships</b> far from the Droplet to stay hidden.')}</span></li>
+          <li><span>${t('开场倒计时 10 秒，战损超过 18% 可提前接管。在远离水滴的一侧紧框 <b>4–12 艘</b>。',
+            'Command unlocks after 10 s or earlier if losses exceed 18%. Tightly box <b>4–12 ships</b> far from the Droplet.')}</span></li>
           <li><span>${t('每框占 1 个<b>突围槽</b>。底栏还有金色短格，就能在<b>另一翼</b>同时拉框。',
             'Each box uses one <b>breakout slot</b>. A gold bar means you can open another on the <b>opposite flank</b>.')}</span></li>
         </ol>
@@ -95,11 +95,11 @@ function manualOverview(t, _labels, settings) {
       <div class="tut-sequence">
         <span class="tut-stage-blue"><i class="tut-dot"></i>${t('蓝圈 · 深海注液', 'Blue · Fill')}</span>
         <i class="tut-seq-arrow" aria-hidden="true">→</i>
-        <span class="tut-stage-gold"><i class="tut-dot"></i>${t('黄圈 · 3 秒点火', 'Gold · 3s Countdown')}</span>
+        <span class="tut-stage-gold"><i class="tut-dot"></i>${t('黄圈 · 点火倒计时', 'Gold · Ignition')}</span>
         <i class="tut-seq-arrow" aria-hidden="true">→</i>
         <span class="tut-stage-red"><i class="tut-dot"></i>${t('炽红 · 120G 前进四', 'Crimson · Ahead Four')}</span>
       </div>
-      <p>${t(`进入前进四后仍可拦截。载人战舰飞满 ${BATTLE_CFG.aheadFourEscapeDuration} 秒或抵达逃逸线，即算逃逸。`,
+      <p>${t(`进入前进四后仍可拦截。载人舰飞满 ${BATTLE_CFG.aheadFourEscapeDuration} 秒或抵达逃逸线，即算逃逸。`,
         `A ship in Ahead Four can still be intercepted. It escapes with its crew after ${BATTLE_CFG.aheadFourEscapeDuration} seconds or upon reaching the escape ring.`)}</p>
     </div>`;
 }
@@ -161,7 +161,7 @@ function manualSkills(t, labels) {
           '牺牲 2–8 艘战舰。首次命中致盲 4 秒，暴击 5 秒。后续撞击不续时。',
           'Sacrifice 2–8 ships. The first hit blinds for 4s (5s on a crit). Later hits do not extend it.'))}
         <p class="tut-note">${t('3 秒内连下两道突围令，两组各有至少 6 艘准备突围时，水滴会加快追击。可错开下令或用铸云掩护。', 'Two groups of 6+ ordered within 3s draw a faster response. Stagger orders or use Cloud Blackout.')}</p>
-        <p class="tut-note tut-energy-note">${t('三项技能共用指挥算力；手动突围框首舰起飞（+6）与载人战舰逃逸（+2）可恢复算力。',
+        <p class="tut-note tut-energy-note">${t('三项技能共用指挥算力；手动突围框首舰起飞（+6）与载人舰突围（+2）可恢复算力。',
           'Shared command power; first launch per manual box (+6) and each crewed escape (+2) restore power.')}</p>
       </section>
     </div>`;
@@ -261,8 +261,8 @@ function sidePillars(side, t) {
     return {
       title: t('人类舰队 · 3 条取胜铁律', 'Human Fleet · 3 Core Rules'),
       items: [
-        [t('远离水滴拉小框', 'Tight S-box far away'), t('紧框 4–12 艘拿 S 级，74% 注液前隐蔽', 'Box 4–12 ships for S grade—hidden until 74% fill')],
-        [t('两翼交替调虎离山', 'Split both flanks'), t('双线注液拉扯水滴，多组就绪齐按 E', 'Run opposite flanks; pop E when several groups fill')],
+        [t('远离水滴拉小框', 'Tight S-box far away'), t('紧框 4–12 艘。远离水滴且无强光时，S 框通常到 74% 才暴露', 'Box 4–12 tightly. Distant S boxes stay hidden until 74% unless scanned.')],
+        [t('两翼交替调虎离山', 'Split both flanks'), t('双线注液拉扯水滴，多组注液时按 E', 'Run opposite flanks; pop E when several groups fill')],
         [t('关键节点 Q/Space 护航', 'Escort with Q / Space'), t('Space 铸云掩护点火，前进四亮红框按 Q 打断穿刺', 'Cloud covers launch. Use Q on red brackets to stop a Snap.')],
       ],
     };
@@ -271,14 +271,14 @@ function sidePillars(side, t) {
     title: t('水滴 · 3 条取胜铁律', 'Droplet · 3 Core Rules'),
     items: [
       [t('贴列拉细长 S 框', 'Draw narrow S strips'), t('贴着一排拉 1.30× 速 S 框，别让自动巡航 0.78× 拖慢', 'Tight rows fly at 1.30×; never coast on 0.78× auto')],
-      [t('黄圈永远优先截杀', 'Gold rings first'), t('先拦 3 秒点火黄圈，摸不清全局就按 E 全图扫描', 'Box gold countdowns first; press E to scan the field')],
+      [t('留意即将逃逸的载人舰', 'Watch for imminent escapes'), t('距离相近先拦黄圈，再拦蓝圈。前进四仍可用 Q 追击', 'At similar range, gold before blue. Use Q to chase launched ships.')],
       [t('冲群开大不断连穿', 'Dive in for Space'), t('留 65 ϟ 冲入密群开银光巨龙，连穿不断冲高分', 'Save 65 ϟ for dense clusters and keep chains alive')],
     ],
   };
 }
 
-function curatedTactics(side, t, touch) {
-  const all = pauseNotes(side, t, touch);
+function curatedTactics(side, t, touch, trackpad) {
+  const all = pauseNotes(side, t, touch, trackpad);
   const picks = side === 'fleet'
     ? [
         [6, 'basics'], [0, 'basics'], [1, 'basics'], [10, 'basics'],
@@ -293,7 +293,7 @@ function curatedTactics(side, t, touch) {
   return picks.map(([index, category]) => ({ ...all[index], category }));
 }
 
-function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
+function manualLibrary(body, t, renderer, side, onSideChange, tab, term, trackpad) {
   const glossary = tab === 'glossary';
   const topics = glossary ? [
     ['signals', t('核心信号', 'Signals'), t('蓝圈、黄圈、前进四与死舰', 'Rings, Ahead Four & casualties')],
@@ -303,7 +303,7 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
   ] : [
     ['basics', t('拉框与控场', 'Core & Control'), t('开局节奏、S 级框与目标优先级', 'Opening rhythm, S-grades & priority')],
     ['skills', t('技能与回能', 'Skills & Energy'), t('三大技能释放时机与资源循环', 'Skill timing & resource recovery')],
-    ['scoring', t('残局与高分', 'Endgame & Scoring'), t('残局决胜、效率航程与 SSS 门槛', 'Late game, efficiency & SSS ranks')],
+    ['scoring', t('残局与高分', 'Endgame & Scoring'), t('残局决胜、航程效率与 SSS 门槛', 'Late game, efficiency & SSS ranks')],
   ];
   const hotTerms = [
     [t('蓝圈', 'Blue ring'), t('蓝圈', 'Blue ring')],
@@ -456,7 +456,7 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
   const buttons = body.querySelectorAll('[data-side]');
   function chooseSide(value) {
     currentSide = value;
-    notes = curatedTactics(value, t, touch);
+    notes = curatedTactics(value, t, touch, trackpad);
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.side === value));
     list.className = 'tut-' + value;
     topicPills.className = 'tut-topic-pills tut-' + value;
@@ -501,7 +501,7 @@ export function renderTutorialModalContent(tabId, lang, renderer, side, onSideCh
     button.setAttribute('aria-pressed', String(id === current));
   }
   const body = document.getElementById('tut-body');
-  if (render === manualLibrary) render(body, t, renderer, side, onSideChange, current, term);
+  if (render === manualLibrary) render(body, t, renderer, side, onSideChange, current, term, settings?.trackpadMode);
   else if (render === manualControls) render(body, t, settings, openSettings);
   else {
     body.innerHTML = render(t, labels, settings);

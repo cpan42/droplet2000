@@ -95,7 +95,7 @@ export const closingQuotes = {
 
 // Battle outcomes only. Archived reports identify flagships by their English names.
 export const flagshipHistory = {
-  Quantum: { zh: '听从丁仪建议，提前进入深海状态后逃脱。', en: 'Followed Ding Yi’s advice, entered Deep Sea early and escaped.' },
+  Quantum: { zh: '听从丁仪建议，提前进入深海状态后突围。', en: 'Followed Ding Yi’s advice, entered Deep Sea early and escaped.' },
   'Bronze Age': { zh: '与量子号一同启动前进四，逃离战场。', en: 'Escaped alongside Quantum at Ahead Four.' },
   Northern: { zh: '赵鑫发现异常航迹，北方号未能突围。', en: 'Zhao Xin spotted an odd flight path in optical images. The ship was lost.' },
   'Eternal Roc': { zh: '李维看出只有一个目标。该舰未能突围。', en: 'Li Wei traced the strikes to a single object. The ship was lost.' },

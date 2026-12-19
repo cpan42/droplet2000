@@ -239,7 +239,7 @@ function trackUiAction(action) {
 function openPauseMenu(manual = true) {
   app.screen = 'paused';
   $('pause-overlay').dataset.side = app.playerSide;
-  pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch);
+  pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch, settings.trackpadMode);
   $('pause-overlay').classList.remove('hidden');
   $('pause-overlay').scrollTop = 0;
   if (manual) trackUiAction('pause_open');
@@ -504,9 +504,9 @@ function updateLiveGuideDom() {
     const fleet = app.playerSide === 'fleet';
     message.textContent = count + ' / ' + total + (en
       ? (fleet ? ' ships escaped.' : ' ships intercepted — hunt loop complete.')
-      : (fleet ? ' 艘战舰已越过逃逸线，突围成功。' : ' 艘目标舰已拦截，两翼清场。'));
+      : (fleet ? ' 艘载人舰成功突围。' : ' 艘目标舰已拦截，两翼清场。'));
   } else if (app.uiState.trainingOverview && step.id !== 'rescue' && done) {
-    message.textContent = en ? 'Ahead Four! Follow the five ships to the escape line.' : '前进四！注视这 5 艘战舰，越过逃逸线才算成功。';
+    message.textContent = en ? 'Ahead Four! Protect all five ships until they escape.' : '前进四！继续掩护，等 5 艘载人舰全部突围。';
   } else if ((step.tour || arrival) && !copy.action) {
     renderLessonKeys(message, copy.task, t.lang);
   } else if (done && step.id === 'cloud' && app.world.fleetState.cloudCage) {
@@ -575,6 +575,7 @@ function playLessonOrder(coords, demonstrate = false) {
 
 function setFirstGuide(guide) {
   app.guide = guide;
+  if (guide) $('guide-end').textContent = t.t(guide.side === 'fleet' ? 'trainRelease' : 'guideRelease');
   $('first-guide').classList.add('hidden');
   $('first-guide-demo').classList.add('hidden');
   $('hud').classList.remove('guiding');
@@ -956,7 +957,7 @@ function applyI18n() {
   $('btn-tutorial').textContent = t.t('btnTutorial');
   $('btn-onboarding').textContent = t.t('btnOnboarding');
   $('btn-pause-tutorial').textContent = t.t('btnPauseTutorial');
-  $('guide-end').textContent = t.t('guideRelease');
+  $('guide-end').textContent = t.t(app.playerSide === 'fleet' ? 'trainRelease' : 'guideRelease');
   $('btn-guide-again').textContent = t.t('guideAgain');
   $('btn-guide-skip').textContent = t.t('guideSkip');
   $('btn-pause-onboarding').textContent = t.t('btnPauseOnboarding');
@@ -1315,7 +1316,7 @@ function populateSettlementUI() {
   const distEl = $('settle-dist-line');
   distEl.textContent = '';
   if (s.totalDistance && s.playerSide === 'droplet') {
-    distEl.textContent = t.t('distLineDroplet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill, bonus: s.distanceBonus || 0 });
+    distEl.textContent = t.t('distLineDroplet', { d: s.totalDistance.toLocaleString(), avg: s.avgDistPerKill });
   }
 
   const flEl = $('settle-fleets-line');
@@ -2087,7 +2088,7 @@ function renderBattlesList() {
   }
 
   const en = t.lang === 'en';
-  const columns = en ? ['Escaped', 'Score', 'Time'] : ['逃逸', '得分', '用时'];
+  const columns = en ? ['Escaped', 'Score', 'Time'] : ['逃逸 / 突围', '得分', '用时'];
   listEl.innerHTML = `
     <div class="battle-head" aria-hidden="true">
       <span>${en ? 'Rank' : '评级'}</span><span>${en ? 'Side' : '阵营'}</span>
@@ -2105,6 +2106,7 @@ function renderBattlesList() {
       : /^D-\d{8}$/.test(rec.seed) ? 'vaultDaily' : '';
     const date = formatDateShort(rec.createdAt);
     const count = n => Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
+    const labels = [fleet ? (en ? 'Saved' : '突围') : (en ? 'Escaped' : '逃逸'), ...columns.slice(1)];
     const stats = [count(sm.escaped), count(sm.score),
       Number.isFinite(sm.elapsedSec) ? formatClock(sm.elapsedSec) : '—'];
     const rank = /^(SSS|SS|[SABCD])$/.test(sm.rank) ? sm.rank : '—';
@@ -2129,7 +2131,7 @@ function renderBattlesList() {
         <time title="${date}">${date.startsWith(year) ? date.slice(5) : date}</time>
       </div>
       <dl class="battle-stats battle-columns">${stats.map((value, i) =>
-        `<div><dt>${columns[i]}</dt><dd aria-label="${columns[i]} ${value}">${value}</dd></div>`).join('')}</dl>
+        `<div><dt>${labels[i]}</dt><dd aria-label="${labels[i]} ${value}">${value}</dd></div>`).join('')}</dl>
       <div class="battle-actions">
         <button class="pill-btn btn-rep-watch"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg>${t.t('btnPlay')}</button>
         <button class="pill-btn btn-rep-details" title="${t.t('reportHint')}">${t.t('btnDetails')}</button>
@@ -2567,8 +2569,8 @@ function frame(now) {
               exactTicks: app.world.tick,
               author: 'AI Coach',
               engineVer: rp.record.engineVer,
-              title: `AI 同种子示范（#${aiSum.seedCode} · 逃逸 ${aiSum.escaped}）`,
-              titleEn: `AI Same-Seed Demo (#${aiSum.seedCode} · Escaped ${aiSum.escaped})`,
+              title: `AI 同种子示范（#${aiSum.seedCode} · ${aiSum.playerSide === 'fleet' ? '突围' : '逃逸'} ${aiSum.escaped}）`,
+              titleEn: `AI Same-Seed Demo (#${aiSum.seedCode} · ${aiSum.playerSide === 'fleet' ? 'Saved' : 'Escaped'} ${aiSum.escaped})`,
             });
             const clips = battleClips(rp.moments, aiSum, app.world.tick);
             const report = { summary: aiSum, clips, checkpoints: rp.clipRecorder.forClips(clips) };

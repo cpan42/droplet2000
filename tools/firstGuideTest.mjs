@@ -2,6 +2,8 @@ import {
   LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, createTrainingBattle, issueTrainingOrder, advanceTraining,
   trainingBoxSelection, frameTrainingOverview, frameTrainingBattle, trainingGroupRect, trainingResult, snapTrainingDrag,
 } from '../src/ui/training.js';
+import { glossaryNotes } from '../src/ui/glossary.js';
+import { pauseNotes } from '../src/ui/pauseNotes.js';
 import { lessonCopy } from '../src/ui/tutorial.js';
 import assert from 'node:assert/strict';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
@@ -22,6 +24,26 @@ import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
   assert.equal(availableBreakoutSlots([manual, manual, manual], 4), 1);
 }
 
+for (const side of ['droplet', 'fleet']) {
+  for (const en of [false, true]) {
+    const t = (zh, english) => en ? english : zh;
+    if (side === 'fleet') {
+      const ignition = glossaryNotes(t).find(n => n.data?.[0] === 'gold' && n.data[3] === 'gold');
+      const boost = pauseNotes(side, t, false).find(n => n.data?.[0] === 'gold' && n.data[3] === 'gold');
+      assert.equal(ignition.data[2], BATTLE_CFG.deepSeaIgniteTime + ' s');
+      assert.equal(boost.data[2], ignition.data[2]);
+    }
+    for (const trackpad of [false, true]) {
+      const notes = pauseNotes(side, t, false, trackpad);
+      const order = notes.find(n => n.art === (side === 'fleet' ? 'breakout' : 'strip'));
+      assert.match(order.body, trackpad ? /左键|Left-drag/ : /右键|Right-drag/);
+      assert.match(notes.find(n => n.art === 'quick').body, trackpad ? /左键|left-click/i : /右键|right-click/i);
+      assert.match(notes.find(n => n.art === 'pan').body, trackpad ? /右键|Right-drag/ : /左键|Left/);
+      assert.doesNotMatch(JSON.stringify(notes), /[+]320/);
+    }
+  }
+}
+
 // The retinal clock and skill labels count down in real seconds in live play and full replays at 1×.
 {
   const world = createWorld({ playerSide: 'fleet', seed: 'CLOCK' });
@@ -30,6 +52,9 @@ import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
   assert.equal(fleetOpeningRate(null), 1);
   assert.equal(fleetOpeningRate(opening), 1.5);
   assert.equal(fleetLockSeconds(world, null), 15);
+  const clock = pauseNotes('fleet', zh => zh, false).find(n => n.art === 'keys' && n.title.includes('开场'));
+  assert.deepEqual(clock.data.map(Number), [0, 0.5, 1].map(fraction =>
+    fleetLockSeconds({ ...world, tick: world.fleetState.awakeTick * fraction }, opening)));
   for (let tick = 0; tick < 900; tick++) {
     world.tick = tick;
     assert.equal(fleetLockSeconds(world, opening), (900 - tick) / (60 * fleetOpeningRate(opening)));
@@ -318,6 +343,11 @@ for (const side of ['droplet', 'fleet']) {
       if (!size) demoSeconds[side].push(seconds + (step.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS));
       if (step.id === 'cloud') {
         assert.ok(inFlight);
+        const cast = w.telemetryHistory.find(e => ['evFleetCloudCage', 'evFleetCritCage'].includes(e.key));
+        const impacts = w.telemetryHistory.filter(e => e.key === 'evFleetCloudHit');
+        assert.equal(impacts.length, 1);
+        assert.ok(cast && impacts[0].tick > cast.tick);
+        assert.equal(impacts[0].vars.dur, cast.key === 'evFleetCritCage' ? 5 : 4);
         assert.deepEqual(computeMatchSummary(w).fleetOrders, { maxBoxes: 2, clouds: 1, covered: 1 });
         assert.ok(battle.signalTick && w.tick > battle.signalTick);
         assert.ok(droplet.snapDash.active);

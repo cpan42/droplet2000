@@ -248,7 +248,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
       label(t('歼灭 ≥ 1880', 'Kills ≥ 1880'), 179, 56, white, 15);
       label(t('逃逸 ≤ 2', 'Escapes ≤ 2'), 302, 56, gold, 15);
       line(48, 89, 372, 89, '#ffffff33');
-      label(t('逃逸 ≥ 120', 'Escapes ≥ 120'), 233, 123, blue, 17);
+      label(t('突围 ≥ 120', 'Saved ≥ 120'), 233, 123, blue, 17);
       break;
     case 'timeline':
       line(43, 96, 377, 96, gray);

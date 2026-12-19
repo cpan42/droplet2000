@@ -1,4 +1,4 @@
-import { BRAKE_WINDOW_SECONDS } from '../core/world.js';
+import { BATTLE_CFG, BRAKE_WINDOW_SECONDS } from '../core/world.js';
 import { trainingResult } from './training.js';
 
 export function lessonCopy(step, side, lang, input, skipped = 0) {
@@ -25,7 +25,7 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
   const scenes = {
     intro: fleet ? {
       title: pick('调虎离山 · 双线突围', 'Draw the Droplet away'),
-      body: pick('先用大队引开水滴，再掩护另一翼的 5 艘战舰越过逃逸线。', 'Draw pursuit with a large group. Get five ships out on the far flank.'),
+      body: pick('先用大队引开水滴，再掩护另一翼的 5 艘载人舰突围。', 'Draw pursuit with a large group. Get five ships out on the far flank.'),
     } : {
       title: pick('驾驭水滴猎杀', 'Command the Droplet'),
       body: pick('切入舰阵，拦截两翼准备突围的 5 艘战舰。', 'Pierce the formation. Intercept five ships on two flanks.'),
@@ -36,7 +36,7 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
     },
     status: {
       title: pick('上方战局状态栏', 'Top battle status bar'),
-      task: pick('上方显示用时、战损和逃逸数。色带代表三大舰队余兵。右上可暂停、查手册或调音效。', 'Track time, losses, escapes and fleet strength above. Pause, manual and audio are top right.'),
+      task: pick('上方显示用时、战损和' + (fleet ? '突围' : '逃逸') + '数。色带代表三大舰队余量。右上可暂停、查手册或调音效。', 'Track time, losses, escapes and fleet strength above. Pause, manual and audio are top right.'),
     },
     skills: {
       title: pick('下方技能与能量槽', 'Bottom skill dock & energy'),
@@ -81,7 +81,7 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
     },
     dash: {
       title: pick('截击前进四', 'Intercept at Ahead Four'),
-      task: pick('拖尾出现，已进入前进四！压制无效，' + prompt + '，趁越线前追上它。', 'Engine trail! Flare cannot stop Ahead Four. ' + prompt + ' before it crosses the line.'),
+      task: pick('拖尾出现，已进入前进四！压制无效，' + prompt + '，趁它逃逸前追上去。', 'Engine trail! Flare cannot stop Ahead Four. ' + prompt + ' before it escapes.'),
       done: pick('锐角穿刺，追击加速中的目标。', 'Apex Snap closes the gap.'),
     },
     return: {
@@ -118,16 +118,16 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
       title: pick('电磁急停进阶 · 打断穿刺', 'EM Brake · Stop the Snap'),
       task: pick(`急停已恢复！看到红框、听到两声警报，${prompt}打断穿刺。已暂停，实战最多 ${BRAKE_WINDOW_SECONDS} 秒。`,
         `Brake ready! Red brackets, two tones! ${prompt} to stop the Snap. Paused. Up to ${BRAKE_WINDOW_SECONDS} s in battle.`),
-      done: pick('穿刺已打断！等 5 艘战舰全部越过逃逸线。', 'Snap interrupted! Watch all five ships cross the line.'),
+      done: pick('穿刺已打断！等 5 艘载人舰全部突围。', 'Snap interrupted! Wait for all five ships to escape.'),
     },
     finish: {
       title: pick(skipped ? '演练结束' : '演练圆满完成', skipped ? 'Practice ended' : 'Training complete'),
       body: pick(fleet
         ? '突围槽通常有 3 个，绝境时增至 4 个。两组都达 6 艘时，错开 3 秒以上可避免水滴快速回追。'
-        : '优先拦截黄圈舰。实战中遇到红线，框选另一翼，用穿刺躲开撞击。',
+        : '距离相近时，先拦黄圈，再拦蓝圈。遇到红线，框选另一翼，用穿刺躲开撞击。',
         fleet
           ? '3 slots, 4 in Last Stand. Space two groups of 6+ over 3s apart to avoid a faster response.'
-          : 'Prioritize gold rings. In battle, dodge red attack lines by boxing the other flank and using Snap.'),
+          : 'At similar range, prioritize gold over blue. Dodge red attack lines by boxing the other flank and using Snap.'),
     },
   };
   const tourTotal = 6;
@@ -253,8 +253,8 @@ export function renderLiveOnboardingBeat(step, scene, lang, input, skipped) {
     const goalText = document.createElement('p');
     goalText.textContent = fleet
       ? (en
-          ? 'Save as many crews as possible. Named flagships earn bonus points.'
-          : '掩护更多载人舰越过逃逸线。名舰生还可获额外分数。')
+          ? 'Save as many crewed ships as possible. They escape after ' + BATTLE_CFG.aheadFourEscapeDuration + ' s in Ahead Four or at the ring. Flagships earn extra points.'
+          : '掩护更多载人舰突围。前进四飞满 ' + BATTLE_CFG.aheadFourEscapeDuration + ' 秒或抵达逃逸线即成功。名舰突围有额外加分。')
       : (en
           ? 'The fewer crewed ships escape, the higher your score. Stopping one more outweighs all tactical bonuses combined.'
           : '逃逸的载人舰越少，总分越高。少放走 1 艘，胜过所有战术加分。');

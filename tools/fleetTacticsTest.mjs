@@ -43,6 +43,8 @@ advance(hit, 4344);
 assert.equal(hit.fleetState.cloudCage, null, 'Early collision during warning');
 advance(hit, 4402);
 assert.ok(hit.fleetState.cloudCage);
+assert.equal(hit.fleetState.cloudCage.maxTimer, 2);
+assert.ok(!hit.telemetryHistory.some(e => e.key === 'evFleetCloudHit'));
 const energy = hit.droplet.energy;
 assert.equal(commandDropletSnapSkill(hit), false);
 assert.equal(hit.droplet.energy, energy);
@@ -54,6 +56,7 @@ advance(hit, 4410);
 assert.equal(hit.droplet.activeBox, activeBox);
 assert.equal(hit.droplet.queuedBox, queuedBox);
 advance(hit, 4520);
+assert.equal(hit.telemetryHistory.filter(e => e.key === 'evEnemyCloudHit').length, 1);
 assert.equal(hit.fleetState.cloudCage, null);
 assert.ok(hit.droplet.activeBox, 'Auto-navigation should resume after contact');
 
