@@ -226,7 +226,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
 
 // =========================================================================
 // 2. Grandmaster Human Fleet Coach (V4.1 Zero-Overlap Tactical Triangle!)
-//    Pure Breakout Box + Q EM Brake (30⚡) + E Overpressure (35⚡) + Space Cloud Blackout (65⚡)!
+//    Pure Breakout Box + Q EM Brake (30⚡) + E Overpressure (35⚡) + Space Cloud Blackout (50⚡)!
 // =========================================================================
 export function stepFleetMasterCoach(world, state, dispatchFn) {
   if (world.tick % 45 !== 0) return null; // ~0.75s clean human commander cadence
@@ -296,7 +296,7 @@ export function stepFleetMasterCoach(world, state, dispatchFn) {
     }
   }
 
-  // 2) Skill Space (舍身铸云 50⚡ · 14s CD): When >=2 boxes are charging & energy >= 50, launch 8 Ahead-Four kamikaze ships to trap Droplet in 4.5s blind wander!
+  // 2) Skill Space (舍身铸云 50⚡ · 12.2s CD): When >=2 boxes are charging & energy >= 50, launch 8 Ahead-Four kamikaze ships to trap Droplet in a blind wander!
   if (
     fleetState.cageSkillCd <= 0 &&
     fleetState.energy >= 50 &&

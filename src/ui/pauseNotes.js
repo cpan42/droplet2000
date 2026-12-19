@@ -82,8 +82,8 @@ export function pauseNotes(side, t, touch) {
       'Boost multiple groups', 'Use E while several blue rings are active. Each normally gains 28 percentage points of fill.');
     add('strategy', 'salvo', '齐射，掩护突围', '水滴扑向突围框时用 Q。附近最多 16 艘战舰齐射电磁弹，通常让水滴降至原速的 32%。',
       'Slow the pursuit', 'Use Q as the Droplet closes in. Up to 16 nearby ships fire an EM salvo, normally slowing it to 32% speed.');
-    add('strategy', 'cloud', '等水滴靠近再铸云', '用 Space 牺牲 2–8 艘战舰铸云。命中后打断追击，通常困住水滴 4.5 秒。',
-      'Time the cloud', 'Space sacrifices 2–8 ships to form a cloud. A hit breaks pursuit and usually traps the Droplet for 4.5 s.');
+    add('strategy', 'cloud', '等水滴靠近再铸云', '用 Space 牺牲 2–8 艘战舰铸云。首次命中致盲 4 秒，后续撞击不续时。',
+      'Time the cloud', 'Space sacrifices 2–8 ships to form a cloud. The first hit blinds for 4s. Later hits do not extend it.');
     add('endgame', 'last', '绝境中，单舰也能突围', '进入绝境后，紧框 1–8 艘也能拿到 S 级，注液倍率可达 1.34。',
       'A lone ship can escape', 'In Last Stand, even 1–8 ships in a tight box can earn an S grade with a 1.34× fill multiplier.');
     add('basics', 'keys', '开场先看哪边受创', '开场约 10 秒内，舰队尚未发现水滴。观察受创方向，解锁后从另一侧突围。',
@@ -128,8 +128,8 @@ export function pauseNotes(side, t, touch) {
       [['Q', '26%', .78], ['E', '26%', .78], ['Space', '25%', .75]]);
     add('advanced', 'states', '超压注液的暴击', 'E 暴击时，蓝圈一次前进 44 个百分点，已经开始的点火倒计时缩短 2.2 秒。',
       'An overpressure critical', 'A critical E adds 44 percentage points of fill and cuts 2.2 s from active ignition countdowns.', ['blue', .45, '45%', 'blue', .89, '89%', 'E ✦']);
-    add('advanced', 'bars', '铸云暴击能返还算力', 'Space 暴击会返还 20 点算力，金属云的持续时间也延长到 5.5 秒。',
-      'A stronger cloud', 'A critical Space refunds 20 power and extends the cloud to 5.5 seconds.', [['Space', '4.5 s', .75], ['Space ✦', '5.5 s', .92]]);
+    add('advanced', 'bars', '铸云暴击能返还算力', 'Space 暴击会返还 20 点算力，金属云的持续时间也延长到 5 秒。',
+      'A stronger cloud', 'A critical Space refunds 20 power and extends the cloud to 5 seconds.', [['Space', '4 s', .8], ['Space ✦', '5 s', 1]]);
     add('endgame', 'bars', '绝境中的逃生暴击', '活舰起飞满 0.45 秒后被水滴贴近，有机会加速 85%，持续 1.8 秒。绝境时机会更高。',
       'A close escape', 'From 0.45 s after launch, a close pursuit can give a crewed ship 85% extra speed for 1.8 s. Odds rise in Last Stand.', [['≤520 km', '32%', .64], ['≤620 km ✦', '46%', .92]]);
     add('endgame', 'slots', '余舰 ≤22% 时多开一框', '进入绝境后，第 4 个突围槽解锁。留意远处还没开始注液的散舰。',

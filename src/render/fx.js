@@ -339,7 +339,7 @@ export class FXSystem {
           this.spawnCallout(
             ev.x,
             ev.y - 46,
-            t.lang === 'en' ? 'MARTYR NEBULA CRIT · 8× AHEAD-4 · +20ϟ · 5.5s' : '烈士星云暴击 · 8舰前进四撞击 · +20ϟ · 5.5s',
+            t.lang === 'en' ? `MARTYR NEBULA CRIT · +20ϟ · ${ev.duration}s` : `烈士星云暴击 · +20ϟ · ${ev.duration}s`,
             '#d6b874',
             27
           );

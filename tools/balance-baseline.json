@@ -102,21 +102,21 @@
       "dropletY": 487.738
     },
     "fleet_master": {
-      "ticks": 13534,
+      "ticks": 14251,
       "finishReason": "all_resolved",
-      "rank": "SSS",
-      "score": 19225,
-      "destroyed": 1816,
-      "escaped": 184,
+      "rank": "S",
+      "score": 11350,
+      "destroyed": 1894,
+      "escaped": 106,
       "overGEscaped": 0,
-      "spearCuts": 41,
-      "deepSeaKills": 305,
-      "maxChain": 314,
-      "totalDistance": 271299,
-      "avgDistPerKill": 149,
+      "spearCuts": 63,
+      "deepSeaKills": 320,
+      "maxChain": 421,
+      "totalDistance": 296998,
+      "avgDistPerKill": 157,
       "panicCollisions": 28,
-      "dropletX": 1352.5357,
-      "dropletY": 403.3735
+      "dropletX": -2242.2409,
+      "dropletY": -1527.7188
     },
     "spectator_normal": {
       "ticks": 12546,

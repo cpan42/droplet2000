@@ -25,7 +25,9 @@ Wire codes are independent of key bindings. For example, pressing Q as the Dropl
 
 A v1 record holds an ID, creation time, localized titles and notes, seed, player side, difficulty, duration, summary and action array. Prefer `exactTicks` over `totalTicks`. The `DDR1:` string contains Base64URL-encoded UTF-8 JSON. Its short keys include `s` for seed, `p` for side, `d` for difficulty, `k` for ticks, `sm` for summary and `ac` for actions. Preserve the distinction between zero and an absent legacy field. Older files may omit `overGEscaped`.
 
-The recording’s `engineVer` (`ev` in DDR1) selects the flagship layout. V5.0 and V5.1 use the original fixed slots. V5.2 derives a separate random stream from the normalized seed. Playback, report reconstruction and the same-seed coach preserve the original layout. The arena verifies only current-engine recordings.
+The recording’s `engineVer` (`ev` in DDR1) selects the flagship layout. V5.0 and V5.1 use the original fixed slots. V5.2 and later derive a separate random stream from the normalized seed. Playback, report reconstruction and the same-seed coach preserve the original layout. The arena verifies only current-engine recordings.
+
+Fleet replays through V5.2 retain the original 4.5/5.5 s cloud and impact extensions. V5.3 starts a fixed 4/5 s timer at first impact.
 
 Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
 
@@ -60,11 +62,11 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 ## Regression fixtures
 
-The V5.2 examples show a clean sweep and a Twin Lights rescue. In the Fleet replay, Quantum and Bronze Age cross the boundary at 00:57. Watching the replay grants no achievements.
+The V5.3 examples show a clean sweep and a Twin Lights rescue. In the Fleet replay, Bronze Age escapes at 00:52 and Quantum at 01:13. Watching the replay grants no achievements.
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | AI-M002 | 13,978 | 2,000 | 0 | 0 | 21,051 |
-| AI-F547 | 14,391 | 1,742 | 257 | 1 | 26,634 |
+| AI-F1106 | 13,112 | 1,776 | 224 | 0 | 23,556 |
 
-Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep the archived AI-M03 inputs for V5.0 and V5.1 compatibility checks when refreshing the playable examples.
+Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep AI-M03 (V5.0/5.1) and AI-F547 (V5.2) as compatibility fixtures when refreshing the playable examples.

@@ -1,7 +1,7 @@
 // Pure validation, UTC daily key/seed helpers, bounded body reader, and Web Crypto utilities.
 // Shared cleanly between Cloudflare Workers runtime and Node.js unit tests (zero external deps).
 
-export const ENGINE_VER = 'V5.2';
+export const ENGINE_VER = 'V5.3';
 export const MAX_SUBMIT_BYTES = 24 * 1024;
 export const MAX_ACTIONS = 1500;
 export const MIN_ELAPSED_SEC = 60;

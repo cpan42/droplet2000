@@ -36,13 +36,14 @@ assert.match(script, /^\(function \w+\(\)\{[\s\S]*\}\)\(\);$/, 'Worker must be a
 // Load only what reportLoader sends to the worker, without the browser DOM.
 const bootstrap = new Function('self', script);
 // Keep the fixed-slot recording separate from the current seeded examples.
+const v52 = JSON.parse(readFileSync(new URL('./fixtures/ai-f547-v52.json', import.meta.url), 'utf8'));
 const v51 = JSON.parse(readFileSync(new URL('./fixtures/ai-m03-v51.json', import.meta.url), 'utf8'));
 const archive = structuredClone(v51);
 archive.engineVer = 'V5.0';
 archive.featured = false;
 archive.summary.score = 19465;
 delete archive.summary.scoreVersion;
-for (const replay of [...FEATURED_REPLAYS, v51, archive]) {
+for (const replay of [...FEATURED_REPLAYS, v52, v51, archive]) {
   let report;
   const self = {
     postMessage(message) {

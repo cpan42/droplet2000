@@ -796,7 +796,7 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('#btn-import-code');
     await cdp.waitForVisible('#btn-rep-exit');
     // The Fleet demonstration crosses the fourth-slot threshold. Rewinding must remove it.
-    for (const [position, slots, free] of [[970, 4, 1], [160, 3, 0]]) {
+    for (const [position, slots, free] of [[970, 4, 3], [160, 3, 0]]) {
       if (!await cdp.evalJS(`(() => {
         const scrubber = document.getElementById('rep-scrubber');
         scrubber.value = ${position};

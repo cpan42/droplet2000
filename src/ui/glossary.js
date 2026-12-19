@@ -104,8 +104,8 @@ export function glossaryNotes(t) {
     'Sacrifices 2–8 ships to rush the Droplet. Impact breaks its active hunt box and creates a blinding metal cloud.',
     'Space', '舰队大招 自牺牲 空格 指挥算力');
   add('cloud', '致盲金属云', 'Blinding metal cloud',
-    '舍身铸云命中后形成的高密度残骸云，使水滴失去锁定并在云内随机锐角盲扫约 4.5 秒（暴击 5.5 秒并返还 20 算力）。',
-    'Dense cloud formed on impact that breaks the Droplet’s lock and traps it zigzagging blind for ~4.5 s (5.5 s and +20 power on crit).',
+    '舍身铸云命中后形成的高密度残骸云，打断水滴锁定。首次撞击致盲 4 秒，暴击 5 秒并返还 20 算力。后续撞击不续时。',
+    'The first hit breaks the lock and blinds the Droplet for 4s (5s and +20 power on a crit). Later hits do not extend it.',
     null, '迷航 困住 致盲 金属云 暴击');
 
   // 4. Report & scoring (4)

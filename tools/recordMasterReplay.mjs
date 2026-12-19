@@ -91,7 +91,7 @@ function verifyReplayDeterminism(record) {
 // Pin the selected openings. If the tactics stop working, choose new seeds
 // and verify both examples before replacing either recording.
 const droplet = playAndRecord('AI-M002', 'droplet');
-const fleet = playAndRecord('AI-F547', 'fleet');
+const fleet = playAndRecord('AI-F1106', 'fleet');
 for (const record of [droplet, fleet]) verifyReplayDeterminism(record);
 
 const outFile = path.join(root, 'src', 'core', 'featuredReplays.js');
