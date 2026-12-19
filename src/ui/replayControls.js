@@ -1,3 +1,4 @@
+import { advanceFleetOpening } from '../render/fleetOpening.js';
 import { ENGINE_VER, cloudDuration, stepWorld } from '../core/world.js';
 import { updateDropletAI } from '../ai/dropletAI.js';
 import { updateFleetAI } from '../ai/fleetAI.js';
@@ -19,6 +20,7 @@ export function createReplayControls({
   fx,
   renderer,
   audio,
+  settings,
   setFirstGuide,
   syncPipControlsUI,
   updateHudDom,
@@ -69,9 +71,15 @@ export function createReplayControls({
     return '';
   }
 
+  function resetReplayOpening() {
+    app.uiState.fleetOpening = app.playerSide === 'fleet' && !app.replayPlayer.clip
+      ? { unlockedAt: null, settings } : null;
+  }
+
   function enterReplayVisualChrome(titleText, isLiveCoach) {
     cancelReportLoad();
-    app.uiState.fleetOpening = null;
+    resetReplayOpening();
+    resetClock();
     setFirstGuide(null);
     $('btn-guide-again').classList.add('hidden');
     app.screen = 'playing';
@@ -210,6 +218,7 @@ export function createReplayControls({
     startReplayPlayback(record);
     const rp = app.replayPlayer;
     rp.clip = clip;
+    resetReplayOpening();
     rp.actionIdx = restoreClipPoint(app.world, currentReport().checkpoints, clip.start);
     $('clip-progress').style.setProperty('--cue', 100 * (clip.tick - clip.start) / Math.max(1, clip.end - clip.start) + '%');
     rp.seeking = true;
@@ -254,6 +263,7 @@ export function createReplayControls({
 
     if (clamped < app.world.tick) {
       app.world = createReplayWorldInstance(rec);
+      resetReplayOpening();
       rp.actionIdx = 0;
     }
     fx.clear();
@@ -264,6 +274,7 @@ export function createReplayControls({
         rp.actionIdx++;
       }
       stepWorld(app.world, updateDropletAI, updateFleetAI);
+      advanceFleetOpening(app.uiState, app.world);
       app.world.events.length = 0;
     }
     renderer.pipInit = false;
@@ -346,6 +357,7 @@ export function createReplayControls({
     if (!app.replayPlayer.active || app.replayPlayer.liveCoach || !app.replayPlayer.record) return;
     const totalTicks = app.replayPlayer.record.exactTicks || app.replayPlayer.record.totalTicks || 18000;
     const frac = Number(e.target.value) / 1000;
+    resetClock();
     seekReplayToTick(frac * totalTicks);
   });
   $('btn-rep-follow').addEventListener('click', () => {

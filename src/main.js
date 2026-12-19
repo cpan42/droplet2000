@@ -1,7 +1,7 @@
 import { createBrakeCue } from './ui/brakeCue.js';
 import { createFiveLights } from './render/fiveLights.js';
 import { playFleetSignal } from './audio/fiveLights.js';
-import { FLEET_HANDOFF_SECONDS, FLEET_OPENING_RATE, fleetLockSeconds } from './render/fleetOpening.js';
+import { advanceFleetOpening, fleetOpeningRate, fleetLockSeconds } from './render/fleetOpening.js';
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
 import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey } from './core/rng.js';
@@ -2107,6 +2107,7 @@ function finishCoach(rec, report) {
 }
 
 function exitReplayPlayback() {
+  app.uiState.fleetOpening = null;
   app.replayPlayer.active = false;
   app.replayPlayer.liveCoach = false;
   app.replayPlayer.record = null;
@@ -2391,8 +2392,9 @@ function frame(now) {
           sharedTime += rawDt;
           if (sharedTime >= 10) journey.signal('shared:watch');
         }
-        accumulator += rawDt * (rp.clip ? clipSpeed(rp.clip, app.world.tick) : rp.speed);
-        const maxSteps = Math.min(16, Math.max(4, rp.speed * 2));
+        const openingRate = fleetOpeningRate(app.uiState.fleetOpening);
+        accumulator += rawDt * openingRate * (rp.clip ? clipSpeed(rp.clip, app.world.tick) : rp.speed);
+        const maxSteps = Math.ceil(openingRate * Math.min(16, Math.max(4, rp.speed * 2)));
         let steps = 0;
         const actions = rp.record && rp.record.actions ? rp.record.actions : [];
         const coachDispatch = (code, ...args) => {
@@ -2437,6 +2439,10 @@ function frame(now) {
           if (rp.speed <= 2) audio.consumeWorldEvents(app.world);
           app.world.events.length = 0;
           accumulator -= DT;
+          if (advanceFleetOpening(app.uiState, app.world)) {
+            accumulator /= openingRate;
+            updateHudDom();
+          }
           steps++;
         }
         if (app.world.finished || (rp.clip && app.world.tick >= rp.clip.end)) {
@@ -2513,8 +2519,8 @@ function frame(now) {
     } else {
       // V2.8 #1 Tactical Slow-Mo (Bullet-Time) while player is dragging a Kill-Box or Fleet Box/Scatter!
       // Only scales accumulator (DT = 1/60 remains exact), keeping 100% bit-exact determinism!
-      const opening = app.uiState.fleetOpening;
-      const locked = opening && opening.unlockedAt === null;
+      const openingRate = fleetOpeningRate(app.uiState.fleetOpening);
+      const locked = openingRate > 1;
       const isLiveDraggingOrder =
         !locked &&
         app.pointer.down &&
@@ -2528,9 +2534,8 @@ function frame(now) {
       if (Math.abs(app.simTimeScale - targetScale) < 0.01) app.simTimeScale = targetScale;
       app.uiState.slowMoAlpha = Math.max(0, (1 - app.simTimeScale) / 0.72);
 
-      // Present the 900 locked ticks in 10 seconds. Replay and training have
-      // their own clocks. A 50 ms frame can now advance up to five ticks.
-      accumulator += rawDt * (locked ? FLEET_OPENING_RATE : app.simTimeScale);
+      // Present the 900 locked ticks in 10 seconds. A 50 ms frame can advance up to five ticks.
+      accumulator += rawDt * (locked ? openingRate : app.simTimeScale);
       let steps = 0;
       while (accumulator >= DT && steps < 5) {
         const wasFinished = app.world.finished;
@@ -2544,14 +2549,10 @@ function frame(now) {
         app.world.events.length = 0;
         accumulator -= DT;
         steps++;
-        if (opening && opening.unlockedAt === null && app.world.fleetState.phase !== 0) {
+        if (advanceFleetOpening(app.uiState, app.world)) {
           // Convert any remaining part of this frame back to real time.
-          accumulator /= FLEET_OPENING_RATE;
-          opening.unlockedAt = app.world.tick;
+          accumulator /= openingRate;
           updateHudDom();
-        } else if (opening && opening.unlockedAt !== null &&
-                   (app.world.tick - opening.unlockedAt) * DT >= FLEET_HANDOFF_SECONDS) {
-          app.uiState.fleetOpening = null;
         }
 
         if (app.world.finished) {
@@ -2652,7 +2653,7 @@ const {
   getReplayActionLabel, inferReplayCoachTip, startReplayPlayback, startLiveAiCoachDemo,
   playMoment, prepareMoment, focusMoment, updateReplayDockDom,
 } = createReplayControls({
-  app, t, camera, fx, renderer, audio, setFirstGuide, syncPipControlsUI, updateHudDom,
+  app, t, camera, fx, renderer, audio, settings, setFirstGuide, syncPipControlsUI, updateHudDom,
   currentReport, cancelReportLoad, showToast, acquisition, resetClock: () => { accumulator = 0; },
 });
 const {
