@@ -109,7 +109,7 @@ V5.5 has separate daily and all-time standings. Fleet training uses live power r
 
 ## After the battle
 
-The departure sequence plays once for eligible completed games. The report contains the track, battle log, score and playable [highlights](REPLAY_SYSTEM.md). The same-seed coach uses your map. The two master examples in My battles have fixed seeds. Viewing a saved result does not submit a score again.
+For both sides, the game records the result and saves the replay as soon as a live match ends. The battlefield and final counts stay visible for 1.5 seconds while the last effects play out. This time is excluded from match duration. The departure sequence follows only after the first eligible match. The report contains the track, battle log, score and playable [highlights](REPLAY_SYSTEM.md). The same-seed coach uses your map. The two master examples in My battles have fixed seeds. Viewing a saved result does not submit a score again.
 
 The Flagships tab compares each of the six ships with its fate in the novel’s Doomsday Battle. The archive shows all five flagship rescue goals before you earn them. Only crewed escapes in a single Joint Fleet battle count. Saving Quantum and Bronze Age unlocks the Twin Lights flight log even if other ships also escape.
 

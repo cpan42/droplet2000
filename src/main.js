@@ -118,7 +118,7 @@ const titleMotion = {
 };
 
 const app = {
-  screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'departure' | 'settlement'
+  screen: 'title', // 'title' | 'intro' | 'playing' | 'paused' | 'ending' | 'departure' | 'settlement'
   departure: null,
   departureSeen: false,
   playerSide: 'droplet',
@@ -423,6 +423,14 @@ function beginOnboardingPractice() {
   showLiveOnboardingBeat(1);
 }
 
+function clearBattleGesture() {
+  app.pointer.down = app.pointer.panning = app.pointer.minimapPan = false;
+  app.activeTouches.clear();
+  app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
+  app.uiState.slowMoAlpha = 0;
+  canvas.style.cursor = 'default';
+}
+
 function exitTraining() {
   if (app.obStep.index && app.obStep.id !== 'finish') {
     lessonMetric('exit:' + app.obStep.id);
@@ -430,10 +438,7 @@ function exitTraining() {
   }
   app.obActive = app.obOpen = false;
   app.obMode = 'idle';
-  app.pointer.down = app.pointer.panning = app.pointer.minimapPan = false;
-  app.activeTouches.clear();
-  app.uiState.previewBox = app.uiState.fleetBreakoutPreview = null;
-  canvas.style.cursor = 'default';
+  clearBattleGesture();
   app.uiState.trainingTargets = null;
   app.obBattle = app.obAnchor = app.obHint = app.obStep = null;
   app.modalPrevScreen = null;
@@ -1104,8 +1109,12 @@ function enterPlayingState(replayChallenge = false) {
   updateLiveGuideDom();
 }
 
-function finishMatch(showDeparture) {
-  if (app.obActive) return exitTraining();
+let finalFrameUntil = 0;
+
+function finishMatch() {
+  // Check before recordCareer grants the first-battle medal.
+  app.departureSeen ||= platform.getStorage('dd_departure_seen', false) === true ||
+    Boolean(readCareer(platform).awards.contact);
   setFirstGuide(null);
   app.summary = computeMatchSummary(app.world);
   app.replayAnimTime = 0;
@@ -1161,8 +1170,20 @@ function finishMatch(showDeparture) {
     updateMyBattlesBadge();
   }
 
+  // Commit the last tick immediately. Let the final effects play at normal speed.
+  clearBattleGesture();
+  accumulator = 0;
+  app.simTimeScale = 1;
+  updateHudDom();
+  $('hud').inert = true;
+  app.screen = 'ending';
+  finalFrameUntil = performance.now() + 1500;
+}
+
+function leaveBattlefield() {
+  $('hud').inert = false;
   $('hud').classList.add('hidden');
-  if (!showDeparture) return enterSettlement();
+  if (app.departureSeen || app.seed === 'TUT-01') return enterSettlement();
 
   app.screen = 'departure';
   app.departure = new DepartureScene(renderer.shipSprites, $('title-art'));
@@ -2434,9 +2455,11 @@ function frame(now) {
     pauseTips.update(rawDt);
   }
 
-  if (app.screen === 'playing' && app.world) {
+  if ((app.screen === 'playing' || app.screen === 'ending') && app.world) {
     const rp = app.replayPlayer;
-    if (rp.active) {
+    if (app.screen === 'ending') {
+      if (now >= finalFrameUntil) return leaveBattlefield();
+    } else if (rp.active) {
       app.uiState.slowMoAlpha = 0;
       app.simTimeScale = 1.0;
       if (rp.lastActionAge > 0) rp.lastActionAge = Math.max(0, rp.lastActionAge - rawDt);
@@ -2596,7 +2619,6 @@ function frame(now) {
       accumulator += rawDt * (locked ? openingRate : app.simTimeScale);
       let steps = 0;
       while (accumulator >= DT && steps < 5) {
-        const wasFinished = app.world.finished;
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         collectMoments(app.moments, app.world);
         app.clipRecorder.observe(app.world, app.moments, app.recorder.actions.length);
@@ -2614,13 +2636,8 @@ function frame(now) {
         }
 
         if (app.world.finished) {
-          // The first-battle medal also covers players who finished before this update.
-          if (!wasFinished) {
-            app.departureSeen ||= platform.getStorage('dd_departure_seen', false) === true ||
-              Boolean(readCareer(platform).awards.contact);
-          }
-          const showDeparture = !app.departureSeen && app.seed !== 'TUT-01';
-          if (!showDeparture || app.world.endSilenceTimer <= 0) return finishMatch(showDeparture);
+          finishMatch();
+          break;
         }
       }
     }
