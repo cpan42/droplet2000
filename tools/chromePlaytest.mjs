@@ -5,6 +5,7 @@
 import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
 import { encodeReplayToShareCode, REPLAY_STORAGE_KEY } from '../src/core/replay.js';
 import { CREDITS } from '../src/config/credits.js';
+import { createServer } from 'node:http';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -865,10 +866,11 @@ async function runMobilePlaytest() {
   const cdp = new PipeCDP(390, 844);
   try {
     await cdp.init(390, 844, true);
-    await cdp.navigate(DIST_URL);
-    await sleep(250);
-    await cdp.clickSelector('#btn-lang'); // Test bilingual EN switch on iPhone!
-    await sleep(200);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `localStorage.setItem('dd_lang', JSON.stringify('en'))`,
+    });
+    await cdp.navigate(DIST_URL + '?seed=DF-2201');
     // Regression guard: settlement battle log must stay visible (non-zero height) on mobile flex layout.
     await cdp.clickSelector('#btn-my-battles');
     await cdp.waitForVisible('.btn-rep-details');
@@ -891,17 +893,51 @@ async function runMobilePlaytest() {
     await cdp.clickSelector('#btn-settle-title');
     await cdp.waitForVisible('#btn-battles-title');
     await cdp.clickSelector('#btn-battles-title');
-    await cdp.waitForVisible('#btn-start-droplet');
-    await cdp.clickSelector('#btn-start-droplet');
-    await sleep(300);
-    await cdp.clickSelector('#btn-skip-intro');
-    await sleep(700);
-    await assertNoBattleGuide(cdp);
-    await cdp.drag(110, 320, 290, 480, 'left', 8);
-    await sleep(700);
-    const s5 = await cdp.screenshot('05-mobile-iphone-en.png');
-    console.log('Shot:', s5);
-
+    for (const side of ['droplet', 'fleet']) {
+      if (side === 'fleet') await cdp.navigate(DIST_URL + '?seed=DF-2201');
+      await cdp.waitForVisible('#btn-start-' + side);
+      await cdp.clickSelector('#btn-start-' + side);
+      await cdp.waitForVisible('#btn-skip-intro');
+      await sleep(350);
+      await cdp.clickSelector('#btn-skip-intro');
+      await cdp.waitForVisible('#btn-hud-pause');
+      if (side === 'fleet') await cdp.waitForVisible('#act-fleet-pin:not(.blocked)');
+      await sleep(350);
+      await assertNoBattleGuide(cdp);
+      // Observe recorded commands and rendered label bounds in the packaged app.
+      await cdp.evalJS(`(() => {
+        const push = Array.prototype.push, ctx = CanvasRenderingContext2D.prototype, fill = ctx.fillText;
+        window.order = window.label = null;
+        Array.prototype.push = function(...args) {
+          const a = args[0];
+          if (Array.isArray(a) && a.length >= 6 && (a[1] === 'O' || a[1] === 'B')) window.order = a[1];
+          return push.apply(this, args);
+        };
+        ctx.fillText = function(text, ...args) {
+          if (String(text).includes('SHIPS') && text.endsWith('×')) {
+            const { a, e } = this.getTransform(), half = a * this.measureText(text).width / 2;
+            window.label = { text, left: e - half, right: e + half };
+          }
+          return fill.call(this, text, ...args);
+        };
+        window.restoreProbes = () => { Array.prototype.push = push; ctx.fillText = fill; };
+      })()`);
+      const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      await touch('touchStart', [{ x: 110, y: 320 }]);
+      for (let i = 1; i <= 8; i++) {
+        await touch('touchMove', [{ x: 110 + 180 * i / 8, y: 320 + 20 * i }]);
+        await sleep(32);
+      }
+      await sleep(150);
+      await cdp.screenshot('05-touch-' + side + '.png');
+      await touch('touchEnd', []);
+      await sleep(250);
+      const { order, label } = await cdp.evalJS('restoreProbes(); ({order, label})');
+      if (order !== (side === 'fleet' ? 'O' : 'B') || !label || label.left < 0 || label.right > 390) {
+        throw new Error('Touch order or label bounds: ' + JSON.stringify({ side, order, label }));
+      }
+      console.log('Touch', side, order, label);
+    }
     if (cdp.errors.length > 0) {
       throw new Error('Mobile browser errors:\n' + cdp.errors.join('\n'));
     }
@@ -911,6 +947,87 @@ async function runMobilePlaytest() {
   }
 }
 
+// Only loopback requests. Hold the short-link response until after a real
+// navigation, including a round trip that ends back at the title screen.
+async function runSharePlaytest() {
+  const page = fs.readFileSync('dist/index.html');
+  const server = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(page);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const cdp = new PipeCDP();
+  try {
+    await cdp.init();
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.__DROPLET_ONLINE__ = window.__DROPLET_NO_METRICS__ = true;
+      window.fetch = url => String(url).startsWith('/api/replays/') ? new Promise((resolve, reject) => {
+        window.reply = ok => ok ? resolve(Response.json({
+          nickname: 'Probe', seed: 'AI-M002', replayDdr1: ${JSON.stringify(encodeReplayToShareCode(FEATURED_REPLAYS[0]))}
+        })) : reject(new TypeError('Offline'));
+      }) : Promise.resolve(Response.json({}));
+    ` });
+    const open = async () => {
+      await cdp.navigate(origin + '/r/test1234');
+      if (!await cdp.evalJS('!!window.reply')) throw new Error('Share request never started');
+    };
+    const check = async (condition, message) => {
+      await sleep(250);
+      if (!await cdp.evalJS(condition)) throw new Error(message);
+    };
+    await open();
+    await cdp.evalJS('reply(true)');
+    await cdp.waitForVisible('#btn-rep-exit');
+    await cdp.clickSelector('#btn-rep-exit');
+    await open();
+    await cdp.clickSelector('#btn-start-fleet');
+    await cdp.waitForVisible('#btn-skip-intro');
+    await cdp.clickSelector('#btn-skip-intro');
+    await cdp.waitForVisible('#btn-hud-pause');
+    await cdp.evalJS('reply(true)');
+    await check("document.querySelector('#act-fleet-pin').offsetWidth && !document.querySelector('#replay-dock').offsetWidth",
+      'A late replay replaced a live match');
+    for (const ok of [true, false]) {
+      await open();
+      await cdp.clickSelector('#btn-my-battles');
+      await cdp.waitForVisible('#btn-battles-title');
+      await cdp.clickSelector('#btn-battles-title');
+      await cdp.evalJS(`document.querySelector('#toast').textContent = 'test'; reply(${ok})`);
+      await check("document.querySelector('#btn-start-fleet').offsetWidth && document.querySelector('#toast').textContent === 'test'",
+        'An abandoned request changed the title');
+    }
+    for (const play of [false, true]) {
+      await cdp.navigate(origin + '/?play=' + play + '#seed=DF-2201&side=fleet&target=16500');
+      await cdp.waitForVisible('#challenge-banner button');
+      if (play) {
+        await cdp.clickSelector('#btn-start-fleet');
+        await cdp.waitForVisible('#btn-skip-intro');
+        await cdp.clickSelector('#btn-skip-intro');
+        await cdp.waitForVisible('#btn-hud-pause');
+        await cdp.clickSelector('#btn-hud-pause');
+        await cdp.waitForVisible('#btn-pause-title');
+        await cdp.clickSelector('#btn-pause-title');
+      } else await cdp.clickSelector('#challenge-banner button');
+      await check("!location.hash && !document.querySelector('#challenge-banner').offsetWidth", 'Stale challenge');
+    }
+    await cdp.clickSelector('#btn-my-battles');
+    await cdp.waitForVisible('#btn-toggle-import');
+    await cdp.clickSelector('#btn-toggle-import');
+    await cdp.evalJS(`Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError') };
+      document.querySelector('#inp-import-code').value = 'https://droplet2000.com/r/test1234';
+      document.querySelector('#replay-import').requestSubmit(); reply(true)`);
+    await cdp.waitForVisible('#btn-rep-save');
+    await check("/未能保存|not saved/i.test(document.querySelector('#toast').textContent)", 'Missing export warning');
+    if (cdp.errors.length) throw new Error(cdp.errors.join('\n'));
+    console.log('PASS shared landing, stale responses, challenge exit and unavailable storage');
+  } finally {
+    cdp.close();
+    server.close();
+  }
+}
+
+await runSharePlaytest();
 await runDesktopPlaytest();
 await runMobilePlaytest();
 console.log('ALL CHROME INTERACTIVE WEB PLAYTESTS PASSED!');

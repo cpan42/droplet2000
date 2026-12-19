@@ -16,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 import {
   BATTLE_CFG,
+  ShipState,
+  evaluateBreakoutBox,
   ENGINE_VER,
   MATCH_TICKS,
   createWorld,
@@ -376,6 +378,24 @@ console.log('[4/5] Checking HTML DOM IDs & i18n zh/en key parity...');
   }
   canvas.dispatchEvent(new Event('pointerleave'));
   if (app.uiState.shipHover) fail('Ship hover persisted outside the canvas');
+}
+// Use the real grading function and capture the two localized HUD labels.
+for (const lang of ['en', 'zh']) {
+  const t = createTranslator(lang);
+  if (!t.t('coachTipSStrip').includes('1.30×')) fail('Stale strip coaching');
+  for (const lastStand of [false, true]) {
+    for (const count of [6, 10, 15, 20, 28]) {
+      const ships = Array.from({ length: count }, (_, id) => ({ id, x: 10, y: 10, state: ShipState.MANEUVER }));
+      const box = evaluateBreakoutBox({
+        playerSide: 'fleet', fleetState: { endgameClimaxTriggered: lastStand },
+        grid: { queryAABB: () => ships.map(s => s.id) }, ships,
+      }, 0, 0, 100, 100);
+      let label;
+      const ctx = { save() {}, restore() {}, translate() {}, fillRect() {}, fillText(text) { label = text; } };
+      BattleRenderer.prototype._drawBreakoutBox.call({ strokeBracketFrame() {} }, ctx, box, { zoom: 1 }, 0, t, true);
+      if (!label.includes(box.speedMult.toFixed(2) + '×')) fail('Wrong breakout speed ' + label);
+    }
+  }
 }
 // Capture the actual canvas labels and strokes without requiring a browser.
 {
