@@ -137,8 +137,21 @@ function reportSize(page) {
   if (reportBytes > 24 * 1024 || reportGzip > 10 * 1024) {
     throw new Error('Battle report exceeds 24 KiB raw / 10 KiB gzip.');
   }
-  if (bytes - filmBytes - reportBytes > 675 * 1024 || gzip - filmGzip - reportGzip > 247 * 1024) {
-    throw new Error('Page excluding flight log and battle report exceeds 675 KiB raw / 247 KiB gzip.');
+  // The distant formation and its synthesized cues share one offline allowance.
+  const signals = compact(bundledChunks.filter(chunk =>
+    /^\/\/ === (audio|render)\/fiveLights\.js ===/.test(chunk)).join('\n'), 'js');
+  const signalBytes = Buffer.byteLength(signals);
+  const signalGzip = gzipSync(signals, { level: 9 }).length;
+  console.log('Five lights: ' + kib(signalBytes) + ' KiB raw, ' + kib(signalGzip) + ' KiB gzip');
+  if (signalBytes > 8 * 1024 || signalGzip > 4 * 1024) {
+    throw new Error('Five lights exceeds 8 KiB raw / 4 KiB gzip.');
+  }
+  if (bytes - filmBytes - reportBytes - signalBytes > 675 * 1024 ||
+      gzip - filmGzip - reportGzip - signalGzip > 247 * 1024) {
+    throw new Error('Page excluding flight log, battle report and five lights exceeds 675 KiB raw / 247 KiB gzip.');
+  }
+  if (bytes > 732 * 1024 || gzip > 274 * 1024) {
+    throw new Error('Total page exceeds 732 KiB raw / 274 KiB gzip.');
   }
 }
 

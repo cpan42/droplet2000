@@ -1,3 +1,4 @@
+import { playFleetSignal } from '../src/audio/fiveLights.js';
 // Test scheduling without speakers, external packages or an audio clock.
 import assert from 'node:assert/strict';
 import { ProceduralAudio } from '../src/audio/audio.js';
@@ -201,6 +202,25 @@ audio.consumeWorldEvents({ ...world, finished: true });
 assert.equal(audio.scene, 'silence');
 
 assert.equal(audio.battle, null);
+ctx.state = 'running';
+audio.update('playing', world);
+const beforeSignals = starts;
+audio.setMuted(true);
+playFleetSignal(audio, 0);
+audio.setMuted(false);
+audio.setLevel('effects', 0);
+playFleetSignal(audio, 1);
+assert.equal(starts, beforeSignals);
+audio.setLevel('effects', 80);
+for (const group of [0, 1, 0, 1]) playFleetSignal(audio, group);
+assert.equal(starts, beforeSignals + 2);
+assert.deepEqual([...audio.battle.cues.voices.keys()].map(node => node.buffer.duration), [1.88, 1.58]);
+ctx.currentTime += 11;
+playFleetSignal(audio, 0);
+assert.equal(starts, beforeSignals + 3);
+audio.update('paused');
+playFleetSignal(audio, 1);
+assert.equal(starts, beforeSignals + 3);
 const about = new Afterglow(ctx, audio.music);
 assert.ok(about.voices.size > 0);
 about.stop();

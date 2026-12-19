@@ -39,7 +39,10 @@ export function bindBattlePointer({
 
     if (e.pointerType === 'touch') {
       app.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const lights = app.obActive || app.replayPlayer.active ? null : app.uiState.fiveLights;
+      if (lights && app.activeTouches.size === 1 && lights.press(e)) return;
       if (app.activeTouches.size >= 2) {
+        lights?.cancel();
         // Switch smoothly into 2-finger pinch zoom & map pan (cancel any in-progress box drag)
         app.pointer.down = false;
         app.uiState.previewBox = null;
@@ -146,6 +149,7 @@ export function bindBattlePointer({
 
     if (e.pointerType === 'touch' && app.activeTouches.has(e.pointerId)) {
       app.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      app.uiState.fiveLights?.move(e);
       if (app.activeTouches.size >= 2) {
         const pts = [...app.activeTouches.values()];
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -200,6 +204,7 @@ export function bindBattlePointer({
 
   function handlePointerEnd(e) {
     if (e.pointerType === 'touch') {
+      app.uiState.fiveLights?.release(e);
       app.activeTouches.delete(e.pointerId);
       if (app.activeTouches.size < 2) {
         app.lastPinchDist = 0;

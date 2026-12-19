@@ -474,6 +474,9 @@ for (const testSeed of ['DF-2208', 'REG-D-PRO', 'REG-F-PRO', 'SEED-FLIP-A', 'SEE
   else if (!isDeepStrictEqual(roster, referenceRoster)) {
     fail(`ship-names(${testSeed}): bilingual roster differs across openings`);
   }
+  for (const name of ['自然选择号', '蓝色空间号', '深空号', '企业号', '终极规律号', '万有引力号']) {
+    if (shipByZh.has(name)) fail(`ship-names(${testSeed}): unexpected ship '${name}' in active fleet`);
+  }
   for (const h of HERO_SHIP_DEFS) {
     if (!shipByZh.has(`${h.zh}号`)) fail(`ship-names(${testSeed}): missing hero ship '${h.zh}号'`);
   }
