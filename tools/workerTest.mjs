@@ -29,7 +29,7 @@ import {
 import { MATCH_TICKS, createWorld, stepWorld, computeMatchSummary } from '../src/core/world.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
-import { verifySingleDailyItem } from './verifyDailyReplays.mjs';
+import { runVerifierBatchLoop, verifySingleDailyItem } from './verifyDailyReplays.mjs';
 
 function makeDdr1({
   seed = 'D-20261208',
@@ -991,8 +991,10 @@ async function runTests() {
     const sm = computeMatchSummary(w);
     const hRec = finalizeReplayRecord(recorder, sm, { exactTicks: w.tick, author: 'HumanTest' });
     const hDdr1 = encodeReplayToShareCode(hRec);
-    const hVerdict = verifySingleDailyItem({
+    const human = {
       id: 'human_run_1',
+      replayHash: 'test-replay-hash',
+      queuedAt: 12345,
       dailyKey: '2026-12-08',
       seed: hSeed,
       playerSide: 'droplet',
@@ -1007,8 +1009,37 @@ async function runTests() {
         elapsedSec: sm.elapsedSec,
         exactTicks: w.tick,
       },
-    });
-    assert.equal(hVerdict.status, 'verified', `Expected genuine human-style run to verify, got: ${hVerdict.error}`);
+    };
+
+    // Public CI gets totals only. Per-entry verdicts still go to the Worker.
+    const invalid = { ...human, id: 'invalid_run', replayDdr1: 'invalid' };
+    const originalFetch = globalThis.fetch;
+    const originalLog = console.log;
+    const logs = [];
+    let results;
+    try {
+      console.log = (...args) => logs.push(args.join(' '));
+      globalThis.fetch = async (url, init) => {
+        if (init.method === 'POST') {
+          results = JSON.parse(init.body).results;
+          return Response.json({ ok: true, updated: results.length });
+        }
+        return Response.json({ items: [human, invalid] });
+      };
+      const options = { origin: 'https://example.org', token: 'test-only' };
+      await runVerifierBatchLoop(options);
+      assert.deepEqual(results.map(r => [r.id, r.status]), [[human.id, 'verified'], [invalid.id, 'rejected']]);
+      assert.equal(results[0].replayHash, human.replayHash);
+      assert.equal(results[0].queuedAt, human.queuedAt);
+      assert.match(results[1].error, /Invalid DDR1/);
+      globalThis.fetch = async () => Response.json({ error: 'private details' }, { status: 503 });
+      await assert.rejects(runVerifierBatchLoop(options), { message: 'Failed to fetch pending items (HTTP 503)' });
+      assert.equal(logs.length, 1);
+      assert.match(logs[0], /^Verification complete: processed=2, verified=1, rejected=1 \(\d+ms\)$/);
+    } finally {
+      globalThis.fetch = originalFetch;
+      console.log = originalLog;
+    }
   }
 
   // 16. Event-driven GitHub workflow_dispatch trigger (fires once per 15s bucket on new/improved runs)
@@ -1436,7 +1467,7 @@ async function runTests() {
     assert.ok(logged.some(([lvl, line]) => lvl === 'error' && line.includes('"event":"worker_unhandled_error"') && line.includes('simulated_d1_boom')));
   }
 
-  // 19. Permanent D1 Daily Metrics Rollup writes (dashboard UI moved to private droplet2000-stats repo)
+  // 19. Verify permanent D1 daily metric rollups.
   {
     const rows = [...db._metricsDaily.values()];
     assert.ok(rows.some((r) => r.metric === 'match_start' && r.dim === 'droplet:daily' && r.cnt >= 1));

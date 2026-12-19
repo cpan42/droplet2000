@@ -1,18 +1,42 @@
 # Doomsday: The Droplet
 
-**English** · [简体中文](README.zh-CN.md) · [Play in your browser](https://droplet2000.com/) · [Download the offline game](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
+## [▶ Play now · https://droplet2000.com](https://droplet2000.com/)
 
-One probe faces 2,000 ships. In Liu Cixin’s *The Dark Forest*, only two ships escape the battle. Can you bring more of them home? Or can you catch them all?
+**English** · [简体中文](README.zh-CN.md) · [Download the offline game](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
+
+**One probe. Two thousand warships.** In Liu Cixin’s *The Dark Forest*, only two ships escape the Doomsday Battle. Can you save a third?
+
+Pilot the Droplet through the formation or lead the Joint Fleet into deep space. In this single-player browser strategy game, the AI commands the other side in real time. Play in English or Simplified Chinese with a mouse, trackpad or touchscreen. The entire game also runs offline in one HTML file.
 
 [![The Droplet and Joint Fleet at the faction selection screen](docs/screenshots/title-en.jpg)](https://droplet2000.com/)
 
-## Your first battle
+## One battle, two ways to play
 
-**The Droplet** · Right-drag along a single row and release. A narrow box gives the probe a short path through the formation. Hold Shift while drawing another box to queue it. Save a burst of speed for ships about to cross the outer ring.
+### The Droplet · Break the formation
 
-**Joint Fleet** · Watch the probe enter. Once command unlocks, right-drag around a small group near the edge. Start another breakout on the opposite side. Ships must finish Deep-Sea preparation and ignite before they can escape.
+**Right-drag** a narrow box along a row of ships. Release to let the Droplet plot a path through them. A tight box cuts down on detours. Hold **Shift** and draw a second box to queue your next attack.
 
-On a touchscreen, drag with one finger to give orders and use two fingers to pan and zoom. On desktop, pan with the left or middle button and zoom with the wheel. Press **Esc** to pause. **Training** walks you through either side. The **Field manual** includes illustrated tactics and a searchable glossary.
+Once the fleet scatters, watch for blue rings. Do you finish the row in front of you or turn back for the crew about to ignite its engines? Even after a ship reaches Ahead Four, you can still intercept it before it escapes.
+
+### Joint Fleet · Make the Droplet turn back
+
+You have about **10 seconds** to study the Droplet’s approach before command unlocks. Right-drag around a large group on one flank to draw it away. Then box a handful of ships on the other flank. Multiple breakout slots let both groups prepare at once.
+
+Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ahead Four, ships accelerate toward the dashed outer ring, **3,200 km** from the center. An escape only counts if the crew survives.
+
+| Key | Droplet | Joint Fleet |
+| --- | --- | --- |
+| **Q** | **Apex Snap** · Dash to intercept a target | **EM Brake** · Fire a slowing salvo. Press when red brackets flash around a fleeing ship to interrupt a Snap |
+| **E** | **Deep-Sea Flare** · Reveal ships in preparation and delay ignition | **Overpressure** · Speed up preparation and ignition across all breakout groups |
+| **Space** | **Silver Dragon** · Accelerate and ignite debris in dense formations | **Cloud Blackout** · Sacrifice ships to break the Droplet’s lock and briefly blind it |
+
+**Going for SSS?** Destroy at least 1,880 ships and let at most two escape as the Droplet, or bring at least 120 ships out alive as the fleet.
+
+### First flight
+
+- **Mouse** · Right-drag to give orders. Time slows while you draw. Pan with the left or middle button, zoom with the wheel and pause with **Esc**.
+- **Trackpad and touch** · Enable trackpad mode in **Settings** to select with a left-drag. On touchscreens, drag one finger to give orders, use two to pan or zoom and tap a skill to activate it.
+- **Training** · Try a guided battle for each side. Open the **Field manual** for skills and tactics, or pause to browse illustrated tips.
 
 When red brackets appear around a ship, press **Q** to interrupt the incoming Snap. Training pauses at the warning. In a live battle you have up to **0.7 seconds**. The rescue counts when the crew escapes.
 
@@ -20,17 +44,21 @@ When red brackets appear around a ship, press **Q** to interrupt the incoming Sn
 | --- | --- |
 | [![Red brackets mark a ship under threat during EM Brake training](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A Fleet report showing escape routes, survivors and command highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
 
-## Play again
+## What would you do differently?
 
-- **Daily Arena** gives both sides a shared seed that resets at midnight UTC. Yesterday’s map remains available for practice. Online results are replayed on the server for verification.
-- **My battles** keeps up to 24 local recordings alongside two master demonstrations. Open Details to see the battle duration and log, trace the probe’s route or find a surviving ship on the breakout map. Jump to a highlight or export the recording before switching devices.
-- Track personal bests and 24 achievements. Try the other side on the same seed to see how differently the battle unfolds.
+- **Compare your tactics with the AI.** Choose **Watch AI play this battle** on the results screen. The AI plays your side on the same seed. See where it switched targets or when it opened a second breakout.
+- **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 224 ships in the other.
+- **Challenge a friend.** Keep up to 24 replays locally, watch at 1× to 8× speed and import or export recordings. Share a replay link online so a friend can watch and try the same opening.
+- **Daily Arena.** Everyone gets the same seed at midnight UTC. Each side has daily and all-time standings. The server verifies submissions by replaying them. Yesterday’s battle stays open for practice.
+- **Achievements and secrets.** Chase personal bests and unlock 24 achievements. Look for *Bronze Age* and *Quantum* in the same row near a corner of the formation. Can you get both crews out alive?
 
 **Sharing a run** from a report or My battles creates a link to that recording. Arena links follow the player's best run for that day and side. If browser storage is full or disabled, export the replay as JSON before leaving.
 
-## Run locally
+## Play offline or build from source
 
-For offline play, save [dist/index.html](dist/index.html) and open it directly. The game draws ships, backgrounds and effects with Canvas 2D and synthesizes sound with Web Audio. It needs no external game assets or runtime packages. Rankings, short replay links and feedback require the online service.
+Save [dist/index.html](dist/index.html) and open it in a browser. Rankings, short replay links and feedback require the online service.
+
+The game runs a deterministic 60 Hz simulation in vanilla JavaScript. Canvas 2D draws the ships, starfields and explosions. Web Audio synthesizes the music and sound effects. A seed and a timed command log reproduce the battle. The offline build needs no external assets or runtime packages.
 
 For development use a current Node.js 22 release (22.13+), npm, Make and Python 3.
 
@@ -42,11 +70,18 @@ make build-site     # Generate site-dist/ for Cloudflare Workers
 make playtest       # Exercise both sides in Chrome
 ```
 
-[Architecture](docs/ARCHITECTURE.md) · [Game rules and scoring](docs/GAME_DESIGN.md) · [Replay format](docs/REPLAY_SYSTEM.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+[Architecture](docs/ARCHITECTURE.md) · [Game rules and scoring](docs/GAME_DESIGN.md) · [Replay format](docs/REPLAY_SYSTEM.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · [Fan tribute notice](NOTICE.md)
 
-## Data and credits
+<details>
+<summary>Save data and privacy</summary>
 
-Offline play makes no network requests. Local saves belong to this browser and origin. The website uses cookie-free aggregate analytics that respect DNT and GPC. These include play milestones and visible time ranges. This browser stores the minute of the first observed formal start and a return-day marker to count day-one and day-seven returns. Clearing site data resets these markers. Sharing a short link uploads the replay. Arena submissions include the input log for verification. Feedback can include an optional reply address and is stored separately from analytics.
+- Offline play makes no network requests. Saves are local to this browser and origin. Export any recordings you want to keep before switching devices.
+- The website uses cookie-free aggregate analytics that respect DNT and GPC. These include play milestones and visible time ranges. This browser stores the minute of the first observed formal start and a return-day marker to count day-one and day-seven returns. Clearing site data resets these markers.
+- Sharing a short link uploads the replay. Arena submissions include the input log for verification. Feedback can include an optional reply address and is stored separately from analytics.
+
+</details>
+
+## Credits
 
 ![The credits roll over drifting wreckage near Jupiter](docs/screenshots/credits-en.jpg)
 

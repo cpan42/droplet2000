@@ -1,5 +1,4 @@
 -- D1 Migration 0004: Permanent Daily Metrics Rollup Counter Table (~30-60 rows/day)
--- Powers the private /stats dashboard with zero extra storage bloat or third-party dependencies.
 
 CREATE TABLE IF NOT EXISTS metrics_daily (
   day      TEXT    NOT NULL, -- UTC YYYY-MM-DD

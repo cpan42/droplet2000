@@ -15,31 +15,31 @@ export const CREDITS = {
     },
     {
       role: { zh: '创意与游戏设计', en: 'Creative & game design' },
-      names: ['pchuan42', 'Google Neon', 'Opus', 'GLM', 'Kimi', 'DeepSeek', 'OpenAI Astra'],
+      names: ['pchuan42', 'Gemini Neon', 'Claude Opus', 'GLM', 'Kimi', 'DeepSeek', 'GPT Astra'],
     },
     {
       role: { zh: '美术与视觉特效', en: 'Art & visual effects' },
-      names: ['Google Neon', 'OpenAI Astra'],
+      names: ['Gemini Neon', 'GPT Astra'],
     },
     {
       role: { zh: '配乐', en: 'Music' },
-      names: ['Google Neon', 'OpenAI Astra'],
+      names: ['Gemini Neon', 'GPT Astra'],
     },
     {
       role: { zh: '主程序', en: 'Lead programmers' },
-      names: ['Google Neon', 'OpenAI Astra'],
+      names: ['Gemini Neon', 'GPT Astra'],
     },
     {
       role: { zh: '游戏测试', en: 'Quality assurance' },
-      names: ['pchuan42'],
+      names: ['pchuan42', 'Gemini Neon', 'GPT Astra'],
     },
     {
-      role: { zh: '法律顾问', en: 'Legal advisor' },
-      names: ['Google Neon'],
+      role: { zh: '法律资料研究辅助', en: 'Legal research assistance' },
+      names: ['Gemini Neon'],
     },
     {
       role: { zh: '市场顾问', en: 'Marketing advisor' },
-      names: ['Google Neon'],
+      names: ['Gemini Neon'],
     },
     {
       role: { zh: '特别鸣谢', en: 'Special thanks' },
