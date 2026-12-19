@@ -96,7 +96,7 @@ export class BattleRenderer {
     }
   }
 
-  // Pre-render 3 distinct sleek hard-sci-fi Fleet Warship architectures × 7 visual states (160x68 supersampled, zero external assets!)
+  // Pre-render 3 distinct sleek hard-sci-fi Fleet Warship architectures × 9 visual states (160x68 supersampled, zero external assets!)
   // Fleet 0 = Asian Fleet (800): Split-Prow Catamaran Rail-Cruiser (Titanium + pale brass trim)
   // Fleet 2 = North American Fleet (650): Razor Needle-Dagger Dreadnought (Forged Steel + slate-blue trim)
   // Fleet 1 = European Fleet (550): Swept-Wing Trimaran Cruiser (Pearl grey + sage trim)
@@ -114,6 +114,7 @@ export class BattleRenderer {
     const stateOverrides = {
       normal: null,
       hero: { lit: '#e8dcbc', mid: '#a6915f', dark: '#52442a', accent: '#f4eddc', eng: '#ecd8a4', rim: '#f6efdb' },
+      rescue: { lit: '#fff6bb', mid: '#ffc441', dark: '#a26210', accent: '#fffad6', eng: '#ffd24a', rim: '#ffffff' },
       deepSeaPrep: { lit: '#b8e6f8', mid: '#5694b4', dark: '#1e394a', accent: '#4fd8ff', eng: '#b4ecff', rim: '#dcf5ff' },
       deepSeaReady: { lit: '#f6e8b8', mid: '#c4a44e', dark: '#59471e', accent: '#f7ca4f', eng: '#fae29a', rim: '#fbf3d6' },
       aheadFour: { lit: '#ffffff', mid: '#d6dee5', dark: '#7d8b97', accent: '#ffffff', eng: '#ffffff', rim: '#ffffff' },
@@ -400,7 +401,7 @@ export class BattleRenderer {
     }
   }
 
-  _getShipSprite(s) {
+  _getShipSprite(s, rescue = false) {
     if (!this.shipSprites) return null;
     const f = s.fleet === 0 || s.fleet === 1 || s.fleet === 2 ? s.fleet : 2;
     const bank = this.shipSprites[f];
@@ -410,6 +411,7 @@ export class BattleRenderer {
     if (s.state === ShipState.AHEAD_FOUR) return bank.aheadFour;
     if (s.state === ShipState.DEEP_SEA_READY) return bank.deepSeaReady;
     if (s.state === ShipState.DEEP_SEA_PREP) return bank.deepSeaPrep;
+    if (rescue) return bank.rescue;
     if (s.heroId) return bank.hero;
     return bank.normal;
   }
@@ -535,6 +537,8 @@ export class BattleRenderer {
     const vMaxY = camera.y + viewHalfH;
 
     // V4.7 Balanced cosmic-depth warship scale: sleek & spacious inside the enlarged 3,600km circle while staying crisp with zero star dots!
+    const showRescueHull = playerSide === 'fleet' && uiState && !uiState.trainingOverview &&
+      !uiState.trainingTargets && !uiState.trainingHideAutoBox;
     const isTightArray = fleetState.phase === 0;
     const minScreenPx = !isTightArray && camera.zoom < 0.22 ? 5.2 : 4.8;
     const maxLen = isTightArray ? 30 : 46;
@@ -714,12 +718,30 @@ export class BattleRenderer {
       const highlighted = (isDeepSea || isAheadFour) && uiState?.trainingTargets?.includes(s);
       const shipW = highlighted ? Math.max(22, 8 / camera.zoom) : s.heroId ? baseShipLen * 1.32 : baseShipLen;
       const shipH = shipW * spriteAspect;
-      const sprite = this._getShipSprite(s);
+      const rescue = showRescueHull && (s.heroId === 'quantum' || s.heroId === 'bronze') &&
+        !isAbandoned && !s.overGDead && !s.kamikazeTimer && s.state !== ShipState.RED_HOT;
+      const sprite = this._getShipSprite(s, rescue);
       if (sprite) {
         ctx.save();
         if (isAbandoned) ctx.globalAlpha = 0.65;
         ctx.translate(s.x, s.y);
         if (s.angle !== 0) ctx.rotate(s.angle);
+        // A steady, hull-aligned glint. Preserve the true size of all status rings.
+        if (rescue) {
+          const w = isDeepSea || isAheadFour ? shipW : Math.max(shipW, Math.min(13 / z, shipW * 2.4));
+          const r = Math.min(16 / z, w * 1.15);
+          const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+          glow.addColorStop(0, '#fff5a6');
+          glow.addColorStop(0.3, '#ffbc27cf');
+          glow.addColorStop(1, '#ffae1400');
+          ctx.fillStyle = glow;
+          ctx.save();
+          ctx.globalAlpha *= 0.8;
+          ctx.scale(1, 0.53);
+          ctx.fillRect(-r, -r, 2 * r, 2 * r);
+          ctx.restore();
+          ctx.scale(w / shipW, w / shipW);
+        }
         ctx.drawImage(sprite, -shipW * 0.485, -shipH * 0.5, shipW, shipH);
         ctx.restore();
       } else {

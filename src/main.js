@@ -21,6 +21,7 @@ import { BattleRenderer } from './render/renderer.js';
 import { createMixer } from './ui/mixer.js';
 import { ProceduralAudio } from './audio/audio.js';
 import { medals, readCareer, recordCareer, recordMilestone } from './core/career.js';
+import { twinSignals } from './core/fleetReport.js';
 import { collectMoments, battleClips, clipSpeed } from './core/highlights.js';
 import { renderBestLines, renderCareerResult, renderArchive, renderMoments } from './ui/career.js';
 import { renderDebrief } from './ui/debrief.js';
@@ -843,7 +844,6 @@ function applyI18n() {
   $('t-play-droplet').textContent = t.t('playDroplet');
   $('t-play-droplet-desc').textContent = t.t('playDropletDesc');
   $('t-play-fleet').textContent = t.t('playFleet');
-  $('t-play-fleet-desc').textContent = t.t('playFleetDesc');
   $('t-tribute').textContent = t.t('disclaimer');
   $('btn-about').textContent = t.t('btnAbout');
   aboutPage.localize();
@@ -1185,9 +1185,20 @@ function populateSettlementUI() {
   $('settle-quote').textContent = rankInfo.quote;
   // Only a personally completed match has a career result. Never unlock via imported recordings.
   const log = $('survivor-link');
-  log.classList.toggle('hidden', !(careerResult && s.playerSide === 'fleet' && s.survivorPair));
-  log.textContent = t.lang === 'en' ? 'Two lights at the edge of the Solar System  ·  View flight log  ›'
-    : '太阳系边缘，仍有两点微光  ·  查看航行日志  ›';
+  const hint = $('survivor-hint');
+  const pair = s.survivorPair;
+  const show = careerResult && s.playerSide === 'fleet' && (pair || !readCareer(platform).awards.twinLights);
+  log.classList.toggle('hidden', !show || !pair);
+  hint.classList.toggle('hidden', !show || pair);
+  if (show) {
+    const signals = twinSignals(s);
+    const ship = signals.find(Boolean);
+    const en = t.lang === 'en';
+    let text = en ? 'Two ships were meant to meet in deep space.' : '有两艘战舰，本该在深空中相遇。';
+    if (pair) text = en ? 'Two lights at the edge of the Solar System · View flight log ›' : '太阳系边缘，仍有两点微光。　查看航行日志 ›';
+    else if (ship) text = en ? ship.nameEn + ' awaits a signal from another ship…' : ship.nameZh + '已驶入深空。它还在等待另一艘战舰的信号……';
+    flightLog.showSignal(pair ? log : hint, signals, text);
+  }
   $('settle-history').textContent = reportComparison(s, t);
   $('settle-stats').innerHTML = reportStats(s, t).map(({ label, value }) =>
     `<div class="stat-box"><div class="k">${escapeHtml(label)}</div><div class="v mono">${escapeHtml(value)}</div></div>`

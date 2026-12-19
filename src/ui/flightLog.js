@@ -116,6 +116,16 @@ export function createFlightLog(t, audio, motion) {
   window.addEventListener('resize', () => { dirty = true; });
   return {
     get opened() { return dialog.open; },
+    showSignal(row, signals, text) {
+      const stars = document.createElement('span');
+      stars.setAttribute('aria-hidden', 'true');
+      for (const signal of signals) {
+        const star = document.createElement('i');
+        if (signal) star.className = 'lit';
+        stars.append(star);
+      }
+      row.replaceChildren(stars, text);
+    },
     open() {
       if (dialog.open) return;
       $('flight-title').textContent = words('航行日志　/　两点微光', 'Flight log  /  Twin Lights');
