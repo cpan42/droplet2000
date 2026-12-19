@@ -157,11 +157,11 @@ export function momentTitle(clip, t) {
   const fleet = en ? {
     ship: 'Breakout', sunk: 'Final signal', close: 'Narrow escape', cloud: 'A cloud of steel',
     hero: 'Flagship saved', history: 'Third ship through', breakout: 'First breakout',
-    formation: clip.count + ' ships in 10 seconds', brake: 'Magnetic brake', signal: 'Final transmission',
+    formation: clip.count + ' ships in 10 seconds', brake: 'EM Brake', rescue: 'Clutch rescue', signal: 'Final transmission',
   } : {
     ship: '成功突围', sunk: '最后的信号', close: '极限逃脱', cloud: '舍身铸云',
     hero: '名舰脱险', history: '第三艘突围', breakout: '首舰突围',
-    formation: '集群突围 · 10 秒内 ' + clip.count + ' 艘', brake: '电磁急停', signal: '最后一次通讯',
+    formation: '集群突围 · 10 秒内 ' + clip.count + ' 艘', brake: '电磁急停', rescue: '极限救援', signal: '最后一次通讯',
   };
   if (name && clip.kind === 'escape') fleet.escape = en ? 'Last breakout' : '末舰突围';
   if (fleet[clip.kind]) {

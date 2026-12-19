@@ -33,7 +33,7 @@ export function recordingKey(rec) {
   // Preserve old cached reports and their local career / coach metadata.
   if (rec.summary?.scoreVersion > 1) key.push(rec.summary.scoreVersion, rec.summary.score);
   // Distinguish seeded layouts and cloud rules without invalidating older keys.
-  if (rec.engineVer === 'V5.2' || rec.engineVer === 'V5.3') key.push(rec.engineVer);
+  if (rec.engineVer === 'V5.2' || rec.engineVer === 'V5.3' || rec.engineVer === 'V5.4') key.push(rec.engineVer);
   return JSON.stringify(key);
 }
 

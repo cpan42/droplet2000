@@ -1,5 +1,5 @@
 // Each note pairs one decision with a diagram. Keep copy short enough for the three-second cycle.
-import { BATTLE_CFG } from '../core/world.js';
+import { BATTLE_CFG, BRAKE_WINDOW_SECONDS, BRAKE_COOLDOWN, OVERPRESS_COOLDOWN, CLOUD_COOLDOWN, FLEET_COOLDOWN_RATE } from '../core/world.js';
 
 export function pauseNotes(side, t, touch) {
   const cfg = BATTLE_CFG;
@@ -111,14 +111,15 @@ export function pauseNotes(side, t, touch) {
       'Earn power on launch', 'The first launch from each manual box restores 6 power. Each crewed escape adds 2 more.', [t('首舰','First'), '+6', '+2 / ' + t('舰','ship')]);
     add('endgame', 'bars', '绝境时留意技能栏', '绝境深入后，三个技能的冷却速度提高到 1.38 倍。铸云约 9 秒就能再用。',
       'Watch the faster cooldowns', 'In Last Stand, skills recharge 1.38× as fast. Space can be ready again in about 9 seconds.',
-      [['Q', '≈5.8 s', .42], ['E', '≈7.2 s', .52], ['Space', '≈10.1 s', .73]]);
-    add('advanced', 'bars', '齐射也有机会打断冲刺', 'Q 暴击能打断水滴的锐角穿刺。若要稳妥掩护，别把希望全押在暴击上。',
-      'Interrupt a dash', 'A critical Q cancels an active dash. Save another way to cover the group in case the salvo does not crit.',
-      [['Q', '2.6 s', .65], ['Q ✦', '3.4 s', .85]]);
+      [['Q', BRAKE_COOLDOWN], ['E', OVERPRESS_COOLDOWN], ['Space', CLOUD_COOLDOWN]].map(([key, cd]) =>
+        [key, '≈' + (cd / FLEET_COOLDOWN_RATE).toFixed(1) + ' s', cd / CLOUD_COOLDOWN]));
+    add('advanced', 'bars', '红框一亮，立即按 Q', `前进四载人舰遭穿刺时，红框和双音最多提前 ${BRAKE_WINDOW_SECONDS} 秒预警。此时 Q 必定打断穿刺。其他时候需要暴击才能打断。`,
+      'Red brackets? Press Q', `Two tones warn of a Snap at a crewed Ahead Four ship up to ${BRAKE_WINDOW_SECONDS} s before impact. Q interrupts during the warning. Otherwise it takes a crit.`,
+      [['Q', BRAKE_WINDOW_SECONDS + ' s', .7], ['Q ✦', '26%', .26]]);
     add('advanced', 'range', '齐射需要附近有舰', 'Q 只能召集距水滴 2,200 km 以内的战舰。等它靠近舰群再下令。',
       'Check salvo range', 'Q needs ships within 2,200 km of the Droplet. Let it approach the fleet first.', '2,200 km');
-    add('advanced', 'keys', '别把齐射打在巨龙上', '银光巨龙持续期间，水滴会忽略减速。等白光退去再用 Q。',
-      'Wait out Silver Dragon', 'The Droplet ignores slows while Silver Dragon is active. Save Q until the burst ends.', ['Space', '···', 'Q']);
+    add('advanced', 'keys', '别把齐射打在巨龙上', '银光巨龙持续期间，水滴会忽略减速。若前进四亮红框，仍可按 Q 打断穿刺。',
+      'Wait out Silver Dragon', 'The Droplet ignores slows while Silver Dragon is active. Q can still stop a Snap during a red warning.', ['Space', '···', 'Q']);
     add('advanced', 'keys', '提前为金属云存算力', '开局有 50 点算力，刚好够用一次 Space。先用 Q 就得等回充。',
       'Keep a cloud in reserve', 'You start with exactly enough power for Space. Firing Q first means waiting for a recharge.', ['50', 'Q −30', '20']);
     add('strategy', 'martyrs', '铸云也要留意余舰', 'Space 优先征召未注液的机动舰。空闲舰不足 8 艘时，注液中的战舰也可能被选中。',

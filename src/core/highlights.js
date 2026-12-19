@@ -43,6 +43,7 @@ function collectFleetMoments(m, world) {
   while (m.cursor < escapes.length) {
     const e = escapes[m.cursor++];
     if (e.overGDead) continue;
+    if (e.brakeTick != null && !m.rescue) m.rescue = e;
     const km = Math.hypot(e.x1 - world.droplet.x, e.y1 - world.droplet.y);
     if (km <= 120 && (!m.close || km < m.close.km)) m.close = { ...e, km };
   }
@@ -69,9 +70,9 @@ function fleetClips(m, escapes, duration) {
   }
   const final = Number.isFinite(duration) && !escapes.length && { tick: duration };
   const candidates = [
-    ['close', m.close], ['cloud', m.cloud], ['formation', best],
+    ['rescue', m.rescue], ['close', m.close], ['cloud', m.cloud], ['formation', best],
     ['hero', escapes.find(e => e.isHero)], ['history', escapes[2]],
-    ['breakout', escapes[0]], ['escape', escapes.at(-1)], ['brake', m.brake], ['signal', final],
+    ['breakout', escapes[0]], ['escape', escapes.at(-1)], ['brake', !m.rescue && m.brake], ['signal', final],
   ];
   // One entry per instant. Also keep the bookends when there are many highlights.
   const byTick = new Map();

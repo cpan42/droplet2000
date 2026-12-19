@@ -1,5 +1,5 @@
 // Presentation only. No commands, simulation timers, RNG or changes to the fleet.
-import { ShipState } from '../core/world.js';
+import { ShipState, BRAKE_COST } from '../core/world.js';
 
 export function skillFailure(world, code) {
   const { droplet: d, cfg, fleetState: f } = world;
@@ -7,7 +7,7 @@ export function skillFailure(world, code) {
   if (fleet && !f.phase) return { key: 'guideLocked' };
   const [cost, cd] = {
     S: [cfg.skillCostSnap, 0], D: [cfg.skillCostDragon, d.dragonCd], F: [cfg.skillCostFlare, d.flareCd],
-    H: [30, f.pinSkillCd], R: [35, f.overpressSkillCd], Z: [50, f.cageSkillCd],
+    H: [BRAKE_COST, f.pinSkillCd], R: [35, f.overpressSkillCd], Z: [50, f.cageSkillCd],
   }[code];
   if (code === 'S' && d.snapDash?.active) return { key: 'guideActive' };
   const remaining = Math.max(cd, fleet ? 0 : d.skillGlobalCd, code === 'D' ? d.dragonTimer : 0);

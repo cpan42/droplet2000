@@ -27,7 +27,9 @@ A v1 record holds an ID, creation time, localized titles and notes, seed, player
 
 The recording’s `engineVer` (`ev` in DDR1) selects the flagship layout. V5.0 and V5.1 use the original fixed slots. V5.2 and later derive a separate random stream from the normalized seed. Playback, report reconstruction and the same-seed coach preserve the original layout. The arena verifies only current-engine recordings.
 
-Fleet replays through V5.2 retain the original 4.5/5.5 s cloud and impact extensions. V5.3 starts a fixed 4/5 s timer at first impact.
+Fleet replays through V5.2 retain the original 4.5/5.5 s cloud and impact extensions. Since V5.3 a fixed 4/5 s timer starts at first impact.
+
+V5.4 still records fleet Q as H. Replay reconstructs the 0.7 s interrupt window from relative motion. Only a confirmed crewed escape can produce a Clutch Rescue highlight. Fleet Q in V5.3 and earlier recordings retains its critical-hit requirement.
 
 Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
 
@@ -62,7 +64,7 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 ## Regression fixtures
 
-The V5.3 examples show a clean sweep and a Twin Lights rescue. In the Fleet replay, Bronze Age escapes at 00:52 and Quantum at 01:13. Watching the replay grants no achievements.
+The V5.4 examples show a clean sweep and a Twin Lights rescue. In the Fleet replay, Bronze Age escapes at 00:52 and Quantum at 01:13. Watching the replay grants no achievements.
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |

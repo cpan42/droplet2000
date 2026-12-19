@@ -3,14 +3,14 @@
 import {
   ShipState, createWorld, stepWorld,
   setDropletKillBox, setFleetBreakoutBox, evaluateBreakoutBox, evaluateKillBox,
-  commandFleetGlobalScatter, commandFleetAheadFour,
+  commandFleetGlobalScatter, commandFleetAheadFour, commandDropletSnapSkill, brakeTarget, BRAKE_COST,
 } from '../core/world.js';
 import { dispatchPlayerAction } from '../core/replay.js';
 
 const tour = ['status', 'skills', 'optics', 'map', 'zoom', 'pan'];
 const lessonOrder = {
   droplet: ['intro', ...tour, 'row', 'dragon', 'flare', 'chase', 'dash', 'return', 'finish'],
-  fleet: ['intro', 'arrival', ...tour, 'diversion', 'breakout', 'boost', 'brake', 'cloud', 'finish'],
+  fleet: ['intro', 'arrival', ...tour, 'diversion', 'breakout', 'boost', 'brake', 'cloud', 'rescue', 'finish'],
 };
 
 // At 60 Hz the two sides need different numbers of ticks to reach the same
@@ -20,7 +20,7 @@ const lessonActions = {
   chase: ['B'], dash: ['S', 'act-snap', 0.25], return: ['B', null, 1.45],
   diversion: ['O', null, 0.14], breakout: ['O', null, 0.14],
   boost: ['R', 'act-fleet-overpress', 1.35], brake: ['H', 'act-fleet-pin', 0.55],
-  cloud: ['Z', 'act-fleet-cage', 0.6],
+  cloud: ['Z', 'act-fleet-cage', 0.6], rescue: ['H', 'act-fleet-pin', 1],
 };
 
 export const LESSON_PAUSE_SECONDS = 0.65;
@@ -162,7 +162,7 @@ export function issueTrainingOrder(battle, step, coords) {
   battle.orderTick = world.tick;
   // Give the second squad 1.5 simulation seconds before the pursuit switches.
   if (step.id === 'breakout') battle.turnTick = world.tick + 90;
-  battle.signalTick = null;
+  if (step.id !== 'rescue') battle.signalTick = null;
   return true;
 }
 
@@ -251,6 +251,17 @@ export function advanceTraining(battle, step) {
       if (battle.signalTick == null && battle.targets.every(s => s.state === ShipState.AHEAD_FOUR)) {
         battle.signalTick = world.tick;
         step.pace = 2;
+      }
+      // The first salvo has recharged. Let the hunter reacquire a runner
+      // after the cloud clears, then freeze on the real interception cue.
+      if (battle.signalTick != null && !world.fleetState.cloudCage &&
+          world.fleetState.pinSkillCd <= 0 && world.fleetState.energy >= BRAKE_COST) {
+        if (!battle.pursuit) {
+          setDropletKillBox(world, ...groupBounds(battle.targets), true);
+          battle.pursuit = commandDropletSnapSkill(world);
+        }
+        const risk = brakeTarget(world);
+        if (risk && battle.targets.includes(risk.ship)) return true;
       }
       return false;
     default:

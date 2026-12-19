@@ -37,7 +37,7 @@ export const REPLAY_MAX_SAVED = 24;
 
 export function isLegacyReplay(rec) {
   // Supported recordings select their original flagship layout and cloud timing.
-  return Boolean(rec && !rec.featured && ![ENGINE_VER, 'V5.2', 'V5.1', 'V5.0'].includes(rec.engineVer));
+  return Boolean(rec && !rec.featured && ![ENGINE_VER, 'V5.3', 'V5.2', 'V5.1', 'V5.0'].includes(rec.engineVer));
 }
 
 export function createReplayRecorder({ seed, playerSide, difficulty }) {

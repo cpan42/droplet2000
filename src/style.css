@@ -5115,3 +5115,8 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   .settle-actions-main { order:-1; }
 }
 /* END Battle debrief */
+
+#act-fleet-pin.brake-alert {
+  border-color: #ff8870;
+  box-shadow: 0 0 0 2px #ff7659, 0 0 22px #fe523999;
+}

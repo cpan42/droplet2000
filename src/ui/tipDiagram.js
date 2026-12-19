@@ -1,3 +1,4 @@
+import { BRAKE_WINDOW_SECONDS } from '../core/world.js';
 import { GRADE_COLORS } from '../render/renderer.js';
 
 // Diagrams use the battle's own ship silhouettes, selection brackets and grade palette.
@@ -57,7 +58,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
     ship(x, y, 66, state, 1);
   }
   function box(x, y, w, h, grade = 'S') {
-    const color = GRADE_COLORS[grade];
+    const color = GRADE_COLORS[grade] || grade;
     g.fillStyle = color + '0b';
     g.fillRect(x, y, w, h);
     renderer.strokeBracketFrame(g, { minX: x, minY: y, maxX: x + w, maxY: y + h, w, h }, color, 1);
@@ -474,7 +475,7 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
       break;
     case 'strip':
       for (const [y, h, grade, speed] of [[45, 28, 'S', '1.30×'], [121, 72, 'C', '0.90×']]) {
-        const color = GRADE_COLORS[grade];
+        const color = GRADE_COLORS[grade] || grade;
         box(24, y - h / 2, 272, h, grade);
         for (let i = 0; i < 12; i++) ship(39 + i * 22, y, 21);
         label(grade, 323, y, color, 21);
@@ -556,20 +557,23 @@ export function drawTipDiagram(canvas, renderer, { art: id, data }, t, thumbnail
     case 'salvo':
     case 'cloud': {
       const salvo = id === 'salvo';
-      launch(337, 89, .87, true);
       if (salvo) {
+        exhaust(337, 89, signalRed, 'aheadFour');
+        box(295, 63, 84, 52, signalRed);
+        label(BRAKE_WINDOW_SECONDS + ' s', 337, 41, signalRed, 16);
         for (const y of [27, 89, 151]) {
           ship(74, y, 46, 'normal', 2);
           line(98, y, 207, 89, blue + '77');
           line(147, y + (89 - y) * .45, 172, y + (89 - y) * .68, blue, 2.5);
         }
       } else {
+        launch(337, 89, .87, true);
         for (let i = 0; i < 12; i++) glow(207 + Math.cos(i * 4) * 32, 89 + Math.sin(i * 4) * 31, '#d695653d', 39);
         ring(207, 89, 56, gold + '99');
       }
       droplet(207, 89);
       label(salvo ? 'Q' : 'Space', 207, 21, gold, 16);
-      label(salvo ? '32%  ·  2.6 s' : '4.5 s', 207, 160, white, 15);
+      label(salvo ? '32%  ·  2.6 s' : '4 s', 207, 160, white, 15);
       break;
     }
   }
