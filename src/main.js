@@ -1117,8 +1117,6 @@ function finishMatch() {
     Boolean(readCareer(platform).awards.contact);
   setFirstGuide(null);
   app.summary = computeMatchSummary(app.world);
-  app.replayAnimTime = 0;
-  app.activeSnapshot = null;
 
   // Auto-save completed battle to local "My Battles" vault!
   if (app.recorder && !app.replayPlayer.active) {
@@ -1216,6 +1214,8 @@ function finishDeparture() {
 }
 
 function enterSettlement() {
+  app.activeSnapshot = null;
+  app.replayAnimTime = 0;
   app.screen = 'settlement';
   if (!app.archivedReport) acquisition.first.report();
   if (!app.archivedReport && app.lastSavedRecord && !app.lastSavedRecord.featured) {
@@ -1939,8 +1939,6 @@ async function showBattleDetails(rec, button) {
     app.seed = rec.seed;
     app.difficulty = rec.difficulty;
     app.challengeInfo = null;
-    app.activeSnapshot = null;
-    app.replayAnimTime = 3;
     $('title-overlay').classList.add('hidden');
     $('battles-overlay').classList.add('hidden');
     enterSettlement();
@@ -2167,8 +2165,6 @@ function finishCoach(rec, report) {
   updateMyBattlesBadge();
   exitReplayPlayback();
   app.archivedReport = { ...report, lastSavedRecord: rec, coachOrigin };
-  app.activeSnapshot = null;
-  app.replayAnimTime = 3;
   enterSettlement();
   $('btn-settle-title').focus({ preventScroll: true });
 }
