@@ -157,8 +157,8 @@ function manualSkills(t, labels) {
           '多组舰船同时注液时施放，大幅推进所有蓝圈进度，并缩短进行中的黄圈倒计时。',
           'Best used with multiple active groups: boosts all blue rings and shortens gold countdowns.'))}
         ${skill('Space', spaceKey, labels.btnFleetCloudCage, t('盲视护航', 'Cloud Trap'), 50, 14, t(
-          '水滴逼近突围队时，牺牲 2–8 艘战舰铸云，命中后打断追击并通常困住水滴 4.5 秒。',
-          'Sacrifice 2–8 ships to cover a launch; a hit breaks pursuit and normally traps the Droplet for 4.5 seconds.'))}
+          '牺牲 2–8 艘战舰。首次命中致盲 4 秒，暴击 5 秒。后续撞击不续时。',
+          'Sacrifice 2–8 ships. The first hit blinds for 4s (5s on a crit). Later hits do not extend it.'))}
         <p class="tut-note tut-energy-note">${t('三项技能共用指挥算力；手动突围框首舰起飞（+6）与载人战舰逃逸（+2）可恢复算力。',
           'Shared command power; first launch per manual box (+6) and each crewed escape (+2) restore power.')}</p>
       </section>

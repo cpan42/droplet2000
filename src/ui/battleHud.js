@@ -1,5 +1,5 @@
 import { fleetLockSeconds } from '../render/fleetOpening.js';
-import { getActiveBreakoutBoxes } from '../core/world.js';
+import { CLOUD_COOLDOWN, getActiveBreakoutBoxes } from '../core/world.js';
 import { createBreakoutSlots } from './breakoutSlots.js';
 import { $, escapeHtml } from './dom.js';
 
@@ -41,7 +41,6 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
       addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, 'F');
       tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
     } else {
-      // V4.4 Zero-Overlap 3-Skill Triangle: Q EM Brake (30ϟ) | E Overpressure (35ϟ) | Space Kamikaze Cloud (50ϟ · 14s CD)!
       addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', 'H');
       addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', 'R');
       addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', 'Z');
@@ -204,10 +203,10 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
         if (locked) {
           setSkillBtnState(bCage, 'blocked', lockTxt, lockPct, 0);
         } else if (isActive) {
-          const maxT = fleetState.cloudCage.maxTimer || 4.5;
+          const maxT = fleetState.cloudCage.maxTimer;
           setSkillBtnState(bCage, 'active', `${fleetState.cloudCage.timer.toFixed(1)}s`, 0, (fleetState.cloudCage.timer / maxT) * 100);
         } else if (fleetState.cageSkillCd > 0) {
-          const pct = (1 - fleetState.cageSkillCd / 14.0) * 100;
+          const pct = (1 - fleetState.cageSkillCd / CLOUD_COOLDOWN) * 100;
           setSkillBtnState(bCage, 'cooling', `CD ${Math.ceil(fleetState.cageSkillCd)}s`, pct, pct);
         } else if (fleetState.energy < 50) {
           setSkillBtnState(bCage, 'no-energy', '50 ϟ', 0, (fleetState.energy / 50) * 100);
@@ -259,6 +258,8 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
           b: t.lang === 'en' && item.vars.bEn ? item.vars.bEn : item.vars.b,
         }
       : null;
+    // Cached pre-V5.3 critical events did not store their duration.
+    if (item.key === 'evFleetCritCage' && vars) vars.dur ??= 5.5;
     return t.t(item.key, vars);
   }
 

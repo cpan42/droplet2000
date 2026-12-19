@@ -72,7 +72,7 @@ At 78% resolved, the player gains a fourth channel. A group of 1–8 ships in an
 | --- | ---: | ---: | --- |
 | Q · EM Brake | 30 | 7.0 s | Up to 16 nearby ships interrupt pursuit. Active boosts can resist slowing |
 | E · Overpressure | 35 | 8.6 s | Clear stalls, advance preparation by 28 percentage points and shorten ignition |
-| Space · Cloud Blackout | 50 | 12.2 s | Sacrifice a group to break the lock and obscure the probe in a metal cloud |
+| Space · Cloud Blackout | 50 | 12.2 s | First impact breaks the lock and blinds for 4 s (5 s and +20 power on a critical hit). Later impacts do not extend it |
 
 ## Scores and rankings
 
@@ -93,7 +93,7 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 
 [Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time and earlier submission. Rankings and letter grades serve different purposes.
 
-V5.2 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
+V5.3 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
 
 ## After the battle
 

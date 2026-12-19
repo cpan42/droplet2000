@@ -29,7 +29,7 @@ import {
 import { MATCH_TICKS, createWorld, stepWorld, computeMatchSummary } from '../src/core/world.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
-import { getBuiltinCoachActions, verifySingleDailyItem } from './verifyDailyReplays.mjs';
+import { verifySingleDailyItem } from './verifyDailyReplays.mjs';
 
 function makeDdr1({
   seed = 'D-20261208',
@@ -914,21 +914,11 @@ async function runTests() {
 
   // 15. Deterministic 60Hz Replay Verifier:
   // (a) Built-in masterCoach replays (exact & near-clones) are automatically REJECTED!
-  // The bundled V5.1 demos belong to the old layout. Only current-engine runs
-  // can compete on this board. Check both sides against the pinned master runs.
+  const archived = JSON.parse(fs.readFileSync('tools/fixtures/ai-m03-v51.json', 'utf8'));
+  const verdict = verifySingleDailyItem({ ...archived, replayDdr1: encodeReplayToShareCode(archived) });
+  assert.equal(verdict.status, 'rejected');
+  assert.match(verdict.error, /Engine version mismatch/);
   for (const rec of FEATURED_REPLAYS) {
-    const verdict = verifySingleDailyItem({ ...rec, replayDdr1: encodeReplayToShareCode(rec) });
-    assert.equal(verdict.status, 'rejected');
-    assert.match(verdict.error, /Engine version mismatch/);
-  }
-  const { scenarios } = JSON.parse(fs.readFileSync('tools/balance-baseline.json', 'utf8'));
-  for (const [playerSide, seed] of [['droplet', 'REG-D-PRO'], ['fleet', 'REG-F-PRO']]) {
-    const summary = scenarios[playerSide + '_master'];
-    const rec = {
-      id: seed, playerSide, seed, engineVer: ENGINE_VER, exactTicks: summary.ticks,
-      actions: getBuiltinCoachActions(seed, playerSide),
-      summary: { ...summary, elapsedSec: Math.round(summary.ticks / 60) },
-    };
     const ddr1 = encodeReplayToShareCode(rec);
     const baseItem = {
       id: `test_${rec.id}`,

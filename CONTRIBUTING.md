@@ -34,6 +34,12 @@ git status --short
 
 Read the [rules](docs/GAME_DESIGN.md) and [replay contract](docs/REPLAY_SYSTEM.md) before changing simulation code. Check both sides. Investigate any changed result before considering a baseline update. Reserve `make test-update` for intentional balance changes and include the old and new results and the reason in the pull request.
 
+## Review master replays and training
+
+For engine or UI changes, check both factions’ master replays and practical training. Check first-match guidance, the tactical manual, demonstration targets, HUD cues and completion conditions. Report which examples and lessons needed updates and how you verified them.
+
+When a recording falls behind the current engine or stops demonstrating its intended tactic, run `node tools/recordMasterReplay.mjs`. Select new seeds if needed. Verify the outcomes, highlights and seeking in both languages. Update affected training sequences and the bilingual replay tables. Preserve the archived compatibility fixtures.
+
 ## Open a pull request
 
 Write the title and description in English. Explain the player impact, how you verified it and any remaining risks. Keep bilingual guides in sync. Wait for CI to pass before merging.

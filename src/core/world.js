@@ -7,7 +7,7 @@ import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
-export const ENGINE_VER = 'V5.2';
+export const ENGINE_VER = 'V5.3';
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;
@@ -950,6 +950,8 @@ export function createWorld({
   const aiPersonalities = ['barrage', 'early_scatter', 'multi_deepsea', 'decoy_master'];
 
   const world = {
+    // Reproduce pre-V5.3 recordings, including their staggered impact extensions.
+    legacyCloud: ['V5.0', 'V5.1', 'V5.2'].includes(engineVer),
     cfg,
     rng,
     grid,
@@ -1130,13 +1132,14 @@ export function recomputeSquadCentroids(world) {
       fl[f].alive = 0;
       fl[f].destroyed = 0;
       fl[f].escaped = 0;
+      fl[f].overGEscaped = 0;
     }
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       const bucket = fl[s.fleet];
       if (!bucket) continue;
       if (s.state === ShipState.ESCAPED) {
-        if (s.overGDead) bucket.overGEscaped = (bucket.overGEscaped || 0) + 1;
+        if (s.overGDead) bucket.overGEscaped++;
         else bucket.escaped++;
       } else if (s.state === ShipState.DESTROYED) bucket.destroyed++;
       else bucket.alive++;
@@ -1783,8 +1786,12 @@ export function commandFleetFeintBeacon(world) {
   return commandFleetOverpressure(world);
 }
 
-// Skill Space (50⚡, CD 14s): 舍身铸云 — 8 mid-range non-hero warships ANYWHERE on the map unconditionally ignite 120G Ahead Four
-// and streak across space into The Droplet to self-detonate, shattering its lock & trapping it in a 600u blind-wander Molten Cloud (4.5s; Crit: 680u · 5.5s + 20⚡)!
+export const CLOUD_COOLDOWN = 12.2;
+// The first impact starts the blackout. Later ships still detonate and break lock.
+export function cloudDuration(world, critical = false) {
+  return (critical ? 5 : 4) + (world.legacyCloud ? 0.5 : 0);
+}
+
 export function commandFleetCloudCage(world) {
   const { fleetState, droplet, ships } = world;
   if (fleetState.phase === 0 || fleetState.cageSkillCd > 0 || fleetState.energy < 50) return false;
@@ -1813,7 +1820,7 @@ export function commandFleetCloudCage(world) {
   const martyrs = pool.slice(0, Math.min(desiredCount, pool.length));
 
   fleetState.energy = Math.max(0, fleetState.energy - 50);
-  fleetState.cageSkillCd = 12.2;
+  fleetState.cageSkillCd = CLOUD_COOLDOWN;
   // Count actual launches, before assigning the interceptors. Never prune
   // or update boxes from diagnostics, since that would affect the simulation.
   fleetState.cloudCasts++;
@@ -1831,6 +1838,7 @@ export function commandFleetCloudCage(world) {
     fleetState.energy = Math.min(fleetState.energyMax, fleetState.energy + 20);
   }
 
+  const duration = cloudDuration(world, isCrit);
   const origins = [];
   for (let i = 0; i < martyrs.length; i++) {
     const s = martyrs[i].s;
@@ -1856,11 +1864,11 @@ export function commandFleetCloudCage(world) {
     origins,
   });
   if (isCrit) {
-    pushEvent(world, 'fleet_crit', { kind: 'cage', x: droplet.x, y: droplet.y, r: 680 });
+    pushEvent(world, 'fleet_crit', { kind: 'cage', x: droplet.x, y: droplet.y, r: 680, duration });
     pushEvent(world, 'energy_gain', { x: droplet.x, y: droplet.y, amount: 20 });
-    pushTelemetry(world, 'evFleetCritCage', { count: martyrs.length, r: 680 }, 'good');
+    pushTelemetry(world, 'evFleetCritCage', { count: martyrs.length, r: 680, dur: duration }, 'good');
   } else {
-    pushTelemetry(world, 'evFleetCloudCage', { count: martyrs.length, dur: '4.5' }, 'warn');
+    pushTelemetry(world, 'evFleetCloudCage', { count: martyrs.length, dur: duration }, 'warn');
   }
   return true;
 }
@@ -3113,7 +3121,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         if (distK <= 125 || s.kamikazeTimer <= 0) {
           const isCritK = Boolean(s.kamikazeCrit);
           const cageR = isCritK ? 680 : 600;
-          const cageDur = isCritK ? 5.5 : 4.5;
+          const cageDur = cloudDuration(world, isCritK);
           const bx = distK <= 200 ? droplet.x : s.x;
           const by = distK <= 200 ? droplet.y : s.y;
           s.kamikazeTimer = 0;
@@ -3136,7 +3144,9 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
           if (droplet.snapDash && droplet.snapDash.active) droplet.snapDash.active = false;
           if (fleetState.cloudCage) {
             fleetState.cloudCage.r = Math.max(fleetState.cloudCage.r, cageR);
-            fleetState.cloudCage.timer = Math.min(isCritK ? 5.8 : 4.8, Math.max(fleetState.cloudCage.timer + 0.30, cageDur * 0.80));
+            if (world.legacyCloud) {
+              fleetState.cloudCage.timer = Math.min(isCritK ? 5.8 : 4.8, Math.max(fleetState.cloudCage.timer + 0.30, cageDur * 0.80));
+            }
           } else {
             fleetState.cloudCage = {
               x: droplet.x,

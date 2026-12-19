@@ -1,4 +1,4 @@
-import { ENGINE_VER, stepWorld } from '../core/world.js';
+import { ENGINE_VER, cloudDuration, stepWorld } from '../core/world.js';
 import { updateDropletAI } from '../ai/dropletAI.js';
 import { updateFleetAI } from '../ai/fleetAI.js';
 import { createCoachState } from '../ai/masterCoach.js';
@@ -306,7 +306,7 @@ export function createReplayControls({
     if (tipEl) {
       const showTip = Boolean(rp.coachTipKey) && rp.coachTipAge > 0;
       tipEl.classList.toggle('hidden', !showTip);
-      if (showTip) tipEl.textContent = t.t(rp.coachTipKey);
+      if (showTip) tipEl.textContent = t.t(rp.coachTipKey, rp.coachTipKey === 'coachTipFleetAheadFour' ? { dur: cloudDuration(app.world) } : null);
     }
 
     document.querySelectorAll('.rep-spd-btn').forEach((b) => {

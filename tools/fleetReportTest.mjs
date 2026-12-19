@@ -1,7 +1,7 @@
 import { flagshipHistory } from '../src/config/quotes.js';
 import { HERO_SHIP_DEFS } from '../src/core/names.js';
 import assert from 'node:assert/strict';
-import { ENGINE_VER, createWorld, computeMatchSummary, ShipState } from '../src/core/world.js';
+import { ENGINE_VER, createWorld, computeMatchSummary, ShipState, stepWorld, commandFleetCloudCage } from '../src/core/world.js';
 import { isLegacyReplay, encodeReplayToShareCode, decodeReplayInput } from '../src/core/replay.js';
 import { battleClips, collectMoments, shipClip } from '../src/core/highlights.js';
 import { fleetRoster, reportScene, twinSignals } from '../src/core/fleetReport.js';
@@ -14,6 +14,32 @@ import { loadBattleReport } from '../src/core/reportLoader.js';
 
 // Both sides and DDR1 playback must agree on the rescue objectives before tick 1.
 assert.equal(ENGINE_VER, dailyVersion);
+// These two casts produce staggered impacts, one normal and one critical.
+for (const [seed, seconds] of [['CAST-1', 4], ['CAST-6', 5]]) {
+  const world = createWorld({ seed, playerSide: 'fleet' });
+  world.fleetState.phase = 1;
+  assert.ok(commandFleetCloudCage(world));
+  assert.equal(world.fleetState.energy, seconds === 5 ? 20 : 0);
+  assert.equal(world.fleetState.cageSkillCd, 12.2);
+  let firstHit, lastHit;
+  while (world.tick < 420) {
+    world.events.length = 0;
+    stepWorld(world);
+    if (world.events.some(e => e.type === 'kamikaze_impact')) {
+      firstHit ??= world.tick;
+      lastHit = world.tick;
+    }
+    const cloud = world.fleetState.cloudCage;
+    if (!firstHit) assert.equal(cloud, null);
+    else if (cloud) {
+      assert.equal(cloud.maxTimer, seconds);
+      assert.ok(Math.abs(cloud.timer - (seconds - (world.tick - firstHit) / 60)) < 1e-9);
+    } else break;
+  }
+  assert.ok(lastHit > firstHit);
+  assert.ok(Math.abs(world.tick - firstHit - seconds * 60) <= 1);
+}
+
 const layouts = new Set();
 const positions = HERO_SHIP_DEFS.map(() => new Set());
 for (let i = 0; i < 32; i++) {
@@ -42,6 +68,11 @@ for (let i = 0; i < 32; i++) {
   for (const h of heroes.slice(2)) {
     assert.ok(h.x < box.minX - 50 || h.x > box.maxX + 50 || h.y < box.minY - 72 || h.y > box.maxY + 72);
   }
+
+  const previous = { ...rec, engineVer: 'V5.2' };
+  assert.equal(isLegacyReplay(previous), false);
+  assert.notEqual(recordingKey(rec), recordingKey(previous));
+  assert.deepEqual(createReplayWorldInstance(previous).heroMap, live.heroMap);
 
   const old = { ...rec, engineVer: 'V5.1' };
   assert.equal(isLegacyReplay(old), false);
