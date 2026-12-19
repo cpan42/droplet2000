@@ -2,6 +2,7 @@ import {
   LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, createTrainingBattle, issueTrainingOrder, advanceTraining,
   trainingBoxSelection, frameTrainingOverview, frameTrainingBattle, trainingGroupRect, trainingResult, snapTrainingDrag,
 } from '../src/ui/training.js';
+import { lessonCopy } from '../src/ui/tutorial.js';
 import assert from 'node:assert/strict';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
@@ -185,6 +186,9 @@ for (const side of ['droplet', 'fleet']) {
     const battle = createTrainingBattle(side);
     const { world: w } = battle;
     assert.equal(w.ships.length, spawn.ships.length);
+    assert.equal(w.fleetState.energy, 50);
+    assert.equal(w.droplet.energy, spawn.droplet.energy);
+    assert.equal(w.cfg.energyRegenPerSec, spawn.cfg.energyRegenPerSec);
     for (const ship of w.ships) {
       const original = spawn.ships[ship.id];
       assert.ok(ship.x === original.x && ship.y === original.y, 'Training moved ship ' + ship.id);
@@ -228,8 +232,17 @@ for (const side of ['droplet', 'fleet']) {
           const opening = evaluateKillBox(w, ...rounded);
           assert.ok(opening.minX < 0 && opening.maxX > 0 && opening.minY < 0 && opening.maxY > 0);
           assert.ok(Math.max(r.width, r.height) >= 76 && Math.min(r.width, r.height) >= 18);
-          assert.equal(opening.grade, 'S');
+          assert.equal(opening.gradeKey, 'gradeS_strip');
+          assert.equal(trainingBoxSelection(battle, step, [-12, -18, 12, 18]).error, 'trainStrip');
           assert.equal(trainingBoxSelection(battle, step, [630, -285, 1070, -235]).error, 'trainAim');
+        }
+        if (step.id === 'chase' || step.id === 'return') {
+          assert.equal(trainingBoxSelection(battle, step, [-2000, -1000, 2000, 1000]).error, 'trainTight');
+        }
+        if (step.id === 'breakout') {
+          const [a, , , b] = battle.targets;
+          assert.deepEqual(trainingBoxSelection(battle, step, [a.x, a.y, b.x, b.y]),
+            { error: 'trainMiss', vars: { n: 1 } });
         }
         const selection = trainingBoxSelection(battle, step, step.id !== 'row' ? snapTrainingDrag(battle.targets, camera.zoom, rounded) : rounded);
         assert.ok(selection.coords, [side, width, selection.error]);
@@ -240,6 +253,12 @@ for (const side of ['droplet', 'fleet']) {
           assert.deepEqual(cropped, selection.coords);
           assert.deepEqual(snapTrainingDrag(battle.targets, camera.zoom, wrong), wrong);
         }
+      }
+      if (step.id === 'diversion' && i === 1) {
+        const [a, b] = [w.ships[0], w.ships[302]];
+        coords = trainingBoxSelection(battle, step, [a.x, a.y, b.x, b.y].map(Math.round)).coords;
+        assert.ok(coords);
+        assert.equal(evaluateBreakoutBox(w, ...coords).count, 12);
       }
       if (step.button && size) {
         for (let k = 0; k < [0, 6, 12][i % 3]; k++) stepWorld(w);
@@ -272,7 +291,7 @@ for (const side of ['droplet', 'fleet']) {
         assert.ok(battle.targets.some(s => s.id === w.fleetState.lastBrake.shipId));
       }
       if (step.id === 'brake') {
-        assert.ok(w.fleetState.energy < 50, 'The player should see the reserve refill');
+        assert.ok(w.fleetState.energy < 5 && !battle.supplied);
         assert.equal(w.fleetState.energyRegenPerSec, spawn.fleetState.energyRegenPerSec);
         const salvo = w.events.find(e => e.type === 'focus_pin_salvo');
         assert.equal(salvo.beams.length, 16);
@@ -328,7 +347,7 @@ for (const side of ['droplet', 'fleet']) {
       }
       if (step.id === 'diversion') {
         const [decoy] = w.fleetState.breakoutBoxes;
-        assert.equal(decoy.shipIds.length, 20);
+        assert.equal(decoy.shipIds.length, i === 1 ? 12 : 20);
         assert.equal(battle.targets.length, 5);
         assert.ok(droplet.y < before[3] && droplet.x < 0);
         assert.ok(battle.targets.every(s => s.x > 0 && !decoy.shipIds.includes(s.id)));
@@ -370,7 +389,8 @@ for (const side of ['droplet', 'fleet']) {
         if (step.id === 'boost') {
           assert.ok(distance > 600 && distance <= 650, 'Q should follow a visible approach');
         } else {
-          assert.ok(w.fleetState.energy >= 50, 'Do not prompt the cloud before it is affordable');
+          assert.ok(battle.supplied && w.fleetState.energy >= 50 && w.fleetState.energy < 60);
+          if (!size) assert.ok(Math.abs(w.fleetState.energy - 56.755) < 0.001);
           assert.ok(distance > 350 && distance <= 400, 'Space should be prompted near the group');
           assert.ok(targets.every(s => s.state === ShipState.DEEP_SEA_READY && s.readyCountdown > 1));
         }
@@ -383,18 +403,39 @@ for (const side of ['droplet', 'fleet']) {
   }
 }
 assert.ok(LESSON_PAUSE_SECONDS >= 0.5);
-assert.ok(demoSeconds.fleet[0] >= 3 && demoSeconds.fleet[0] <= 4);
+for (const side of ['fleet', 'droplet']) {
+  const first = trainingStep(side, trainingStep(side, 0).firstAction);
+  assert.match(lessonCopy(first, side, 'zh', 'trackpad').task, /左键/);
+  assert.match(lessonCopy(first, side, 'en', 'mouse').task, /right mouse button/);
+  const touch = lessonCopy(first, side, 'zh', 'touch');
+  assert.match(touch.task, /单指/);
+  assert.doesNotMatch([touch.q, touch.e, touch.space].join(''), /Q|E|Space/);
+}
 // Both drills hold for decisions. The pulse lets the near pass finish,
 // while the last fleet action must allow for the whole trip to the rim.
 for (const side of ['droplet', 'fleet']) {
   const bounds = side === 'fleet'
-    ? [[3, 4], [4, 5.5], [3.5, 5], [3.5, 5], [5, 8], [3, 5]]
+    ? [[1.5, 2.2], [2.4, 3], [3.5, 5], [3.5, 5], [5, 8], [3, 5]]
     : [[4, 5.5], [5, 7], [3.5, 5], [2, 2.5], [2.5, 3.5], [5, 8]];
   for (const [i, [min, max]] of bounds.entries()) {
     const seconds = demoSeconds[side][i];
     assert.ok(seconds >= min && seconds <= max, [side, i, seconds]);
   }
 }
+
+// A valid wide strip may not pay its clear bonus before Dragon. The original
+// pause would freeze this run at 25.85 energy, short of the 30 needed to Snap.
+const wide = createTrainingBattle('droplet');
+for (let i = 1; i <= 6; i++) {
+  const step = trainingStep('droplet', i, true);
+  const coords = i === 1 ? trainingBoxSelection(wide, step, [-775, -211, 15, -1]).coords : undefined;
+  if (i === 1) assert.ok(coords);
+  if (step.id === 'dash') assert.ok(wide.world.droplet.energy >= wide.world.cfg.skillCostSnap);
+  assert.ok(issueTrainingOrder(wide, step, coords));
+  while (!advanceTraining(wide, step)) wide.world.events.length = 0;
+  assert.ok(!wide.interrupted);
+}
+assert.equal(trainingResult(wide).count, 5);
 
 // An unexpected loss of the group cannot hang automatic playback.
 const lost = createTrainingBattle('fleet');

@@ -384,6 +384,8 @@ async function runDesktopPlaytest() {
       await cdp.waitForVisible('#hud[data-lesson="' + id + '"] #btn-live-guide-next');
       await cdp.waitForVisible('#first-guide-demo');
       const r = await guideBounds();
+      const expected = id === 'chase' ? '2/5' : '3/5';
+      if (!(await read('lesson-pace')).includes(expected)) throw new Error('Missing hunt progress ' + expected);
       await cdp.screenshot('00-droplet-' + id + '.png');
       await cdp.drag(r.left, r.top, r.right, r.bottom, 'right', 8);
     };
@@ -432,8 +434,12 @@ async function runDesktopPlaytest() {
     if (!/减速|slow/i.test(await read('live-guide-txt'))) throw new Error('Missing EM Brake slowdown guidance');
     await cdp.pressKey('q', 'KeyQ');
     await cdp.waitForVisible('#act-fleet-cage.lesson-focus');
+    if (!(await read('live-guide-txt')).includes('+50')) throw new Error('Training grant not disclosed');
     await cdp.pressKey(' ', 'Space');
-    await sleep(4900);
+    if (!/首次撞击|first impact/i.test(await read('live-guide-txt'))) throw new Error('Expected inbound ships');
+    await sleep(2100);
+    if (!/撞击成功|Impact!/i.test(await read('live-guide-txt'))) throw new Error('Expected first impact');
+    await sleep(2800);
     await cdp.screenshot('00-fleet-escape.png');
     await cdp.waitForVisible('#hud[data-lesson="rescue"] #act-fleet-pin.brake-alert.lesson-focus');
     const rescue = await read('live-guide-txt');
@@ -441,6 +447,12 @@ async function runDesktopPlaytest() {
       throw new Error('Missing paused rescue cue or live timing');
     }
     await cdp.screenshot('00-fleet-rescue.png');
+    const beforeDemo = await read('h-time-val');
+    await cdp.clickSelector('#btn-live-guide-next');
+    await cdp.waitForVisible('#live-guide-bar.review #btn-lesson-retry');
+    await cdp.clickSelector('#btn-lesson-retry');
+    await cdp.waitForVisible('#hud[data-lesson="rescue"] #act-fleet-pin.brake-alert.lesson-focus');
+    if (await read('h-time-val') !== beforeDemo) throw new Error('Retry did not restore warning time');
     await cdp.pressKey('q', 'KeyQ');
     await cdp.waitForVisible('#live-guide-bar.review #btn-live-guide-next');
     await cdp.clickSelector('#btn-live-guide-next');

@@ -1,27 +1,22 @@
 import { BRAKE_WINDOW_SECONDS } from '../core/world.js';
 import { trainingResult } from './training.js';
-import { platform } from '../core/platform.js';
 
-export function lessonCopy(step, side, lang, skipped = false) {
+export function lessonCopy(step, side, lang, input, skipped = 0) {
   const en = lang === 'en';
   const fleet = side === 'fleet';
-  const touch = platform.getViewport().isTouch;
-  const trackpad = !touch && Boolean(platform.getStorage('dd_trackpad', false));
+  const touch = input === 'touch';
+  const trackpad = input === 'trackpad';
   const pick = (zh, english) => en ? english : zh;
   const drag = touch ? pick('单指拖动', 'Drag one finger')
     : trackpad ? pick('按住左键拉框', 'Drag with the left button')
       : pick('按住鼠标右键拉框', 'Drag with the right mouse button');
-  const use = (key, zh, english) => touch ? pick('轻点「' + zh + '」', 'Tap ' + english) : pick('按下 ' + key, 'Press ' + key);
-  const prompt = {
-    dragon: use('Space', '银光巨龙', 'Silver Dragon'),
-    flare: use('E', '强光扫深海', 'Deep-Sea Flare'),
-    dash: use('Q', '锐角穿刺', 'Apex Snap'),
-    boost: use('E', '超压注液', 'Overpressure'),
-    rescue: use('Q', '电磁急停', 'EM Brake'),
-    brake: use('Q', '电磁急停', 'EM Brake'),
-    cloud: use('Space', '舍身铸云', 'Cloud Blackout'),
-  }[step.id];
-  const zoom = touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
+  const skill = (key, zh, english) => touch ? pick(zh, english) : key;
+  const q = fleet ? skill('Q', '电磁急停', 'EM Brake') : skill('Q', '锐角穿刺', 'Apex Snap');
+  const e = fleet ? skill('E', '超压注液', 'Overpressure') : skill('E', '强光扫深海', 'Deep-Sea Flare');
+  const space = fleet ? skill('Space', '舍身铸云', 'Cloud Blackout') : skill('Space', '银光巨龙', 'Silver Dragon');
+  const key = { dragon: space, flare: e, dash: q, boost: e, rescue: q, brake: q, cloud: space }[step.id];
+  const prompt = touch ? pick('轻点「' + key + '」', 'Tap ' + key) : pick('按下 ' + key, 'Press ' + key);
+  const zoom = trackpad ? pick('触控板双指缩放', 'Scroll to zoom') : touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
     : pick('滚动鼠标滚轮，向上放大、向下缩小', 'Scroll the mouse wheel up to zoom in or down to zoom out');
   const pan = touch ? pick('双指拖动画面', 'Drag with two fingers')
     : trackpad ? pick('按住右键或用方向键移图', 'Right-drag or use arrow keys to pan')
@@ -30,68 +25,63 @@ export function lessonCopy(step, side, lang, skipped = false) {
   const scenes = {
     intro: fleet ? {
       title: pick('调虎离山 · 双线突围', 'Draw the Droplet away'),
-      body: pick('两支编队，只有一枚水滴。先让 20 艘战舰佯动，再掩护另一翼的 5 艘战舰越过逃逸线。', 'Two squads. One Droplet. Draw it away with 20 ships and get five on the far flank across the escape line.'),
+      body: pick('先用大队引开水滴，再掩护另一翼的 5 艘战舰越过逃逸线。', 'Draw pursuit with a large group. Get five ships out on the far flank.'),
     } : {
       title: pick('驾驭水滴猎杀', 'Command the Droplet'),
-      body: pick('两翼同时突围。先切入舰阵，再转向截击即将点火的战舰，最后折返清场。', 'Two wings are breaking out. Cut into the formation, intercept the first launch, then double back.'),
+      body: pick('切入舰阵，拦截两翼准备突围的 5 艘战舰。', 'Pierce the formation. Intercept five ships on two flanks.'),
     },
     arrival: {
       title: pick('盲视入场 · 等待识破', 'First contact · Blind window'),
-      task: pick('舰队尚未发现水滴，指挥权暂时锁定。留意阵列中接连消失的战舰与上方战损。', 'The fleet has not detected the Droplet yet and orders are locked. Watch ships vanish and losses climb.'),
+      task: pick('发现水滴后才能下令。留意阵列缺口和上方战损。', 'Orders locked until detection. Watch ships vanish and losses rise.'),
     },
     status: {
       title: pick('上方战局状态栏', 'Top battle status bar'),
-      task: pick((fleet ? '水滴已现形，指挥权解锁。' : '') + '这里实时呈现用时、歼灭与逃逸数，三段色带代表三大舰队余兵；右上角可调音效、查手册或暂停。',
-        (fleet ? 'Droplet detected — command unlocked. ' : '') + 'Track elapsed time, losses, escapes, and the three fleet strength bars here. Audio, manual, restart, and pause sit on the right.'),
+      task: pick('上方显示用时、战损和逃逸数。色带代表三大舰队余兵。右上可暂停、查手册或调音效。', 'Track time, losses, escapes and fleet strength above. Pause, manual and audio are top right.'),
     },
     skills: {
       title: pick('下方技能与能量槽', 'Bottom skill dock & energy'),
-      task: pick('三项技能共用' + resource + '（ϟ）。冷却与缺能状态一目了然，' + (touch ? '实操时轻点按钮施放。' : '实操时按 Q、Space、E 或点击即可施放。'),
-        'All three skills share ' + resource + ' (ϟ) with clear ready, cooldown, and energy states. ' + (touch ? 'Tap a skill to cast.' : 'Press Q, Space, E, or click to cast.')),
+      task: pick('三项技能共用' + resource + '。' + (touch ? '轻点施放。' : '按 Q、Space、E 或点击施放。'),
+        'Skills share ' + resource + '. ' + (touch ? 'Tap to cast.' : 'Use Q, Space, E or click.')),
     },
     optics: {
       title: pick('左上光学放大镜', 'Upper-left optical scope'),
-      task: pick('实时紧跟水滴近距离观察穿刺与撞击细节。' + (touch ? '轻点下方按钮可切换倍率。' : '按 V 可随时切换联动缩放与超微距。'),
-        'Follows the Droplet up close to show pierces and impacts. ' + (touch ? 'Tap the zoom button below to switch modes.' : 'Press V anytime to toggle magnification.')),
+      task: pick('跟随水滴观察撞击。' + (touch ? '轻点切换倍率。' : '按 V 切换倍率。'), 'Watch impacts up close. ' + (touch ? 'Tap to zoom.' : 'Press V to zoom.')),
     },
     map: {
       title: pick('右下战术小地图', 'Lower-right tactical minimap'),
-      task: pick('白框标记当前视野，红蓝光点对应全局异动。' + (touch ? '轻点或拖动可瞬间切镜头。' : '左键点击或拖动快速移镜，按 M 可展开或收起。'),
-        'The white frame marks your viewport while colored pings flag breakouts. ' + (touch ? 'Tap or drag to jump the camera.' : 'Left-click or drag to jump the camera; press M to toggle.')),
+      task: pick('白框是当前视野。' + (touch ? '轻点或拖动移镜。' : '左键移镜，按 M 收放。'), 'White frame = current view. ' + (touch ? 'Tap or drag to pan.' : 'Click to pan. M toggles the map.')),
     },
     zoom: {
       title: pick('缩放视野 · 逃逸线', 'Zoom view · Escape ring'),
-      task: pick('试试' + zoom + '。外围 3,200 公里虚线大圆即为深空逃逸边界。',
-        'Try it now: ' + zoom + '. The dashed 3,200 km circle marks the deep-space escape boundary.'),
+      task: pick(zoom + '。3,200 公里虚线圆是逃逸线。', zoom + '. The dashed 3,200 km ring is the escape line.'),
     },
     pan: {
       title: pick('平移视野 · 巡视两翼', 'Pan camera · Check the flanks'),
-      task: pick('试试' + pan + '，巡视舰阵两翼。随时可点「复位视角」回到阵列中央。',
-        'Try it now: ' + pan + ' to inspect both flanks. Click Reset view anytime to recenter.'),
+      task: pick(pan + '，巡视两翼。点「复位视角」回到中央。', pan + ' to check both flanks. Reset view to recenter.'),
     },
     row: {
       title: pick('沿列切入舰阵', 'Enter along a ship row'),
       task: pick(drag + '，沿舰阵中部框出一条长带后松开。', drag + ' across the center row, then release.'),
-      done: pick('航迹已锁定，水滴正沿最优折线高速贯穿舰列。', 'Route locked. Watch the Droplet slice straight through the row.'),
+      done: pick('S 级长框！沿列穿刺提速，清空目标可回能。', 'S grade! Pierce faster and clear the box to regain energy.'),
     },
     dragon: {
       title: pick('密群清场 · 银光巨龙', 'Crowd surge · Silver Dragon'),
-      task: pick('水滴已扎进密集舰群！' + prompt + '，引燃燃料舱触发连锁殉爆。', 'The Droplet is deep in the crowd. ' + prompt + ' to ignite fuel cores in chain blasts.'),
+      task: pick('水滴已深入密集舰群，' + prompt + '。战舰越密，越容易连锁殉爆。', 'Ships are packed close. ' + prompt + ' here to chain explosions.'),
       done: pick('舰队四散。切入蓝圈，留意另一翼的单舰。', 'Closing on blue rings. Watch the far flank.'),
     },
     flare: {
       title: pick('另一翼告急', 'Threat on the far flank'),
-      task: pick('黄圈舰即将点火！' + prompt + '，同时压制两翼。', 'A gold ring! The far ship is about to launch. ' + prompt + ' to stall both wings.'),
+      task: pick('黄圈即将点火！' + prompt + '，让两翼的注液和点火都停下来。', 'Gold means launch is near! ' + prompt + ' to stall both flanks.'),
       done: pick('虚线表示停滞。趁机扫清身边的目标。', 'Dashed rings mean stalled. Finish the close pass.'),
     },
     chase: {
       title: pick('转向截击', 'Switch targets'),
-      task: pick('这边还在注液，另一翼即将点火！' + drag + '，锁定黄圈舰。', 'Only the far ship is ready to launch! ' + drag + ' around the gold ring.'),
+      task: pick('蓝圈仍在注液，远处黄圈即将点火。' + drag + '，只锁黄圈舰。', 'Blue rings are still filling. ' + drag + ' around the gold ring before launch.'),
       done: pick('目标锁定，注意点火。', 'Crossing the formation. Watch for ignition.'),
     },
     dash: {
       title: pick('截击前进四', 'Intercept at Ahead Four'),
-      task: pick('前进四！越线前还能拦截。' + prompt + '，追上它。', 'Ahead Four! It is still in reach until it crosses the escape line. ' + prompt + ' to catch it.'),
+      task: pick('拖尾出现，已进入前进四！压制无效，' + prompt + '，趁越线前追上它。', 'Engine trail! Flare cannot stop Ahead Four. ' + prompt + ' before it crosses the line.'),
       done: pick('锐角穿刺，追击加速中的目标。', 'Apex Snap closes the gap.'),
     },
     return: {
@@ -101,13 +91,13 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     diversion: {
       title: pick('第一框 · 佯动', 'Box 1 · Draw pursuit'),
-      task: pick('每个框占 1 个突围槽。' + drag + '，让 20 艘先注液，引开水滴。', 'Each box uses one breakout slot. ' + drag + ' around 20 ships to draw the Droplet away.'),
-      done: pick('水滴上钩了！看底栏，两个金色短格表示还有 2 个突围槽。', 'The Droplet took the bait. Two gold bars below mean two free slots.'),
+      task: pick('每框占 1 个突围槽。' + drag + '，选中约 20 艘引开水滴。', 'Each box uses one slot. ' + drag + ' to select roughly 20 decoys.'),
+      done: pick('留意白色航迹，水滴正转向佯动舰群。', 'Follow the white trail toward the decoys.'),
     },
     breakout: {
       title: pick('第二框 · 突围', 'Box 2 · Slip away'),
-      task: pick('还有 2 个突围槽，不用等。' + drag + '，让另一翼的 5 艘同时注液。', 'Two slots are still free. ' + drag + ' around the five ships on the far flank.'),
-      done: pick('两翼同时注液，还剩 1 个突围槽。整组起飞后就能腾出一槽。', 'Both wings are filling. One slot is free. Each group frees its slot when it launches.'),
+      task: pick('还有 2 个突围槽。' + drag + '，只选另一翼标出的 5 艘，避免触发快速回追。', 'Two slots free. ' + drag + ' around the five marked ships. Larger groups draw pursuit.'),
+      done: pick('两翼同时注液，还剩 1 个突围槽。整组起飞后归还一槽。', 'One slot left. Each group frees a slot at launch.'),
     },
     boost: {
       title: pick('双线提速 · 超压注液', 'Boost both boxes'),
@@ -116,27 +106,27 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     brake: {
       title: pick('迎头阻击 · 电磁急停', 'Slow the hunter · EM Brake'),
-      task: pick('水滴逼近！' + prompt + '，让水滴减速，给小队争取注液时间。', prompt + ' to slow the Droplet and buy time for injection.'),
-      done: pick('水滴减速了！等算力恢复到 50 点，准备铸云。', 'Droplet slowed! Wait for 50 power to cast Cloud Blackout.'),
+      task: pick('水滴逼近！' + prompt + '减速。冷却 7 秒，期间无法打断穿刺。', prompt + ' to slow it. During the 7s cooldown you cannot interrupt a Snap.'),
+      done: pick('水滴已减速。实战想铸云，须提前留出 50 点算力。', 'Slowed. In battle, save 50 power for Cloud Blackout.'),
     },
     cloud: {
       title: pick('绝境护航 · 舍身铸云', 'Final cover · Cloud Blackout'),
-      task: pick('算力已足，水滴逼近黄圈！' + prompt + '，用金属云致盲水滴，掩护点火。', 'Power ready. The Droplet is closing in. ' + prompt + ' to blind it and cover launch.'),
-      done: pick('水滴已致盲，突围小队准备前进四！', 'Droplet blinded! Prepare for Ahead Four.'),
+      task: pick('演练补给 +50 算力。' + prompt + '，派战舰撞击水滴，掩护黄圈舰。', 'Training only: +50 power. ' + prompt + ' to send ships to ram the Droplet.'),
+      done: pick('拦截舰正冲向水滴，首次撞击才会致盲。', 'Interceptors closing in. The first impact blinds the Droplet.'),
     },
     rescue: {
       title: pick('电磁急停进阶 · 打断穿刺', 'EM Brake · Stop the Snap'),
-      task: pick(`前进四战舰亮起红框，警报响两声！再${prompt}，打断穿刺。教学已暂停，实战最多 ${BRAKE_WINDOW_SECONDS} 秒。`,
-        `Red brackets and two tones! ${prompt} again to stop the Snap. Training paused. Up to ${BRAKE_WINDOW_SECONDS} s in battle.`),
+      task: pick(`急停已恢复！看到红框、听到两声警报，${prompt}打断穿刺。已暂停，实战最多 ${BRAKE_WINDOW_SECONDS} 秒。`,
+        `Brake ready! Red brackets, two tones! ${prompt} to stop the Snap. Paused. Up to ${BRAKE_WINDOW_SECONDS} s in battle.`),
       done: pick('穿刺已打断！等 5 艘战舰全部越过逃逸线。', 'Snap interrupted! Watch all five ships cross the line.'),
     },
     finish: {
       title: pick(skipped ? '演练结束' : '演练圆满完成', skipped ? 'Practice ended' : 'Training complete'),
       body: pick(fleet
-        ? '突围槽通常有 3 个，绝境时增至 4 个。两组各 6 艘以上时，间隔超过 3 秒再下令，或留 50 点算力铸云掩护。'
+        ? '突围槽通常有 3 个，绝境时增至 4 个。两组都达 6 艘时，错开 3 秒以上可避免水滴快速回追。'
         : '优先拦截黄圈舰。实战中遇到红线，框选另一翼，用穿刺躲开撞击。',
         fleet
-          ? 'Gold bars mark free slots (3, or 4 in Last Stand). For two groups of 6+, wait over 3s between orders or save 50 power for Cloud Blackout.'
+          ? '3 slots, 4 in Last Stand. Space two groups of 6+ over 3s apart to avoid a faster response.'
           : 'Prioritize gold rings. In battle, dodge red attack lines by boxing the other flank and using Snap.'),
     },
   };
@@ -154,6 +144,7 @@ export function lessonCopy(step, side, lang, skipped = false) {
   }
   return {
     ...scenes[step.id],
+    drag, q, e, space,
     phaseLabel,
     action: step.id === 'zoom' ? zoom : step.id === 'pan' ? pan : step.box ? drag : prompt,
     view: touch
@@ -177,14 +168,14 @@ export function renderLessonKeys(element, text, lang = 'zh') {
   }));
 }
 
-export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
+export function renderLiveOnboardingBeat(step, scene, lang, input, skipped) {
   const side = scene.world.playerSide;
   const el = id => document.getElementById(id);
   const en = lang === 'en';
   const fleet = side === 'fleet';
   const intro = step.id === 'intro';
   const final = step.id === 'finish';
-  const copy = lessonCopy(step, side, lang, skipped);
+  const copy = lessonCopy(step, side, lang, input, skipped);
   el('onboarding-overlay').dataset.side = side;
   el('ob-badge').textContent = scene.interrupted ? (en ? 'Training interrupted' : '演练中断') : copy.badge;
   el('ob-title').textContent = copy.title;
@@ -226,6 +217,7 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
     const { count, total } = trainingResult(scene);
     const secs = Math.max(1, Math.round(scene.world.tick / 60));
     const kills = scene.world.stats.destroyed;
+    const actions = step.index - step.firstAction;
     const stats = [
       {
         label: en ? (fleet ? 'Breakout goal' : 'Intercept goal') : (fleet ? '突围目标' : '拦截目标'),
@@ -233,13 +225,13 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
         accent: true,
       },
       {
-        label: en ? 'Drill battle' : '演练战损',
+        label: fleet ? (en ? 'Fleet losses' : '舰队损失') : (en ? 'Destroyed' : '共歼灭'),
         value: en ? `${kills} · ${secs}s` : `${kills} 舰 · ${secs}s`,
       },
       {
         label: en ? 'Status' : '结业评估',
         value: skipped
-          ? (en ? 'Guided demo' : '演示通过')
+          ? (en ? 'Manual ' : '亲自完成 ') + (actions - skipped) + '/' + actions
           : (en ? 'Combat ready' : '已掌握核心'),
       },
     ];
@@ -268,32 +260,26 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
           : '阻止载人舰逃逸。航程越短、连穿越长，得分越高。');
     goalBox.replaceChildren(goalTag, goalText);
 
-    const touch = platform.getViewport().isTouch;
-    const trackpad = !touch && Boolean(platform.getStorage('dd_trackpad', false));
-    const boxAct = touch ? (en ? 'Drag' : '单指拉框') : trackpad ? (en ? 'Left-drag' : '左键拉框') : (en ? 'Right-drag' : '右键拉框');
+    const { drag, q, e, space } = copy;
     const lines = fleet
-      ? (en
-          ? [
-              `Draw pursuit with a large box, then send 4–5 ships on the far flank.`,
-              `${touch ? 'EM Brake' : 'Q'} slows the Droplet. On red brackets, it also stops the Snap.`,
-              `${touch ? 'Overpressure' : 'E'} boosts all boxes. ${touch ? 'Cloud Blackout' : 'Space'} covers launch.`,
-            ]
-          : [
-              `先拉大框引敌，再在另一翼框选 4–5 艘突围。`,
-              `${touch ? '电磁急停' : 'Q '}让水滴减速，红框亮起时还能打断穿刺。`,
-              `${touch ? '超压注液' : 'E '}给所有突围框提速，${touch ? '舍身铸云' : 'Space 铸云'}掩护点火。`,
-            ])
-      : (en
-          ? [
-              `${boxAct} a narrow row of ships to earn an S-grade box for higher speed and energy.`,
-              'Press Space inside dense crowds to ignite fuel cores in chain explosions.',
-              'E stalls blue and gold rings. After ignition, box the ship and press Q to intercept.',
-            ]
-          : [
-              `${boxAct}沿舰列拉出细长 S 级框，维持最高航速并回复推进能量。`,
-              '冲入密集舰群后按 Space 开启银光巨龙，触发连锁殉爆高效清场。',
-              '按 E 压制蓝圈和黄圈。前进四不受压制，重新框选后按 Q 追击。',
-            ]);
+      ? (en ? [
+          'Draw pursuit, then send 4–5 ships on the far flank.',
+          `${q} slows pursuit. On red brackets it stops the Snap.`,
+          `${e} boosts all groups. Save 50 power for ${space}.`,
+        ] : [
+          '先拉大框引敌，再在另一翼框选 4–5 艘突围。',
+          `${q} 可减速，红框亮起时还能打断穿刺。`,
+          `${e} 给两翼提速。为 ${space} 预留 50 点算力。`,
+        ])
+      : (en ? [
+          `${drag} along a row for S grade and extra speed.`,
+          `Use ${space} in crowds to chain explosions.`,
+          `${e} stalls blue and gold rings. After ignition, box and use ${q}.`,
+        ] : [
+          `${drag}，沿舰列拉长。S 级框提速，清框回能。`,
+          `冲入密集舰群后用 ${space} 触发连锁殉爆。`,
+          `${e} 压制蓝圈和黄圈。点火后框选目标，用 ${q} 追击。`,
+        ]);
     takeaways.replaceChildren(...lines.map(line => {
       const li = document.createElement('li');
       renderLessonKeys(li, line, lang);
@@ -315,8 +301,8 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
 
   el('ob-note').classList.toggle('hidden', !intro);
   el('ob-note').textContent = en
-    ? 'Live practice battle · Faster fill & recharge · No score or replay saved'
-    : '实景教学战局 · 加快注液与回能 · 不计入战绩与录像';
+    ? '6 actions · Training only · No score or replay'
+    : '6 步实操 · 演练不计入战绩与录像';
   el('btn-ob-home').textContent = en ? 'Title screen' : '返回主界面';
   el('btn-ob-skip').classList.toggle('hidden', final);
   el('btn-ob-skip').textContent = en ? 'Skip & play' : '跳过并开局';
@@ -332,8 +318,8 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
   if (scene.interrupted) {
     el('ob-title').textContent = en ? 'Practice interrupted' : '演练中断';
     el('ob-body').textContent = en
-      ? 'The group missed its timing window. Retry the drill cleanly or jump straight into a real match.'
-      : '演练小队错过了最佳时机，你可以重新演练这一局，或直接进入正式对局。';
+      ? 'Missed the window. Retry or start a match.'
+      : '错过时机。可以重新演练或进入实战。';
     el('btn-ob-play-fleet').textContent = en ? 'Retry drill' : '重新演练';
   }
   el('btn-ob-open-tut').textContent = en ? 'Field manual' : '翻阅战术手册';
