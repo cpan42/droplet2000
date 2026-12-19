@@ -305,7 +305,7 @@ export function reportChart(canvas, scene) {
     c.textAlign = 'right';
     c.font = '15px sans-serif';
     let y = -225;
-    for (const [fate, zh, en] of [['sunk', '名舰摧毁', 'Destroyed'], ['escaped', '名舰逃脱', 'Escaped'], ['lost', '名舰过载', 'Over-G']]) {
+    for (const [fate, zh, en] of [['sunk', '名舰摧毁', 'Destroyed'], ['escaped', '名舰逃逸', 'Escaped'], ['lost', '名舰过载', 'Over-G']]) {
       if (!markers.some(s => s.fate === fate)) continue;
       c.fillStyle = fateColor[fate];
       c.fillText((scene.lang === 'en' ? en : zh) + '  ○', 322, y);

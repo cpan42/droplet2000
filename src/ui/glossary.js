@@ -28,13 +28,13 @@ export function glossaryNotes(t) {
   add('states', '点火倒计时 · 黄圈', 'Ignition · Gold ring',
     '注液完成后转为黄色圆弧并逐渐缩短，通常 ' + cfg.deepSeaIgniteTime + ' 秒后自动点火起飞。黄圈越短，留给水滴拦截的时间越少。',
     'Once filled, a shrinking gold arc counts down ' + cfg.deepSeaIgniteTime + ' seconds to automatic launch. Shorter arcs mean less time to intercept.',
-    ['gold', 1, '3 s', 'gold', .33, '1 s', '→'], '黄环 黄色圆圈 金圈 yellow ring countdown');
+    ['gold', 1, cfg.deepSeaIgniteTime + ' s', 'gold', 1 / cfg.deepSeaIgniteTime, '1 s', '→'], '黄环 黄色圆圈 金圈 yellow ring countdown');
   add('states', '前进四', 'Ahead Four',
-    '战舰以 120 G 加速突围，前 2 秒尾焰发红，随后转白。水滴仍可追击；载人战舰抵达逃逸线或飞满 ' + cfg.aheadFourEscapeDuration + ' 秒即算逃逸。',
+    '战舰以 120 G 加速突围，前 2 秒尾焰发红，随后转白。水滴仍可追击；载人舰抵达逃逸线或飞满 ' + cfg.aheadFourEscapeDuration + ' 秒即算逃逸。',
     'A 120 G escape burn: red exhaust for 2 s, then white. Still interceptable until it reaches the escape ring or flies ' + cfg.aheadFourEscapeDuration + ' s.',
     ['red', 0, '0–2 s', 'flight', 0, '2 s +', '→'], '尾焰 红光 红焰 白焰 120G ahead 4 a4 exhaust');
   add('states', '过载死舰 †', 'Overload casualty †',
-    '深海准备未完成就强行进入前进四，过载会让全舰遇难。暗紫尾焰的空舰即使脱离战场也不计入活舰逃逸，战报单列在 † 下。',
+    '深海准备未完成就强行进入前进四，过载会让全舰遇难。暗紫尾焰的空舰即使脱离战场也不计入逃逸数，战报单列在 † 下。',
     'A premature launch kills the unprotected crew. The empty hull still flies with a violet trail and is listed separately under †.',
     ['flight', 0, t('载人', 'Crewed'), 'violet', 0, t('死舰 †', 'Lost †')], '死亡舰 紫色尾焰 暗紫 过载 失控 死舰 over-g dead ship violet purple');
   add('abandoned', '弃舰', 'Abandoned ship',
@@ -45,15 +45,15 @@ export function glossaryNotes(t) {
   // 2. Battlefield & command mechanics (7)
   category = 'mechanics';
   add('blind', '盲视期', 'Opening blind spot',
-    '舰队开场尚未察觉水滴，前 15 秒战局时间以 1.5 倍速推进（实际约 10 秒）或战损超 18% 时水滴显形、指挥权解锁。',
-    'Before spotting the Droplet, the fleet cannot issue orders. Command unlocks after 15 battle seconds (~10 s at 1.5×) or 18% losses.',
+    '开场以 1.5 倍速推进，倒计时 10 秒对应战局 15 秒。倒计时结束或战损超过 18% 时，水滴显形，指挥权解锁。',
+    'The 10 s countdown spans 15 battle seconds at 1.5×. The Droplet appears and command unlocks at zero or when losses exceed 18%.',
     null, '傲慢 僵直 隐匿 盲视窗口 hubris lock');
   add('heroes', '名舰', 'Named ships',
-    '六艘原著传奇名舰中，量子号和青铜时代号注液快 18%，青铜时代号前进四还快 22%。每艘名舰载人逃逸额外加 600 分。',
-    'Among six named ships, Quantum and Bronze Age fill 18% faster, and Bronze Age flies 22% faster in Ahead Four. Each crewed escape adds 600 points.',
+    '六艘原著传奇名舰中，量子号和青铜时代号注液快 18%，青铜时代号前进四还快 22%。每艘名舰载人突围为舰队加 600 分。',
+    'Among six named ships, Quantum and Bronze Age fill 18% faster, and Bronze Age flies 22% faster in Ahead Four. Each named ship saved earns 600 extra points.',
     null, '量子号 青铜时代号 方舟号 北方号 万年鲲鹏号 爱因斯坦号 quantum bronze age ark northern eternal roc einstein hero');
   add('zoom', '逃逸线', 'Escape ring',
-    '缩小视野可见半径 3,200 km 的虚线大圆。普通机动无法越界；载人战舰进入前进四后抵达圆周，立即计为成功逃逸。',
+    '缩小视野可见半径 3,200 km 的虚线大圆。普通机动无法越界；前进四抵达圆周即可脱险，不必飞满时长。',
     'Zoom out to see the 3,200 km dashed circle. Ordinary flight turns back here, while a crewed Ahead Four ship escapes on contact.',
     null, '战场边界 逃逸圈 外环 大圆 boundary');
   add('grade', '猎杀框评级', 'Kill box grades',
@@ -65,8 +65,8 @@ export function glossaryNotes(t) {
     'Each box uses one slot. Gold bars show free slots. A slot clears when the group launches or is lost. Manual orders can replace auto boxes. At ≤22% remaining, three slots become four.',
     3, '槽位 金色短格 自动框 可用突围槽 突围槽已满 free slots auto');
   add('decoy', '突围框与热信号', 'Breakout grades & heat',
-    '舰队常规阶段紧框 4–12 艘易拿 S 级（1.24× 注液、74% 才暴露）；大框或距水滴不足 950 km 会产生高热信号，可用于声东击西。',
-    'Tight boxes of 4–12 earn S grade (1.24× fill, hidden until 74%). Wide boxes or groups within 950 km emit high heat—useful as decoys.',
+    '常规阶段紧框 4–12 艘易拿 S 级，注液速度为 1.24 倍。距水滴至少 950 km 且未被强光扫描时，S 框到 74% 才暴露。',
+    'Tight boxes of 4–12 can earn S (1.24× fill). At least 950 km away, S boxes stay hidden until 74% unless scanned.',
     null, '隐蔽 高热 诱饵 侦测 暴露 S级 突围框评级 槽位 stealth');
   add('last', '绝境期', 'Last stand',
     '余舰 ≤22% 时解锁第 4 个突围槽，紧框 1–8 艘可获 S 级（1.34× 注液）。余舰低于 18% 后，技能冷却提速至 1.38 倍。',
@@ -84,12 +84,12 @@ export function glossaryNotes(t) {
     'Spend ' + cfg.skillCostSnap + ' energy to dash. Box a distant fleeing ship before pressing Q, or cast inside a box to lunge at urgent breakouts.',
     null, '水滴Q 突进 冲刺 dash');
   add('states', '强光扫深海 · E', 'Deep-Sea Flare · E',
-    '全图照出突围舰群并清除当前减速；未免疫的蓝圈回退 20% 并暂停 ' + cfg.flareDeepSeaStall + ' 秒，黄圈退回 86% 蓝圈。',
-    'Reveals launch groups across the field and clears slows. Non-immune blue rings lose 20% and stall ' + cfg.flareDeepSeaStall + ' s; gold reverts to 86% blue.',
+    '全图扫描并清除减速。未免疫的蓝圈最多回退 20 个百分点，暂停 ' + cfg.flareDeepSeaStall + ' 秒。黄圈退回 86% 蓝圈，暂停 1.95 秒。',
+    'Reveals launches and clears slows. Non-immune blue rings lose up to 20 percentage points and stall ' + cfg.flareDeepSeaStall + ' s. Gold returns to 86% blue and stalls 1.95 s.',
     ['gold', .4, t('点火中', 'Ignition'), 'stall', .86, '86%', 'E'], '水滴E 压制 扫描 闪光');
   add('states', '斩矛', 'Spear cut',
-    '水滴直接撞毁已进入前进四的战舰即为斩矛，每次立刻回收 ' + cfg.energyRewardSpearCut + ' 点推进能量，并在战报额外加 320 分。',
-    'A direct intercept on a ship in Ahead Four restores ' + cfg.energyRewardSpearCut + ' propulsion energy and awards 320 bonus points.',
+    '水滴直接撞毁已进入前进四的战舰即为斩矛，每次立刻回收 ' + cfg.energyRewardSpearCut + ' 点推进能量。',
+    'A direct intercept on a ship in Ahead Four restores ' + cfg.energyRewardSpearCut + ' propulsion energy.',
     ['red', 0, '+20 ϟ', 'flight', 0, '+20 ϟ'], '前进四截杀 推进能量 spearcuts');
   add('salvo', '电磁急停 · Q', 'EM Brake · Q',
     `最多 16 艘战舰齐射，通常将水滴降至原速的 32%，持续 2.6 秒。前进四载人舰亮红框时，最多有 ${BRAKE_WINDOW_SECONDS} 秒按 Q 打断穿刺。只有载人舰成功突围才算极限救援。`,
@@ -104,22 +104,22 @@ export function glossaryNotes(t) {
     'Sacrifices 2–8 ships to rush the Droplet. Impact breaks its active hunt box and creates a blinding metal cloud.',
     'Space', '舰队大招 自牺牲 空格 指挥算力');
   add('cloud', '致盲金属云', 'Blinding metal cloud',
-    '舍身铸云命中后形成的高密度残骸云，打断水滴锁定。首次撞击致盲 4 秒，暴击 5 秒并返还 20 算力。后续撞击不续时。',
-    'The first hit breaks the lock and blinds the Droplet for 4s (5s and +20 power on a crit). Later hits do not extend it.',
+    '指挥舰队时，首次命中致盲 4 秒，暴击 5 秒，后续撞击不续时。操控水滴时，被撞致盲 2 秒，保留猎杀指令。',
+    'As Fleet, the first hit blinds for 4 s (5 on a crit). Hits do not extend it. As Droplet, you lose sight for 2 s but keep your orders.',
     null, '迷航 困住 致盲 金属云 暴击');
 
   // 4. Report & scoring (4)
   category = 'scoring';
-  add('boats', '有生逃逸', 'Crewed escapes',
-    '成功脱离战场且船员存活的战舰数，是人类舰队核心胜负指标（过载死舰单列在 † 后，不计入活舰逃逸）。',
-    'Ships leaving the battle with living crews—the fleet’s core metric. Overloaded hulls appear separately under †.',
-    true, '已逃逸 活舰 获救人数 救生艇 †');
-  add('bars', '均舰航程与效率分', 'Distance per kill',
-    '水滴总航程除以已歼灭舰数。歼灭 50 艘以上开始结算效率加分——少走折返路、均舰航程越短，相同战果下总分越高。',
-    'Total Droplet travel divided by kills. Above 50 kills, shorter travel per kill earns a larger efficiency bonus for the same result.',
-    [['95 km', '100%', 1], ['178 km', '50%', 82 / 165], ['260 km', '0%', 0]], '平均航程 邮差效率 效率分 航程加分 连穿 km/kill');
+  add('boats', '载人舰突围', 'Crewed escapes',
+    '只计船员生还的战舰。水滴看逃逸数，越少越好。舰队看突围数，越多越好。过载死舰另计。',
+    'Only ships with living crews count. Minimize escapes as Droplet and maximize them as Fleet.',
+    true, '已逃逸 载人舰 获救人数 救生艇 †');
+  add('bars', '航程效率', 'Distance per kill',
+    '水滴总航程除以歼灭数。歼灭至少 50 艘后，平均每舰航程越短，效率越高。少放走 1 艘载人舰胜过所有战术加分。',
+    'Distance per kill affects efficiency from 50 kills onward. One fewer escape outweighs all tactical bonuses.',
+    [['95 km', '100%', 1], ['178 km', '50%', 82 / 165], ['260 km', '0%', 0]], '平均航程 航程效率 效率分 航程加分 连穿 km/kill');
   add('ranks', '战局评级 · SSS', 'Battle rank · SSS',
-    '水滴需歼灭 ≥1,880 艘且活舰逃逸 ≤2 艘；人类舰队需护送 ≥120 艘活舰逃逸。全场清空或满 ' + MATCH_SECONDS / 60 + ' 分钟时结算。',
+    '水滴需歼灭 ≥1,880 艘且载人舰逃逸 ≤2 艘；人类舰队需护送 ≥120 艘载人舰突围。全场清空或满 ' + MATCH_SECONDS / 60 + ' 分钟时结算。',
     'Droplet needs ≥1,880 kills and ≤2 crewed escapes; Fleet needs ≥120 crewed escapes. Matches end on field clear or at ' + MATCH_SECONDS / 60 + ' min.',
     null, '评分 结算 分数 等级 排名 score');
   add('keys', '每日竞技场与录像码', 'Daily Arena & replay code',

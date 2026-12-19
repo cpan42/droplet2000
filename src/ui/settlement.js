@@ -111,9 +111,9 @@ export function demoComparison(s, baseline, words) {
   const fleet = s.playerSide === 'fleet';
   const delta = s.escaped - baseline.escaped;
   const verb = fleet ? '救出' : '放跑';
-  const result = delta === 0 ? (fleet ? '突围数相同' : '逃脱数相同')
+  const result = delta === 0 ? (fleet ? '突围数相同' : '逃逸数相同')
     : 'AI ' + (delta > 0 ? '多' : '少') + verb + ' ' + Math.abs(delta) + ' 艘';
-  const unit = fleet ? words(' 艘突围', ' saved') : words(' 艘逃脱', ' escaped');
+  const unit = fleet ? words(' 艘突围', ' saved') : words(' 艘逃逸', ' escaped');
   const signed = n => (n > 0 ? '+' : '') + n.toLocaleString();
   const line = r => r.rank + ' · ' + r.escaped + unit + ' · ' + r.score.toLocaleString() + words(' 分', ' pts');
   return {

@@ -13,7 +13,7 @@ const shipNumbers = [
 const shipFlags = ['decoyExposed', 'overGDead', 'escapeCritChecked', 'kamikazeCrit', 'hitFuelCore'];
 const checkpointStride = 180;
 
-function captureClipPoint(world, actionIdx) {
+export function captureClipPoint(world, actionIdx) {
   const { cfg, heroMap, ships, grid, rng, events, telemetryHistory, replay, ...state } = world;
   const values = new Float64Array(ships.length * (shipNumbers.length + 1));
   let i = 0;

@@ -1368,6 +1368,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 .tour[data-lesson="zoom"] .mouse #live-guide-txt strong::before {
   background: linear-gradient(currentColor, currentColor) center 2px / 3px 7px no-repeat;
 }
+#guide-start.mouse.left::before,
 .tour[data-lesson="pan"] .mouse #live-guide-txt strong::before {
   transform: scaleX(-1);
 }
@@ -1613,11 +1614,10 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
     letter-spacing: .02em;
   }
   .lesson-instruction { flex: 1 1 100%; }
-  .lesson-heading { gap: 6px; margin-bottom: 2px; }
+  .lesson-heading { gap: 6px; margin-bottom: 2px; flex-wrap: wrap; }
   #lesson-stage { margin: 0; font-size: 11.5px; letter-spacing: .03em; }
-  #lesson-pace { display: none; }
   #lesson-view { margin-top: 2px; font-size: 11px; }
-  .lesson-actions { width: 100%; justify-content: flex-end; }
+  .lesson-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
   .live-guide-bar .pip-mini-btn { padding-inline: 7px; }
 }
 @media (max-height: 480px) {

@@ -4,11 +4,13 @@
 
 ## The opening
 
-Choose the Droplet to contain the fleet or command the Joint Fleet to save crews. Normal play uses a shared ruleset. A seed fixes the entry vector and initial formation. The opening quote waits for Space, Enter, a click or a tap. Training uses a separate `TUT-01` match. Each full lesson has 14 steps, or eight without the shared tour. Once you finish the six shared HUD and camera steps, both sides open with just their own lessons. Choose **Review HUD tour** to bring the tour back.
+Choose the Droplet to contain the fleet or command the Joint Fleet to save crews. Normal play uses a shared ruleset. A seed fixes the entry vector and initial formation. The opening quote waits for Space, Enter, a click or a tap. Training uses a separate `TUT-01` match. The Droplet lesson has 14 steps and the fleet lesson has 15, including its opening wait for command. Skipping the shared tour leaves eight and nine steps respectively. Once you finish the six shared HUD and camera steps, both sides open with just their own lessons. Choose **Review HUD tour** to bring the tour back.
 
-In the Droplet drill, four ships prepare on one flank while a lone ship on the other turns gold. Press E once to stall both groups, box the lone ship and use Q after it enters Ahead Four. Box the remaining ships to double back. The drill ends when all five targets are destroyed.
+Each side has six actions. After a demonstration you can retry that action before giving the next order. The recap tracks how many you completed yourself.
 
-The fleet drill starts with first contact. Box 20 ships to draw the Droplet toward one flank, then box five ships on the opposite flank while the first group is still preparing. Overpressure boosts both groups. Brake and blind the returning Droplet to cover the five ships. After the cloud clears, the Droplet dashes again. Training pauses at the red brackets so you can press Q to interrupt. The drill ends once all five crews escape. In a live match the Droplet may choose a different target.
+In the Droplet drill, draw a narrow S-grade box along at least 12 ships in the center. Clear it to recover energy. Press E to stall both flanks and finish the two ships on your route. The drill pauses about 0.7 seconds before a lone ship on the far flank ignites. Box it. Once it enters Ahead Four and you have 30 energy, press Q. Double back for the two ships still preparing. Destroy all five to finish the drill.
+
+The fleet drill starts with first contact. Box about 20 ships to draw the Droplet toward one flank, then box five ships on the opposite flank while the first group is still preparing. Overpressure boosts both groups. Press Q to slow the returning Droplet. Brake takes seven seconds to recharge. Both training and live matches start with 50 power. The drill grants an extra 50 before Cloud Blackout. Save that power yourself in live play. Press Space to send interceptors. The first impact blinds the Droplet. After the cloud clears, the Droplet dashes again. Training pauses at the red brackets so you can press Q to interrupt. The drill ends once all five crews escape. In a live match the Droplet may choose a different target.
 
 The 100 × 20 grid contains 40 squadrons of 50 ships. The Asian, North American and European fleets start with 800, 650 and 550 ships respectively. The dashed circle is the 3,200 km escape boundary. A crew must survive an Ahead Four breakout to count as a living escape.
 
@@ -49,7 +51,7 @@ Auto-sweep uses 0.78×. Propulsion starts at 55/100 and recovers 3.25 per second
 | Skill | Cost | Effect |
 | --- | ---: | --- |
 | Q · Apex Snap | 30 | Dash at 2,450 km/s to intercept a target |
-| E · Deep-Sea Flare | 25 | Reveal for 4.8 s, set preparation back 20 percentage points and stall it for 2.6 s, with 14 s immunity per ship and 13.6 s cooldown |
+| E · Deep-Sea Flare | 25 | Reveal for 4.8 s, blue loses up to 20 percentage points and stalls for 2.6 s, gold returns to 86% blue and stalls for 1.95 s, with 14 s immunity per ship and 13.6 s cooldown |
 | Space · Silver Dragon | 65 | Gain 1.18× speed and ignite debris for 4.3 s, with a 7.4 s cooldown |
 
 ## Joint Fleet

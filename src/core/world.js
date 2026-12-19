@@ -1929,9 +1929,9 @@ export function commandFleetCloudCage(world) {
   } else if (isCrit) {
     pushEvent(world, 'fleet_crit', { kind: 'cage', x: droplet.x, y: droplet.y, r: 680, duration });
     pushEvent(world, 'energy_gain', { x: droplet.x, y: droplet.y, amount: 20 });
-    pushTelemetry(world, 'evFleetCritCage', { count: martyrs.length, r: 680, dur: duration }, 'good');
+    pushTelemetry(world, 'evFleetCritCage', { count: martyrs.length }, 'good');
   } else {
-    pushTelemetry(world, 'evFleetCloudCage', { count: martyrs.length, dur: duration }, 'warn');
+    pushTelemetry(world, 'evFleetCloudCage', { count: martyrs.length }, 'warn');
   }
   return true;
 }
@@ -3216,8 +3216,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
           });
           // Disrupt the current lock. Keep manual orders for the player to resume.
           droplet.flareTimer = 0;
-          if (world.coordinatedFleet) pushTelemetry(world, 'evEnemyCloudHit', null, 'warn');
-          else droplet.activeBox = null;
+          if (!world.coordinatedFleet) droplet.activeBox = null;
           droplet.currentTargetId = -1;
           if (droplet.snapDash && droplet.snapDash.active) droplet.snapDash.active = false;
           if (fleetState.cloudCage) {
@@ -3226,6 +3225,8 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
               fleetState.cloudCage.timer = Math.min(isCritK ? 5.8 : 4.8, Math.max(fleetState.cloudCage.timer + 0.30, cageDur * 0.80));
             }
           } else {
+            if (world.coordinatedFleet) pushTelemetry(world, 'evEnemyCloudHit', null, 'warn');
+            else pushTelemetry(world, 'evFleetCloudHit', { dur: cageDur }, 'good');
             fleetState.cloudCage = {
               x: droplet.x,
               y: droplet.y,

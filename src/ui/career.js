@@ -10,7 +10,7 @@ function careerNode(tag, css, text) {
 
 function bestLine(side, best, en) {
   if (side === 'fleet') return en ? best.escaped + ' saved' : best.escaped + ' 艘突围';
-  return en ? best.escaped + ' escaped' : best.escaped + ' 艘逃脱';
+  return en ? best.escaped + ' escaped' : best.escaped + ' 艘逃逸';
 }
 
 export function renderBestLines(store, t) {
@@ -159,7 +159,7 @@ export function momentTitle(clip, t) {
     hero: 'Flagship saved', history: 'Third ship through', breakout: 'First breakout',
     formation: clip.count + ' ships in 10 seconds', brake: 'EM Brake', rescue: 'Clutch rescue', signal: 'Final transmission',
   } : {
-    ship: '成功突围', sunk: '最后的信号', close: '极限逃脱', cloud: '舍身铸云',
+    ship: '成功突围', sunk: '最后的信号', close: '极限突围', cloud: '舍身铸云',
     hero: '名舰脱险', history: '第三艘突围', breakout: '首舰突围',
     formation: '集群突围 · 10 秒内 ' + clip.count + ' 艘', brake: '电磁急停', rescue: '极限救援', signal: '最后一次通讯',
   };

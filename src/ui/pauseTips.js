@@ -35,7 +35,7 @@ export function createPauseTips(renderer) {
   toggle.addEventListener('click', () => setPlaying(!playing));
 
   return {
-    open(side, lang, touch) {
+    open(side, lang, touch, trackpad) {
       translate = (zh, en) => lang === 'en' ? en : zh;
       document.getElementById('pause-tip-label').textContent = side === 'fleet'
         ? translate('舰队 · 战术提示', 'Fleet · Tactics') : translate('水滴 · 战术提示', 'Droplet · Tactics');
@@ -43,7 +43,7 @@ export function createPauseTips(renderer) {
       prev.setAttribute('aria-label', translate('上一条提示', 'Previous tip'));
       next.setAttribute('aria-label', translate('下一条提示', 'Next tip'));
       const last = notes?.[index].title;
-      notes = pauseNotes(side, translate, touch);
+      notes = pauseNotes(side, translate, touch, trackpad);
       // Pick unused openers without drawing from the simulation RNG.
       let pool = starts.get(side);
       const eligible = i => i !== pool?.previous && notes[i].title !== last;

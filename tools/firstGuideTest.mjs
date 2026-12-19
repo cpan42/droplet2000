@@ -2,6 +2,9 @@ import {
   LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, createTrainingBattle, issueTrainingOrder, advanceTraining,
   trainingBoxSelection, frameTrainingOverview, frameTrainingBattle, trainingGroupRect, trainingResult, snapTrainingDrag,
 } from '../src/ui/training.js';
+import { glossaryNotes } from '../src/ui/glossary.js';
+import { pauseNotes } from '../src/ui/pauseNotes.js';
+import { lessonCopy } from '../src/ui/tutorial.js';
 import assert from 'node:assert/strict';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
@@ -21,6 +24,26 @@ import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
   assert.equal(availableBreakoutSlots([manual, manual, manual], 4), 1);
 }
 
+for (const side of ['droplet', 'fleet']) {
+  for (const en of [false, true]) {
+    const t = (zh, english) => en ? english : zh;
+    if (side === 'fleet') {
+      const ignition = glossaryNotes(t).find(n => n.data?.[0] === 'gold' && n.data[3] === 'gold');
+      const boost = pauseNotes(side, t, false).find(n => n.data?.[0] === 'gold' && n.data[3] === 'gold');
+      assert.equal(ignition.data[2], BATTLE_CFG.deepSeaIgniteTime + ' s');
+      assert.equal(boost.data[2], ignition.data[2]);
+    }
+    for (const trackpad of [false, true]) {
+      const notes = pauseNotes(side, t, false, trackpad);
+      const order = notes.find(n => n.art === (side === 'fleet' ? 'breakout' : 'strip'));
+      assert.match(order.body, trackpad ? /左键|Left-drag/ : /右键|Right-drag/);
+      assert.match(notes.find(n => n.art === 'quick').body, trackpad ? /左键|left-click/i : /右键|right-click/i);
+      assert.match(notes.find(n => n.art === 'pan').body, trackpad ? /右键|Right-drag/ : /左键|Left/);
+      assert.doesNotMatch(JSON.stringify(notes), /[+]320/);
+    }
+  }
+}
+
 // The retinal clock and skill labels count down in real seconds in live play and full replays at 1×.
 {
   const world = createWorld({ playerSide: 'fleet', seed: 'CLOCK' });
@@ -29,6 +52,9 @@ import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
   assert.equal(fleetOpeningRate(null), 1);
   assert.equal(fleetOpeningRate(opening), 1.5);
   assert.equal(fleetLockSeconds(world, null), 15);
+  const clock = pauseNotes('fleet', zh => zh, false).find(n => n.art === 'keys' && n.title.includes('开场'));
+  assert.deepEqual(clock.data.map(Number), [0, 0.5, 1].map(fraction =>
+    fleetLockSeconds({ ...world, tick: world.fleetState.awakeTick * fraction }, opening)));
   for (let tick = 0; tick < 900; tick++) {
     world.tick = tick;
     assert.equal(fleetLockSeconds(world, opening), (900 - tick) / (60 * fleetOpeningRate(opening)));
@@ -185,6 +211,9 @@ for (const side of ['droplet', 'fleet']) {
     const battle = createTrainingBattle(side);
     const { world: w } = battle;
     assert.equal(w.ships.length, spawn.ships.length);
+    assert.equal(w.fleetState.energy, 50);
+    assert.equal(w.droplet.energy, spawn.droplet.energy);
+    assert.equal(w.cfg.energyRegenPerSec, spawn.cfg.energyRegenPerSec);
     for (const ship of w.ships) {
       const original = spawn.ships[ship.id];
       assert.ok(ship.x === original.x && ship.y === original.y, 'Training moved ship ' + ship.id);
@@ -212,6 +241,7 @@ for (const side of ['droplet', 'fleet']) {
     for (let index = first; index < full.total - 1; index++) {
       const step = trainingStep(side, index);
       let coords;
+      if (step.box) frameTrainingBattle(camera, w);
       if (step.box && size) {
         const r = step.id !== 'row' ? trainingGroupRect(battle.targets, camera, true) : guideRect(w, camera, null, true);
         inView(r);
@@ -223,6 +253,22 @@ for (const side of ['droplet', 'fleet']) {
         const b = camera.screenToWorld(Math.round(r.left + r.width), Math.round(r.top + r.height));
         const drag = i % 2 ? [b.x, b.y, a.x, a.y] : [a.x, a.y, b.x, b.y];
         const rounded = drag.map(Math.round);
+        if (step.id === 'row') {
+          const opening = evaluateKillBox(w, ...rounded);
+          assert.ok(opening.minX < 0 && opening.maxX > 0 && opening.minY < 0 && opening.maxY > 0);
+          assert.ok(Math.max(r.width, r.height) >= 76 && Math.min(r.width, r.height) >= 18);
+          assert.equal(opening.gradeKey, 'gradeS_strip');
+          assert.equal(trainingBoxSelection(battle, step, [-12, -18, 12, 18]).error, 'trainStrip');
+          assert.equal(trainingBoxSelection(battle, step, [630, -285, 1070, -235]).error, 'trainAim');
+        }
+        if (step.id === 'chase' || step.id === 'return') {
+          assert.equal(trainingBoxSelection(battle, step, [-2000, -1000, 2000, 1000]).error, 'trainTight');
+        }
+        if (step.id === 'breakout') {
+          const [a, , , b] = battle.targets;
+          assert.deepEqual(trainingBoxSelection(battle, step, [a.x, a.y, b.x, b.y]),
+            { error: 'trainMiss', vars: { n: 1 } });
+        }
         const selection = trainingBoxSelection(battle, step, step.id !== 'row' ? snapTrainingDrag(battle.targets, camera.zoom, rounded) : rounded);
         assert.ok(selection.coords, [side, width, selection.error]);
         coords = selection.coords;
@@ -232,6 +278,12 @@ for (const side of ['droplet', 'fleet']) {
           assert.deepEqual(cropped, selection.coords);
           assert.deepEqual(snapTrainingDrag(battle.targets, camera.zoom, wrong), wrong);
         }
+      }
+      if (step.id === 'diversion' && i === 1) {
+        const [a, b] = [w.ships[0], w.ships[302]];
+        coords = trainingBoxSelection(battle, step, [a.x, a.y, b.x, b.y].map(Math.round)).coords;
+        assert.ok(coords);
+        assert.equal(evaluateBreakoutBox(w, ...coords).count, 12);
       }
       if (step.button && size) {
         for (let k = 0; k < [0, 6, 12][i % 3]; k++) stepWorld(w);
@@ -264,7 +316,7 @@ for (const side of ['droplet', 'fleet']) {
         assert.ok(battle.targets.some(s => s.id === w.fleetState.lastBrake.shipId));
       }
       if (step.id === 'brake') {
-        assert.ok(w.fleetState.energy < 50, 'The player should see the reserve refill');
+        assert.ok(w.fleetState.energy < 5 && !battle.supplied);
         assert.equal(w.fleetState.energyRegenPerSec, spawn.fleetState.energyRegenPerSec);
         const salvo = w.events.find(e => e.type === 'focus_pin_salvo');
         assert.equal(salvo.beams.length, 16);
@@ -291,6 +343,11 @@ for (const side of ['droplet', 'fleet']) {
       if (!size) demoSeconds[side].push(seconds + (step.lastAction ? LESSON_RESULT_SECONDS : LESSON_PAUSE_SECONDS));
       if (step.id === 'cloud') {
         assert.ok(inFlight);
+        const cast = w.telemetryHistory.find(e => ['evFleetCloudCage', 'evFleetCritCage'].includes(e.key));
+        const impacts = w.telemetryHistory.filter(e => e.key === 'evFleetCloudHit');
+        assert.equal(impacts.length, 1);
+        assert.ok(cast && impacts[0].tick > cast.tick);
+        assert.equal(impacts[0].vars.dur, cast.key === 'evFleetCritCage' ? 5 : 4);
         assert.deepEqual(computeMatchSummary(w).fleetOrders, { maxBoxes: 2, clouds: 1, covered: 1 });
         assert.ok(battle.signalTick && w.tick > battle.signalTick);
         assert.ok(droplet.snapDash.active);
@@ -320,7 +377,7 @@ for (const side of ['droplet', 'fleet']) {
       }
       if (step.id === 'diversion') {
         const [decoy] = w.fleetState.breakoutBoxes;
-        assert.equal(decoy.shipIds.length, 20);
+        assert.equal(decoy.shipIds.length, i === 1 ? 12 : 20);
         assert.equal(battle.targets.length, 5);
         assert.ok(droplet.y < before[3] && droplet.x < 0);
         assert.ok(battle.targets.every(s => s.x > 0 && !decoy.shipIds.includes(s.id)));
@@ -340,20 +397,30 @@ for (const side of ['droplet', 'fleet']) {
         assert.ok(targets.every(s => s.state === ShipState.DEEP_SEA_PREP && !s.deepSeaStallTimer &&
           s.prepProgress >= 0.06 && s.prepProgress < 0.5));
       }
+      if (step.id === 'flare') {
+        // Switch only when the nearby pass is complete and one real countdown is urgent.
+        const runner = targets.at(-1);
+        assert.ok(runner.state === ShipState.DEEP_SEA_READY && runner.readyCountdown > 0 && runner.readyCountdown <= 0.7);
+        assert.equal(trainingResult(battle).count, 2);
+        assert.ok(targets.slice(0, 2).every(s => s.state === ShipState.DEEP_SEA_PREP && s.deepSeaStallTimer === 0));
+      }
       if (step.id === 'chase') {
+        assert.equal(targets.at(-1).readyCountdown, 0);
         assert.equal(targets.at(-1).state, ShipState.AHEAD_FOUR);
         assert.equal(droplet.currentTargetId, targets.at(-1).id);
       }
       if (step.id === 'dash') {
         assert.equal(targets.at(-1).state, ShipState.DESTROYED);
-        assert.ok(battle.targets.length && battle.targets.every(s => s.x < 0));
+        assert.equal(battle.targets.length, 2);
+        assert.ok(battle.targets.every(s => s.x < 0));
       }
       if (step.id === 'boost' || step.id === 'brake') {
         const distance = Math.min(...targets.map(s => Math.hypot(s.x - droplet.x, s.y - droplet.y)));
         if (step.id === 'boost') {
           assert.ok(distance > 600 && distance <= 650, 'Q should follow a visible approach');
         } else {
-          assert.ok(w.fleetState.energy >= 50, 'Do not prompt the cloud before it is affordable');
+          assert.ok(battle.supplied && w.fleetState.energy >= 50 && w.fleetState.energy < 60);
+          if (!size) assert.ok(Math.abs(w.fleetState.energy - 56.755) < 0.001);
           assert.ok(distance > 350 && distance <= 400, 'Space should be prompted near the group');
           assert.ok(targets.every(s => s.state === ShipState.DEEP_SEA_READY && s.readyCountdown > 1));
         }
@@ -366,18 +433,49 @@ for (const side of ['droplet', 'fleet']) {
   }
 }
 assert.ok(LESSON_PAUSE_SECONDS >= 0.5);
-assert.ok(demoSeconds.fleet[0] >= 3 && demoSeconds.fleet[0] <= 4);
-// Both drills hold for decisions. The pulse leads directly to retargeting,
+for (const side of ['fleet', 'droplet']) {
+  for (let i = 0; i < trainingStep(side, 0).total; i++) {
+    const step = trainingStep(side, i);
+    for (const lang of ['zh', 'en']) {
+      for (const input of ['mouse', 'trackpad', 'touch']) {
+        const { task, action } = lessonCopy(step, side, lang, input);
+        if (action) assert.ok(task?.includes(action), [step.id, lang, input, action]);
+        else assert.ok(!step.code, step.id);
+      }
+    }
+  }
+  const first = trainingStep(side, trainingStep(side, 0).firstAction);
+  assert.match(lessonCopy(first, side, 'zh', 'trackpad').task, /左键/);
+  assert.match(lessonCopy(first, side, 'en', 'mouse').task, /right mouse button/);
+  const touch = lessonCopy(first, side, 'zh', 'touch');
+  assert.match(touch.task, /单指/);
+  assert.doesNotMatch([touch.q, touch.e, touch.space].join(''), /Q|E|Space/);
+}
+// Both drills hold for decisions. The pulse lets the near pass finish,
 // while the last fleet action must allow for the whole trip to the rim.
 for (const side of ['droplet', 'fleet']) {
   const bounds = side === 'fleet'
-    ? [[3, 4], [4, 5.5], [3.5, 5], [3.5, 5], [5, 8], [3, 5]]
-    : [[4, 5.5], [5, 7], [0.65, 1], [3.5, 5], [2, 3.5], [5, 7]];
+    ? [[1.5, 2.2], [2.4, 3], [3.5, 5], [3.5, 5], [5, 8], [3, 5]]
+    : [[4, 5.5], [5, 7], [3.5, 5], [2, 2.5], [2.5, 3.5], [5, 8]];
   for (const [i, [min, max]] of bounds.entries()) {
     const seconds = demoSeconds[side][i];
     assert.ok(seconds >= min && seconds <= max, [side, i, seconds]);
   }
 }
+
+// A valid wide strip may not pay its clear bonus before Dragon. The original
+// pause would freeze this run at 25.85 energy, short of the 30 needed to Snap.
+const wide = createTrainingBattle('droplet');
+for (let i = 1; i <= 6; i++) {
+  const step = trainingStep('droplet', i, true);
+  const coords = i === 1 ? trainingBoxSelection(wide, step, [-775, -211, 15, -1]).coords : undefined;
+  if (i === 1) assert.ok(coords);
+  if (step.id === 'dash') assert.ok(wide.world.droplet.energy >= wide.world.cfg.skillCostSnap);
+  assert.ok(issueTrainingOrder(wide, step, coords));
+  while (!advanceTraining(wide, step)) wide.world.events.length = 0;
+  assert.ok(!wide.interrupted);
+}
+assert.equal(trainingResult(wide).count, 5);
 
 // An unexpected loss of the group cannot hang automatic playback.
 const lost = createTrainingBattle('fleet');
