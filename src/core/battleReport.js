@@ -8,6 +8,7 @@ import { collectMoments, battleClips } from './highlights.js';
 export function createReplayWorldInstance(rec) {
   const w = createWorld({
     seed: rec.seed,
+    engineVer: rec.engineVer,
     playerSide: rec.playerSide,
     difficulty: rec.difficulty,
   });

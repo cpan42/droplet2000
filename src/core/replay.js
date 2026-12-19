@@ -36,8 +36,8 @@ export const REPLAY_STORAGE_KEY = 'dd_my_battles_v1';
 export const REPLAY_MAX_SAVED = 24;
 
 export function isLegacyReplay(rec) {
-  // V5.0 and V5.1 share battle physics. Only the Droplet score changed.
-  return Boolean(rec && !rec.featured && rec.engineVer !== ENGINE_VER && rec.engineVer !== 'V5.0');
+  // V5.0/5.1 still reproduce with the original flagship slots.
+  return Boolean(rec && !rec.featured && ![ENGINE_VER, 'V5.1', 'V5.0'].includes(rec.engineVer));
 }
 
 export function createReplayRecorder({ seed, playerSide, difficulty }) {

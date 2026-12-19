@@ -1,5 +1,6 @@
 // Personal results are independent of the 24 recent replays. Copy and ranking
 // awards use separate signals and never create personal battle records.
+import { HERO_SHIP_DEFS } from './names.js';
 import { utcDateKey, prevUtcDateKey } from './rng.js';
 
 const CAREER_KEY = 'dd_career_v1';
@@ -64,14 +65,24 @@ export const medals = [
   ['beacon', 'fleet', '灯塔', 'Beacon', '掩护一艘名舰突围', 'Save a named flagship', s => s.heroEscaped >= 1],
   ['earth', 'fleet', '星舰地球', 'Starship Earth', '单局突围 120 艘或以上', 'Save at least 120 ships', s => s.escaped >= 120],
   ['dawn', 'fleet', '改写历史', 'Rewrite History', '单局突围 200 艘或以上', 'Save at least 200 ships', s => s.escaped >= 200],
-  ['twinLights', 'fleet', '两点微光', 'Twin Lights', '在同一局中护送青铜时代号和量子号载人逃逸', 'Save both Bronze Age and Quantum with their crews in one battle', s => s.survivorPair, true],
-  ['lone', 'fleet', '幸存者', 'Sole Survivor', '仅有 1 艘载人战舰突围', 'Finish with exactly 1 crewed ship saved', s => s.escaped === 1, true],
+  ['twinLights', 'fleet', '两点微光', 'Twin Lights', '同局护送量子号和青铜时代号载人突围', 'Save Quantum and Bronze Age with their crews in one battle', s => s.survivorPair],
+  ['firstTruth', 'fleet', '最早的真相', 'First to Know', '同局护送北方号和万年鲲鹏号载人突围', 'Save Northern and Eternal Roc with their crews in one battle',
+    s => s.savedFlagships?.includes('northern') && s.savedFlagships.includes('kunpeng')],
+  ['noSacrifice', 'fleet', '无需牺牲', 'No Sacrifice', '护送爱因斯坦号载人突围', 'Save Einstein with its crew', s => s.savedFlagships?.includes('einstein')],
+  ['lastLight', 'fleet', '孤灯不灭', 'The Last Light', '护送方舟号载人突围', 'Save Ark with its crew', s => s.savedFlagships?.includes('ark')],
+  ['sixStars', 'fleet', '群星闪耀时', 'When the Stars Shine', '同局护送全部 6 艘名舰载人突围', 'Save all six flagships with their crews in one battle', s => s.savedFlagships?.length === HERO_SHIP_DEFS.length],
+];
+
+// Retired medals can appear in old reports, but never count toward current progress.
+export const medalHistory = [
+  ...medals,
+  ['lone', 'legacy', '幸存者', 'Sole Survivor', '仅有 1 艘载人战舰突围', 'Finish with exactly 1 crewed ship saved'],
 ];
 
 export function readCareer(store) {
   const data = store.getStorage(CAREER_KEY, null);
   const profile = { awards: {}, dailyDays: [] };
-  for (const [id] of medals) {
+  for (const [id] of medalHistory) {
     const date = data?.awards?.[id];
     if (Number.isSafeInteger(date) && date > 0 && date < 8640000000000000) profile.awards[id] = date;
   }

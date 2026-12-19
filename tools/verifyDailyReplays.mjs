@@ -9,6 +9,7 @@
 
 import { pathToFileURL } from 'node:url';
 import {
+  ENGINE_VER,
   MATCH_TICKS,
   createWorld,
   stepWorld,
@@ -111,6 +112,9 @@ export function verifySingleDailyItem(item, { rejectBuiltinCoach = true } = {}) 
   const rec = decodeReplayInput(item?.replayDdr1);
   if (!rec) {
     return { id, status: 'rejected', error: 'Invalid DDR1 replay payload' };
+  }
+  if (rec.engineVer !== ENGINE_VER) {
+    return { id, status: 'rejected', error: 'Engine version mismatch' };
   }
   if (rec.seed !== item.seed) {
     return { id, status: 'rejected', error: `Seed mismatch: replay=${rec.seed} db=${item.seed}` };

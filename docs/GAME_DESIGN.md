@@ -12,6 +12,8 @@ The fleet drill starts with first contact. Box 20 ships to draw the Droplet towa
 
 The 100 × 20 grid contains 40 squadrons of 50 ships. The Asian, North American and European fleets start with 800, 650 and 550 ships respectively. The dashed circle is the 3,200 km escape boundary. A crew must survive an Ahead Four breakout to count as a living escape.
 
+Both sides see the same six flagship positions for a given seed. Quantum and Bronze Age share a row in the far corner squadron, five to nine columns apart in one of the outer three rows. Northern stays in the Asian fleet, Eternal Roc and Ark in the North American fleet, and Einstein on the flank opposite the pair. These four ships draw slots in separate squadrons outside the maximum opening kill box and a two-cell margin. They can still take damage before the player gains command. Quantum and Bronze Age always display their names. Hover over any of the other four flagships to see its name. Moving off the hull or starting a drag hides the label.
+
 Live fleet matches start at 1.5× speed. The countdown and skill buttons show the actual wait in seconds, starting at 10. Fleet orders unlock after 15 simulation seconds (about 10 real seconds) or when more than 18% of the fleet has been destroyed, whichever comes first. When the AI commands the fleet the thresholds are 13 seconds and 5%. The [simulation](../src/core/world.js) advances at 60 ticks per second. Battles normally end when all 2,000 ships are accounted for. There is a 900-second safety limit.
 
 ## Controls and feedback
@@ -91,11 +93,13 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 
 [Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time and earlier submission. Rankings and letter grades serve different purposes.
 
-V5.1 has separate daily standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
+V5.2 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
 
 ## After the battle
 
 The departure sequence plays once for eligible completed games. The report contains the track, battle log, score and playable [highlights](REPLAY_SYSTEM.md). The same-seed coach uses your map. The two master examples in My battles have fixed seeds. Viewing a saved result does not submit a score again.
+
+The Flagships tab compares each of the six ships with its fate in the novel’s Doomsday Battle. The archive shows all five flagship rescue goals before you earn them. Only crewed escapes in a single Joint Fleet battle count. Saving Quantum and Bronze Age unlocks the Twin Lights flight log even if other ships also escape.
 
 The [locked baseline](../tools/balance-baseline.json) covers five scenarios. Retain it for presentation and build changes. The historical benchmark below describes a separate tuning run.
 

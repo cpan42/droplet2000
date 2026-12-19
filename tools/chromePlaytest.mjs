@@ -712,7 +712,7 @@ async function runDesktopPlaytest() {
       throw new Error('Last breakout did not select the final ship');
     }
     await cdp.clickSelector('#fleet-tabs button:nth-child(2)');
-    if (!await cdp.evalJS("document.querySelectorAll('.fleet-entry.flagship').length === 6")) {
+    if (!await cdp.evalJS("document.querySelectorAll('.fleet-entry.flagship .fleet-choose small').length === 6")) {
       throw new Error('Incomplete flagship report');
     }
     await cdp.clickSelector('#fleet-tabs button:last-child');
@@ -736,7 +736,7 @@ async function runDesktopPlaytest() {
       throw new Error('Hunt chart snapshot or shared report actions missing');
     }
     await cdp.clickSelector('#fleet-tabs button:last-child');
-    if (!await cdp.evalJS("document.querySelectorAll('.flagship .fleet-play').length === 6"))
+    if (!await cdp.evalJS("document.querySelectorAll('.flagship .fleet-play').length === 6 && document.querySelectorAll('.flagship .fleet-choose small').length === 6"))
       throw new Error('Hunt flagship replays missing');
     await cdp.clickSelector('.fleet-choose');
     if (!await cdp.evalJS("document.querySelector('.fleet-entry.selected') && !!document.querySelector('#btn-snap-full.active')"))
