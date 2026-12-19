@@ -256,8 +256,8 @@ export function renderLiveOnboardingBeat(step, scene, lang, input, skipped) {
           ? 'Save as many crews as possible. Named flagships earn bonus points.'
           : '掩护更多载人舰越过逃逸线。名舰生还可获额外分数。')
       : (en
-          ? 'Stop crewed ships from escaping. Short routes and long chains earn more points.'
-          : '阻止载人舰逃逸。航程越短、连穿越长，得分越高。');
+          ? 'The fewer crewed ships escape, the higher your score. Stopping one more outweighs all tactical bonuses combined.'
+          : '逃逸的载人舰越少，总分越高。少放走 1 艘，胜过所有战术加分。');
     goalBox.replaceChildren(goalTag, goalText);
 
     const { drag, q, e, space } = copy;
