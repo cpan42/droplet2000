@@ -51,12 +51,6 @@ function playAndRecord(seed, side) {
       side === 'droplet'
         ? `AI Droplet Masterclass (${summary.destroyed} destroyed · no escapes)`
         : `AI Fleet Masterclass (${summary.escaped} escaped · Twin Lights)`,
-    note: side === 'droplet'
-      ? '用窄条框沿列清扫，强光压制注液，再用锐角穿刺截击前进四。'
-      : '分散突围框，掩护量子号和青铜时代号同局突围。',
-    noteEn: side === 'droplet'
-      ? 'Sweep narrow strips, stall Deep Sea with a flare and intercept Ahead Four ships with Snap.'
-      : 'Spread breakout boxes across the fleet to cover the escape of Quantum and Bronze Age.',
   });
 }
 
@@ -90,8 +84,8 @@ function verifyReplayDeterminism(record) {
 
 // Pin the selected openings. If the tactics stop working, choose new seeds
 // and verify both examples before replacing either recording.
-const droplet = playAndRecord('AI-M002', 'droplet');
-const fleet = playAndRecord('AI-F1106', 'fleet');
+const droplet = playAndRecord('AI-M144', 'droplet');
+const fleet = playAndRecord('AI-F24234', 'fleet');
 for (const record of [droplet, fleet]) verifyReplayDeterminism(record);
 
 const outFile = path.join(root, 'src', 'core', 'featuredReplays.js');

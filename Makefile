@@ -31,6 +31,7 @@ test:
 	node tools/regressionTest.mjs
 	node tools/firstGuideTest.mjs
 	node tools/brakeTest.mjs
+	node tools/fleetTacticsTest.mjs
 	node tools/workerTest.mjs
 	node tools/siteLikesTest.mjs
 	node tools/siteLikeUiTest.mjs

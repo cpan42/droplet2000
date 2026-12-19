@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## V5.5
+
+- The Fleet can protect a second flank, interrupt a Snap, boost stalled launches and send ships to ram the Droplet. A hit causes a two-second blackout. The red approach lines give the player time to dodge.
+- The Droplet responds faster to two manual orders within three seconds while each group has at least six ships preparing. Stealth, player skill costs and scoring stay unchanged.
+- Updated both drills and the field manual, recorded two new master demonstrations and added V5.3 and V5.4 to the packaged replay tests. Daily results use separate V5.5 standings.
+
+## V5.4 maintenance
 
 - Kept V5.4 simulation, scoring and replay compatibility. Fleet EM Brake training now distinguishes slowing the Droplet from interrupting a Snap in the final 0.7 seconds.
 - Separated fixed replay shares from daily best links. Pending replacements retain the verified run in the Hall of Fame. Deploy [migration 0009](migrations/0009_verified_bests.sql) before updating the Worker.

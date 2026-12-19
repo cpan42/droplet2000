@@ -1,6 +1,7 @@
 // Flatten the game and its offline worker into one self-contained page.
 // --site additionally emits the production metadata and static assets.
 import assert from 'node:assert/strict';
+import { ShipState } from '../src/core/world.js';
 import { I18N } from '../src/core/i18n.js';
 import { transformSync } from 'esbuild';
 import { createHash } from 'node:crypto';
@@ -63,17 +64,26 @@ const otherWords = new Set(references.replace(literalKey, '').match(/\w+/g));
 const keys = new Map();
 for (const [, , key] of references.matchAll(literalKey)) {
   if (key.length < 6 || keys.has(key) || otherWords.has(key) || /^(?:phase|breakoutGrade)|Short$/.test(key)) continue;
-  const alias = '$' + keys.size.toString(36);
+  const alias = String(keys.size);
   assert.ok(Object.hasOwn(I18N.zh, key) && !Object.hasOwn(I18N.zh, alias));
   keys.set(key, alias);
 }
 function packMessages(code) {
   const rename = dict => Object.fromEntries(Object.entries(dict).map(([k, v]) => [keys.get(k) || k, v]));
   const zh = rename(I18N.zh), en = rename(I18N.en);
-  const values = Object.keys(zh).map(key => en[key]);
+  // Numeric aliases occupy a contiguous prefix. Emit just the remaining
+  // names and keep nested grade dictionaries in their original structure.
+  const pack = values => {
+    assert.ok(values.every(v => !v.includes('^')));
+    return JSON.stringify(values.join('^')) + '.split("^")';
+  };
+  const names = Object.keys(zh).filter(k => typeof zh[k] === 'string' && typeof en[k] === 'string');
+  const extra = dict => JSON.stringify(Object.fromEntries(Object.entries(dict).filter(([k]) => !names.includes(k))));
+  const language = dict => `{...dict(${pack(names.map(k => dict[k]))}), ...${extra(dict)}}`;
   const expression = `(() => {
-    const zh = ${JSON.stringify(zh)}, values = ${JSON.stringify(values)};
-    return { zh, en: Object.fromEntries(Object.keys(zh).map((key, i) => [key, values[i]])) };
+    const names = ${pack(names.slice(keys.size))};
+    const dict = values => Object.fromEntries(values.map((v,i) => [names[i - ${keys.size}] ?? i,v]));
+    return { zh: ${language(zh)}, en: ${language(en)} };
   })()`;
   // Also catch missing keys, changed types or property mangling in production.
   const check = compact('const I18N = ' + expression, 'js');
@@ -112,7 +122,12 @@ const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);
   let code = fs.readFileSync(abs, 'utf8');
   if (abs === messages) code = packMessages(code);
-  else code = code.replace(literalKey, (call, quote, key) => keys.has(key) ? `.t('${keys.get(key)}'` : call);
+  else code = code.replace(literalKey, (call, quote, key) => keys.has(key) ? `.t(${keys.get(key)}` : call);
+  // In the flat bundle, ship states are integer constants everywhere.
+  code = code.replace(/\bShipState\.(\w+)/g, (_, name) => {
+    assert.ok(Number.isInteger(ShipState[name]));
+    return String(ShipState[name]);
+  });
   // Strip ES module import statements
   code = code.replace(/^\s*import\s+[\s\S]*?from\s+['"].+?['"];?\s*$/gm, '');
   // Strip leading export keywords while keeping declarations intact
@@ -124,10 +139,10 @@ bundledChunks.splice(workerEnd, 0, "if (typeof document === 'undefined') return;
 const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;
 // reportLoader serializes this function into a Blob. Lowering class fields can
 // hoist helpers outside it, leaving the worker without those definitions.
-function compact(code, loader) {
+function compact(code, loader, treeShaking = false) {
   return transformSync(code, {
     mangleProps: loader === 'js' ? privateProperties : undefined,
-    loader, target: 'esnext', minify: true, charset: 'utf8', legalComments: 'inline',
+    loader, treeShaking, target: 'esnext', minify: true, charset: 'utf8', legalComments: 'inline',
   }).code.trim();
 }
 
@@ -189,7 +204,7 @@ function reportSize(page) {
 }
 
 new Function(source);
-const jsBundle = compact(source, 'js');
+const jsBundle = compact(source, 'js', true);
 new Function(jsBundle);
 const stylesheet = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
 const gameScript = '\n' + jsBundle + '\n';

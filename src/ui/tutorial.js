@@ -133,11 +133,11 @@ export function lessonCopy(step, side, lang, skipped = false) {
     finish: {
       title: pick(skipped ? '演练结束' : '演练圆满完成', skipped ? 'Practice ended' : 'Training complete'),
       body: pick(fleet
-        ? '突围槽通常有 3 个，绝境时增至 4 个。见金格就补框，留 50 点算力等水滴逼近再铸云。'
-        : '黄圈优先，点火后仍可追击。别忘了折返。',
+        ? '突围槽通常有 3 个，绝境时增至 4 个。两组各 6 艘以上时，间隔超过 3 秒再下令，或留 50 点算力铸云掩护。'
+        : '优先拦截黄圈舰。实战中遇到红线，框选另一翼，用穿刺躲开撞击。',
         fleet
-          ? 'Gold bars mark free slots (3, or 4 in Last Stand). Save 50 power for Cloud Blackout as the Droplet closes in.'
-          : 'Prioritize gold rings. You can still intercept after ignition. Remember to double back.'),
+          ? 'Gold bars mark free slots (3, or 4 in Last Stand). For two groups of 6+, wait over 3s between orders or save 50 power for Cloud Blackout.'
+          : 'Prioritize gold rings. In battle, dodge red attack lines by boxing the other flank and using Snap.'),
     },
   };
   const tourTotal = 6;
@@ -274,12 +274,12 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
     const lines = fleet
       ? (en
           ? [
-              `Box a large decoy group, then 4–12 ships on the far flank.`,
+              `Draw pursuit with a large box, then send 4–5 ships on the far flank.`,
               `${touch ? 'EM Brake' : 'Q'} slows the Droplet. On red brackets, it also stops the Snap.`,
               `${touch ? 'Overpressure' : 'E'} boosts all boxes. ${touch ? 'Cloud Blackout' : 'Space'} covers launch.`,
             ]
           : [
-              `先拉大框引敌，再在另一翼框选 4–12 艘突围。`,
+              `先拉大框引敌，再在另一翼框选 4–5 艘突围。`,
               `${touch ? '电磁急停' : 'Q '}让水滴减速，红框亮起时还能打断穿刺。`,
               `${touch ? '超压注液' : 'E '}给所有突围框提速，${touch ? '舍身铸云' : 'Space 铸云'}掩护点火。`,
             ])

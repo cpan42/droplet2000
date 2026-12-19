@@ -16,11 +16,11 @@ Pilot the Droplet through the formation or lead the Joint Fleet into deep space.
 
 **Right-drag** a narrow box along a row of ships. Release to let the Droplet plot a path through them. A tight box cuts down on detours. Hold **Shift** and draw a second box to queue your next attack.
 
-Once the fleet scatters, watch for blue rings. Do you finish the row in front of you or turn back for the crew about to ignite its engines? Even after a ship reaches Ahead Four, you can still intercept it before it escapes.
+Once the fleet scatters, watch for blue rings. Do you finish the row in front of you or turn back for the crew about to ignite its engines? Even after a ship reaches Ahead Four, you can still intercept it before it escapes. When red lines converge on you, box the opposite flank and press **Q** to dodge.
 
 ### Joint Fleet · Make the Droplet turn back
 
-You have about **10 seconds** to study the Droplet’s approach before command unlocks. Right-drag around a large group on one flank to draw it away. Then box a handful of ships on the other flank. Multiple breakout slots let both groups prepare at once.
+You have about **10 seconds** to study the Droplet’s approach before command unlocks. Right-drag around a large group on one flank to draw it away. Then box a handful of ships on the other flank. Multiple breakout slots let both groups prepare at once. Orders within three seconds draw a faster response while each group still has at least six ships preparing.
 
 Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ahead Four, ships accelerate toward the dashed outer ring, **3,200 km** from the center. An escape only counts if the crew survives.
 
