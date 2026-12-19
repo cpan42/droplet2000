@@ -810,8 +810,8 @@ async function runDesktopPlaytest() {
     await cdp.evalJS(`document.getElementById('inp-import-code').value = ${JSON.stringify(code)}`);
     await cdp.clickSelector('#btn-import-code');
     await cdp.waitForVisible('#btn-rep-exit');
-    // The Fleet demonstration crosses the fourth-slot threshold. Rewinding must remove it.
-    for (const [position, slots, free] of [[970, 4, 3], [160, 3, 0]]) {
+    // AI-F24234 fills all four slots, has one free at 90%, then rewinds to three occupied slots.
+    for (const [position, slots, free] of [[970, 4, 0], [900, 4, 1], [160, 3, 0]]) {
       if (!await cdp.evalJS(`(() => {
         const scrubber = document.getElementById('rep-scrubber');
         scrubber.value = ${position};
