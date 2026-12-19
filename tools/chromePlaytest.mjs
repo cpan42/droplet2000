@@ -670,7 +670,8 @@ async function runDesktopPlaytest() {
     await sleep(350);
     await cdp.clickSelector('#btn-my-battles');
     await sleep(350);
-    const rowsOk = await cdp.evalJS(`[...document.querySelectorAll('.battle-item.featured')].every(row =>
+    const [huntDemo, fleetDemo] = FEATURED_REPLAYS;
+    const rowsOk = await cdp.evalJS(`document.querySelectorAll('.battle-item.featured').length === 2 && [...document.querySelectorAll('.battle-item.featured')].every(row =>
       row.querySelector('.battle-seed').textContent.startsWith('#') &&
       row.querySelectorAll('.battle-stats dd').length === 3 &&
       !row.querySelector('.battle-legacy') &&
@@ -694,19 +695,23 @@ async function runDesktopPlaytest() {
     // The fleet report must use crewed ships from the real, packaged replay.
     await cdp.evalJS("document.querySelectorAll('.battle-item.featured .btn-rep-details')[1].click()");
     await cdp.waitForVisible('#fleet-chart');
-    const fleetReportOk = await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 212 &&
+    const fleetReportOk = await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === ${fleetDemo.summary.escaped} &&
+      (document.documentElement.lang.startsWith('zh') ? ['量子号', '青铜时代号'] : ['Quantum', 'Bronze Age']).every(name => [...document.querySelectorAll('.fleet-entry.flagship .fleet-choose')]
+        .some(el => el.title.startsWith(name + ' · '))) &&
       !document.querySelector('#btn-snap-chain') &&
       document.querySelector('#survivor-link').offsetWidth === 0 &&
       document.querySelector('#fleet-list').scrollHeight > document.querySelector('#fleet-list').clientHeight`);
     if (!fleetReportOk) throw new Error('Missing fleet roster or incorrect report side');
     const allTitle = await cdp.evalJS("document.querySelector('#fleet-chart-title').innerText");
+    const europe = await cdp.evalJS("document.querySelectorAll('.fleet-entry.region-1').length");
     await cdp.clickSelector('#fleet-filters .region-1');
-    if (!await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === 63 &&
+    if (!await cdp.evalJS(`${europe} > 0 && document.querySelectorAll('.fleet-entry').length === ${europe} &&
+        !document.querySelector('.fleet-entry:not(.region-1)') &&
         !document.querySelector('#fleet-snap .active') &&
         document.querySelector('#fleet-chart-title').innerText !== ${JSON.stringify(allTitle)}`))
       throw new Error('Fleet filter does not match the chart');
     await cdp.clickSelector('#fleet-snap button:first-child');
-    if (!await cdp.evalJS("document.querySelectorAll('.fleet-entry').length === 212")) throw new Error('Full map did not reset filter');
+    if (!await cdp.evalJS(`document.querySelectorAll('.fleet-entry').length === ${fleetDemo.summary.escaped}`)) throw new Error('Full map did not reset filter');
     await cdp.clickSelector('#fleet-snap button:last-child');
     if (!await cdp.evalJS("document.querySelector('.fleet-entry:last-child').matches('.selected')")) {
       throw new Error('Last breakout did not select the final ship');
@@ -720,17 +725,17 @@ async function runDesktopPlaytest() {
     await cdp.pressKey('Escape', 'Escape');
     await cdp.waitForVisible('.btn-rep-details');
 
-    // An old recording has no saved report. Reconstruct it without launching the player.
+    // Reconstruct the bundled hunt report without launching the player.
     await cdp.clickSelector('.btn-rep-details');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
-    const reportOk = await cdp.evalJS(`document.querySelector('#settle-seed-badge').textContent.includes('AI-M03') &&
+    const reportOk = await cdp.evalJS(`document.querySelector('#settle-seed-badge').textContent.includes('${huntDemo.seed}') &&
       document.querySelectorAll('#event-log-list > *').length > 0 &&
       document.querySelector('#btn-snap-chain').offsetWidth > 0 &&
       document.querySelector('#daily-submit-bar').offsetWidth === 0 &&
       document.querySelector('#hud').offsetWidth === 0`);
     if (!reportOk) throw new Error('Incomplete saved battle report');
     await cdp.clickSelector('#btn-snap-chain');
-    if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('02:52') &&
+    if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('02:17') &&
         document.querySelector('#fleet-tabs .active').dataset.tab === '2' &&
         document.querySelector('#fleet-export #btn-export-png').offsetWidth > 0`)) {
       throw new Error('Hunt chart snapshot or shared report actions missing');
@@ -755,7 +760,7 @@ async function runDesktopPlaytest() {
       [...document.querySelectorAll('.moment')].at(-1).click();
       return document.querySelector('#rep-time-txt').innerText;
     })()`);
-    if (!lead?.startsWith('03:40')) throw new Error('Late highlight did not open at its cue: ' + lead);
+    if (!lead?.startsWith('03:41')) throw new Error('Late highlight did not open at its cue: ' + lead);
     await cdp.waitForVisible('#clip-progress:not(.seeking)');
     await cdp.pressKey('Escape', 'Escape');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
@@ -790,8 +795,8 @@ async function runDesktopPlaytest() {
     await cdp.evalJS(`document.getElementById('inp-import-code').value = ${JSON.stringify(code)}`);
     await cdp.clickSelector('#btn-import-code');
     await cdp.waitForVisible('#btn-rep-exit');
-    // AI-F03 crosses the fourth-slot threshold. Rewinding must remove it.
-    for (const [position, slots, free] of [[910, 4, 1], [160, 3, 0]]) {
+    // The Fleet demonstration crosses the fourth-slot threshold. Rewinding must remove it.
+    for (const [position, slots, free] of [[970, 4, 1], [160, 3, 0]]) {
       if (!await cdp.evalJS(`(() => {
         const scrubber = document.getElementById('rep-scrubber');
         scrubber.value = ${position};
@@ -807,9 +812,9 @@ async function runDesktopPlaytest() {
     await cdp.waitForVisible('.btn-rep-more');
     await cdp.clickSelector('.btn-rep-more');
     await cdp.waitForVisible('.btn-rep-del');
-    if (!await cdp.evalJS(`document.querySelector('.battle-item .battle-seed').textContent === '#AI-F03' &&
-        document.querySelectorAll('.battle-item .battle-stats dd')[0].textContent === '212' &&
-        document.querySelectorAll('.battle-item .battle-stats dd')[1].textContent === '21,239' &&
+    if (!await cdp.evalJS(`document.querySelector('.battle-item .battle-seed').textContent === '#${fleetDemo.seed}' &&
+        document.querySelectorAll('.battle-item .battle-stats dd')[0].textContent === '${fleetDemo.summary.escaped}' &&
+        document.querySelectorAll('.battle-item .battle-stats dd')[1].textContent === '${fleetDemo.summary.score.toLocaleString('en-US')}' &&
         !document.querySelector('.battle-item .battle-legacy') &&
         !document.getElementById('replay-import').offsetWidth`)) throw new Error('Imported recording misplaced');
     await cdp.clickSelector('.btn-rep-del');

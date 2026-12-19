@@ -60,9 +60,11 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 ## Regression fixtures
 
+The V5.2 examples show a clean sweep and a Twin Lights rescue. In the Fleet replay, Quantum and Bronze Age cross the boundary at 00:57. Watching the replay grants no achievements.
+
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| AI-M03 | 13,917 | 1,999 | 1 | 0 | 20,428 |
-| AI-F03 | 14,158 | 1,788 | 212 | 0 | 21,239 |
+| AI-M002 | 13,978 | 2,000 | 0 | 0 | 21,051 |
+| AI-F547 | 14,391 | 1,742 | 257 | 1 | 26,634 |
 
-Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Leave fixtures untouched for UI or packaging changes.
+Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep the archived AI-M03 inputs for V5.0 and V5.1 compatibility checks when refreshing the playable examples.

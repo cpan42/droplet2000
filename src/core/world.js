@@ -1130,13 +1130,14 @@ export function recomputeSquadCentroids(world) {
       fl[f].alive = 0;
       fl[f].destroyed = 0;
       fl[f].escaped = 0;
+      fl[f].overGEscaped = 0;
     }
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       const bucket = fl[s.fleet];
       if (!bucket) continue;
       if (s.state === ShipState.ESCAPED) {
-        if (s.overGDead) bucket.overGEscaped = (bucket.overGEscaped || 0) + 1;
+        if (s.overGDead) bucket.overGEscaped++;
         else bucket.escaped++;
       } else if (s.state === ShipState.DESTROYED) bucket.destroyed++;
       else bucket.alive++;

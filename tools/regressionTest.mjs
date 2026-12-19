@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   BATTLE_CFG,
+  ENGINE_VER,
   MATCH_TICKS,
   createWorld,
   stepWorld,
@@ -116,11 +117,15 @@ function snapshotMatch(world, summary) {
 // 1. Built-In Featured Masterclass Replays (100% Bit-Exact + DDR1 Codec)
 // =========================================================================
 console.log('[1/5] Verifying built-in Featured Masterclass Replays & DDR1 share codec...');
+if (!isDeepStrictEqual(FEATURED_REPLAYS.map(r => r.playerSide), ['droplet', 'fleet'])) {
+  fail('Expected one Droplet and one Fleet master replay');
+}
 for (const rec of FEATURED_REPLAYS) {
+  if (rec.engineVer !== ENGINE_VER) fail(`${rec.seed} needs re-recording for ${ENGINE_VER}`);
   // Share-code round-trip
   const code = encodeReplayToShareCode(rec);
   const decoded = decodeReplayInput(code);
-  if (!decoded || decoded.seed !== rec.seed || decoded.playerSide !== rec.playerSide || decoded.actions.length !== rec.actions.length) {
+  if (!decoded || decoded.seed !== rec.seed || decoded.playerSide !== rec.playerSide || decoded.engineVer !== ENGINE_VER || !isDeepStrictEqual(decoded.actions, rec.actions)) {
     fail(`DDR1 round-trip mismatch for ${rec.id}`);
   }
 
@@ -214,10 +219,17 @@ for (const rec of FEATURED_REPLAYS) {
     }
   }
 
-  if (rec.seed === 'AI-M03' && (rec.summary.scoreVersion !== 2 || computeMatchSummary(w, 1).score !== 19465)) {
-    fail('AI-M03 must reproduce both its original and current score');
+  if (s.rank !== 'SSS' || (rec.playerSide === 'droplet'
+      ? s.destroyed !== 2000 || s.escaped !== 0
+      : s.escaped < 200 || !s.survivorPair)) {
+    fail(`${rec.seed} no longer demonstrates a clean sweep or the Twin Lights rescue`);
+  }
+  if (s.fleetBreakdown.reduce((sum, f) => sum + f.overGEscaped, 0) !== s.overGEscaped) {
+    fail(`${rec.seed} counted an over-G exit more than once`);
   }
   const checks = [
+    ['scoreVersion', rec.summary.scoreVersion, s.scoreVersion],
+    ['overGEscaped', rec.summary.overGEscaped, s.overGEscaped],
     ['exactTicks', rec.exactTicks, w.tick],
     ['rank', rec.summary.rank, s.rank],
     ['score', rec.summary.score, s.score],
