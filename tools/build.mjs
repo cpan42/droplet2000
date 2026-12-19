@@ -146,12 +146,21 @@ function reportSize(page) {
   if (signalBytes > 8 * 1024 || signalGzip > 4 * 1024) {
     throw new Error('Five lights exceeds 8 KiB raw / 4 KiB gzip.');
   }
-  if (bytes - filmBytes - reportBytes - signalBytes > 675 * 1024 ||
-      gzip - filmGzip - reportGzip - signalGzip > 247 * 1024) {
-    throw new Error('Page excluding flight log, battle report and five lights exceeds 675 KiB raw / 247 KiB gzip.');
+  // Bound the red warning, interruption and rescue feedback separately.
+  // Core targeting, training and bilingual copy still share the base budget.
+  const cue = compact(bundledChunks.find(chunk => chunk.startsWith('// === ui/brakeCue.js ===')), 'js');
+  const cueBytes = Buffer.byteLength(cue);
+  const cueGzip = gzipSync(cue, { level: 9 }).length;
+  console.log('Brake cue: ' + kib(cueBytes) + ' KiB raw, ' + kib(cueGzip) + ' KiB gzip');
+  if (cueBytes > 4 * 1024 || cueGzip > 2 * 1024) {
+    throw new Error('Brake cue exceeds 4 KiB raw / 2 KiB gzip.');
   }
-  if (bytes > 732 * 1024 || gzip > 274 * 1024) {
-    throw new Error('Total page exceeds 732 KiB raw / 274 KiB gzip.');
+  if (bytes - filmBytes - reportBytes - signalBytes - cueBytes > 675 * 1024 ||
+      gzip - filmGzip - reportGzip - signalGzip - cueGzip > 247 * 1024) {
+    throw new Error('Page excluding flight log, battle report, five lights and brake cue exceeds 675 KiB raw / 247 KiB gzip.');
+  }
+  if (bytes > 736 * 1024 || gzip > 276 * 1024) {
+    throw new Error('Total page exceeds 736 KiB raw / 276 KiB gzip.');
   }
 }
 

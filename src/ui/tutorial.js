@@ -1,3 +1,4 @@
+import { BRAKE_WINDOW_SECONDS } from '../core/world.js';
 import { trainingResult } from './training.js';
 import { platform } from '../core/platform.js';
 
@@ -16,6 +17,7 @@ export function lessonCopy(step, side, lang, skipped = false) {
     flare: use('E', '强光扫深海', 'Deep-Sea Flare'),
     dash: use('Q', '锐角穿刺', 'Apex Snap'),
     boost: use('E', '超压注液', 'Overpressure'),
+    rescue: use('Q', '电磁急停', 'EM Brake'),
     brake: use('Q', '电磁急停', 'EM Brake'),
     cloud: use('Space', '舍身铸云', 'Cloud Blackout'),
   }[step.id];
@@ -109,26 +111,32 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     boost: {
       title: pick('双线提速 · 超压注液', 'Boost both boxes'),
-      task: pick(prompt + '，给两个框一起提速。花费 35 点，还能留出 50 点铸云。', prompt + ' to boost both boxes for 35 power. Keep 50 in reserve for cover.'),
+      task: pick(prompt + '，消耗 35 点算力，给两个框一起提速。', prompt + ' to boost both boxes for 35 power.'),
       done: pick('两队同时提速！水滴正在折返，准备掩护 5 艘突围舰。', 'Both squads surge ahead. The Droplet is turning back toward the five.'),
     },
     brake: {
       title: pick('迎头阻击 · 电磁急停', 'Slow the hunter · EM Brake'),
-      task: pick('水滴正在高速逼近！' + prompt + '，令周边战舰齐射电磁弹强行压低其航速。', 'The Droplet is closing fast! ' + prompt + ' to fire a converging EM salvo and brake it.'),
-      done: pick('水滴减速了。先别再用技能，等算力回到 50 点。', 'The Droplet slows. Hold fire while power recovers to 50.'),
+      task: pick('水滴逼近！' + prompt + '，让水滴减速，给小队争取注液时间。', prompt + ' to slow the Droplet and buy time for injection.'),
+      done: pick('水滴减速了！等算力恢复到 50 点，准备铸云。', 'Droplet slowed! Wait for 50 power to cast Cloud Blackout.'),
     },
     cloud: {
       title: pick('绝境护航 · 舍身铸云', 'Final cover · Cloud Blackout'),
       task: pick('算力已足，水滴逼近黄圈！' + prompt + '，用金属云致盲水滴，掩护点火。', 'Power ready. The Droplet is closing in. ' + prompt + ' to blind it and cover launch.'),
-      done: pick('金属云成功致盲水滴，黄圈倒计时归零，突围小队即将冲入前进四……', 'Metal cloud blinds the Droplet — yellow countdown expiring for Ahead Four launch…'),
+      done: pick('水滴已致盲，突围小队准备前进四！', 'Droplet blinded! Prepare for Ahead Four.'),
+    },
+    rescue: {
+      title: pick('电磁急停进阶 · 打断穿刺', 'EM Brake · Stop the Snap'),
+      task: pick(`前进四战舰亮起红框，警报响两声！再${prompt}，打断穿刺。教学已暂停，实战最多 ${BRAKE_WINDOW_SECONDS} 秒。`,
+        `Red brackets and two tones! ${prompt} again to stop the Snap. Training paused. Up to ${BRAKE_WINDOW_SECONDS} s in battle.`),
+      done: pick('穿刺已打断！等 5 艘战舰全部越过逃逸线。', 'Snap interrupted! Watch all five ships cross the line.'),
     },
     finish: {
       title: pick(skipped ? '演练结束' : '演练圆满完成', skipped ? 'Practice ended' : 'Training complete'),
       body: pick(fleet
-        ? '看到金色短格就能补框。通常有 3 个突围槽，绝境时增至 4 个。两翼同时突围，留足 50 点算力，等水滴逼近再铸云。'
+        ? '突围槽通常有 3 个，绝境时增至 4 个。见金格就补框，留 50 点算力等水滴逼近再铸云。'
         : '黄圈优先，点火后仍可追击。别忘了折返。',
         fleet
-          ? 'Gold bars mark free slots. You have three slots, four in Last Stand. Use both flanks and save 50 power for Cloud Blackout when the Droplet closes in.'
+          ? 'Gold bars mark free slots (3, or 4 in Last Stand). Save 50 power for Cloud Blackout as the Droplet closes in.'
           : 'Prioritize gold rings. You can still intercept after ignition. Remember to double back.'),
     },
   };
@@ -267,13 +275,13 @@ export function renderLiveOnboardingBeat(step, scene, lang, skipped) {
       ? (en
           ? [
               `Box a large decoy group, then 4–12 ships on the far flank.`,
-              'E boosts all active boxes at once.',
-              'Q slows the Droplet. Space blinds it.',
+              `${touch ? 'EM Brake' : 'Q'} slows the Droplet. On red brackets, it also stops the Snap.`,
+              `${touch ? 'Overpressure' : 'E'} boosts all boxes. ${touch ? 'Cloud Blackout' : 'Space'} covers launch.`,
             ]
           : [
               `先拉大框引敌，再在另一翼框选 4–12 艘突围。`,
-              'E 同时加速所有突围框的注液。',
-              '水滴逼近时，先按 Q 减速，再按 Space 铸云。',
+              `${touch ? '电磁急停' : 'Q '}让水滴减速，红框亮起时还能打断穿刺。`,
+              `${touch ? '超压注液' : 'E '}给所有突围框提速，${touch ? '舍身铸云' : 'Space 铸云'}掩护点火。`,
             ])
       : (en
           ? [

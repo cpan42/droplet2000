@@ -1,3 +1,4 @@
+import { createBrakeCue } from './ui/brakeCue.js';
 import { createFiveLights } from './render/fiveLights.js';
 import { playFleetSignal } from './audio/fiveLights.js';
 import { FLEET_HANDOFF_SECONDS, FLEET_OPENING_RATE, fleetLockSeconds } from './render/fleetOpening.js';
@@ -99,6 +100,7 @@ const renderer = new BattleRenderer();
 const pauseTips = createPauseTips(renderer);
 const nextOpeningQuote = createQuotePicker();
 const audio = new ProceduralAudio();
+const drawBrakeCue = createBrakeCue();
 
 const settings = {
   muted: Boolean(platform.getStorage('dd_muted', false)),
@@ -376,7 +378,7 @@ function showLiveOnboardingBeat(index) {
   $('hud').classList.toggle('tour', step.tour);
   $('hud').classList.toggle('drill', Boolean(step.code));
   app.uiState.guideCountdown = step.id === 'arrival';
-  app.uiState.trainingOverview = step.id === 'zoom';
+  app.uiState.trainingOverview = step.id === 'zoom' || step.id === 'rescue';
   app.uiState.trainingHideAutoBox = true;
   $('live-guide-bar').classList.remove('gesture-done');
   if (!step.code || step.box) {
@@ -492,7 +494,7 @@ function updateLiveGuideDom() {
     message.textContent = count + ' / ' + total + (en
       ? (fleet ? ' ships escaped.' : ' ships intercepted — hunt loop complete.')
       : (fleet ? ' 艘战舰已越过逃逸线，突围成功。' : ' 艘目标舰已拦截，两翼清场。'));
-  } else if (app.uiState.trainingOverview && done) {
+  } else if (app.uiState.trainingOverview && step.id !== 'rescue' && done) {
     message.textContent = en ? 'Ahead Four! Follow the five ships to the escape line.' : '前进四！注视这 5 艘战舰，越过逃逸线才算成功。';
   } else if ((step.tour || arrival) && !copy.action) {
     renderLessonKeys(message, copy.task, t.lang);
@@ -2596,6 +2598,9 @@ function frame(now) {
     const lights = app.screen === 'playing' && !app.obActive && !app.replayPlayer.active && app.uiState.fiveLights;
     renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip, lights || null);
 
+    if (app.screen === 'playing' && (!app.obActive || app.obStep.id === 'rescue')) {
+      drawBrakeCue(ctx, camera, app.world, audio, t.lang, app.replayPlayer.active);
+    }
     hudCounter++;
     if (app.screen === 'playing' && hudCounter % 4 === 0) {
       updateHudDom();

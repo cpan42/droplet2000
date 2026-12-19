@@ -1,5 +1,5 @@
 // Keep each page in one layout for both languages.
-import { BATTLE_CFG } from '../core/world.js';
+import { BATTLE_CFG, BRAKE_WINDOW_SECONDS, BRAKE_COOLDOWN, BRAKE_COST, OVERPRESS_COOLDOWN, CLOUD_COOLDOWN } from '../core/world.js';
 import { I18N } from '../core/i18n.js';
 import { platform } from '../core/platform.js';
 import { pauseNotes } from './pauseNotes.js';
@@ -150,13 +150,13 @@ function manualSkills(t, labels) {
           <h3>${t('人类舰队', 'Human fleet')}</h3>
           <span class="tut-side-badge mono">${t('指挥算力 ϟ', 'POWER ϟ')}</span>
         </div>
-        ${skill('Q', 'Q', labels.btnFleetFocusPin, t('减速控敌', 'Slow'), 30, 8, t(
-          '水滴靠近时，附近最多 16 艘战舰齐射电磁弹，通常将其压至原速的 32%，持续 2.6 秒。',
-          'Up to 16 nearby ships fire an EM salvo, normally slowing the Droplet to 32% speed for 2.6 seconds.'))}
-        ${skill('E', 'E', labels.btnFleetOverpress, t('加速突围', 'Boost'), 35, 10, t(
+        ${skill('Q', 'Q', labels.btnFleetFocusPin, t('减速 / 打断', 'Slow / Interrupt'), BRAKE_COST, BRAKE_COOLDOWN, t(
+          `通常将水滴降至原速的 32%，持续 2.6 秒。前进四载人舰亮红框、响双音时，立即按 Q 打断穿刺，无需暴击。预警最多 ${BRAKE_WINDOW_SECONDS} 秒。`,
+          `Slows to 32% speed for 2.6 s normally. Red brackets and two tones on a crewed Ahead Four ship? Press Q to stop the Snap without a crit (up to ${BRAKE_WINDOW_SECONDS} s).`))}
+        ${skill('E', 'E', labels.btnFleetOverpress, t('加速突围', 'Boost'), 35, OVERPRESS_COOLDOWN, t(
           '多组舰船同时注液时施放，大幅推进所有蓝圈进度，并缩短进行中的黄圈倒计时。',
           'Best used with multiple active groups: boosts all blue rings and shortens gold countdowns.'))}
-        ${skill('Space', spaceKey, labels.btnFleetCloudCage, t('盲视护航', 'Cloud Trap'), 50, 14, t(
+        ${skill('Space', spaceKey, labels.btnFleetCloudCage, t('盲视护航', 'Cloud Trap'), 50, CLOUD_COOLDOWN, t(
           '牺牲 2–8 艘战舰。首次命中致盲 4 秒，暴击 5 秒。后续撞击不续时。',
           'Sacrifice 2–8 ships. The first hit blinds for 4s (5s on a crit). Later hits do not extend it.'))}
         <p class="tut-note tut-energy-note">${t('三项技能共用指挥算力；手动突围框首舰起飞（+6）与载人战舰逃逸（+2）可恢复算力。',
@@ -261,7 +261,7 @@ function sidePillars(side, t) {
       items: [
         [t('远离水滴拉小框', 'Tight S-box far away'), t('紧框 4–12 艘拿 S 级，74% 注液前隐蔽', 'Box 4–12 ships for S grade—hidden until 74% fill')],
         [t('两翼交替调虎离山', 'Split both flanks'), t('双线注液拉扯水滴，多组就绪齐按 E', 'Run opposite flanks; pop E when several groups fill')],
-        [t('关键节点 Q/Space 护航', 'Escort with Q / Space'), t('水滴逼近按 Q 减速，危急时铸云护航', 'Slow approaches with Q; drop a cloud to save a launch')],
+        [t('关键节点 Q/Space 护航', 'Escort with Q / Space'), t('Space 铸云掩护点火，前进四亮红框按 Q 打断穿刺', 'Cloud covers launch. Use Q on red brackets to stop a Snap.')],
       ],
     };
   }

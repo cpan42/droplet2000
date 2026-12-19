@@ -1,5 +1,5 @@
 import { fleetLockSeconds } from '../render/fleetOpening.js';
-import { CLOUD_COOLDOWN, getActiveBreakoutBoxes } from '../core/world.js';
+import { BRAKE_COOLDOWN, BRAKE_COST, OVERPRESS_COOLDOWN, CLOUD_COOLDOWN, getActiveBreakoutBoxes } from '../core/world.js';
 import { createBreakoutSlots } from './breakoutSlots.js';
 import { $, escapeHtml } from './dom.js';
 
@@ -41,10 +41,10 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
       addBtn('act-flare', t.t('btnFlare'), `${cfg.skillCostFlare} ϟ`, 'F');
       tickCosts = [cfg.skillCostFlare, cfg.skillCostSnap, cfg.skillCostDragon];
     } else {
-      addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), '30 ϟ', 'H');
+      addBtn('act-fleet-pin', t.t('btnFleetFocusPin'), BRAKE_COST + ' ϟ', 'H');
       addBtn('act-fleet-overpress', t.t('btnFleetOverpress'), '35 ϟ', 'R');
       addBtn('act-fleet-cage', t.t('btnFleetCloudCage'), '50 ϟ', 'Z');
-      tickCosts = [30, 35, 50];
+      tickCosts = [BRAKE_COST, 35, 50];
     }
     document.querySelectorAll('#energy-bar-wrap .energy-tick').forEach((tick, i) => {
       const cost = tickCosts[i] ?? 0;
@@ -173,12 +173,12 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
         } else if (droplet.slowTimer > 0.2) {
           setSkillBtnState(bPin, 'active', `${droplet.slowTimer.toFixed(1)}s`, 0, Math.min(100, (droplet.slowTimer / 2.6) * 100));
         } else if (fleetState.pinSkillCd > 0) {
-          const pct = (1 - fleetState.pinSkillCd / 8.0) * 100;
+          const pct = (1 - fleetState.pinSkillCd / BRAKE_COOLDOWN) * 100;
           setSkillBtnState(bPin, 'cooling', `CD ${Math.ceil(fleetState.pinSkillCd)}s`, pct, pct);
-        } else if (fleetState.energy < 30) {
-          setSkillBtnState(bPin, 'no-energy', '30 ϟ', 0, (fleetState.energy / 30) * 100);
+        } else if (fleetState.energy < BRAKE_COST) {
+          setSkillBtnState(bPin, 'no-energy', BRAKE_COST + ' ϟ', 0, (fleetState.energy / BRAKE_COST) * 100);
         } else {
-          setSkillBtnState(bPin, 'ready', '30 ϟ', 0, 100);
+          setSkillBtnState(bPin, 'ready', BRAKE_COST + ' ϟ', 0, 100);
         }
       }
       const bOver = $('act-fleet-overpress');
@@ -187,7 +187,7 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
         if (locked) {
           setSkillBtnState(bOver, 'blocked', lockTxt, lockPct, 0);
         } else if (fleetState.overpressSkillCd > 0) {
-          const pct = (1 - fleetState.overpressSkillCd / 10.0) * 100;
+          const pct = (1 - fleetState.overpressSkillCd / OVERPRESS_COOLDOWN) * 100;
           setSkillBtnState(bOver, 'cooling', `CD ${Math.ceil(fleetState.overpressSkillCd)}s`, pct, pct);
         } else if (fleetState.energy < 35) {
           setSkillBtnState(bOver, 'no-energy', '35 ϟ', 0, (fleetState.energy / 35) * 100);

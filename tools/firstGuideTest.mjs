@@ -165,7 +165,7 @@ for (const side of ['droplet', 'fleet']) {
   const ids = Array.from({ length: quick.total }, (_, i) => trainingStep(side, i, true).id);
   assert.equal(quick.total, full.total - 6);
   assert.deepEqual(ids, fleet
-    ? ['intro', 'arrival', 'diversion', 'breakout', 'boost', 'brake', 'cloud', 'finish']
+    ? ['intro', 'arrival', 'diversion', 'breakout', 'boost', 'brake', 'cloud', 'rescue', 'finish']
     : ['intro', 'row', 'dragon', 'flare', 'chase', 'dash', 'return', 'finish']);
   const spawn = createWorld({ playerSide: side, seed: 'TUT-01' });
   for (const [i, size] of [...sizes, null].entries()) {
@@ -246,6 +246,10 @@ for (const side of ['droplet', 'fleet']) {
         const boost = cast.isCrit ? 0.44 : 0.28;
         assert.ok(targets.every((s, j) => Math.abs(s.prepProgress - prep[j] - boost) < 1e-6));
       }
+      if (step.id === 'rescue') {
+        assert.equal(droplet.snapDash.active, false);
+        assert.ok(battle.targets.some(s => s.id === w.fleetState.lastBrake.shipId));
+      }
       if (step.id === 'brake') {
         assert.ok(w.fleetState.energy < 50, 'The player should see the reserve refill');
         assert.equal(w.fleetState.energyRegenPerSec, spawn.fleetState.energyRegenPerSec);
@@ -263,9 +267,10 @@ for (const side of ['droplet', 'fleet']) {
         if (step.id === 'cloud') {
           const escaped = targets.filter(s => s.state === ShipState.ESCAPED && !s.overGDead).length;
           assert.equal(trainingResult(battle).count, escaped);
-          assert.equal(advanced, escaped === 5);
+          assert.equal(escaped, 0);
           if (!escaped && targets.every(s => s.state === ShipState.AHEAD_FOUR)) inFlight = true;
         }
+        if (step.id === 'rescue') assert.equal(advanced, trainingResult(battle).count === 5);
         for (const event of w.events) events.add(event.type);
         w.events.length = 0;
       }
@@ -275,6 +280,10 @@ for (const side of ['droplet', 'fleet']) {
         assert.ok(inFlight);
         assert.deepEqual(computeMatchSummary(w).fleetOrders, { maxBoxes: 2, clouds: 1, covered: 1 });
         assert.ok(battle.signalTick && w.tick > battle.signalTick);
+        assert.ok(droplet.snapDash.active);
+      }
+      if (step.id === 'rescue') {
+        assert.ok(w.fleetState.lastBrake.savedTick <= w.tick);
         assert.ok(!droplet.snapDash?.active);
       }
       assert.equal(battle.world, w);
@@ -349,7 +358,7 @@ assert.ok(demoSeconds.fleet[0] >= 3 && demoSeconds.fleet[0] <= 4);
 // while the last fleet action must allow for the whole trip to the rim.
 for (const side of ['droplet', 'fleet']) {
   const bounds = side === 'fleet'
-    ? [[3, 4], [4, 5.5], [3.5, 5], [3.5, 5], [7, 9]]
+    ? [[3, 4], [4, 5.5], [3.5, 5], [3.5, 5], [5, 8], [3, 5]]
     : [[4, 5.5], [5, 7], [0.65, 1], [3.5, 5], [2, 3.5], [5, 7]];
   for (const [i, [min, max]] of bounds.entries()) {
     const seconds = demoSeconds[side][i];

@@ -421,11 +421,19 @@ async function runDesktopPlaytest() {
     await cdp.screenshot('00-fleet-two-boxes.png');
     await cdp.pressKey('e', 'KeyE');
     await cdp.waitForVisible('#act-fleet-pin.lesson-focus');
+    if (!/减速|slow/i.test(await read('live-guide-txt'))) throw new Error('Missing EM Brake slowdown guidance');
     await cdp.pressKey('q', 'KeyQ');
     await cdp.waitForVisible('#act-fleet-cage.lesson-focus');
     await cdp.pressKey(' ', 'Space');
     await sleep(4900);
     await cdp.screenshot('00-fleet-escape.png');
+    await cdp.waitForVisible('#hud[data-lesson="rescue"] #act-fleet-pin.brake-alert.lesson-focus');
+    const rescue = await read('live-guide-txt');
+    if (!/红框|red brackets/i.test(rescue) || !/暂停|paused/i.test(rescue) || !rescue.includes('0.7')) {
+      throw new Error('Missing paused rescue cue or live timing');
+    }
+    await cdp.screenshot('00-fleet-rescue.png');
+    await cdp.pressKey('q', 'KeyQ');
     await cdp.waitForVisible('#live-guide-bar.review #btn-live-guide-next');
     await cdp.clickSelector('#btn-live-guide-next');
     await cdp.waitForVisible('#btn-ob-play-fleet');

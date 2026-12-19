@@ -30,6 +30,7 @@ test:
 	node tools/smokeTest.mjs
 	node tools/regressionTest.mjs
 	node tools/firstGuideTest.mjs
+	node tools/brakeTest.mjs
 	node tools/workerTest.mjs
 	node tools/siteLikesTest.mjs
 	node tools/siteLikeUiTest.mjs

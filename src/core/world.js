@@ -7,7 +7,7 @@ import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
-export const ENGINE_VER = 'V5.3';
+export const ENGINE_VER = 'V5.4';
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;
@@ -950,6 +950,7 @@ export function createWorld({
   const aiPersonalities = ['barrage', 'early_scatter', 'multi_deepsea', 'decoy_master'];
 
   const world = {
+    precisionBrake: playerSide === 'fleet' && !['V5.0', 'V5.1', 'V5.2', 'V5.3'].includes(engineVer),
     // Reproduce pre-V5.3 recordings, including their staggered impact extensions.
     legacyCloud: ['V5.0', 'V5.1', 'V5.2'].includes(engineVer),
     cfg,
@@ -1659,24 +1660,63 @@ export function setFleetBreakoutBox(world, x0, y0, x1, y1, isAuto = false) {
 //   Space: 舍身铸云 (65⚡) -> Target: Global Vision (brief 3.8s sensor blackout cloud around Droplet!)
 // =========================================================================
 
-// Skill Q (30⚡, CD 8s): 电磁急停 — 16 converging beams brake Droplet to 32% for 2.6s (Crit: 20% for 3.4s + shatters Apex Snap!)
+export const FLEET_COOLDOWN_RATE = 1.38;
+export const OVERPRESS_COOLDOWN = 8.6;
+export const BRAKE_COOLDOWN = 7;
+export const BRAKE_COST = 30;
+const BRAKE_RANGE = 2200;
+export const BRAKE_WINDOW_SECONDS = 0.7;
+
+// Estimate intercept along the remaining dash. A locked Ahead Four ship
+// changes the dash heading every tick, so use radial closing speed for it.
+function incomingSnap(world) {
+  const d = world.droplet, dash = d.snapDash;
+  if (!dash?.active) return null;
+  const speed = world.cfg.snapDashSpeed;
+  const dx = dash.targetX - d.x, dy = dash.targetY - d.y;
+  const length = detHypot(dx, dy);
+  if (!length) return null;
+  let first = null;
+  for (const s of world.ships) {
+    if (s.state !== ShipState.AHEAD_FOUR || s.overGDead || s.kamikazeTimer > 0) continue;
+    const x = s.x - d.x, y = s.y - d.y;
+    const r = detHypot(x, y);
+    if (r > BRAKE_RANGE || r < 1) continue;
+    const vx = speed * dx / length - s.vx, vy = speed * dy / length - s.vy;
+    const locked = dash.targetShipId === s.id;
+    const eta = locked ? r / (speed - (x * s.vx + y * s.vy) / r)
+      : (x * vx + y * vy) / (vx * vx + vy * vy);
+    if (!(eta > 0 && eta <= BRAKE_WINDOW_SECONDS && eta <= dash.timer) || (first && eta >= first.eta)) continue;
+    if (!locked && (speed * eta > length + 32 || detHypot(x - vx * eta, y - vy * eta) > 32)) continue;
+    first = { ship: s, eta };
+  }
+  return first;
+}
+
+export function brakeTarget(world) {
+  const f = world.fleetState;
+  return world.precisionBrake && f.phase && f.pinSkillCd <= 0 && f.energy >= BRAKE_COST ? incomingSnap(world) : null;
+}
+
+// Skill Q (30⚡, CD 7s): 电磁急停 — 16 converging beams brake Droplet to 32% for 2.6s (Crit: 20% for 3.4s + shatters Apex Snap!)
 export function commandFleetFocusPin(world) {
   const { fleetState, droplet, ships } = world;
-  if (fleetState.phase === 0 || fleetState.pinSkillCd > 0 || fleetState.energy < 30) return false;
+  if (fleetState.phase === 0 || fleetState.pinSkillCd > 0 || fleetState.energy < BRAKE_COST) return false;
 
   const shooters = [];
   for (let i = 0; i < ships.length; i++) {
     const s = ships[i];
     if (s.state === ShipState.DESTROYED || s.state === ShipState.ESCAPED || s.state === ShipState.ABANDONED) continue;
     const d = detHypot(s.x - droplet.x, s.y - droplet.y);
-    if (d <= 2200) shooters.push({ x: s.x, y: s.y, d });
+    if (d <= BRAKE_RANGE) shooters.push({ x: s.x, y: s.y, d });
   }
   if (shooters.length === 0) return false;
   shooters.sort((a, b) => a.d - b.d);
   const picked = shooters.slice(0, 16);
+  const risk = brakeTarget(world);
 
-  fleetState.energy = Math.max(0, fleetState.energy - 30);
-  fleetState.pinSkillCd = 7.0;
+  fleetState.energy = Math.max(0, fleetState.energy - BRAKE_COST);
+  fleetState.pinSkillCd = BRAKE_COOLDOWN;
   fleetState.lastPlayerOrderTick = world.tick;
   fleetState.tacticalScoreCount++;
 
@@ -1704,6 +1744,14 @@ export function commandFleetFocusPin(world) {
     droplet.slowTimer = Math.max(droplet.slowTimer, 1.4);
   }
 
+  if (risk) {
+    droplet.snapDash.active = false;
+    const ship = risk.ship;
+    // In Last Stand the next Q may be ready before this ship escapes.
+    const hits = fleetState.brakes ??= {};
+    hits[ship.id] = fleetState.lastBrake = { shipId: ship.id, tick: world.tick };
+    pushTelemetry(world, 'evFleetInterrupt', { name: ship.nameZh, nameEn: ship.nameEn }, 'good');
+  }
   pushEvent(world, 'focus_pin_salvo', {
     tx: droplet.x,
     ty: droplet.y,
@@ -1713,13 +1761,13 @@ export function commandFleetFocusPin(world) {
   if (isCrit) {
     pushEvent(world, 'fleet_crit', { kind: 'barrage', x: droplet.x, y: droplet.y, n: picked.length });
     pushTelemetry(world, 'evFleetCritBarrage', { n: picked.length }, 'good');
-  } else {
+  } else if (!risk) {
     pushTelemetry(world, 'evFleetFocusPin', { n: picked.length }, 'good');
   }
   return true;
 }
 
-// Skill E (35⚡, CD 10s): 超压注液 — cleanses ALL Flare stalls & surges ALL active Breakout Boxes by +28% (Crit: +44%!)
+// Skill E (35⚡, CD 8.6s): 超压注液 — cleanses ALL Flare stalls & surges ALL active Breakout Boxes by +28% (Crit: +44%!)
 export function commandFleetOverpressure(world) {
   const { fleetState, ships, cfg } = world;
   if (fleetState.phase === 0 || fleetState.overpressSkillCd > 0 || fleetState.energy < 35) return false;
@@ -1736,7 +1784,7 @@ export function commandFleetOverpressure(world) {
   if (affected === 0) return false;
 
   fleetState.energy = Math.max(0, fleetState.energy - 35);
-  fleetState.overpressSkillCd = 8.6;
+  fleetState.overpressSkillCd = OVERPRESS_COOLDOWN;
   fleetState.lastPlayerOrderTick = world.tick;
   fleetState.tacticalScoreCount++;
 
@@ -2475,7 +2523,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   if (fleetState.endgameClimaxBannerTimer > 0) {
     fleetState.endgameClimaxBannerTimer = Math.max(0, fleetState.endgameClimaxBannerTimer - DT);
   }
-  const fleetSkillCdDt = fleetEndgameFrac > 0 ? DT * 1.38 : DT;
+  const fleetSkillCdDt = fleetEndgameFrac > 0 ? DT * FLEET_COOLDOWN_RATE : DT;
 
   if (fleetState.globalSplitCd > 0) fleetState.globalSplitCd = Math.max(0, fleetState.globalSplitCd - DT);
   if (fleetState.evadeSkillCd > 0) fleetState.evadeSkillCd = Math.max(0, fleetState.evadeSkillCd - DT);
@@ -3040,6 +3088,12 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             nameZh: s.nameZh,
             nameEn: s.nameEn,
           });
+          const brake = fleetState.brakes?.[s.id];
+          if (brake) {
+            brake.savedTick = world.tick;
+            world.replay.escapeEvents.at(-1).brakeTick = brake.tick;
+            pushTelemetry(world, 'evFleetRescue', { name: s.nameZh, nameEn: s.nameEn }, 'good');
+          }
           if (!world.replay.pivotalFirstEscape) {
             world.replay.pivotalFirstEscape = captureSnapshot(world, 'pivotalFirstEscape');
           }

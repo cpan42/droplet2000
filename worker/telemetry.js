@@ -474,7 +474,7 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }
 
-const JOURNEY_KEYS = /^(visible|boot:(fast|medium|slow)|fault:(script|promise|replay)|fps:(low|ok)|shared:(land|start|play|watch|challenge)|arena:(open|play|finish|practice|attempt|failed|success|retry)|order:[df]:(early|mid|late)|exit:[df]:(restart|quit):(early|mid|late)|lesson:[df]:(intro|start|tour|reuse|skip|interrupted|assisted|done|play|order|(exit|pass|demo):(arrival|status|skills|optics|map|zoom|pan|row|dragon|flare|chase|dash|return|diversion|breakout|boost|brake|cloud)))$/;
+const JOURNEY_KEYS = /^(visible|boot:(fast|medium|slow)|fault:(script|promise|replay)|fps:(low|ok)|shared:(land|start|play|watch|challenge)|arena:(open|play|finish|practice|attempt|failed|success|retry)|order:[df]:(early|mid|late)|exit:[df]:(restart|quit):(early|mid|late)|lesson:[df]:(intro|start|tour|reuse|skip|interrupted|assisted|done|play|order|(exit|pass|demo):(arrival|status|skills|optics|map|zoom|pan|row|dragon|flare|chase|dash|return|diversion|breakout|boost|brake|cloud|rescue)))$/;
 const DWELL = /^(play|browse):([0-9]|1[0-9]|2[0-4])$/;
 const row = dim => ({ metric: 'journey', dim });
 function ingest(request, env, ctx, nowMs, b, country, build) {

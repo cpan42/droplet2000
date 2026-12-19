@@ -8,7 +8,7 @@ Choose the Droplet to contain the fleet or command the Joint Fleet to save crews
 
 In the Droplet drill, four ships prepare on one flank while a lone ship on the other turns gold. Press E once to stall both groups, box the lone ship and use Q after it enters Ahead Four. Box the remaining ships to double back. The drill ends when all five targets are destroyed.
 
-The fleet drill starts with first contact. Box 20 ships to draw the Droplet toward one flank, then box five ships on the opposite flank while the first group is still preparing. Overpressure boosts both groups. Brake and blind the returning Droplet to cover the five ships. Watch the escape line after ignition. The drill ends once all five crews escape. In a live match the Droplet may choose a different target.
+The fleet drill starts with first contact. Box 20 ships to draw the Droplet toward one flank, then box five ships on the opposite flank while the first group is still preparing. Overpressure boosts both groups. Brake and blind the returning Droplet to cover the five ships. After the cloud clears, the Droplet dashes again. Training pauses at the red brackets so you can press Q to interrupt. The drill ends once all five crews escape. In a live match the Droplet may choose a different target.
 
 The 100 × 20 grid contains 40 squadrons of 50 ships. The Asian, North American and European fleets start with 800, 650 and 550 ships respectively. The dashed circle is the 3,200 km escape boundary. A crew must survive an Ahead Four breakout to count as a living escape.
 
@@ -70,9 +70,11 @@ At 78% resolved, the player gains a fourth channel. A group of 1–8 ships in an
 
 | Skill | Cost | Base cooldown | Use |
 | --- | ---: | ---: | --- |
-| Q · EM Brake | 30 | 7.0 s | Up to 16 nearby ships interrupt pursuit. Active boosts can resist slowing |
+| Q · EM Brake | 30 | 7.0 s | Up to 16 ships slow pursuit. Press Q on red brackets to stop a Snap. |
 | E · Overpressure | 35 | 8.6 s | Clear stalls, advance preparation by 28 percentage points and shorten ignition |
 | Space · Cloud Blackout | 50 | 12.2 s | First impact breaks the lock and blinds for 4 s (5 s and +20 power on a critical hit). Later impacts do not extend it |
+
+When Q is available and a Snap is projected to hit a crewed Ahead Four ship within 0.7 s, red brackets and two tones warn you to act. Press Q immediately to interrupt without a critical hit. The warning can be shorter than 0.7 s. The Droplet may catch up again, so a Clutch Rescue counts only after the ship escapes. Outside the warning, only a critical Q interrupts a Snap.
 
 ## Scores and rankings
 
@@ -93,7 +95,7 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 
 [Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time and earlier submission. Rankings and letter grades serve different purposes.
 
-V5.3 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
+V5.4 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
 
 ## After the battle
 

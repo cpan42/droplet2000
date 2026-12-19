@@ -1,4 +1,4 @@
-import { BATTLE_CFG, MATCH_SECONDS } from '../core/world.js';
+import { BATTLE_CFG, BRAKE_WINDOW_SECONDS, MATCH_SECONDS } from '../core/world.js';
 
 // Curated essential terms indexed by both names and visual cues in either language.
 export function glossaryNotes(t) {
@@ -92,9 +92,9 @@ export function glossaryNotes(t) {
     'A direct intercept on a ship in Ahead Four restores ' + cfg.energyRewardSpearCut + ' propulsion energy and awards 320 bonus points.',
     ['red', 0, '+20 ϟ', 'flight', 0, '+20 ϟ'], '前进四截杀 推进能量 spearcuts');
   add('salvo', '电磁急停 · Q', 'EM Brake · Q',
-    '水滴靠近时，附近最多 16 艘战舰齐射电磁弹，通常将水滴压至原速的 32% 并持续 2.6 秒（银光巨龙期间无效）。',
-    'Up to 16 nearby ships fire an EM salvo, normally slowing the Droplet to 32% speed for 2.6 s (ignored during Silver Dragon).',
-    null, '舰队Q 电磁弹 减速 齐射');
+    `最多 16 艘战舰齐射，通常将水滴降至原速的 32%，持续 2.6 秒。前进四载人舰亮红框时，最多有 ${BRAKE_WINDOW_SECONDS} 秒按 Q 打断穿刺。只有载人舰成功突围才算极限救援。`,
+    `Up to 16 ships fire, normally slowing the Droplet to 32% for 2.6 s. Red brackets give up to ${BRAKE_WINDOW_SECONDS} s to stop a Snap at a crewed Ahead Four ship. A Clutch Rescue counts only if it escapes.`,
+    null, '舰队Q 电磁弹 减速 齐射 红框 双音 精准阻击 极限救援 穿刺 interrupt rescue');
   add('fill', '超压注液 · E', 'Overpressure · E',
     '加快全图舰队突围准备：所有蓝圈通常立刻推进 28 个百分点，进行中的黄圈倒计时缩短 1.3 秒。',
     'Accelerates all preparing ships: normally adds 28 percentage points to blue rings and cuts 1.3 s off gold countdowns.',
