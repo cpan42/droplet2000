@@ -53,8 +53,23 @@ for (const file of fs.readdirSync(srcDir, { recursive: true })) {
 
 // Store each translation key once. Use the Chinese key order for both
 // dictionaries, independent of how translators order the English source.
+// Only alias keys whose references are all literal translator calls.
+// Exclude dynamic families, markup, record fields and keys used as data.
+const messages = path.join(srcDir, 'core/i18n.js');
+const references = orderedFiles.filter(file => file !== messages)
+  .map(file => fs.readFileSync(file, 'utf8')).join('\n') + fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
+const literalKey = /\.t\((['"])(\w+)\1(?=[,)])/g;
+const otherWords = new Set(references.replace(literalKey, '').match(/\w+/g));
+const keys = new Map();
+for (const [, , key] of references.matchAll(literalKey)) {
+  if (key.length < 6 || keys.has(key) || otherWords.has(key) || /^(?:phase|breakoutGrade)|Short$/.test(key)) continue;
+  const alias = '$' + keys.size.toString(36);
+  assert.ok(Object.hasOwn(I18N.zh, key) && !Object.hasOwn(I18N.zh, alias));
+  keys.set(key, alias);
+}
 function packMessages(code) {
-  const { zh, en } = I18N;
+  const rename = dict => Object.fromEntries(Object.entries(dict).map(([k, v]) => [keys.get(k) || k, v]));
+  const zh = rename(I18N.zh), en = rename(I18N.en);
   const values = Object.keys(zh).map(key => en[key]);
   const expression = `(() => {
     const zh = ${JSON.stringify(zh)}, values = ${JSON.stringify(values)};
@@ -62,7 +77,12 @@ function packMessages(code) {
   })()`;
   // Also catch missing keys, changed types or property mangling in production.
   const check = compact('const I18N = ' + expression, 'js');
-  assert.deepEqual(new Function(check + '\nreturn I18N;')(), I18N);
+  const packed = new Function(check + '\nreturn I18N;')();
+  for (const lang of ['zh', 'en']) {
+    for (const [key, value] of Object.entries(I18N[lang])) {
+      assert.deepEqual(packed[lang][keys.get(key) || key], value);
+    }
+  }
   const result = code.replace(/^export const I18N = \{[\s\S]*?^\};/m, () => 'const I18N = ' + expression + ';');
   assert.notEqual(result, code, 'Missing translation dictionary');
   return result;
@@ -82,13 +102,17 @@ const privateProperties = new RegExp('^(?:' + [
   'addMinimapPing|shipSprites|pipCamX|pipCamY|getPipRect|getMinimapRect|strokeBracketFrame|worldToScreen',
   'screenToWorld|panToWorld|panByScreenDelta|followDroplet|hudTopPad|hudBottomPad|minZoom',
   'lastPinchCenter|lastPinchDist|keysDown|minimapPan|previewIsQueue|pipInit|coachRecorder|coachTipAge',
-  'coachTipKey|lastActionAge|lastActionText',
+  'coachTipKey|lastActionAge|lastActionText|unsavedReplay',
+  '_draw(?:BreakoutBox|BreakoutSpacing|KillBox|MacroMirrorDroplet|Minimap|OpticalPiP|PipRealWorld|QueuedKillBox|ThreatPointers)',
+  '_getShipSprite|_initShipSprites|_initStars|_recomputeBounds|_prevSkillReady',
+  'hitTestMinimap|minimapScreenToWorld|getActiveFireballCount|spawnHaloRing|risingArpeggio|updateZoom',
 ].join('|') + ')$');
 
 const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);
   let code = fs.readFileSync(abs, 'utf8');
-  if (rel === 'core/i18n.js') code = packMessages(code);
+  if (abs === messages) code = packMessages(code);
+  else code = code.replace(literalKey, (call, quote, key) => keys.has(key) ? `.t('${keys.get(key)}'` : call);
   // Strip ES module import statements
   code = code.replace(/^\s*import\s+[\s\S]*?from\s+['"].+?['"];?\s*$/gm, '');
   // Strip leading export keywords while keeping declarations intact

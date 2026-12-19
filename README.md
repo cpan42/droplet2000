@@ -36,9 +36,11 @@ Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ah
 - **Trackpad and touch** · Enable trackpad mode in **Settings** to select with a left-drag. On touchscreens, drag one finger to give orders, use two to pan or zoom and tap a skill to activate it.
 - **Training** · Try a guided battle for each side. Open the **Field manual** for skills and tactics, or pause to browse illustrated tips.
 
-| Follow the probe | Review the battle |
+When red brackets appear around a ship, press **Q** to interrupt the incoming Snap. Training pauses at the warning. In a live battle you have up to **0.7 seconds**. The rescue counts when the crew escapes.
+
+| Practice a rescue | Review the Fleet breakout |
 | --- | --- |
-| [![Silver trails through the fleet in a recorded battle](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A battle report with the trajectory, event log and highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
+| [![Red brackets mark a ship under threat during EM Brake training](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A Fleet report showing escape routes, survivors and command highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
 
 ## What would you do differently?
 
@@ -47,6 +49,8 @@ Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ah
 - **Challenge a friend.** Keep up to 24 replays locally, watch at 1× to 8× speed and import or export recordings. Share a replay link online so a friend can watch and try the same opening.
 - **Daily Arena.** Everyone gets the same seed at midnight UTC. Each side has daily and all-time standings. The server verifies submissions by replaying them. Yesterday’s battle stays open for practice.
 - **Achievements and secrets.** Chase personal bests and unlock 24 achievements. Look for *Bronze Age* and *Quantum* in the same row near a corner of the formation. Can you get both crews out alive?
+
+**Sharing a run** from a report or My battles creates a link to that recording. Arena links follow the player's best run for that day and side. If browser storage is full or disabled, export the replay as JSON before leaving.
 
 ## Play offline or build from source
 

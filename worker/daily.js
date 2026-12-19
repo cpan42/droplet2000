@@ -73,7 +73,7 @@ async function computeAllTimeRankPosition(db, { engineVer, side, entry }) {
     const row = await db
       .prepare(
         `SELECT COUNT(*) AS better_cnt
-         FROM daily_entries
+         FROM daily_verified
          WHERE engine_ver = ?1 AND player_side = 'droplet'
            AND verify_status = 'verified'
            AND (
@@ -92,7 +92,7 @@ async function computeAllTimeRankPosition(db, { engineVer, side, entry }) {
   const row = await db
     .prepare(
       `SELECT COUNT(*) AS better_cnt
-       FROM daily_entries
+       FROM daily_verified
        WHERE engine_ver = ?1 AND player_side = 'fleet'
          AND verify_status = 'verified'
          AND (
@@ -179,7 +179,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
       env.DB.prepare(
         `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
                 avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
-         FROM daily_entries
+         FROM daily_verified
          WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified'
          ORDER BY ${orderByClause(side)}
          LIMIT ?3`
@@ -189,7 +189,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
 
       env.DB.prepare(
         `SELECT COUNT(*) AS total_entries, COUNT(DISTINCT daily_key) AS total_days, AVG(escaped) AS avg_escaped
-         FROM daily_entries
+         FROM daily_verified
          WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified'`
       )
         .bind(ENGINE_VER, side)
@@ -199,7 +199,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
         ? env.DB.prepare(
             `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
                     avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
-             FROM daily_entries
+             FROM daily_verified
              WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified' AND player_token_hash = ?3
              ORDER BY ${orderByClause(side)}
              LIMIT 1`
@@ -693,7 +693,11 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_entries
-     WHERE replay_hash = ?1`
+     WHERE replay_hash = ?1
+     UNION ALL
+     SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+            avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+     FROM daily_prior WHERE replay_hash = ?1`
   )
     .bind(replayHash)
     .first();
@@ -741,7 +745,7 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
   const nickname = claim.nickname;
 
   const existing = await env.DB.prepare(
-    `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+    `SELECT id, replay_hash, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_entries
      WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
@@ -826,13 +830,14 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
     if (shouldReplace) {
       improved = true;
-      await env.DB.prepare(
+      const replaced = await env.DB.prepare(
         `UPDATE daily_entries
          SET nickname = ?1, country = ?2, rank = ?3, score = ?4, destroyed = ?5,
              escaped = ?6, over_g_escaped = ?7, avg_dist_km = ?8, elapsed_sec = ?9,
              exact_ticks = ?10, action_count = ?11, replay_ddr1 = ?12, replay_hash = ?13,
              verify_status = 'pending', verify_error = '', attempts = attempts + 1, updated_at = ?14
-         WHERE id = ?15`
+         WHERE id = ?15 AND replay_hash = ?16
+           AND NOT EXISTS (SELECT 1 FROM daily_prior WHERE replay_hash = ?13)`
       )
         .bind(
           nickname,
@@ -849,9 +854,11 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
           body.replayDdr1,
           replayHash,
           nowMs,
-          existing.id
+          existing.id,
+          existing.replay_hash
         )
         .run();
+      if (!replaced.meta.changes) return jsonResponse({ error: 'Best changed. Retry.' }, { status: 409 });
 
       savedRow = {
         ...existing,
@@ -959,7 +966,10 @@ export async function handleGetReplay(request, env, id) {
   const row = await env.DB.prepare(
     `SELECT id, engine_ver, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
      FROM daily_entries
-     WHERE id = ?1 AND verify_status IN ('verified', 'pending')`
+     WHERE id = ?1 AND verify_status IN ('verified', 'pending')
+     UNION ALL
+     SELECT id, engine_ver, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
+     FROM daily_prior WHERE id = ?1`
   )
     .bind(id)
     .first();
@@ -1020,7 +1030,7 @@ export async function handleInternalPending(request, env, url) {
   const res = await env.DB.prepare(
     `SELECT id, engine_ver, daily_key, seed, player_side, rank, score,
             destroyed, escaped, over_g_escaped, avg_dist_km, elapsed_sec,
-            exact_ticks, action_count, replay_ddr1, created_at, updated_at
+            exact_ticks, action_count, replay_ddr1, replay_hash, created_at, updated_at
      FROM daily_entries
      WHERE verify_status = 'pending' AND engine_ver = ?1
      ORDER BY created_at ASC
@@ -1037,6 +1047,7 @@ export async function handleInternalPending(request, env, url) {
       seed: r.seed,
       playerSide: r.player_side,
       replayDdr1: r.replay_ddr1,
+      replayHash: r.replay_hash,
       queuedAt: r.updated_at,
       claimed: {
         rank: r.rank,
@@ -1080,15 +1091,15 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
   let rejectedCount = 0;
   const delays = [0, 0, 0];
   for (const item of results) {
-    if (!item || typeof item.id !== 'string') continue;
+    if (!item || typeof item.id !== 'string' || typeof item.replayHash !== 'string') continue;
     if (item.status !== 'verified' && item.status !== 'rejected') continue;
     const errText = typeof item.error === 'string' ? item.error.slice(0, 200) : '';
     const r = await env.DB.prepare(
       `UPDATE daily_entries
        SET verify_status = ?1, verify_error = ?2, updated_at = ?3
-       WHERE id = ?4 AND verify_status = 'pending'`
+       WHERE id = ?4 AND verify_status = 'pending' AND replay_hash = ?5 AND engine_ver = ?6`
     )
-      .bind(item.status, errText, nowMs, item.id)
+      .bind(item.status, errText, nowMs, item.id, item.replayHash, ENGINE_VER)
       .run();
     if (r?.meta?.changes) {
       updated++; // One matched entry. D1 changes may also include the honor trigger.
@@ -1101,6 +1112,7 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
     }
   }
 
+  if (!updated) return jsonResponse({ ok: true, updated });
   recordBusinessEvent(env, 'daily_verified', {
     ctx,
     nowMs,

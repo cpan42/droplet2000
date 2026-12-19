@@ -231,7 +231,7 @@ export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatch
     const results = [];
     for (const item of data.items) {
       const verdict = verifySingleDailyItem(item);
-      results.push({ ...verdict, queuedAt: item.queuedAt });
+      results.push({ ...verdict, replayHash: item.replayHash, queuedAt: item.queuedAt });
       totalProcessed++;
       if (verdict.status === 'verified') totalVerified++;
       else totalRejected++;

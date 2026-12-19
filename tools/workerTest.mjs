@@ -96,7 +96,7 @@ function createMockD1() {
       return out;
     },
     prepare(sql) {
-      const q = sql.replace(/\s+/g, ' ').trim();
+      const q = sql.replace(/\s+/g, ' ').trim().replace('FROM daily_verified', 'FROM daily_entries');
       let args = [];
       const stmt = {
         bind(...params) {
@@ -450,7 +450,7 @@ function createMockD1() {
             return { meta: { changes: 1 } };
           }
           if (q.startsWith('UPDATE daily_entries SET verify_status = ?1')) {
-            const row = entries.find((e) => e.id === args[3] && e.verify_status === 'pending');
+            const row = entries.find((e) => e.id === args[3] && e.verify_status === 'pending' && e.replay_hash === args[4] && e.engine_ver === args[5]);
             if (!row) return { meta: { changes: 0 } };
             row.verify_status = args[0];
             row.verify_error = args[1];
@@ -588,6 +588,15 @@ async function runTests() {
   const today = utcDateKey();
   const todaySeed = dailySeedFromKey(today);
 
+  async function snapshot(escaped, score, overGEscaped = 2) {
+    const replayDdr1 = makeDdr1({ seed: todaySeed, side: 'droplet', rank: escaped ? 'S' : 'SSS', escaped, destroyed: 2000 - escaped - overGEscaped, overGEscaped, score });
+    const res = await worker.fetch(new Request('https://droplet2000.com/api/replays/share', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '1.1.1.9' },
+      body: JSON.stringify({ engineVer: ENGINE_VER, nickname: 'DingYi', replayDdr1 }),
+    }), env, dummyCtx);
+    assert.ok(res.ok);
+    return (await res.json()).shareCode;
+  }
   // Submit Player 1 initial run (escaped=4)
   const p1Token = 'player_one_token_0001';
   const sub1 = await worker.fetch(
@@ -612,6 +621,8 @@ async function runTests() {
   assert.equal(sub1Body.entry.position, 1);
   assert.equal(sub1Body.entry.verifyStatus, 'pending');
 
+  const firstCode = await snapshot(4, 15200);
+  assert.notEqual(firstCode, sub1Body.entry.shareCode);
   // Submit Player 1 worse run (escaped=8) -> Best-Only preserves escaped=4
   const sub1Worse = await worker.fetch(
     new Request('https://droplet2000.com/api/daily/submit', {
@@ -634,6 +645,7 @@ async function runTests() {
   assert.equal(sub1WorseBody.improved, false);
   assert.equal(sub1WorseBody.entry.escaped, 4);
 
+  const worseCode = await snapshot(8, 13000);
   // Submit Player 1 improved PB (escaped=0) -> updates entry
   const sub1Better = await worker.fetch(
     new Request('https://droplet2000.com/api/daily/submit', {
@@ -653,6 +665,12 @@ async function runTests() {
   );
   assert.equal(sub1Better.status, 200);
   const sub1BetterBody = await sub1Better.json();
+  const bestCode = await snapshot(0, 17500);
+  assert.equal(await snapshot(4, 15200), firstCode);
+  for (const [code, escaped] of [[firstCode, 4], [worseCode, 8], [bestCode, 0]]) {
+    const reply = await worker.fetch(new Request('https://droplet2000.com/api/replays/' + code), env, dummyCtx);
+    assert.equal((await reply.json()).escaped, escaped);
+  }
   assert.equal(sub1BetterBody.improved, true);
   assert.equal(sub1BetterBody.entry.escaped, 0);
 
@@ -719,6 +737,7 @@ async function runTests() {
   assert.equal(pendData.items.length, 2);
   assert.ok(pendData.items.every(x => Number.isSafeInteger(x.queuedAt)));
 
+  const pendingHash = id => pendData.items.find(row => row.id === id).replayHash;
   const verRes = await worker.fetch(
     new Request('https://droplet2000.com/api/internal/verify-results', {
       method: 'POST',
@@ -728,8 +747,10 @@ async function runTests() {
       },
       body: JSON.stringify({
         results: [
-          { id: sub1Body.entry.id, status: 'verified', queuedAt: Date.now() - 65000 },
-          { id: sub2Body.entry.id, status: 'rejected', error: 'score mismatch' },
+          { id: sub1Body.entry.id, status: 'rejected', replayHash: 'outdated' },
+          { id: sub1Body.entry.id, status: 'rejected' },
+          { id: sub1Body.entry.id, replayHash: pendingHash(sub1Body.entry.id), status: 'verified', queuedAt: Date.now() - 65000 },
+          { id: sub2Body.entry.id, replayHash: pendingHash(sub2Body.entry.id), status: 'rejected', error: 'score mismatch' },
         ],
       }),
     }),
@@ -972,6 +993,8 @@ async function runTests() {
     const hDdr1 = encodeReplayToShareCode(hRec);
     const human = {
       id: 'human_run_1',
+      replayHash: 'test-replay-hash',
+      queuedAt: 12345,
       dailyKey: '2026-12-08',
       seed: hSeed,
       playerSide: 'droplet',
@@ -1006,6 +1029,8 @@ async function runTests() {
       const options = { origin: 'https://example.org', token: 'test-only' };
       await runVerifierBatchLoop(options);
       assert.deepEqual(results.map(r => [r.id, r.status]), [[human.id, 'verified'], [invalid.id, 'rejected']]);
+      assert.equal(results[0].replayHash, human.replayHash);
+      assert.equal(results[0].queuedAt, human.queuedAt);
       assert.match(results[1].error, /Invalid DDR1/);
       globalThis.fetch = async () => Response.json({ error: 'private details' }, { status: 503 });
       await assert.rejects(runVerifierBatchLoop(options), { message: 'Failed to fetch pending items (HTTP 503)' });
@@ -1293,6 +1318,8 @@ async function runTests() {
             side: 'fleet',
             mode: 'custom',
             rank: 'SSS',
+            active: true,
+            brake: { warnings: 8, interrupts: 3, saved: 2, clouds: 4 },
             score: 18200,
             destroyed: 1820,
             escaped: 178,
@@ -1444,6 +1471,8 @@ async function runTests() {
   {
     const rows = [...db._metricsDaily.values()];
     assert.ok(rows.some((r) => r.metric === 'match_start' && r.dim === 'droplet:daily' && r.cnt >= 1));
+    assert.ok(rows.some(r => r.metric === 'fleet_tactics' && r.dim === 'brake' && r.cnt === 1 && r.sum1 === 8 && r.sum2 === 3 && r.sum3 === 2));
+    assert.ok(rows.some(r => r.metric === 'fleet_tactics' && r.dim === 'cloud' && r.sum1 === 4));
     assert.ok(rows.some((r) => r.metric === 'match_end' && r.dim === 'fleet:SSS' && r.sum1 === 18200));
     assert.ok(rows.some((r) => r.metric === 'daily_submit' && r.cnt >= 1));
     assert.ok(rows.some((r) => r.metric === 'replay_shared' && r.cnt >= 1));
