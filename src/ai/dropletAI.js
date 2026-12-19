@@ -34,10 +34,17 @@ export function updateDropletAI(world) {
     mem.reEvalCooldown--;
     return;
   }
-  mem.reEvalCooldown = diffCfg.evalTicks;
+  // React to a coordinated wave, not two staggered orders. The usual
+  // visibility check below still applies to every stealth group.
+  const surge = world.counterWaves && world.playerSide === 'fleet' &&
+    fleetState.breakoutBoxes.some((b, i, boxes) => !b.isAuto && b.aliveCount >= 6 &&
+      boxes.some((other, j) => j < i && !other.isAuto && other.aliveCount >= 6 &&
+        b.createdTick - other.createdTick <= 3 * 60));
+  mem.reEvalCooldown = surge ? 20 : diffCfg.evalTicks;
 
   // V4.4: Molten Cloud Sensor Blackout (Space 舍身铸云) shatters Droplet's external lock & forces blind zig-zag wander inside the cloud!
   if (world.playerSide === 'fleet' && fleetState.cloudCage) {
+    if (surge) mem.reEvalCooldown = 0;
     droplet.activeBox = null;
     droplet.currentTargetId = -1;
     return;
@@ -83,9 +90,9 @@ export function updateDropletAI(world) {
       const s = ships[i];
       if (s.state !== ShipState.AHEAD_FOUR) continue;
       const d = detHypot(s.x - droplet.x, s.y - droplet.y);
-      if (d < diffCfg.chaseDist && s.aheadFourTimer < cfg.aheadFourEscapeDuration - 1.0) {
+      if (d < (surge ? 3500 : diffCfg.chaseDist) && s.aheadFourTimer < cfg.aheadFourEscapeDuration - 1.0) {
         // Prioritize living spears ahead of Over-G dead ghost hulls (though still occasionally distracted by close Over-G!)
-        const sc = (s.overGDead ? -550 : 0) - d;
+        const sc = (s.overGDead ? (surge ? -5000 : -550) : 0) - d;
         if (sc > bestScoreA4) {
           bestScoreA4 = sc;
           bestTarget = s;
@@ -100,7 +107,7 @@ export function updateDropletAI(world) {
       if (diffCfg.useSnap && bestDist > (world.difficulty === 'hard' ? 280 : 340) && droplet.energy >= cfg.skillCostSnap + (world.difficulty === 'normal' ? 6 : 0)) {
         commandDropletSnapSkill(world);
       }
-      mem.lockHoldTicks = diffCfg.lockHold;
+      mem.lockHoldTicks = surge ? 36 : diffCfg.lockHold;
       return;
     }
 
@@ -130,13 +137,13 @@ export function updateDropletAI(world) {
         }
       }
       const huntProb = bestAggro >= 1.8 ? Math.min(0.96, diffCfg.huntDeepSea + 0.32) : bestAggro <= 0.3 ? diffCfg.huntDeepSea * 0.35 : diffCfg.huntDeepSea;
-      if (bestDs && rng.logic.chance(huntProb)) {
+      if (bestDs && rng.logic.chance(surge ? 0.96 : huntProb)) {
         const d = detHypot(bestDs.x - droplet.x, bestDs.y - droplet.y);
         setDropletKillBox(world, bestDs.x - 175, bestDs.y - 145, bestDs.x + 175, bestDs.y + 145, false);
-        if (diffCfg.useSnap && d > 520 && droplet.energy >= cfg.skillCostSnap + (bestAggro >= 1.8 ? 4 : 14)) {
+        if (diffCfg.useSnap && d > 520 && droplet.energy >= cfg.skillCostSnap + (surge || bestAggro >= 1.8 ? 4 : 14)) {
           commandDropletSnapSkill(world);
         }
-        mem.lockHoldTicks = diffCfg.lockHold;
+        mem.lockHoldTicks = surge ? 36 : diffCfg.lockHold;
         return;
       }
     }

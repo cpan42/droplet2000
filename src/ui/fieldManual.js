@@ -142,6 +142,7 @@ function manualSkills(t, labels) {
         ${skill('Space', spaceKey, labels.btnDragon, t('密群清屏', 'Cluster Sweep'), cfg.skillCostDragon, cfg.dragonCd, t(
           `冲入密集舰群后开启，加速穿刺并引发连爆，持续 ${cfg.dragonDuration} 秒且无视减速。`,
           `Trigger inside a dense group for ${cfg.dragonDuration} s of faster piercing, chain blasts and slow immunity.`))}
+        <p class="tut-note">${t('舰队能加速注液、打断穿刺。红线来袭时，框选另一翼再穿刺闪避。被撞后致盲 2 秒，仍可框选。', 'The fleet can boost launches and interrupt a dash. When red lines appear, target the other flank and dash. On impact, keep issuing orders through the 2 s blackout.')}</p>
         <p class="tut-note tut-energy-note">${t(`三项技能共用推进能量，施放后共享 ${cfg.skillGlobalCd} 秒公共冷却；清框与截杀均可回能。`,
           `Shared propulsion energy with a ${cfg.skillGlobalCd}s global cooldown; box clears and intercepts restore energy.`)}</p>
       </section>
@@ -156,9 +157,10 @@ function manualSkills(t, labels) {
         ${skill('E', 'E', labels.btnFleetOverpress, t('加速突围', 'Boost'), 35, OVERPRESS_COOLDOWN, t(
           '多组舰船同时注液时施放，大幅推进所有蓝圈进度，并缩短进行中的黄圈倒计时。',
           'Best used with multiple active groups: boosts all blue rings and shortens gold countdowns.'))}
-        ${skill('Space', spaceKey, labels.btnFleetCloudCage, t('盲视护航', 'Cloud Trap'), 50, CLOUD_COOLDOWN, t(
+        ${skill('Space', spaceKey, labels.btnFleetCloudCage, t('盲视护航', 'Cloud Blackout'), 50, CLOUD_COOLDOWN, t(
           '牺牲 2–8 艘战舰。首次命中致盲 4 秒，暴击 5 秒。后续撞击不续时。',
           'Sacrifice 2–8 ships. The first hit blinds for 4s (5s on a crit). Later hits do not extend it.'))}
+        <p class="tut-note">${t('3 秒内连下两道突围令，两组各有至少 6 艘准备突围时，水滴会加快追击。可错开下令或用铸云掩护。', 'Two groups of 6+ ordered within 3s draw a faster response. Stagger orders or use Cloud Blackout.')}</p>
         <p class="tut-note tut-energy-note">${t('三项技能共用指挥算力；手动突围框首舰起飞（+6）与载人战舰逃逸（+2）可恢复算力。',
           'Shared command power; first launch per manual box (+6) and each crewed escape (+2) restore power.')}</p>
       </section>

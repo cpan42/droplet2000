@@ -1114,6 +1114,7 @@ function finishMatch(showDeparture) {
   // Auto-save completed battle to local "My Battles" vault!
   if (app.recorder && !app.replayPlayer.active) {
     const rec = finalizeReplayRecord(app.recorder, app.summary, {
+      engineVer: app.world.engineVer,
       exactTicks: app.world.tick,
       author: t.lang === 'en' ? 'You' : '我',
     });

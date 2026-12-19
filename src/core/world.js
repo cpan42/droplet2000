@@ -7,7 +7,9 @@ import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
-export const ENGINE_VER = 'V5.4';
+export const ENGINE_VER = 'V5.5';
+// The two local previews can still be replayed from saved battles.
+export const COORDINATED_VERSIONS = [ENGINE_VER, 'V5.5-lab2', 'V5.5-lab'];
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;
@@ -574,6 +576,7 @@ function spendDropletEnergy(world, cost) {
 // Stops boosting the instant Droplet arrives at the destination box!
 export function commandDropletSnapSkill(world) {
   const { droplet, cfg, ships } = world;
+  if (world.coordinatedFleet && world.fleetState.cloudCage) return false;
   if (droplet.snapDash && droplet.snapDash.active) return false;
   if (!spendDropletEnergy(world, cfg.skillCostSnap)) return false;
 
@@ -949,7 +952,12 @@ export function createWorld({
 
   const aiPersonalities = ['barrage', 'early_scatter', 'multi_deepsea', 'decoy_master'];
 
+  // Select opponent tactics from the recording so old battles replay exactly.
+  const coordinated = COORDINATED_VERSIONS.includes(engineVer);
   const world = {
+    engineVer,
+    coordinatedFleet: coordinated && playerSide === 'droplet',
+    counterWaves: coordinated && engineVer !== 'V5.5-lab',
     precisionBrake: playerSide === 'fleet' && !['V5.0', 'V5.1', 'V5.2', 'V5.3'].includes(engineVer),
     // Reproduce pre-V5.3 recordings, including their staggered impact extensions.
     legacyCloud: ['V5.0', 'V5.1', 'V5.2'].includes(engineVer),
@@ -1249,6 +1257,7 @@ export function commandFleetDeepSea(world, squadIds, maxShipsPerSquad = world.cf
     for (let j = 0; j < sq.shipIds.length; j++) {
       if (count >= maxShipsPerSquad) break;
       const s = world.ships[sq.shipIds[j]];
+      if (world.coordinatedFleet && s.kamikazeTimer > 0) continue;
       if (s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER) {
         s.state = ShipState.DEEP_SEA_PREP;
         s.microPodBoost = maxShipsPerSquad <= 6 ? 1.25 : 1.0;
@@ -1695,7 +1704,7 @@ function incomingSnap(world) {
 
 export function brakeTarget(world) {
   const f = world.fleetState;
-  return world.precisionBrake && f.phase && f.pinSkillCd <= 0 && f.energy >= BRAKE_COST ? incomingSnap(world) : null;
+  return (world.precisionBrake || world.coordinatedFleet) && f.phase && f.pinSkillCd <= 0 && f.energy >= BRAKE_COST ? incomingSnap(world) : null;
 }
 
 // Skill Q (30⚡, CD 7s): 电磁急停 — 16 converging beams brake Droplet to 32% for 2.6s (Crit: 20% for 3.4s + shatters Apex Snap!)
@@ -1724,7 +1733,7 @@ export function commandFleetFocusPin(world) {
   if (fleetState.critCd <= 0 && world.rng.logic.chance(0.26)) {
     isCrit = true;
     fleetState.critCd = 18.0;
-    world.stats.critTriggers++;
+    if (!world.coordinatedFleet) world.stats.critTriggers++;
   }
 
   fleetState.illuminatedTimer = Math.max(fleetState.illuminatedTimer, isCrit ? 6.5 : 5.0);
@@ -1792,7 +1801,7 @@ export function commandFleetOverpressure(world) {
   if (fleetState.critCd <= 0 && world.rng.logic.chance(0.26)) {
     isCrit = true;
     fleetState.critCd = 18.0;
-    world.stats.critTriggers++;
+    if (!world.coordinatedFleet) world.stats.critTriggers++;
   }
 
   const boostAmt = isCrit ? 0.44 : 0.28;
@@ -1817,7 +1826,8 @@ export function commandFleetOverpressure(world) {
     }
   }
 
-  const boxPoints = activeBoxes.map((b) => [Math.round(b.cx), Math.round(b.cy)]);
+  const targets = world.coordinatedFleet ? world.squads.filter(s => s.prepCount || s.readyCount) : activeBoxes;
+  const boxPoints = targets.map((b) => [Math.round(b.cx), Math.round(b.cy)]);
   pushEvent(world, 'overpressure_cast', { count: affected, cleansed, isCrit, boostPct: Math.round(boostAmt * 100), points: boxPoints });
   if (isCrit) {
     const pt = boxPoints[0] || [0, 0];
@@ -1861,7 +1871,7 @@ export function commandFleetCloudCage(world) {
   }
   freeCands.sort((a, b) => a.prefScore - b.prefScore);
   dsCands.sort((a, b) => a.prefScore - b.prefScore);
-  const pool = freeCands.length >= 8 ? freeCands : freeCands.concat(dsCands);
+  const pool = (world.coordinatedFleet || freeCands.length >= 8) ? freeCands : freeCands.concat(dsCands);
   if (pool.length < 2) return false;
   // V4.3 Smart Last-Stand Conservation: when few ships remain (<24), sacrifice 2-5 heroes instead of burning your last 8 survivors!
   const desiredCount = pool.length < 24 ? Math.min(5, Math.max(2, Math.floor(pool.length * 0.35))) : 8;
@@ -1882,7 +1892,7 @@ export function commandFleetCloudCage(world) {
   if (fleetState.critCd <= 0 && world.rng.logic.chance(0.25)) {
     isCrit = true;
     fleetState.critCd = 18.0;
-    world.stats.critTriggers++;
+    if (!world.coordinatedFleet) world.stats.critTriggers++;
     fleetState.energy = Math.min(fleetState.energyMax, fleetState.energy + 20);
   }
 
@@ -1893,16 +1903,20 @@ export function commandFleetCloudCage(world) {
     s.state = ShipState.MANEUVER;
     s.prepProgress = 0;
     s.readyCountdown = 0;
-    s.kamikazeTimer = 3.0;
-    s.kamikazeWarmup = 0.18;
+    s.kamikazeTimer = world.coordinatedFleet ? 1.65 : 3.0;
+    s.kamikazeWarmup = world.coordinatedFleet ? 0.8 : 0.18;
     s.kamikazeCrit = isCrit;
     s.angle = detAtan2(droplet.y - s.y, droplet.x - s.x);
     origins.push([Math.round(s.x), Math.round(s.y)]);
   }
 
-  // Immediate shock & flare/snap disruption as 8 crimson Ahead-Four comets lock onto the Droplet!
-  droplet.flareTimer = 0;
-  if (droplet.snapDash && droplet.snapDash.active) droplet.snapDash.active = false;
+  // Only the human Fleet gets launch-time disruption. The opponent must hit.
+  if (world.coordinatedFleet) {
+    fleetState.chargeEnd = world.tick + 99;
+  } else {
+    droplet.flareTimer = 0;
+    if (droplet.snapDash && droplet.snapDash.active) droplet.snapDash.active = false;
+  }
 
   pushEvent(world, 'cloud_cage_launch', {
     x: droplet.x,
@@ -1911,7 +1925,9 @@ export function commandFleetCloudCage(world) {
     isCrit,
     origins,
   });
-  if (isCrit) {
+  if (world.coordinatedFleet) {
+    pushTelemetry(world, 'evIncomingCloud', null, 'warn');
+  } else if (isCrit) {
     pushEvent(world, 'fleet_crit', { kind: 'cage', x: droplet.x, y: droplet.y, r: 680, duration });
     pushEvent(world, 'energy_gain', { x: droplet.x, y: droplet.y, amount: 20 });
     pushTelemetry(world, 'evFleetCritCage', { count: martyrs.length, r: 680, dur: duration }, 'good');
@@ -2214,6 +2230,7 @@ export function commandFleetAbandonDecoy(world, squadIds) {
     if (!sq || sq.aliveCount === 0 || sq.abandoned) continue;
     for (let j = 0; j < sq.shipIds.length; j++) {
       const s = world.ships[sq.shipIds[j]];
+      if (world.coordinatedFleet && s.kamikazeTimer > 0) continue;
       if (s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER || s.state === ShipState.DEEP_SEA_PREP) {
         const away = detAtan2(s.y - droplet.y, s.x - droplet.x) + world.rng.logic.range(-0.4, 0.4);
         world.lifeboats.push({ x: s.x, y: s.y, vx: detCos(away) * 80, vy: detSin(away) * 80, alive: true, value: 0.35 });
@@ -2252,6 +2269,7 @@ export function triggerPanicOverGAheadFour(world, squadId, maxShips = 2) {
   let leadShip = null;
   for (let j = 0; j < sq.shipIds.length && launched < maxShips; j++) {
     const s = world.ships[sq.shipIds[j]];
+    if (world.coordinatedFleet && s.kamikazeTimer > 0) continue;
     if (!s || s.heroId) continue;
     if (s.state === ShipState.DEEP_SEA_PREP || s.state === ShipState.MANEUVER) {
       const awayD = detAtan2(s.y - droplet.y, s.x - droplet.x);
@@ -2540,7 +2558,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   if (fleetState.overGCooldown > 0) fleetState.overGCooldown = Math.max(0, fleetState.overGCooldown - DT);
 
   // V4.0/V4.3 Fleet Shared Command Power regen (ramps 2.3 -> 3.8⚡/s in Last-Stand Climax!) & active tactical field timers
-  if (world.playerSide === 'fleet' && fleetState.phase >= 1) {
+  if ((world.playerSide === 'fleet' || world.coordinatedFleet) && fleetState.phase >= 1) {
     if (fleetState.energy < fleetState.energyMax) {
       const effRegen = fleetState.energyRegenPerSec + fleetEndgameFrac * 1.5;
       fleetState.energy = Math.min(fleetState.energyMax, fleetState.energy + effRegen * DT);
@@ -2611,7 +2629,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   // =========================================================================
   // Droplet Auto-Postman Navigation & Apex Snap Straight-Line Pierce!
   // =========================================================================
-  const isBlindedInCloud = Boolean(world.playerSide === 'fleet' && fleetState.cloudCage);
+  const isBlindedInCloud = Boolean(fleetState.cloudCage);
   let box = isBlindedInCloud ? null : droplet.activeBox;
   let targetShip = !isBlindedInCloud && droplet.currentTargetId >= 0 ? ships[droplet.currentTargetId] : null;
   const isSnapping = !isBlindedInCloud && Boolean(droplet.snapDash && droplet.snapDash.active);
@@ -2619,7 +2637,8 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   if (isBlindedInCloud) {
     // V4.4 True Sensor Blackout: Droplet's lock is shattered — it violently zig-zags blindly inside the 600u Molten Cloud!
     const cage = fleetState.cloudCage;
-    droplet.activeBox = null;
+    // A human can retarget while blind. Resume their route and queue on release.
+    if (!world.coordinatedFleet) droplet.activeBox = null;
     droplet.currentTargetId = -1;
     if (droplet.snapDash) droplet.snapDash.active = false;
     cage.wanderTimer = (cage.wanderTimer || 0) - DT;
@@ -3149,12 +3168,14 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
 
     if (s.state === ShipState.MANEUVER || s.state === ShipState.DEEP_SEA_PREP || s.state === ShipState.DEEP_SEA_READY) {
       // V4.2/V4.4 Epic Ahead-Four Kamikaze Charge (Space 舍身铸云): 0.18s lock-on flare -> 8 ships blast 120G straight into Droplet & shatter its lock!
-      if (world.playerSide === 'fleet' && s.kamikazeTimer > 0) {
+      if ((world.coordinatedFleet || world.playerSide === 'fleet') && s.kamikazeTimer > 0) {
         s.kamikazeTimer -= DT;
         const dxK = droplet.x - s.x;
         const dyK = droplet.y - s.y;
         const distK = detHypot(dxK, dyK);
-        if (distK > 1) {
+        // Enemy interceptors commit to a heading for the last 0.32 s.
+        const committed = world.coordinatedFleet && s.kamikazeTimer < 0.32;
+        if (distK > 1 && !committed) {
           s.angle = detAtan2(dyK, dxK);
         }
         if (s.kamikazeWarmup > 0) {
@@ -3166,7 +3187,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
           continue;
         }
         const kSpd = 1550; // Blazing 120G Ahead-Four kamikaze intercept speed!
-        if (distK > 1) {
+        if (distK > 1 && !committed) {
           s.vx = (dxK / distK) * kSpd;
           s.vy = (dyK / distK) * kSpd;
           s.x += s.vx * DT;
@@ -3175,7 +3196,13 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
         if (distK <= 125 || s.kamikazeTimer <= 0) {
           const isCritK = Boolean(s.kamikazeCrit);
           const cageR = isCritK ? 680 : 600;
-          const cageDur = cloudDuration(world, isCritK);
+          // A miss never breaks lock. Only the first hit can disrupt this volley.
+          if (world.coordinatedFleet && (distK > 125 || fleetState.cloudCage)) {
+            s.kamikazeTimer = 0;
+            destroyShip(world, s, true, true, false);
+            continue;
+          }
+          const cageDur = world.coordinatedFleet ? 2 : cloudDuration(world, isCritK);
           const bx = distK <= 200 ? droplet.x : s.x;
           const by = distK <= 200 ? droplet.y : s.y;
           s.kamikazeTimer = 0;
@@ -3191,9 +3218,10 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             ignitedTimer: 1.8,
             igniteCd: 3.5,
           });
-          // Shatter Droplet's active Kill Box & Flare immediately, trapping it in blind zig-zag wander inside the Molten Cloud!
+          // Disrupt the current lock. Keep manual orders for the player to resume.
           droplet.flareTimer = 0;
-          droplet.activeBox = null;
+          if (world.coordinatedFleet) pushTelemetry(world, 'evEnemyCloudHit', null, 'warn');
+          else droplet.activeBox = null;
           droplet.currentTargetId = -1;
           if (droplet.snapDash && droplet.snapDash.active) droplet.snapDash.active = false;
           if (fleetState.cloudCage) {

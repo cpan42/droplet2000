@@ -3,6 +3,10 @@
 
 import {
   ShipState,
+  brakeTarget,
+  commandFleetFocusPin,
+  commandFleetOverpressure,
+  commandFleetCloudCage,
   commandFleetScatter,
   commandFleetDeepSea,
   commandFleetAheadFour,
@@ -64,8 +68,13 @@ export function updateFleetAI(world) {
     }
   }
 
+  const coordinated = world.coordinatedFleet && world.tick >= 60 * 60;
+  const resolvedRatio = (world.stats.destroyed + world.stats.escaped) / Math.max(1, world.stats.totalShips);
+  const desperateEndgame = resolvedRatio >= 0.72 || alive.length <= 14;
+  if (coordinated && fleetState.phase >= 2) defendBreakouts(world, desperateEndgame);
+
   // 2. Railgun slow barrages from nearby squads (V2.10: meaningful 26% cadence that rewards Flare counterplay!)
-  if (fleetState.phase >= 2) {
+  if (fleetState.phase >= 2 && !(coordinated && world.tick < fleetState.holdFireUntil)) {
     const baseChance = isHard ? 0.44 : isEasy ? 0.14 : 0.26;
     const chance = fleetState.aiPersonality === 'barrage' ? Math.min(0.48, baseChance * 1.25) : baseChance;
     for (let i = 0; i < Math.min(3, alive.length); i++) {
@@ -77,19 +86,14 @@ export function updateFleetAI(world) {
     }
   }
 
-  // 3. Escalating-Ceiling Deep-Sea Breakout Protocol:
-  //    - Midgame (<78% resolved): coherent 1-2 slot waves (mostly same flank) -> casual players smoothly kill 92-95%!
-  //    - Desperate Endgame (>=78% resolved): unlocks 3rd micro-splinter slot (4-6 ships) on DIVERGING flanks!
-  //      Missing a micro-pod only leaks a few ships (won't ruin a casual run), BUT hitting >=99% or Canon <=2 escapes
-  //      becomes a true masterclass test of anticipation, energy discipline & surgical Q-Snaps!
-  const resolvedRatio = (world.stats.destroyed + world.stats.escaped) / Math.max(1, world.stats.totalShips);
-  const desperateEndgame = resolvedRatio >= 0.72 || alive.length <= 14;
+  // Keep the opening legible. Tiny pods and double launches only start in the endgame.
   const minPrepSec = isHard ? 24 : isEasy ? 60 : 34;
   const lastStand = alive.length <= 5;
   const wantsPrep = lastStand || desperateEndgame || (world.tick > minPrepSec * 60 && (fleetState.phase >= 2 || (isHard && fleetState.phase >= 1)));
   const prepRoll = desperateEndgame ? 0.68 : (isHard ? 0.50 : isEasy ? 0.14 : 0.34);
   if (wantsPrep && L.chance(prepRoll)) {
-    const maxSlots = desperateEndgame
+    const earlyThird = coordinated && resolvedRatio >= 0.65 && !desperateEndgame;
+    const maxSlots = desperateEndgame || earlyThird
       ? (isEasy ? 2 : 3)
       : (isHard ? (fleetState.phase >= 2 ? 3 : 2) : isEasy ? 1 : (fleetState.phase >= 2 ? 2 : 1));
     const wingSize = desperateEndgame
@@ -101,22 +105,29 @@ export function updateFleetAI(world) {
       const existingPrep = squads.find((q) => q.aliveCount > 0 && (q.deepSeaSyncing || q.prepCount > 0));
       let chosenSq = null;
 
-      if (existingPrep && desperateEndgame) {
-        // Desperate Endgame: intentionally pick the FARTHEST divergent flank so 1 box cannot catch both pods!
+      // Use one decision roll, as before. The farthest squad from the Droplet
+      // alone can be right next to the squad we are already preparing.
+      const cluster = existingPrep && !desperateEndgame && !isHard && L.chance(0.65);
+      if (existingPrep && (desperateEndgame || (coordinated && !cluster))) {
+        // Prefer a separate approach that one box cannot cover.
         let bestDivScore = -Infinity;
         for (let i = alive.length - 1; i >= 0; i--) {
           const { sq, dist } = alive[i];
-          const minDist = lastStand ? 260 : 680;
+          const minDist = lastStand ? 260 : desperateEndgame ? 680 : 900;
           if (dist > minDist && !sq.deepSeaSyncing && sq.readyCount === 0 && sq.prepCount === 0) {
             const dDiv = detHypot(sq.cx - existingPrep.cx, sq.cy - existingPrep.cy);
-            const sc = dDiv * 0.85 + dist * 0.45;
+            // Prefer a wing that can fill its launch, without enlarging
+            // the five-ship endgame pods or delaying the first wave.
+            const strength = coordinated && world.counterWaves && !desperateEndgame
+              ? Math.min(wingSize, sq.aliveCount) * 80 : 0;
+            const sc = dDiv * 0.85 + dist * 0.45 + strength;
             if (sc > bestDivScore) {
               bestDivScore = sc;
               chosenSq = sq;
             }
           }
         }
-      } else if (existingPrep && !isHard && L.chance(0.65)) {
+      } else if (cluster) {
         // Midgame: 65% same-flank wave clustering (readable & strategic, less chaotic ping-pong!)
         let bestWaveDist = 1850;
         for (let i = alive.length - 1; i >= 0; i--) {
@@ -192,5 +203,45 @@ export function updateFleetAI(world) {
       const count = triggerPanicOverGAheadFour(world, panicking.sq.id, burst);
       fleetState.aiOverGCount += count;
     }
+  }
+}
+
+// One command per decision. Reserve 50 for a rescue and leave space
+// between the local railgun, precision salvo and collision warning.
+function defendBreakouts(world, desperateEndgame) {
+  const { tick, fleetState: f, droplet: d } = world;
+  if (f.cloudCage || tick < f.chargeEnd || tick < f.nextOrder || f.energy < 30) return;
+  const threat = d.slowTimer <= 0 && tick >= (f.nextBrake ?? 0) && brakeTarget(world);
+  if (threat && threat.eta >= 0.18 && commandFleetFocusPin(world)) {
+    f.nextBrake = tick + 48 * 60;
+    f.holdFireUntil = tick + 270;
+    f.nextOrder = tick + 240;
+    return;
+  }
+  let groups = 0, urgent = false, stalled = false, advanced = 0;
+  for (const sq of world.squads) {
+    if (!sq.prepCount && !sq.readyCount) continue;
+    let active = false;
+    for (const id of sq.shipIds) {
+      const s = world.ships[id];
+      if (s.state !== ShipState.DEEP_SEA_PREP && s.state !== ShipState.DEEP_SEA_READY) continue;
+      active = true;
+      if (s.deepSeaStallTimer > 0) stalled = true;
+      if (s.prepProgress < 0.68) continue;
+      advanced++;
+      if (detHypot(s.x - d.x, s.y - d.y) < 1450) urgent = true;
+    }
+    if (active) groups++;
+  }
+  if (groups >= 2 && urgent && d.slowTimer <= 0 && tick >= (f.nextCloud ?? 0)
+      && commandFleetCloudCage(world)) {
+    f.holdFireUntil = tick + 300;
+    f.nextOrder = tick + 300;
+    f.nextCloud = tick + 56 * 60;
+  } else if (groups >= 2 && stalled && advanced >= 2 &&
+      !desperateEndgame &&
+      f.energy >= 85 && tick >= (f.nextBoost ?? 0) && commandFleetOverpressure(world)) {
+    f.nextOrder = tick + 180;
+    f.nextBoost = tick + 54 * 60;
   }
 }

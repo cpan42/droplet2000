@@ -250,7 +250,9 @@ export class FXSystem {
         this.spawnShockwave(ev.tx, ev.ty, ev.isCrit ? 340 : 220, '#d6b874', 0.55);
         this.triggerFlash(ev.isCrit ? 0.22 : 0.10, '#efe3c0', settings.reduceFlash);
         camera.addShake(ev.isCrit ? 7.0 : 4.0, settings.reduceShake);
-        if (!ev.isCrit) {
+        if (world.coordinatedFleet) {
+          this.spawnCallout(ev.tx, ev.ty - 36, t.lang === 'en' ? 'SNAP INTERRUPTED' : '电磁急停 · 穿刺中断', '#d6b874', 22);
+        } else if (!ev.isCrit) {
           this.spawnCallout(ev.tx, ev.ty - 36, t.lang === 'en' ? 'EM SALVO · DROPLET SLOWED' : '电磁弹命中 · 水滴减速', '#d6b874', 22);
         }
       } else if (ev.type === 'feint_beacon') {
@@ -286,7 +288,7 @@ export class FXSystem {
         this.triggerFlash(0.18, '#d99a6a', settings.reduceFlash);
         this.spawnShockwave(ev.x, ev.y, 320, '#d4573c', 0.65);
         camera.addShake(5.5, settings.reduceShake);
-        if (!ev.isCrit) {
+        if (!ev.isCrit && !world.coordinatedFleet) {
           this.spawnCallout(
             ev.x,
             ev.y - 44,

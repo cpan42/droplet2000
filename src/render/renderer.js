@@ -899,7 +899,7 @@ export class BattleRenderer {
     }
 
     // V4.0 Human Fleet Tactical Field Overlays (Molten Cloud Cage + Feint Decoy Beacon + Sacrifice Pin + Breakout Boxes!)
-    if (playerSide === 'fleet') {
+    if (playerSide === 'fleet' || fleetState.cloudCage) {
       // 1) Super Molten Metallic Cloud Blackout (V4.4 Space 舍身铸云 — 600u blinding plasma storm trapping Droplet in blind zig-zag wander!)
       if (fleetState.cloudCage) {
         const cg = fleetState.cloudCage;
@@ -934,7 +934,7 @@ export class BattleRenderer {
         const cLbl = t.lang === 'en'
           ? `SENSOR BLACKOUT  ${cg.timer.toFixed(1)}s`
           : `致盲迷航  ${cg.timer.toFixed(1)}s`;
-        drawWorldLabel(ctx, cLbl, cg.x, cg.y - cg.r - 16 / z, z, camera.portraitRotated, cg.isCrit ? `rgb(${BRASS})` : '#e9a48f', 11.5);
+        if (!world.coordinatedFleet) drawWorldLabel(ctx, cLbl, cg.x, cg.y - cg.r - 16 / z, z, camera.portraitRotated, cg.isCrit ? `rgb(${BRASS})` : '#e9a48f', 11.5);
       }
 
       // Legacy V4.0 overlays (kept for old replays that still trigger them)
@@ -1272,6 +1272,27 @@ export class BattleRenderer {
       drawBanner(t.t('slowMoBadge'), `rgba(${INK}, 0.85)`, a, camera.portraitRotated ? H - camera.hudBottomPad - 48 : camera.hudTopPad + 46);
     }
 
+    const { chargeEnd, cloudCage } = fleetState;
+    if (world.coordinatedFleet && (cloudCage || world.tick < chargeEnd)) {
+      const sp = camera.worldToScreen(droplet.x, droplet.y);
+      const en = t.lang === 'en';
+      const text = cloudCage
+        ? (en ? 'SENSORS OFFLINE  ' : '致盲迷航  ') + cloudCage.timer.toFixed(1) + 's'
+        : en ? 'INCOMING  ·  Retarget, then dash' : '铸云来袭  ·  换框后穿刺';
+      ctx.save();
+      ctx.font = '600 12px ' + MONO;
+      const half = ctx.measureText(text).width / 2 + 12;
+      const x = Math.min(W - half, Math.max(half, sp.x));
+      const y = Math.min(H - camera.hudBottomPad - 22, Math.max(camera.hudTopPad + 24, sp.y + (sp.y < H * 0.67 ? 66 : -76)));
+      ctx.fillStyle = 'rgba(24,10,6,.93)';
+      ctx.fillRect(x - half, y - 14, 2 * half, 28);
+      ctx.fillStyle = '#ffad83';
+      ctx.fillRect(x - half, y + 13, 2 * half * (cloudCage ? cloudCage.timer / cloudCage.maxTimer : (chargeEnd - world.tick) / 99), 1.5);
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x, y + 4);
+      ctx.restore();
+    }
+
     if (fx.flashAlpha > 0.01) {
       ctx.fillStyle = fx.flashColor;
       ctx.globalAlpha = fx.flashAlpha;
@@ -1312,7 +1333,7 @@ export class BattleRenderer {
       const sq = squads[i];
       const dsCount = sq.prepCount + sq.readyCount;
       if (dsCount > 0) {
-        let maxPrep = 0;
+        let maxPrep = 0, earliest = Infinity;
         let maxStall = 0;
         let minReadyCd = Infinity;
         let hasReady = sq.readyCount > 0;
@@ -1332,6 +1353,10 @@ export class BattleRenderer {
             if (spShip.y < minSy) minSy = spShip.y;
             sxCount++;
           } else if (s.state === ShipState.DEEP_SEA_PREP) {
+            const boosted = (world.stats.destroyed + world.stats.escaped) >= world.stats.totalShips * 0.72;
+            const rate = (s.microPodBoost || 1) * (boosted ? 1.44 : 1) *
+              (s.heroId === 'quantum' || s.heroId === 'bronze' ? 1.18 : 1);
+            earliest = Math.min(earliest, (1 - s.prepProgress) * world.cfg.deepSeaTime / rate + s.deepSeaStallTimer);
             if (s.prepProgress > maxPrep) maxPrep = s.prepProgress;
             if (s.deepSeaStallTimer > maxStall) maxStall = s.deepSeaStallTimer;
             const spShip = camera.worldToScreen(s.x, s.y);
@@ -1344,7 +1369,7 @@ export class BattleRenderer {
         if (droplet.flareTimer > 0 || hasReady || maxPrep >= 0.35) {
           const remSec = hasReady
             ? Math.max(1, Math.ceil(minReadyCd === Infinity ? 0 : minReadyCd))
-            : Math.max(1, Math.ceil((1 - maxPrep) * world.cfg.deepSeaTime + maxStall));
+            : Math.max(1, Math.ceil(earliest));
           markers.push({
             x: sq.cx,
             y: sq.cy,

@@ -1,7 +1,8 @@
+import { pathToFileURL } from 'node:url';
 // One-True-Standard Escalating Ceiling Benchmark (V2.10)
-// Measures 6 personas across 10 diverse 360° seeds:
+// Measures 8 personas across 10 diverse 360° seeds:
 //   Droplet: AFK, Casual (~10 APM), Skilled (~25 APM), MasterCoach (~60 APM)
-//   Fleet:   Casual, MasterCoach
+//   Fleet:   AFK, Casual, Skilled, MasterCoach
 
 import {
   createWorld,
@@ -168,9 +169,9 @@ function runFleetSkilled(world) {
   }
 }
 
-function runOne(seed, mode) {
+export function runOne(seed, mode, { engineVer, observe } = {}) {
   const side = mode.startsWith('fleet') ? 'fleet' : 'droplet';
-  const w = createWorld({ seed, playerSide: side, difficulty: 'normal' });
+  const w = createWorld({ seed, engineVer, playerSide: side, difficulty: 'normal' });
   const coachState = createCoachState();
   const dispatch = (code, ...args) => applyReplayAction(w, [w.tick, code, ...sanitizeActionArgs(code, args)]);
 
@@ -182,24 +183,30 @@ function runOne(seed, mode) {
     else if (mode === 'fleet:skilled') runFleetSkilled(w);
     else if (mode === 'fleet:master') stepFleetMasterCoach(w, coachState, dispatch);
     stepWorld(w, updateDropletAI, updateFleetAI);
+    observe?.(w);
+    w.events.length = 0;
   }
   return computeMatchSummary(w);
 }
 
-const fleetOnly = process.argv.includes('--fleet');
-const modes = fleetOnly
-  ? ['fleet:afk', 'fleet:casual', 'fleet:skilled', 'fleet:master']
-  : ['droplet:afk', 'droplet:casual', 'droplet:skilled', 'droplet:master', 'fleet:afk', 'fleet:casual', 'fleet:skilled', 'fleet:master'];
-console.log('Mode              | Time  | Kills(%)       | Esc avg (min-max) | <=2 | AvgKm | Score | Ranks');
-for (const mode of modes) {
-  const list = SEEDS.map((s) => runOne(s, mode));
-  const avg = (fn) => list.reduce((a, b) => a + fn(b), 0) / list.length;
-  const escs = list.map((r) => r.escaped);
-  const le2 = escs.filter((e) => e <= 2).length;
-  const ranks = {};
-  for (const r of list) ranks[r.rank] = (ranks[r.rank] || 0) + 1;
-  const rankStr = Object.entries(ranks).map(([k, v]) => `${k}:${v}`).join(' ');
-  console.log(
-    `${mode.padEnd(17)} | ${Math.round(avg((r) => r.elapsedSec)).toString().padStart(3)}s  | ${Math.round(avg((r) => r.destroyed)).toString().padStart(4)}(${(avg((r) => r.destroyed) / 20).toFixed(1).padStart(4)}%) | ${avg((r) => r.escaped).toFixed(1).padStart(5)} (${String(Math.min(...escs)).padStart(2)}-${String(Math.max(...escs)).padEnd(3)})   | ${String(le2).padStart(2)}/10 | ${Math.round(avg((r) => r.avgDistPerKill)).toString().padStart(3)}km | ${Math.round(avg((r) => r.score)).toString().padStart(5)} | ${rankStr}`
-  );
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+
+function main() {
+  const fleetOnly = process.argv.includes('--fleet');
+  const modes = fleetOnly
+    ? ['fleet:afk', 'fleet:casual', 'fleet:skilled', 'fleet:master']
+    : ['droplet:afk', 'droplet:casual', 'droplet:skilled', 'droplet:master', 'fleet:afk', 'fleet:casual', 'fleet:skilled', 'fleet:master'];
+  console.log('Mode              | Time  | Kills(%)       | Esc avg (min-max) | <=2 | AvgKm | Score | Ranks');
+  for (const mode of modes) {
+    const list = SEEDS.map((s) => runOne(s, mode));
+    const avg = (fn) => list.reduce((a, b) => a + fn(b), 0) / list.length;
+    const escs = list.map((r) => r.escaped);
+    const le2 = escs.filter((e) => e <= 2).length;
+    const ranks = {};
+    for (const r of list) ranks[r.rank] = (ranks[r.rank] || 0) + 1;
+    const rankStr = Object.entries(ranks).map(([k, v]) => `${k}:${v}`).join(' ');
+    console.log(
+      `${mode.padEnd(17)} | ${Math.round(avg((r) => r.elapsedSec)).toString().padStart(3)}s  | ${Math.round(avg((r) => r.destroyed)).toString().padStart(4)}(${(avg((r) => r.destroyed) / 20).toFixed(1).padStart(4)}%) | ${avg((r) => r.escaped).toFixed(1).padStart(5)} (${String(Math.min(...escs)).padStart(2)}-${String(Math.max(...escs)).padEnd(3)})   | ${String(le2).padStart(2)}/10 | ${Math.round(avg((r) => r.avgDistPerKill)).toString().padStart(3)}km | ${Math.round(avg((r) => r.score)).toString().padStart(5)} | ${rankStr}`
+    );
+  }
 }

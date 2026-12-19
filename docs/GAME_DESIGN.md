@@ -76,6 +76,16 @@ At 78% resolved, the player gains a fourth channel. A group of 1–8 ships in an
 
 When Q is available and a Snap is projected to hit a crewed Ahead Four ship within 0.7 s, red brackets and two tones warn you to act. Press Q immediately to interrupt without a critical hit. The warning can be shorter than 0.7 s. The Droplet may catch up again, so a Clutch Rescue counts only after the ship escapes. Outside the warning, only a critical Q interrupts a Snap.
 
+## How opponents respond
+
+**Playing the Droplet.** After the first 60 seconds the Fleet can send a well-staffed group to a distant flank while another prepares. It can open a third group once 65% of ships are destroyed or across the boundary. Endgame groups still launch in fives.
+
+The Fleet can interrupt Snap with EM Brake, counter a stall with Overpressure or send ships to ram you. Red lines give 0.8 seconds of warning. Attackers commit to a heading for the last 0.32 seconds. Snap toward the other flank to dodge. A hit blinds you for two seconds, once per wave. You can still box targets while blind, but cannot use Snap.
+
+**Commanding the Fleet.** Two manual breakout orders within three seconds draw faster pursuit while each group still has at least six ships preparing. The Droplet prioritizes crewed ships. Stealth thresholds stay the same. Stagger orders by more than three seconds or send a small group on the other flank, as in the drill with 20 decoys and five escaping ships.
+
+Standard matches, challenges, daily battles and master demonstrations use the same opponent AI for a given engine version. Replays retain the recorded rules. Training uses scripted situations.
+
 ## Scores and rankings
 
 Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped. At a natural finish `K + E + G = 2,000`. A hull in G never counts toward E. Fleet scores round to the nearest integer with a floor of zero. See `computeMatchSummary` in [world.js](../src/core/world.js).
@@ -95,7 +105,7 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 
 [Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time and earlier submission. Rankings and letter grades serve different purposes.
 
-V5.4 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
+V5.5 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
 
 ## After the battle
 
@@ -103,17 +113,19 @@ The departure sequence plays once for eligible completed games. The report conta
 
 The Flagships tab compares each of the six ships with its fate in the novel’s Doomsday Battle. The archive shows all five flagship rescue goals before you earn them. Only crewed escapes in a single Joint Fleet battle count. Saving Quantum and Bronze Age unlocks the Twin Lights flight log even if other ships also escape.
 
-The [locked baseline](../tools/balance-baseline.json) covers five scenarios. Retain it for presentation and build changes. The historical benchmark below describes a separate tuning run.
+The [regression baseline](../tools/balance-baseline.json) locks five scenarios. A separate set of openings measures the effect of player inputs.
 
-## Benchmark · V5.0, 100 seeds and eight play styles (3,200 km arena)
+## V5.5 balance benchmark
 
-| Profile | Avg Time | Escapes (Avg / Med) | Avg Score | Rank Distribution |
-| :--- | :---: | :---: | :---: | :--- |
-| **`droplet:afk`** | `228s` (`3:48`) | `257.5` (`258`) | `8,155` | `C: 98% · B: 2%` |
-| **`droplet:casual`** | `199s` (`3:19`) | `156.2` (`153`) | `11,218` | `B: 100%` |
-| **`droplet:skilled`** | `265s` (`4:25`) | `26.9` (`27`) | `13,934` | `A: 70% · S: 28% · SSS: 2%` |
-| **`droplet:master`** | `249s` (`4:09`) | `3.2` (`1`) | `17,166` | `SSS: 60% · S: 39% · A: 1%` |
-| **`fleet:afk`** | `218s` (`3:38`) | `0.1` (`0`) | `26` | `C: 100%` (Canon floor) |
-| **`fleet:casual`** | `225s` (`3:45`) | `9.4` (`8`) | `2,371` | `A: 38% · B: 31% · C: 30% · S: 1%` |
-| **`fleet:skilled`** | `252s` (`4:12`) | `22.1` (`21`) | `3,634` | `A: 64% · S: 19% · B: 14% · C: 3%` |
-| **`fleet:master`** | `234s` (`3:54`) | `142.5` (`140`) | `15,136` | `SSS: 67% · S: 33%` |
+Run [the comparison](../tools/balanceCompare.mjs) with `node tools/balanceCompare.mjs 132` and select V5.5. Each row covers AUD-001 through AUD-132. Fewer crewed escapes are better for the Droplet, more for the Fleet. Ranks are counts. The master Droplet allowed at most two crewed escapes in 55 of 132 games.
+
+| Profile | Mean duration | Crewed escapes, mean / median | Mean score | Ranks |
+| --- | ---: | ---: | ---: | --- |
+| `droplet:afk` | 228.4 s | 255.14 / 256 | 9,059 | B 10 · C 122 |
+| `droplet:casual` | 198.4 s | 168.20 / 167.5 | 11,846 | B 132 |
+| `droplet:skilled` | 264.3 s | 42.77 / 41 | 15,910 | S 14 · A 105 · B 13 |
+| `droplet:master` | 248.4 s | 5.25 / 3 | 19,161 | SSS 55 · S 74 · A 3 |
+| `fleet:afk` | 217.6 s | 0.31 / 0 | 47 | B 5 · C 127 |
+| `fleet:casual` | 224.9 s | 8.74 / 8 | 2,286 | A 49 · B 47 · C 36 |
+| `fleet:skilled` | 254.8 s | 21.50 / 18 | 3,517 | S 30 · A 82 · B 17 · C 3 |
+| `fleet:master` | 236.5 s | 100.75 / 96.5 | 11,081 | SSS 32 · S 100 |

@@ -115,7 +115,9 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
 
       const bSnap = $('act-snap');
       if (bSnap) {
-        if (isSnapping) {
+        if (fleetState.cloudCage) {
+          setSkillBtnState(bSnap, 'cooling', fleetState.cloudCage.timer.toFixed(1) + 's', 0, 0);
+        } else if (isSnapping) {
           setSkillBtnState(bSnap, 'active', t.lang === 'en' ? 'PIERCING' : '贯穿中', 0, 100);
         } else if (droplet.energy < cfg.skillCostSnap) {
           setSkillBtnState(bSnap, 'no-energy', `${cfg.skillCostSnap} ϟ`, 0, (droplet.energy / cfg.skillCostSnap) * 100);

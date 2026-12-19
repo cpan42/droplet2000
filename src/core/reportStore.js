@@ -1,5 +1,7 @@
 // Full trajectories and event logs are large. Keep them out of localStorage,
 // DDR1 links and ranking submissions. The compact replay remains the fallback.
+import { COORDINATED_VERSIONS } from './world.js';
+
 let reportDatabase;
 // Keep a small working set. A full archive can contain 24 multi-megabyte reports.
 const recentReports = new Map();
@@ -33,7 +35,7 @@ export function recordingKey(rec) {
   // Preserve old cached reports and their local career / coach metadata.
   if (rec.summary?.scoreVersion > 1) key.push(rec.summary.scoreVersion, rec.summary.score);
   // Distinguish seeded layouts and cloud rules without invalidating older keys.
-  if (rec.engineVer === 'V5.2' || rec.engineVer === 'V5.3' || rec.engineVer === 'V5.4') key.push(rec.engineVer);
+  if (rec.engineVer === 'V5.2' || rec.engineVer === 'V5.3' || rec.engineVer === 'V5.4' || COORDINATED_VERSIONS.includes(rec.engineVer)) key.push(rec.engineVer);
   return JSON.stringify(key);
 }
 

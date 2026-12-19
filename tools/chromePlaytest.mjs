@@ -964,7 +964,7 @@ async function runSharePlaytest() {
       window.__DROPLET_ONLINE__ = window.__DROPLET_NO_METRICS__ = true;
       window.fetch = url => String(url).startsWith('/api/replays/') ? new Promise((resolve, reject) => {
         window.reply = ok => ok ? resolve(Response.json({
-          nickname: 'Probe', seed: 'AI-M002', replayDdr1: ${JSON.stringify(encodeReplayToShareCode(FEATURED_REPLAYS[0]))}
+          nickname: 'Probe', seed: ${JSON.stringify(FEATURED_REPLAYS[0].seed)}, replayDdr1: ${JSON.stringify(encodeReplayToShareCode(FEATURED_REPLAYS[0]))}
         })) : reject(new TypeError('Offline'));
       }) : Promise.resolve(Response.json({}));
     ` });

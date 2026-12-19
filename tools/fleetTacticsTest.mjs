@@ -1,0 +1,135 @@
+// Run the same attack twice, with and without a manual counter-order.
+import assert from 'node:assert/strict';
+import {
+  createWorld, stepWorld, ENGINE_VER, commandDropletSnapSkill,
+  queueDropletKillBox, setDropletKillBox, computeMatchSummary,
+} from '../src/core/world.js';
+import { updateDropletAI } from '../src/ai/dropletAI.js';
+import { updateFleetAI } from '../src/ai/fleetAI.js';
+import { createCoachState, stepDropletMasterCoach, stepFleetMasterCoach } from '../src/ai/masterCoach.js';
+import { createReplayRecorder, dispatchPlayerAction, finalizeReplayRecord,
+  encodeReplayToShareCode, decodeReplayInput, isLegacyReplay } from '../src/core/replay.js';
+import { recordingKey } from '../src/core/reportStore.js';
+import { rebuildBattleReport } from '../src/core/battleReport.js';
+import { ClipCheckpoints, restoreClipPoint } from '../src/core/clipCheckpoints.js';
+
+const setup = { seed: 'AUD-001', playerSide: 'droplet', difficulty: 'normal' };
+assert.equal(createWorld({ ...setup, engineVer: 'V5.4' }).coordinatedFleet, false);
+assert.equal(createWorld({ ...setup, playerSide: 'fleet' }).coordinatedFleet, false);
+function advance(w, tick) {
+  while (w.tick < tick && !w.finished) {
+    stepWorld(w, null, updateFleetAI);
+    w.events.length = 0;
+  }
+  assert.equal(w.tick, tick);
+}
+
+const spectator = createWorld({ ...setup, playerSide: 'spectator' });
+assert.equal(spectator.coordinatedFleet, false);
+const hit = createWorld(setup);
+assert.equal(hit.engineVer, ENGINE_VER);
+assert.ok(hit.coordinatedFleet && hit.counterWaves);
+const cp = new ClipCheckpoints();
+advance(hit, 4140);
+cp.observe(hit, {}, 0);
+advance(hit, 4296);
+assert.equal(hit.fleetState.cloudCasts, 1);
+assert.equal(hit.fleetState.cloudCage, null);
+assert.equal(hit.fleetState.energy, 50);
+const attackers = hit.ships.filter(s => s.kamikazeTimer > 0);
+assert.equal(attackers.length, 8);
+assert.ok(attackers.every(s => !s.heroId));
+advance(hit, 4344);
+assert.equal(hit.fleetState.cloudCage, null, 'Early collision during warning');
+advance(hit, 4402);
+assert.ok(hit.fleetState.cloudCage);
+const energy = hit.droplet.energy;
+assert.equal(commandDropletSnapSkill(hit), false);
+assert.equal(hit.droplet.energy, energy);
+setDropletKillBox(hit, -400, -2200, 400, 200);
+queueDropletKillBox(hit, -1300, -1800, -900, -1400);
+const { activeBox, queuedBox } = hit.droplet;
+assert.ok(activeBox && queuedBox);
+advance(hit, 4410);
+assert.equal(hit.droplet.activeBox, activeBox);
+assert.equal(hit.droplet.queuedBox, queuedBox);
+advance(hit, 4520);
+assert.equal(hit.fleetState.cloudCage, null);
+assert.ok(hit.droplet.activeBox, 'Auto-navigation should resume after contact');
+
+const dodge = createWorld(setup);
+restoreClipPoint(dodge, cp.recent, 4140);
+advance(dodge, 4326);
+setDropletKillBox(dodge, -150, 1950, 150, 2250);
+assert.ok(commandDropletSnapSkill(dodge));
+advance(dodge, 4402);
+assert.equal(dodge.fleetState.cloudCage, null, 'Expired interceptors must not blind a distant target');
+
+// Replay the actual input stream, including enemy decisions and defensive casts.
+const opts = { ...setup, seed: 'AUD-024' };
+const w = createWorld(opts);
+const coach = createCoachState();
+const rec = createReplayRecorder(opts);
+const dispatch = (...args) => dispatchPlayerAction(w, rec, ...args);
+const casts = new Set();
+while (!w.finished) {
+  stepDropletMasterCoach(w, coach, dispatch);
+  stepWorld(w, null, updateFleetAI);
+  for (const e of w.events) {
+    if (['cloud_cage_launch', 'focus_pin_salvo', 'overpressure_cast'].includes(e.type)) {
+      assert.ok(w.tick >= 3600);
+      casts.add(e.type);
+    }
+    if (e.type === 'railgun_salvo') assert.ok(!(w.tick < w.fleetState.holdFireUntil));
+  }
+  w.events.length = 0;
+}
+assert.equal(casts.size, 3);
+const summary = computeMatchSummary(w);
+const record = finalizeReplayRecord(rec, summary, { engineVer: ENGINE_VER, exactTicks: w.tick });
+const replay = await rebuildBattleReport(record, () => {});
+assert.equal(replay.summary.score, summary.score);
+// Only coordinated, still-populated manual orders accelerate the response.
+function decisionDelay(gap, aliveCount = 6, isAuto = false, engineVer = ENGINE_VER) {
+  const battle = createWorld({ ...setup, playerSide: 'fleet', engineVer });
+  battle.tick = 3000;
+  battle.fleetState.breakoutBoxes = [
+    { createdTick: battle.tick - gap, aliveCount: 6, isAuto: false },
+    { createdTick: battle.tick, aliveCount, isAuto },
+  ];
+  updateDropletAI(battle);
+  return battle.dropletAIMemory.reEvalCooldown;
+}
+assert.equal(decisionDelay(180), 20);
+assert.equal(decisionDelay(180, 6, false, 'V5.5-lab2'), 20);
+assert.equal(decisionDelay(181), 38);
+assert.equal(decisionDelay(90, 5), 38);
+assert.equal(decisionDelay(90, 6, true), 38);
+assert.equal(decisionDelay(90, 6, false, 'V5.5-lab'), 38);
+assert.equal(decisionDelay(90, 6, false, 'V5.4'), 38);
+
+for (const playerSide of ['droplet', 'fleet']) {
+  const options = { ...setup, playerSide };
+  const game = createWorld(options);
+  const recorder = createReplayRecorder(options);
+  const state = createCoachState();
+  const play = playerSide === 'fleet' ? stepFleetMasterCoach : stepDropletMasterCoach;
+  const send = (...args) => dispatchPlayerAction(game, recorder, ...args);
+  while (!game.finished) {
+    play(game, state, send);
+    stepWorld(game, updateDropletAI, updateFleetAI);
+    game.events.length = 0;
+  }
+  const result = computeMatchSummary(game);
+  assert.equal(result.destroyed + result.escaped + result.overGEscaped, 2000);
+  const saved = finalizeReplayRecord(recorder, result, { engineVer: game.engineVer, exactTicks: game.tick });
+  const imported = decodeReplayInput(encodeReplayToShareCode(saved));
+  assert.equal(imported.engineVer, ENGINE_VER);
+  assert.equal(isLegacyReplay(imported), false);
+  assert.notEqual(recordingKey(imported), recordingKey({ ...imported, engineVer: 'V5.4' }));
+  const rebuilt = await rebuildBattleReport(imported, () => {});
+  for (const key of ['score', 'destroyed', 'escaped', 'overGEscaped', 'elapsedSec']) {
+    assert.equal(rebuilt.summary[key], result[key]);
+  }
+}
+console.log('PASS coordinated fleet tactics, evasion, retargeting and input replay');

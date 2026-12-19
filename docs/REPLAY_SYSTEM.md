@@ -29,7 +29,7 @@ The recording’s `engineVer` (`ev` in DDR1) selects the flagship layout. V5.0 a
 
 Fleet replays through V5.2 retain the original 4.5/5.5 s cloud and impact extensions. Since V5.3 a fixed 4/5 s timer starts at first impact.
 
-V5.4 still records fleet Q as H. Replay reconstructs the 0.7 s interrupt window from relative motion. Only a confirmed crewed escape can produce a Clutch Rescue highlight. Fleet Q in V5.3 and earlier recordings retains its critical-hit requirement.
+V5.4 and later record fleet Q as H. Replay reconstructs the 0.7 s interrupt window from relative motion. Only a confirmed crewed escape can produce a Clutch Rescue highlight. Fleet Q in V5.3 and earlier recordings retains its critical-hit requirement.
 
 Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
 
@@ -65,11 +65,11 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 ## Regression fixtures
 
-The V5.4 examples show a clean sweep and a Twin Lights rescue. In the Fleet replay, Bronze Age escapes at 00:52 and Quantum at 01:13. Watching the replay grants no achievements.
+The V5.5 demonstrations face the same AI as a player. The Droplet destroys all 2,000 ships. The Fleet saves Quantum (00:43) and Bronze Age (00:43). Watching a replay grants no achievements. Replays through V5.4 retain their original opponent behavior.
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| AI-M002 | 13,978 | 2,000 | 0 | 0 | 21,051 |
-| AI-F1106 | 13,112 | 1,776 | 224 | 0 | 23,556 |
+| AI-M144 | 14,355 | 2,000 | 0 | 0 | 21,045 |
+| AI-F24234 | 14,071 | 1,797 | 203 | 0 | 22,200 |
 
 Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep AI-M03 (V5.0/5.1) and AI-F547 (V5.2) as compatibility fixtures when refreshing the playable examples.
