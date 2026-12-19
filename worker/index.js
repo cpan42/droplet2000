@@ -24,6 +24,12 @@ import {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.hostname === 'www.droplet2000.com') {
+      url.protocol = 'https:';
+      url.hostname = 'droplet2000.com';
+      const status = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308;
+      return Response.redirect(url.toString(), status);
+    }
     const { pathname } = url;
     const country = getRequestCountry(request);
 

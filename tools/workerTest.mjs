@@ -1437,6 +1437,19 @@ async function runTests() {
     // Confirm /api/internal/stats is NOT exposed on the public main game Worker
     const noStatsApi = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats'), env, dummyCtx);
     assert.equal(noStatsApi.status, 404);
+
+    // 20. Canonical host redirect: www.droplet2000.com -> https://droplet2000.com preserving path & query
+    const wwwRoot = await worker.fetch(new Request('https://www.droplet2000.com/'), env, dummyCtx);
+    assert.equal(wwwRoot.status, 301);
+    assert.equal(wwwRoot.headers.get('location'), 'https://droplet2000.com/');
+
+    const wwwShare = await worker.fetch(new Request('http://www.droplet2000.com/r/abc12345?lang=en'), env, dummyCtx);
+    assert.equal(wwwShare.status, 301);
+    assert.equal(wwwShare.headers.get('location'), 'https://droplet2000.com/r/abc12345?lang=en');
+
+    const wwwPost = await worker.fetch(new Request('https://www.droplet2000.com/api/likes', { method: 'POST' }), env, dummyCtx);
+    assert.equal(wwwPost.status, 308);
+    assert.equal(wwwPost.headers.get('location'), 'https://droplet2000.com/api/likes');
   }
 
   console.log('WORKER DAILY BATTLE UNIT & HANDLER TESTS PASSED!');
