@@ -900,27 +900,35 @@ async function runMobilePlaytest() {
       source: `localStorage.setItem('dd_lang', JSON.stringify('en'))`,
     });
     await cdp.navigate(DIST_URL + '?seed=DF-2201');
-    // Regression guard: settlement battle log must stay visible (non-zero height) on mobile flex layout.
+    // Saved matches can precede the demos. Fleet opens on its roster, Droplet on the log.
     await cdp.clickSelector('#btn-my-battles');
-    await cdp.waitForVisible('.btn-rep-details');
-    await cdp.clickSelector('.btn-rep-details');
-    await cdp.waitForVisible('#settlement-overlay .settlement-card');
-    const logMetrics = await cdp.evalJS(`(() => {
-      const panel = document.getElementById('settle-event-panel');
-      const list = document.getElementById('event-log-list');
-      const rows = list.querySelectorAll('.event-log-row');
-      return {
-        panelH: panel.getBoundingClientRect().height,
-        listH: list.clientHeight,
-        rows: rows.length,
-        firstRowH: rows[0] ? rows[0].getBoundingClientRect().height : 0,
-      };
-    })()`);
-    if (logMetrics.panelH < 280 || logMetrics.listH < 180 || logMetrics.rows === 0 || logMetrics.firstRowH <= 0) {
-      throw new Error('Mobile settlement event log collapsed: ' + JSON.stringify(logMetrics));
+    for (const side of ['droplet', 'fleet']) {
+      const details = '.battle-item.featured[data-side="' + side + '"] .btn-rep-details';
+      await cdp.waitForVisible(details);
+      await cdp.evalJS(`document.querySelector(${JSON.stringify(details)}).click()`);
+      const logTab = '#fleet-tabs [data-tab="2"]';
+      if (side === 'fleet') {
+        await cdp.waitForVisible('#fleet-tabs [data-tab="0"].active');
+        await cdp.evalJS(`document.querySelector('${logTab}').click()`);
+      }
+      await cdp.waitForVisible(logTab + '.active');
+      const logMetrics = await cdp.evalJS(`(() => {
+        const panel = document.getElementById('settle-event-panel');
+        const list = document.getElementById('event-log-list');
+        const rows = list.querySelectorAll('.event-log-row');
+        return {
+          panelH: panel.getBoundingClientRect().height,
+          listH: list.clientHeight,
+          rows: rows.length,
+          firstRowH: rows[0] ? rows[0].getBoundingClientRect().height : 0,
+        };
+      })()`);
+      if (logMetrics.panelH < 280 || logMetrics.listH < 180 || logMetrics.rows === 0 || logMetrics.firstRowH <= 0) {
+        throw new Error('Mobile ' + side + ' settlement event log collapsed: ' + JSON.stringify(logMetrics));
+      }
+      await cdp.clickSelector('#btn-settle-title');
+      await cdp.waitForVisible('#btn-battles-title');
     }
-    await cdp.clickSelector('#btn-settle-title');
-    await cdp.waitForVisible('#btn-battles-title');
     await cdp.clickSelector('#btn-battles-title');
     for (const side of ['droplet', 'fleet']) {
       if (side === 'fleet') await cdp.navigate(DIST_URL + '?seed=DF-2201');
