@@ -111,18 +111,42 @@ assert.equal(decisionDelay(90, 6, true), 38);
 assert.equal(decisionDelay(90, 6, false, 'V5.5-lab'), 38);
 assert.equal(decisionDelay(90, 6, false, 'V5.4'), 38);
 
+// At the endgame threshold, a successful roll still opens both groups.
+function endgameStarts(engineVer, roll) {
+  const w = createWorld({ ...setup, engineVer });
+  w.tick = 120 * 60;
+  w.fleetState.phase = 3;
+  w.stats.destroyed = 1440;
+  w.rng.logic.chance = probability => roll < probability;
+  updateFleetAI(w);
+  return w.events.filter(e => e.type === 'deep_sea_start').length;
+}
+assert.equal(endgameStarts(ENGINE_VER, 0.59), 2);
+assert.equal(endgameStarts(ENGINE_VER, 0.60), 0);
+assert.equal(endgameStarts('V5.5', 0.60), 2);
+assert.equal(endgameStarts('V5.5', 0.68), 0);
+
 for (const playerSide of ['droplet', 'fleet']) {
-  const options = { ...setup, playerSide };
+  // AUD-052 opens a second flank in the first minute against the master coach.
+  const options = { ...setup, playerSide, seed: playerSide === 'droplet' ? 'AUD-052' : setup.seed };
+  assert.equal(createWorld({ ...options, engineVer: 'V5.5' }).staggeredBreakouts, false);
   const game = createWorld(options);
   const recorder = createReplayRecorder(options);
   const state = createCoachState();
   const play = playerSide === 'fleet' ? stepFleetMasterCoach : stepDropletMasterCoach;
   const send = (...args) => dispatchPlayerAction(game, recorder, ...args);
+  let firstFlank;
   while (!game.finished) {
     play(game, state, send);
     stepWorld(game, updateDropletAI, updateFleetAI);
+    if (game.fleetState.flanked && firstFlank === undefined) {
+      firstFlank = game.tick;
+      assert.ok(game.events.some(e => e.type === 'deep_sea_start'));
+    }
     game.events.length = 0;
   }
+  if (playerSide === 'droplet') assert.ok(firstFlank >= 45 * 60 && firstFlank < 60 * 60);
+  else assert.equal(firstFlank, undefined);
   const result = computeMatchSummary(game);
   assert.equal(result.destroyed + result.escaped + result.overGEscaped, 2000);
   const saved = finalizeReplayRecord(recorder, result, { engineVer: game.engineVer, exactTicks: game.tick });

@@ -65,11 +65,11 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 ## Regression fixtures
 
-The V5.5 demonstrations face the same AI as a player. The Droplet destroys all 2,000 ships. The Fleet saves Quantum (00:43) and Bronze Age (00:43). Watching a replay grants no achievements. Replays through V5.4 retain their original opponent behavior.
+The V5.6 demonstrations face the same AI as a player. The Droplet faces a flank at 53.2 seconds and destroys all 2,000 ships. The Fleet saves Quantum (00:43) and Bronze Age (00:43). Watching a replay grants no achievements. Replays through V5.5 retain their original opponent behavior.
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| AI-M144 | 14,355 | 2,000 | 0 | 0 | 21,045 |
+| AI-M161 | 13,048 | 2,000 | 0 | 0 | 21,066 |
 | AI-F24234 | 14,071 | 1,797 | 203 | 0 | 22,200 |
 
 Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep AI-M03 (V5.0/5.1) and AI-F547 (V5.2) as compatibility fixtures when refreshing the playable examples.
