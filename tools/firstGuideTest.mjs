@@ -404,6 +404,16 @@ for (const side of ['droplet', 'fleet']) {
 }
 assert.ok(LESSON_PAUSE_SECONDS >= 0.5);
 for (const side of ['fleet', 'droplet']) {
+  for (let i = 0; i < trainingStep(side, 0).total; i++) {
+    const step = trainingStep(side, i);
+    for (const lang of ['zh', 'en']) {
+      for (const input of ['mouse', 'trackpad', 'touch']) {
+        const { task, action } = lessonCopy(step, side, lang, input);
+        if (action) assert.ok(task?.includes(action), [step.id, lang, input, action]);
+        else assert.ok(!step.code, step.id);
+      }
+    }
+  }
   const first = trainingStep(side, trainingStep(side, 0).firstAction);
   assert.match(lessonCopy(first, side, 'zh', 'trackpad').task, /左键/);
   assert.match(lessonCopy(first, side, 'en', 'mouse').task, /right mouse button/);

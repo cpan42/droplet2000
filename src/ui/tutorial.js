@@ -15,7 +15,7 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
   const e = fleet ? skill('E', '超压注液', 'Overpressure') : skill('E', '强光扫深海', 'Deep-Sea Flare');
   const space = fleet ? skill('Space', '舍身铸云', 'Cloud Blackout') : skill('Space', '银光巨龙', 'Silver Dragon');
   const key = { dragon: space, flare: e, dash: q, boost: e, rescue: q, brake: q, cloud: space }[step.id];
-  const prompt = touch ? pick('轻点「' + key + '」', 'Tap ' + key) : pick('按下 ' + key, 'Press ' + key);
+  const prompt = !key ? '' : touch ? pick('轻点「' + key + '」', 'Tap ' + key) : pick('按下 ' + key, 'Press ' + key);
   const zoom = trackpad ? pick('触控板双指缩放', 'Scroll to zoom') : touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
     : pick('滚动鼠标滚轮，向上放大、向下缩小', 'Scroll the mouse wheel up to zoom in or down to zoom out');
   const pan = touch ? pick('双指拖动画面', 'Drag with two fingers')
