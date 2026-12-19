@@ -90,7 +90,7 @@ export function updateFleetAI(world) {
   const minPrepSec = isHard ? 24 : isEasy ? 60 : 34;
   const lastStand = alive.length <= 5;
   const wantsPrep = lastStand || desperateEndgame || (world.tick > minPrepSec * 60 && (fleetState.phase >= 2 || (isHard && fleetState.phase >= 1)));
-  const prepRoll = desperateEndgame ? 0.68 : (isHard ? 0.50 : isEasy ? 0.14 : 0.34);
+  const prepRoll = desperateEndgame ? (world.staggeredBreakouts ? 0.60 : 0.68) : (isHard ? 0.50 : isEasy ? 0.14 : 0.34);
   if (wantsPrep && L.chance(prepRoll)) {
     const earlyThird = coordinated && resolvedRatio >= 0.65 && !desperateEndgame;
     const maxSlots = desperateEndgame || earlyThird
@@ -108,7 +108,11 @@ export function updateFleetAI(world) {
       // Use one decision roll, as before. The farthest squad from the Droplet
       // alone can be right next to the squad we are already preparing.
       const cluster = existingPrep && !desperateEndgame && !isHard && L.chance(0.65);
-      if (existingPrep && (desperateEndgame || (coordinated && !cluster))) {
+      // Reuse the non-cluster roll once before full coordination. Aim for
+      // a lateral split instead of sending the second wing to the opposite pole.
+      const flank = world.staggeredBreakouts && !coordinated && world.tick >= 45 * 60 && !desperateEndgame &&
+        existingPrep && !cluster && !fleetState.flanked;
+      if (existingPrep && (flank || desperateEndgame || (coordinated && !cluster))) {
         // Prefer a separate approach that one box cannot cover.
         let bestDivScore = -Infinity;
         for (let i = alive.length - 1; i >= 0; i--) {
@@ -120,7 +124,8 @@ export function updateFleetAI(world) {
             // the five-ship endgame pods or delaying the first wave.
             const strength = coordinated && world.counterWaves && !desperateEndgame
               ? Math.min(wingSize, sq.aliveCount) * 80 : 0;
-            const sc = dDiv * 0.85 + dist * 0.45 + strength;
+            const separation = flank ? -Math.abs(dDiv - 3400) : dDiv * 0.85;
+            const sc = separation + dist * 0.45 + strength;
             if (sc > bestDivScore) {
               bestDivScore = sc;
               chosenSq = sq;
@@ -144,7 +149,7 @@ export function updateFleetAI(world) {
       }
 
       if (chosenSq) {
-        commandFleetDeepSea(world, [chosenSq.id], wingSize);
+        if (commandFleetDeepSea(world, [chosenSq.id], wingSize) && flank) fleetState.flanked = true;
       } else {
         for (let i = alive.length - 1; i >= 0; i--) {
           const { sq, dist } = alive[i];

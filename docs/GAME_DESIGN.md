@@ -80,7 +80,9 @@ When Q is available and a Snap is projected to hit a crewed Ahead Four ship with
 
 ## How opponents respond
 
-**Playing the Droplet.** After the first 60 seconds the Fleet can send a well-staffed group to a distant flank while another prepares. It can open a third group once 65% of ships are destroyed or across the boundary. Endgame groups still launch in fives.
+**Playing the Droplet.** The Fleet normally starts filling after 34 seconds with room for two groups. From 45 to 60 seconds it can attempt one flanking move while another group fills. The usual 65% nearby choice stays in place. The other 35% favors a group about 3,400 km from the first and far from the Droplet. At 60 seconds the Fleet starts coordinating distant wings and defensive skills. A third slot becomes available once 65% of ships are destroyed or across the boundary.
+
+The endgame begins at 72% resolved or 14 remaining squads, whichever comes first. Every 0.4 seconds the Fleet has a 60% chance to try opening up to two groups of five ships each.
 
 The Fleet can interrupt Snap with EM Brake, counter a stall with Overpressure or send ships to ram you. Red lines give 0.8 seconds of warning. Attackers commit to a heading for the last 0.32 seconds. Snap toward the other flank to dodge. A hit blinds you for two seconds, once per wave. You can still box targets while blind, but cannot use Snap.
 
@@ -107,7 +109,7 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 
 [Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time and earlier submission. Rankings and letter grades serve different purposes.
 
-V5.5 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
+V5.6 has separate daily and all-time standings. Fleet training uses live power regeneration and teaches saving 50 power for Cloud Blackout while two boxes fill. The report considers simultaneous manual boxes, successful casts and their timing.
 
 ## After the battle
 
@@ -117,16 +119,16 @@ The Flagships tab compares each of the six ships with its fate in the novel’s 
 
 The [regression baseline](../tools/balance-baseline.json) locks five scenarios. A separate set of openings measures the effect of player inputs.
 
-## V5.5 balance benchmark
+## V5.6 balance benchmark
 
-Run [the comparison](../tools/balanceCompare.mjs) with `node tools/balanceCompare.mjs 132` and select V5.5. Each row covers AUD-001 through AUD-132. Fewer crewed escapes are better for the Droplet, more for the Fleet. Ranks are counts. The master Droplet allowed at most two crewed escapes in 55 of 132 games.
+Run [the comparison](../tools/balanceCompare.mjs) with `node tools/balanceCompare.mjs 132` and select V5.6. Each row covers AUD-001 through AUD-132. Fewer crewed escapes are better for the Droplet, more for the Fleet. Ranks are counts. The master Droplet allowed at most two crewed escapes in 56 of 132 games.
 
 | Profile | Mean duration | Crewed escapes, mean / median | Mean score | Ranks |
 | --- | ---: | ---: | ---: | --- |
-| `droplet:afk` | 228.4 s | 255.14 / 256 | 9,059 | B 10 · C 122 |
-| `droplet:casual` | 198.4 s | 168.20 / 167.5 | 11,846 | B 132 |
-| `droplet:skilled` | 264.3 s | 42.77 / 41 | 15,910 | S 14 · A 105 · B 13 |
-| `droplet:master` | 248.4 s | 5.25 / 3 | 19,161 | SSS 55 · S 74 · A 3 |
+| `droplet:afk` | 229.0 s | 252.68 / 254 | 9,138 | B 12 · C 120 |
+| `droplet:casual` | 198.2 s | 167.67 / 168 | 11,862 | B 132 |
+| `droplet:skilled` | 264.0 s | 41.05 / 39 | 15,978 | S 15 · A 106 · B 11 |
+| `droplet:master` | 249.4 s | 5.52 / 4 | 19,122 | SSS 56 · S 74 · A 2 |
 | `fleet:afk` | 217.6 s | 0.31 / 0 | 47 | B 5 · C 127 |
 | `fleet:casual` | 224.9 s | 8.74 / 8 | 2,286 | A 49 · B 47 · C 36 |
 | `fleet:skilled` | 254.8 s | 21.50 / 18 | 3,517 | S 30 · A 82 · B 17 · C 3 |

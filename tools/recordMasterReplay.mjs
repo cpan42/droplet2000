@@ -74,6 +74,7 @@ function verifyReplayDeterminism(record) {
   }
   assert.equal(s.rank, 'SSS');
   if (record.playerSide === 'droplet') {
+    assert.ok(w.fleetState.flanked, 'Show the opening flank in the Droplet demonstration');
     assert.equal(s.destroyed, 2000, 'Choose a clean sweep for the Droplet demonstration');
     assert.equal(s.escaped, 0);
   } else {
@@ -84,7 +85,7 @@ function verifyReplayDeterminism(record) {
 
 // Pin the selected openings. If the tactics stop working, choose new seeds
 // and verify both examples before replacing either recording.
-const droplet = playAndRecord('AI-M144', 'droplet');
+const droplet = playAndRecord('AI-M161', 'droplet');
 const fleet = playAndRecord('AI-F24234', 'fleet');
 for (const record of [droplet, fleet]) verifyReplayDeterminism(record);
 

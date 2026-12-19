@@ -7,9 +7,9 @@ import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
-export const ENGINE_VER = 'V5.5';
+export const ENGINE_VER = 'V5.6';
 // The two local previews can still be replayed from saved battles.
-export const COORDINATED_VERSIONS = [ENGINE_VER, 'V5.5-lab2', 'V5.5-lab'];
+export const COORDINATED_VERSIONS = [ENGINE_VER, 'V5.5', 'V5.5-lab2', 'V5.5-lab'];
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;
@@ -956,6 +956,7 @@ export function createWorld({
   const coordinated = COORDINATED_VERSIONS.includes(engineVer);
   const world = {
     engineVer,
+    staggeredBreakouts: engineVer === 'V5.6' && playerSide === 'droplet' && difficulty === 'normal',
     coordinatedFleet: coordinated && playerSide === 'droplet',
     counterWaves: coordinated && engineVer !== 'V5.5-lab',
     precisionBrake: playerSide === 'fleet' && !['V5.0', 'V5.1', 'V5.2', 'V5.3'].includes(engineVer),
@@ -999,6 +1000,7 @@ export function createWorld({
       cloudCasts: 0,
       multiBoxClouds: 0,
       aiPersonality: L.pick(aiPersonalities),
+      flanked: false,
       aiDecoyCount: 0,
       aiOverGCount: 0,
       aiOverGCap: Math.floor(L.range(1, 7)), // Canon 1-6 ships/match panic into Ahead Four without finishing Deep-Sea!

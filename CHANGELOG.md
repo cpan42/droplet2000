@@ -1,5 +1,10 @@
 # Changelog
 
+## V5.6
+
+- In Droplet matches the Fleet can send one group to a side flank between 45 and 60 seconds. Late breakout attempts are slightly less frequent. Fleet matches, controls, slot limits and scoring are unchanged.
+- Refreshed both master recordings. The new Droplet example intercepts the early flank and all 2,000 ships. V5.5 recordings replay with their original tactics. Daily and all-time standings are separate by engine version.
+
 ## V5.5
 
 - The Fleet can protect a second flank, interrupt a Snap, boost stalled launches and send ships to ram the Droplet. A hit causes a two-second blackout. The red approach lines give the player time to dodge.

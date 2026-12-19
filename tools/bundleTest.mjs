@@ -35,6 +35,7 @@ assert.match(script, /^\(function \w+\(\)\{[\s\S]*\}\)\(\);$/, 'Worker must be a
 
 // Load only what reportLoader sends to the worker, without the browser DOM.
 const bootstrap = new Function('self', script);
+const v55 = JSON.parse(readFileSync(new URL('./fixtures/masters-v55.json', import.meta.url), 'utf8'));
 // V5.3 and V5.4 shipped identical inputs and results for these two seeds.
 const v54 = JSON.parse(readFileSync(new URL('./fixtures/masters-v54.json', import.meta.url), 'utf8'));
 const v53 = v54.map(record => ({ ...record, engineVer: 'V5.3' }));
@@ -45,7 +46,7 @@ archive.engineVer = 'V5.0';
 archive.featured = false;
 archive.summary.score = 19465;
 delete archive.summary.scoreVersion;
-for (const replay of [...FEATURED_REPLAYS, ...v54, ...v53, v52, v51, archive]) {
+for (const replay of [...FEATURED_REPLAYS, ...v55, ...v54, ...v53, v52, v51, archive]) {
   let report;
   const self = {
     postMessage(message) {
