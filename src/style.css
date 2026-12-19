@@ -2006,7 +2006,8 @@ html[lang="en"] #departure-quote { letter-spacing: .035em; }
   box-shadow: none;
 }
 
-/* A saved report opens on its completed map without the end-of-match reveal. */
+/* Keep the animated route visible from its first turn. */
+#settlement-overlay[data-side="droplet"] .settle-map,
 #settlement-overlay.archived :is(.settle-summary, .settle-map, .settle-event-panel) {
   animation: none;
 }

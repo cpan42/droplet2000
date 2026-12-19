@@ -174,7 +174,7 @@ export function renderDebrief(report, t, play, toast, app) {
         !canLocate
           ? watch
           : () => {
-              if (!fleet && (app.activeSnapshot || app.replayAnimTime < 3)) showSnapshot(null, false);
+              if (!fleet && (app.activeSnapshot || app.replayAnimTime < 3)) showSnapshot(null, 3);
               select(pin === b ? null : b);
               if (pin && window.innerWidth <= 1060) canvas.scrollIntoView({ block: 'center' });
             },
@@ -310,9 +310,9 @@ export function renderDebrief(report, t, play, toast, app) {
   snap.replaceChildren();
   const snapshots = [null, s.replay.pivotalFirstEscape, s.replay.pivotalMaxChain];
   const reduceMotion = document.documentElement.classList.contains('reduce-motion');
-  function showSnapshot(shot, animate) {
+  function showSnapshot(shot, elapsed) {
     app.activeSnapshot = shot;
-    app.replayAnimTime = animate && !reduceMotion ? 0 : 3;
+    app.replayAnimTime = reduceMotion ? 3 : elapsed;
     Array.from(snap.children).forEach(btn => mark(btn, snapshots[btn.dataset.index] === shot));
     current = undefined;
     select(null);
@@ -321,7 +321,7 @@ export function renderDebrief(report, t, play, toast, app) {
     snapshots.forEach((shot, i) => {
       if (i && !shot) return;
       const label = t.t(['pivotalFull', 'pivotalFirstEscape', 'pivotalMaxKill'][i]);
-      const btn = button(snap, label, () => showSnapshot(shot, !i), 'pill-btn snap-btn');
+      const btn = button(snap, label, () => showSnapshot(shot, i ? 3 : 0), 'pill-btn snap-btn');
       btn.id = 'btn-snap-' + ['full', 'esc', 'chain'][i];
       btn.dataset.index = i;
     });
@@ -356,9 +356,15 @@ export function renderDebrief(report, t, play, toast, app) {
     };
   if (fleet) return openTab(count ? 0 : 1);
   openTab(2);
-  showSnapshot(app.activeSnapshot, app.replayAnimTime === 0);
+  showSnapshot(app.activeSnapshot, app.replayAnimTime);
   return dt => {
     if (app.replayAnimTime >= 3) return;
+    // On narrow screens the battle summary may fill the viewport above the chart.
+    if (!app.replayAnimTime) {
+      const { top, height } = canvas.getBoundingClientRect();
+      const center = top + height / 2;
+      if (center < 0 || center > innerHeight || getComputedStyle($('settlement-overlay')).opacity < 1) return;
+    }
     app.replayAnimTime = Math.min(3, app.replayAnimTime + dt);
     drawChart();
   };

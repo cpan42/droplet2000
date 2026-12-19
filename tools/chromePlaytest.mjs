@@ -749,6 +749,17 @@ async function runDesktopPlaytest() {
       document.querySelector('#daily-submit-bar').offsetWidth === 0 &&
       document.querySelector('#hud').offsetWidth === 0`);
     if (!reportOk) throw new Error('Incomplete saved battle report');
+    // The route should grow automatically, even when opened from My Battles.
+    const chartLights = () => cdp.evalJS(`(() => {
+      const chart = document.getElementById('fleet-chart');
+      const { data } = chart.getContext('2d').getImageData(0, 0, chart.width, chart.height);
+      let lights = 0;
+      for (let i = 2; i < data.length; i += 4) if (data[i] > 160) lights++;
+      return lights;
+    })()`);
+    const firstLights = await chartLights();
+    await sleep(1300);
+    if (await chartLights() <= firstLights) throw new Error('Hunt chart did not trace the route automatically');
     await cdp.clickSelector('#btn-snap-chain');
     if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('${chainTime}') &&
         document.querySelector('#fleet-tabs .active').dataset.tab === '2' &&

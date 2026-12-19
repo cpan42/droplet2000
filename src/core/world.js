@@ -969,7 +969,6 @@ export function createWorld({
     tick: 0,
     finished: false,
     finishReason: null,
-    endSilenceTimer: 0,
     hitstopTicks: 0,
     entryAngle,
     mantisX,
@@ -2449,10 +2448,7 @@ function destroyShip(world, ship, isFuelCore, isChain = false, isSpearCut = fals
 }
 
 export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
-  if (world.finished) {
-    if (world.endSilenceTimer > 0) world.endSilenceTimer = Math.max(0, world.endSilenceTimer - DT);
-    return;
-  }
+  if (world.finished) return;
   if (world.hitstopTicks > 0) {
     world.hitstopTicks--;
     return;
@@ -3453,7 +3449,6 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     recomputeSquadCentroids(world);
     world.finished = true;
     world.finishReason = activeCount === 0 ? 'all_resolved' : 'time_up';
-    world.endSilenceTimer = 1.0;
     world.replay.dropletVertices.push({
       tick: world.tick,
       x: Math.round(droplet.x),
