@@ -109,8 +109,8 @@ export function pauseNotes(side, t, touch) {
       'Speed up ignition', 'E normally cuts 1.3 s from an active ignition countdown. Use it before the ring nearly runs out.', ['gold', 1, '3.0 s', 'gold', .57, '1.7 s', 'E']);
     add('advanced', 'keys', '一次开框，一次回能', '每个手动突围框的首舰起飞时回收 6 点算力。每艘活舰成功逃逸再加 2 点。',
       'Earn power on launch', 'The first launch from each manual box restores 6 power. Each crewed escape adds 2 more.', [t('首舰','First'), '+6', '+2 / ' + t('舰','ship')]);
-    add('endgame', 'bars', '绝境时留意技能栏', '绝境深入后，三个技能的冷却速度提高到 1.38 倍。铸云约 10 秒就能再用。',
-      'Watch the faster cooldowns', 'In Last Stand, skills recharge 1.38× as fast. Space can be ready again in about 10 seconds.',
+    add('endgame', 'bars', '绝境时留意技能栏', '绝境深入后，三个技能的冷却速度提高到 1.38 倍。铸云约 9 秒就能再用。',
+      'Watch the faster cooldowns', 'In Last Stand, skills recharge 1.38× as fast. Space can be ready again in about 9 seconds.',
       [['Q', '≈5.8 s', .42], ['E', '≈7.2 s', .52], ['Space', '≈10.1 s', .73]]);
     add('advanced', 'bars', '齐射也有机会打断冲刺', 'Q 暴击能打断水滴的锐角穿刺。若要稳妥掩护，别把希望全押在暴击上。',
       'Interrupt a dash', 'A critical Q cancels an active dash. Save another way to cover the group in case the salvo does not crit.',

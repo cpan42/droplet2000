@@ -1786,7 +1786,7 @@ export function commandFleetFeintBeacon(world) {
   return commandFleetOverpressure(world);
 }
 
-// Skill Space (50⚡, CD 14s): 舍身铸云 — 8 mid-range non-hero warships ANYWHERE on the map unconditionally ignite 120G Ahead Four
+export const CLOUD_COOLDOWN = 12.2;
 // The first impact starts the blackout. Later ships still detonate and break lock.
 export function cloudDuration(world, critical = false) {
   return (critical ? 5 : 4) + (world.legacyCloud ? 0.5 : 0);
@@ -1820,7 +1820,7 @@ export function commandFleetCloudCage(world) {
   const martyrs = pool.slice(0, Math.min(desiredCount, pool.length));
 
   fleetState.energy = Math.max(0, fleetState.energy - 50);
-  fleetState.cageSkillCd = 12.2;
+  fleetState.cageSkillCd = CLOUD_COOLDOWN;
   // Count actual launches, before assigning the interceptors. Never prune
   // or update boxes from diagnostics, since that would affect the simulation.
   fleetState.cloudCasts++;
