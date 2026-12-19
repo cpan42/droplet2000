@@ -200,9 +200,12 @@ function parseCliArgs(argv) {
   return opts;
 }
 
+// Only fixed diagnostics and HTTP status codes are safe to show in public CI.
+class VerifierError extends Error {}
+
 export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatches = 4 }) {
   if (!token) {
-    throw new Error('VERIFY_ADMIN_TOKEN is required');
+    throw new VerifierError('VERIFY_ADMIN_TOKEN is required');
   }
 
   const headers = {
@@ -220,29 +223,18 @@ export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatch
     const res = await fetch(`${origin}/api/internal/pending?limit=${limit}`, { headers });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || !Array.isArray(data.items)) {
-      throw new Error(`Failed to fetch pending items (HTTP ${res.status}): ${data?.error || 'unknown'}`);
+      throw new VerifierError(`Failed to fetch pending items (HTTP ${res.status})`);
     }
 
-    if (data.items.length === 0) {
-      if (batch === 0) console.log('No pending Daily Battle replays to verify.');
-      break;
-    }
+    if (data.items.length === 0) break;
 
-    console.log(`Batch ${batch + 1}: verifying ${data.items.length} pending replay(s) from ${origin}...`);
     const results = [];
     for (const item of data.items) {
-      const t0 = Date.now();
       const verdict = verifySingleDailyItem(item);
-      const ms = Date.now() - t0;
       results.push({ ...verdict, queuedAt: item.queuedAt });
       totalProcessed++;
-      if (verdict.status === 'verified') {
-        totalVerified++;
-        console.log(`  [VERIFIED] ${item.id} (${item.dailyKey} ${item.playerSide} ${item.claimed?.rank} score=${item.claimed?.score}) in ${ms}ms`);
-      } else {
-        totalRejected++;
-        console.log(`  [REJECTED] ${item.id} (${item.dailyKey} ${item.playerSide}): ${verdict.error} (${ms}ms)`);
-      }
+      if (verdict.status === 'verified') totalVerified++;
+      else totalRejected++;
     }
 
     const postRes = await fetch(`${origin}/api/internal/verify-results`, {
@@ -252,9 +244,8 @@ export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatch
     });
     const postData = await postRes.json().catch(() => null);
     if (!postRes.ok || !postData?.ok) {
-      throw new Error(`Failed to post verification results (HTTP ${postRes.status}): ${postData?.error || 'unknown'}`);
+      throw new VerifierError(`Failed to post verification results (HTTP ${postRes.status})`);
     }
-    console.log(`  Updated ${postData.updated} row(s) on server.`);
 
     if (data.items.length < limit) break;
   }
@@ -268,7 +259,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv
 if (isMain) {
   const opts = parseCliArgs(process.argv.slice(2));
   runVerifierBatchLoop(opts).catch((err) => {
-    console.error('DAILY REPLAY VERIFIER ERROR:', err?.message || err);
+    console.error(err instanceof VerifierError ? err.message : 'Daily replay verification failed.');
     process.exit(1);
   });
 }

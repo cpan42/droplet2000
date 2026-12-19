@@ -12,6 +12,12 @@ tmp/
 .wrangler/
 site-dist/
 
+# Local credentials and Wrangler environment overrides
+.env*
+.dev.vars*
+!.env.example
+!.dev.vars.example
+
 # Copyrighted novel reference text & raw early drafts (DO NOT PUBLISH)
 archive/
 

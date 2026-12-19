@@ -28,7 +28,7 @@ git status --short
 - `make check` regenerates `dist/index.html` and tests the source, content and packaged replay worker. Commit the regenerated file when it changes. Keep `site-dist/` out of Git.
 - `make build-site` also checks the online build against the size budgets.
 - `make playtest` exercises the packaged game in desktop and mobile viewports. Set `CHROME_BIN` to your Chrome executable if needed. For UI changes, also check both languages and include screenshots when useful.
-- For service changes, install the Wrangler CLI separately. Use `make dev-worker` for the local Worker and D1 database, or `make test-worker-local` for the integration suite. Keep credentials and local data out of commits.
+- For service changes, install the Wrangler CLI separately. Use `make dev-worker` for the local Worker and D1 database, or `make test-worker-local` for the integration suite. Keep local secrets in an untracked `.dev.vars` or `.env` file. Use your own D1 binding for a separate deployment. Never include credentials or player records in commits, screenshots or test logs.
 
 ## Preserve replay compatibility
 
