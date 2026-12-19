@@ -2,6 +2,8 @@
 // Launches isolated Chrome, opens dist/index.html, plays both Droplet & Fleet with real mouse drags & keys,
 // checks for ZERO runtime/console errors, and captures desktop + mobile screenshots for visual inspection!
 
+import { rebuildBattleReport } from '../src/core/battleReport.js';
+import { formatClock } from '../src/ui/settlement.js';
 import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
 import { encodeReplayToShareCode, REPLAY_STORAGE_KEY } from '../src/core/replay.js';
 import { CREDITS } from '../src/config/credits.js';
@@ -210,6 +212,11 @@ async function checkCoachReport(cdp) {
 }
 
 async function runDesktopPlaytest() {
+  // Compare the packaged UI with the source replay, even when the selected seed changes.
+  const [huntDemo, fleetDemo] = FEATURED_REPLAYS;
+  const huntReport = await rebuildBattleReport(huntDemo, () => {});
+  const chainTime = formatClock(huntReport.summary.replay.pivotalMaxChain.tick / 60);
+  const lastCue = formatClock(huntReport.clips.at(-1).start / 60);
   const cdp = new PipeCDP(1440, 900);
   try {
     await cdp.init(1440, 900, false);
@@ -679,7 +686,6 @@ async function runDesktopPlaytest() {
     await sleep(350);
     await cdp.clickSelector('#btn-my-battles');
     await sleep(350);
-    const [huntDemo, fleetDemo] = FEATURED_REPLAYS;
     const rowsOk = await cdp.evalJS(`document.querySelectorAll('.battle-item.featured').length === 2 && [...document.querySelectorAll('.battle-item.featured')].every(row =>
       row.querySelector('.battle-seed').textContent.startsWith('#') &&
       row.querySelectorAll('.battle-stats dd').length === 3 &&
@@ -744,7 +750,7 @@ async function runDesktopPlaytest() {
       document.querySelector('#hud').offsetWidth === 0`);
     if (!reportOk) throw new Error('Incomplete saved battle report');
     await cdp.clickSelector('#btn-snap-chain');
-    if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('02:17') &&
+    if (!await cdp.evalJS(`document.querySelector('#fleet-caption').textContent.includes('${chainTime}') &&
         document.querySelector('#fleet-tabs .active').dataset.tab === '2' &&
         document.querySelector('#fleet-export #btn-export-png').offsetWidth > 0`)) {
       throw new Error('Hunt chart snapshot or shared report actions missing');
@@ -769,7 +775,7 @@ async function runDesktopPlaytest() {
       [...document.querySelectorAll('.moment')].at(-1).click();
       return document.querySelector('#rep-time-txt').innerText;
     })()`);
-    if (!lead?.startsWith('03:41')) throw new Error('Late highlight did not open at its cue: ' + lead);
+    if (!lead?.startsWith(lastCue)) throw new Error('Late highlight did not open at its cue: ' + lead);
     await cdp.waitForVisible('#clip-progress:not(.seeking)');
     await cdp.pressKey('Escape', 'Escape');
     await cdp.waitForVisible('#settlement-overlay.archived #btn-watch-this-replay');
