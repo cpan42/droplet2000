@@ -1,7 +1,7 @@
 import { platform } from '../core/platform.js';
 import { readDailyStreak } from '../core/career.js';
 import { dailySeedCode, utcDateKey, prevUtcDateKey, nextUtcResetMs } from '../core/rng.js';
-import { encodeReplayToShareCode, decodeReplayInput, saveBattleRecord } from '../core/replay.js';
+import { encodeReplayToShareCode, decodeReplayInput } from '../core/replay.js';
 import {
   DAILY_ENGINE_VER,
   isDailyOnlineEnabled,
@@ -26,7 +26,7 @@ export function createDailyArena({
   renderer,
   trackUiAction, journey,
   showToast,
-  startNewMatch,
+  startNewMatch, exitChallenge,
   syncArenaHonor,
   copyShareShortUrl,
   startReplayPlayback,
@@ -164,7 +164,7 @@ export function createDailyArena({
   function startDailyMatch(side) {
     const isYesterday = app.dailyModal.dayMode === 'yesterday';
     const dayKey = isYesterday ? prevUtcDateKey(getDailyNowMs()) : utcDateKey(getDailyNowMs());
-    app.challengeInfo = null;
+    exitChallenge();
     if (app.dailyModal.dayMode === 'today' && app.dailyModal.data?.myEntry) journey.signal('arena:retry');
     app.dailyMatchKey = isYesterday ? null : dayKey;
     app.seed = dailySeedCode(dayKey);
@@ -184,7 +184,6 @@ export function createDailyArena({
       const suffix = rankTag ? ` (${rankTag})` : '';
       rec.title = `${res.nickname} · ${res.dailyKey}${suffix}`;
       rec.titleEn = `${res.nickname} · ${res.dailyKey}${suffix}`;
-      if (res.shareCode) rec.shareCode = res.shareCode;
       if (!rec.engineVer && res.engineVer) rec.engineVer = res.engineVer;
       rec._source = 'daily';
       const ret = app.dailyModal.returnScreen === 'settlement' ? 'daily-settlement' : 'daily-title';
@@ -264,10 +263,6 @@ export function createDailyArena({
         turnstileToken,
       });
       journey.signal('arena:success');
-      if (res.entry?.shareCode) {
-        record.shareCode = res.entry.shareCode;
-        saveBattleRecord(platform, record);
-      }
       if (app.lastSavedRecord !== record) return;
       app.dailySubmitted = true;
       const finalName = res.claimedNickname || res.entry?.nickname || nickname;

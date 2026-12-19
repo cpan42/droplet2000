@@ -2,7 +2,7 @@
 // Because the 60Hz BattleWorld is 100% seed-deterministic, storing only the sparse command log
 // reproduces the entire 2,000-ship battle bit-for-bit in just ~2-5 KB!
 
-import { updateBattleReports } from './reportStore.js';
+import { recordingKey, updateBattleReports } from './reportStore.js';
 import {
   ENGINE_VER,
   setDropletKillBox,
@@ -324,12 +324,20 @@ export function loadSavedBattles(platform) {
 
 export function saveBattleRecord(platform, rec, report = null) {
   if (!rec || rec.featured) return loadSavedBattles(platform);
-  const existing = loadSavedBattles(platform).filter((r) => r && r.id !== rec.id);
-  const next = [rec, ...existing].slice(0, REPLAY_MAX_SAVED);
-  if (platform.setStorage(REPLAY_STORAGE_KEY, next)) {
-    const evicted = existing.slice(REPLAY_MAX_SAVED - 1).map(r => r.id);
-    updateBattleReports(rec, report, evicted);
+  const next = loadSavedBattles(platform).filter(Boolean);
+  // DDR1 has no persistent id. Re-importing the same commands should
+  // neither evict another battle nor replace personal metadata.
+  if (rec._source) {
+    const key = recordingKey(rec);
+    if (next.some(r => r.seed === rec.seed && r.engineVer === rec.engineVer && recordingKey(r) === key)) return next;
+    if (next.some(r => r.id === rec.id)) rec.id = 'imp_' + Date.now().toString(36);
   }
+  const index = next.findIndex(r => r.id === rec.id);
+  if (index < 0) next.unshift(rec);
+  else next[index] = rec;
+  const evicted = next.splice(REPLAY_MAX_SAVED).map(r => r.id);
+  if (!platform.setStorage(REPLAY_STORAGE_KEY, next)) return null;
+  updateBattleReports(rec, report, evicted);
   return next;
 }
 

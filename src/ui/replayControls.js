@@ -26,6 +26,7 @@ export function createReplayControls({
   updateHudDom,
   currentReport,
   cancelReportLoad,
+  exitChallenge,
   showToast,
   acquisition,
   resetClock,
@@ -97,6 +98,7 @@ export function createReplayControls({
     $('replay-dock').classList.remove('clip-mode');
     $('btn-rep-full').classList.add('hidden');
     $('rep-scrubber').classList.toggle('hidden', isLiveCoach);
+    $('btn-rep-save').classList.toggle('hidden', isLiveCoach || app.unsavedReplay !== app.replayPlayer.record);
     $('btn-rep-share').classList.toggle('hidden', isLiveCoach);
     $('rep-title').textContent = titleText;
     $('rep-action-badge').textContent = '';
@@ -108,6 +110,7 @@ export function createReplayControls({
 
   function startReplayPlayback(rec) {
     if (!rec || !rec.seed) return;
+    if (app.screen === 'title') exitChallenge();
     if (!app.archivedReport && rec === app.lastSavedRecord) acquisition.first.watch();
     audio.unlock();
     app.playerSide = rec.playerSide || 'droplet';

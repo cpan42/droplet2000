@@ -1,5 +1,5 @@
 import { platform } from '../core/platform.js';
-import { encodeReplayToShareCode, saveBattleRecord } from '../core/replay.js';
+import { encodeReplayToShareCode } from '../core/replay.js';
 import {
   isDailyOnlineEnabled,
   getOrCreateDailyNickname,
@@ -35,10 +35,8 @@ export function createReplaySharing({ t, showToast, announceMilestone, acquisiti
       return ok;
     }
 
-    if (rec.shareCode) {
-      return copyShareShortUrl(rec.shareCode);
-    }
-
+    // Old local shareCode values may follow a changing daily best.
+    // Let the server deduplicate the actual replay without rewriting the archive.
     const prevLabel = triggerBtn ? triggerBtn.textContent : '';
     if (triggerBtn) {
       triggerBtn.disabled = true;
@@ -50,10 +48,6 @@ export function createReplaySharing({ t, showToast, announceMilestone, acquisiti
         replayDdr1,
         nickname: getOrCreateDailyNickname(platform),
       });
-      rec.shareCode = res.shareCode;
-      if (!rec.featured) {
-        saveBattleRecord(platform, rec);
-      }
       const url = res.url || buildShareShortUrl(res.shareCode);
       const ok = await platform.copyText(url);
       replayCopyResult(ok, t.t('dailyShareLinkCopied', { url }), t.t('dailyShareLinkReady', { url }));
