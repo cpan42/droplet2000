@@ -44,7 +44,7 @@ The simulation advances by 1/60 second per tick. Rendering can sample multiple s
 
 Run `npm ci` for the pinned build-time esbuild binary. Native class fields must stay inside the serialized function. The packaged replay test catches missing helpers and mismatched scores. The build checks separate raw and gzip budgets for the main page, flight log, shared battle report, five distant ships and precision brake cues in `reportSize`. CI reports both sizes and the offline byte change.
 
-The bundle stores one set of translation keys and orders English values by the Chinese keys. The build checks both reconstructed dictionaries against the source. Hyphenated classes used only in static markup and CSS can be shortened. Use stable IDs or complete class names in script selectors. The property allowlist covers private interface and rendering state. Simulation, storage and replay fields keep their original names.
+Only keys referenced exclusively by literal `t.t` calls can be shortened. Exclude any new dynamically composed key family in the build script. The bundle stores one set of translation keys and orders English values by the Chinese keys. The build checks both reconstructed dictionaries against the source. Hyphenated classes used only in static markup and CSS can be shortened. Use stable IDs or complete class names in script selectors. The property allowlist covers private interface and rendering state. Simulation, storage and replay fields keep their original names.
 
 | Command | Output | Contract |
 | --- | --- | --- |
@@ -70,7 +70,11 @@ The [site header template](../site/_headers) allows the two inline scripts by th
 
 The scheduled workflow runs every 15 minutes and skips verification when its admin secret is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.
 
+Apply [migration 0009](../migrations/0009_verified_bests.sql) to D1 before updating the Worker and verifier. The daily board shows provisional improvements. The Hall of Fame uses `daily_verified` to keep the previous verified replay available. Verdicts must match the row ID, replay hash, active engine and pending status. Jobs missing a hash leave the run for the next pass. Approval retires the prior run and rejection restores it.
+
 ## Online measurements
+
+Active, completed Fleet matches include counts in `match_end`. The daily `fleet_tactics` row for `brake` records matches, actionable warnings, interrupts and rescued ships in that order. The `cloud` row records matches and Cloud Blackout casts. Minute keys are `fleet:brake:0..3` and `fleet:cloud:0..1`. Count one warning per Snap and one rescue per crewed ship that escaped. Training, AI demos and replays are excluded.
 
 [Page timing](../src/core/journey.js) accumulates visible time per page load across menus, training, battles and replays. A visibility change or page exit saves the current bucket. A checkpoint runs after one visible minute and every five minutes thereafter. Restoring a page resumes its clock. Measurements stop after 24 hours from first visibility. Abrupt termination can lose the last interval. Starting a match moves that page into the played group.
 

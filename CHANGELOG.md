@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- Removed retired arena previews and unused selection code. [#48](https://github.com/cpan42/droplet2000/pull/48)
-- Reduced the offline download from 931 KiB to 594 KiB and added replay verification against the packaged worker. Contributors now run `npm ci` before building. [#49](https://github.com/cpan42/droplet2000/pull/49)
-- Added checks for unreachable modules, translation placeholders and local documentation links. CI now plays the game in desktop and mobile Chrome viewports. [#50](https://github.com/cpan42/droplet2000/pull/50)
-- Updated the English and Chinese guides with gameplay screenshots, controls, scoring, report storage and replay instructions.
+- Kept V5.4 simulation, scoring and replay compatibility. Fleet EM Brake training now distinguishes slowing the Droplet from interrupting a Snap in the final 0.7 seconds.
+- Separated fixed replay shares from daily best links. Pending replacements retain the verified run in the Hall of Fame. Deploy [migration 0009](migrations/0009_verified_bests.sql) before updating the Worker.
+- Added an explicit challenge exit and export on storage failure. Late shared replay responses can no longer replace a live match.
+- Show the current Last Stand multiplier and keep portrait selection labels on screen. Chrome tests now issue touch orders for both sides.
+- Added aggregate Fleet warning, interruption, rescue and Cloud Blackout counts to completed active matches. Updated both guides and screenshots.
+- Shortened literal translation keys and private rendering names at build time. The single offline HTML file is about 728 KiB (275 KiB gzip).
 
 ## Earlier changes on main
 
