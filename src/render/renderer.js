@@ -58,6 +58,29 @@ function drawWorldLabel(ctx, text, x, y, zoom, portrait, color, size = 11, weigh
   ctx.restore();
 }
 
+// Anchor box labels in screen space after the portrait camera rotation.
+function drawBoxLabel(ctx, label, box, camera, color, size, preview = false) {
+  if (!camera.portraitRotated) {
+    return drawWorldLabel(ctx, label, box.cx, box.minY - 12 / camera.zoom, camera.zoom, false, color, size);
+  }
+  const { x } = camera.worldToScreen(box.cx, box.cy);
+  const { y } = camera.worldToScreen(box.minX, box.cy);
+  if (preview && box.count) label = `${box.grade}  ·  ${preview}  ·  ${box.speedMult.toFixed(2)}×`;
+  ctx.save();
+  const scale = ctx.canvas.width / camera.width;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.font = `500 11px ${MONO}`;
+  setSpacing(ctx, 1.4);
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const width = ctx.measureText(label).width;
+  const fit = Math.min(1, (camera.width - 16) / width);
+  const margin = width * fit / 2 + 8;
+  ctx.scale(fit, 1);
+  drawWorldLabel(ctx, label, clamp(x, margin, camera.width - margin) / fit,
+    clamp(y - 8, camera.hudTopPad + 16, camera.height - camera.hudBottomPad - 6), 1, false, color, 11, 500, true);
+  ctx.restore();
+}
+
 export class BattleRenderer {
   constructor() {
     this.stars = [];
@@ -1176,7 +1199,6 @@ export class BattleRenderer {
     // Replays retain the compact fleet banner. Live matches use the opening clock.
     const compactBanner = W < 680;
     const drawBanner = (msg, color, alpha, y) => {
-      if (compactBanner) y = camera.hudTopPad + 20;
       ctx.save();
       ctx.font = `400 11.5px ${MONO}`;
       setSpacing(ctx, compactBanner ? 0.5 : 2.5);
@@ -1203,7 +1225,7 @@ export class BattleRenderer {
     } else if (playerSide === 'fleet' && fleetState.endgameClimaxTriggered) {
       const isAlert = fleetState.endgameClimaxBannerTimer > 0;
       const pulse = isAlert ? 0.75 + 0.25 * Math.sin(timeSec * 7) : 0.6;
-      drawBanner(isAlert ? t.t(compactBanner ? 'fleetClimaxShort' : 'fleetClimaxBanner') : t.t('fleetClimaxBadge'), `rgb(${BRASS})`, pulse, camera.hudTopPad + 68);
+      drawBanner(isAlert ? t.t(compactBanner ? 'fleetClimaxShort' : 'fleetClimaxBanner') : t.t('fleetClimaxBadge'), `rgb(${BRASS})`, pulse, camera.hudTopPad + (compactBanner ? 20 : 68));
     }
 
     // The drill marks its detached ships directly, not their original squad centroid.
@@ -1247,7 +1269,7 @@ export class BattleRenderer {
       ctx.lineWidth = 1;
       ctx.strokeRect(10.5, 10.5, W - 21, H - 21);
       ctx.restore();
-      drawBanner(t.t('slowMoBadge'), `rgba(${INK}, 0.85)`, a, camera.hudTopPad + 46);
+      drawBanner(t.t('slowMoBadge'), `rgba(${INK}, 0.85)`, a, camera.portraitRotated ? H - camera.hudBottomPad - 48 : camera.hudTopPad + 46);
     }
 
     if (fx.flashAlpha > 0.01) {
@@ -1472,7 +1494,7 @@ export class BattleRenderer {
     ctx.setLineDash([]);
     ctx.restore();
     const label = `${t.t('boxQueued')}  ${qBox.grade}  ·  ${t.t('boxShips', { n: qBox.count })}`;
-    drawWorldLabel(ctx, label, qBox.cx, qBox.minY - 12 / z, z, camera.portraitRotated, color, 10.5);
+    drawBoxLabel(ctx, label, qBox, camera, color, 10.5);
   }
 
   // Shared frame language for kill boxes and breakout boxes: faint full outline, firm corner marks.
@@ -1548,7 +1570,7 @@ export class BattleRenderer {
     const label = isPreview
       ? `${isQueuePreview ? `${t.t('boxQueued')}  ·  ` : ''}${t.t('boxShips', { n: box.count })}  ·  ${t.t(box.gradeKey)}`
       : `${box.isAuto ? t.t('boxAuto') : `${t.t('boxActive')}  ${box.grade}`}  ·  ${t.t('boxShips', { n: box.remainingCount })}`;
-    drawWorldLabel(ctx, label, box.cx, box.minY - 12 / z, z, camera.portraitRotated, color, 11);
+    drawBoxLabel(ctx, label, box, camera, color, 11, isPreview && t.t('boxShips', { n: box.count }));
   }
 
   _drawBreakoutSpacing(ctx, boxes, preview, tick, camera, ships) {
@@ -1599,19 +1621,14 @@ export class BattleRenderer {
 
   _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview, hideLabel = false) {
     const z = camera.zoom;
-    const isSacrifice = box.kind === 'sacrifice';
-    const color = isSacrifice
-      ? `rgb(${EMBER})`
-      : box.isAuto
-        ? `rgba(${INK}, 0.42)`
-        : (GRADE_COLORS[box.grade] || GRADE_COLORS['-']);
+    const color = box.isAuto
+      ? `rgba(${INK}, 0.42)`
+      : (GRADE_COLORS[box.grade] || GRADE_COLORS['-']);
 
     ctx.save();
-    ctx.fillStyle = isSacrifice
-      ? `rgba(${EMBER}, 0.06)`
-      : isPreview
-        ? (box.grade === 'C' ? `rgba(${EMBER}, 0.05)` : `rgba(${INK}, 0.035)`)
-        : box.readyCount > 0 ? `rgba(${READY}, 0.05)` : `rgba(${PREP}, 0.04)`;
+    ctx.fillStyle = isPreview
+      ? (box.grade === 'C' ? `rgba(${EMBER}, 0.05)` : `rgba(${INK}, 0.035)`)
+      : box.readyCount > 0 ? `rgba(${READY}, 0.05)` : `rgba(${PREP}, 0.04)`;
     ctx.fillRect(box.minX, box.minY, box.w, box.h);
 
     if (box.isAuto) {
@@ -1647,29 +1664,19 @@ export class BattleRenderer {
     if (hideLabel) return;
 
     let label = '';
-    if (isPreview && isSacrifice) {
-      label = box.count === 0 ? t.t('boxEmpty') : t.t('sacrificePinPreview', { n: box.count });
-    } else if (isPreview) {
-      const gKey =
-        box.grade === 'S'
-          ? 'breakoutGradeS'
-          : box.grade === 'A'
-            ? 'breakoutGradeA'
-            : box.grade === 'B'
-              ? 'breakoutGradeB'
-              : box.grade === 'T'
-                ? 'breakoutGradeT'
-                : 'breakoutGradeC';
-      label = box.count === 0 ? t.t('boxEmpty') : `${t.t('boxShips', { n: box.count })}  ·  ${t.t(gKey)}`;
+    if (isPreview) {
+      label = !box.count ? t.t('boxEmpty') : t.t('boxShips', { n: box.count }) + '  ·  ' +
+        t.t('breakoutGrade' + box.grade, { speed: box.speedMult.toFixed(2) });
     } else {
       const pct = Math.round((box.maxPrep || 0) * 100);
       const statusTxt = box.readyCount > 0 ? (t.lang === 'en' ? 'IGNITION' : '即将点火') : `${pct}%`;
       const heatTag = !box.isAuto && (box.aggro || 0) >= 1.8 ? (t.lang === 'en' ? '  ·  BEACON' : '  ·  高热引敌') : '';
       label = box.isAuto
         ? `${t.t('breakoutBoxAuto')}  ·  ${t.t('boxShips', { n: box.aliveCount })}  ·  ${statusTxt}`
-        : `${t.t('breakoutBoxActive')}  ${box.grade}  ·  ${t.t('boxShips', { n: box.aliveCount })}  ·  ${statusTxt}${heatTag}`;
+        : `${camera.portraitRotated ? '' : t.t('breakoutBoxActive') + '  '}${box.grade}  ·  ${t.t('boxShips', { n: box.aliveCount })}  ·  ${statusTxt}${heatTag}`;
     }
-    drawWorldLabel(ctx, label, box.cx, box.minY - 12 / z, z, camera.portraitRotated, !isPreview && box.readyCount > 0 ? `rgb(${BRASS})` : color, 10.5);
+    drawBoxLabel(ctx, label, box, camera, !isPreview && box.readyCount > 0 ? `rgb(${BRASS})` : color, 10.5,
+      isPreview && t.t('boxShips', { n: box.count }));
   }
 
   getPipRect(camera) {

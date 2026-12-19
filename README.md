@@ -14,15 +14,19 @@ One probe faces 2,000 ships. In Liu Cixin’s *The Dark Forest*, only two ships 
 
 On a touchscreen, drag with one finger to give orders and use two fingers to pan and zoom. On desktop, pan with the left or middle button and zoom with the wheel. Press **Esc** to pause. **Training** walks you through either side. The **Field manual** includes illustrated tactics and a searchable glossary.
 
-| Follow the probe | Review the battle |
+When red brackets appear around a ship, press **Q** to interrupt the incoming Snap. Training pauses at the warning. In a live battle you have up to **0.7 seconds**. The rescue counts when the crew escapes.
+
+| Practice a rescue | Review the Fleet breakout |
 | --- | --- |
-| [![Silver trails through the fleet in a recorded battle](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A battle report with the trajectory, event log and highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
+| [![Red brackets mark a ship under threat during EM Brake training](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A Fleet report showing escape routes, survivors and command highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
 
 ## Play again
 
 - **Daily Arena** gives both sides a shared seed that resets at midnight UTC. Yesterday’s map remains available for practice. Online results are replayed on the server for verification.
 - **My battles** keeps up to 24 local recordings alongside two master demonstrations. Open Details to see the battle duration and log, trace the probe’s route or find a surviving ship on the breakout map. Jump to a highlight or export the recording before switching devices.
 - Track personal bests and 24 achievements. Try the other side on the same seed to see how differently the battle unfolds.
+
+**Sharing a run** from a report or My battles creates a link to that recording. Arena links follow the player's best run for that day and side. If browser storage is full or disabled, export the replay as JSON before leaving.
 
 ## Run locally
 

@@ -34,6 +34,7 @@ V5.4 still records fleet Q as H. Replay reconstructs the 0.7 s interrupt window 
 Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
 
 - **Offline** users can export a JSON file, copy a DDR1 code and import it through My battles.
+- **Snapshots and daily bests**. Reports, playback and the archive share recordings deduplicated by the full DDR1 payload in `shared_replays`. Arena links follow the daily best. Legacy links cannot recover recordings already overwritten on the board.
 - **Online** sharing posts the replay to [the replay service](../worker/replays.js). A `/r/:code` page carries per-match social preview tags and starts the shared recording. Long `#replay=DDR1:…` links remain readable. A seed challenge starts a playable match rather than replaying the sender’s actions.
 - **Daily Arena** verification is separate from opening a shared recording. [The scheduled verifier](../tools/verifyDailyReplays.mjs) replays pending submissions and sends verdicts to the service. A local report is never proof of rank.
 

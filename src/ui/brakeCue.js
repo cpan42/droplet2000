@@ -125,7 +125,7 @@ export function drawMarker(ctx, camera, w, ship, status, risk, pulseTick, en = f
 }
 
 // Only the active fleet player gets a prompt. Replay viewers see the outcome.
-export function createBrakeCue() {
+export function createBrakeCue(onWarning) {
   let lastDash, lastHit, lastSave;
   return function draw(ctx, camera, world, audio, lang, watching) {
     if (!world.precisionBrake) return;
@@ -135,6 +135,7 @@ export function createBrakeCue() {
     if (risk) {
       if (lastDash !== world.droplet.snapDash) {
         lastDash = world.droplet.snapDash;
+        onWarning?.();
         signal(audio, 'alert');
       }
       drawMarker(ctx, camera, world, risk.ship, 'alert', risk, null, lang === 'en');

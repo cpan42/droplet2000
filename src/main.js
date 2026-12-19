@@ -100,7 +100,9 @@ const renderer = new BattleRenderer();
 const pauseTips = createPauseTips(renderer);
 const nextOpeningQuote = createQuotePicker();
 const audio = new ProceduralAudio();
-const drawBrakeCue = createBrakeCue();
+const drawBrakeCue = createBrakeCue(() => {
+  if (match?.brake) match.brake.warnings++;
+});
 
 const settings = {
   muted: Boolean(platform.getStorage('dd_muted', false)),
@@ -283,6 +285,7 @@ let tourSeen = ['dd_tour_seen', 'dd_onboarding_done_droplet', 'dd_onboarding_don
 
 function startLiveOnboarding(side = 'droplet') {
   app.archivedReport = null;
+  exitChallenge();
   endAttempt('quit');
   acquisition.first.quit();
   if (app.obActive && app.obStep.id !== 'intro') exitTraining();
@@ -676,13 +679,40 @@ function updateGuides() {
   }
 }
 
+function exitChallenge() {
+  if (!app.challengeInfo && $('challenge-banner').classList.contains('hidden')) return;
+  app.challengeInfo = null;
+  app.urlSeedLocked = false;
+  $('challenge-banner').classList.add('hidden');
+  const url = new URL(location.href);
+  url.hash = '';
+  url.searchParams.delete('seed');
+  history.replaceState(null, '', url);
+}
+
+function saveWarning() {
+  showToast(t.lang === 'en' ? 'Replay not saved. Export it before leaving.' : '录像未能保存，离开前可手动导出。');
+}
+
+function storeImport(rec, notify = true) {
+  if (!saveBattleRecord(platform, rec)) {
+    app.unsavedReplay = rec;
+    saveWarning();
+  } else {
+    app.unsavedReplay = null;
+    updateMyBattlesBadge();
+    if (notify) showToast(t.t('replayImportOk'));
+  }
+}
+
 function hydrateFromUrl() {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
   if (hash && hash.includes('replay=')) {
     const rec = decodeReplayInput(hash);
     if (rec) {
+      rec._source = 'shared';
       app.pendingSharedReplay = rec;
-      saveBattleRecord(platform, rec);
+      storeImport(rec, false);
       return;
     }
   }
@@ -751,6 +781,7 @@ function syncMinimapControlsUI() {
     wrap.style.top = `${Math.max(camera.hudTopPad + 8, camera.height - (rect.compact ? camera.hudBottomPad + 60 : 36))}px`;
     bToggle.textContent = t.t('minimapShow');
   }
+  if (platform.getViewport().isTouch) bToggle.textContent = bToggle.textContent.replace(' (M)', '');
   if (app.obActive) syncLessonSpot();
 }
 
@@ -915,6 +946,7 @@ function applyI18n() {
   $('btn-rep-challenge').textContent = t.t('btnRepChallenge');
   $('btn-rep-share').textContent = t.t('btnRepShare');
   $('btn-rep-follow').textContent = t.t('repFollow');
+  $('btn-rep-save').textContent = t.t('btnExport');
   $('btn-rep-exit').textContent = t.t('repExit');
   updateMyBattlesBadge();
 
@@ -923,6 +955,11 @@ function applyI18n() {
     const { seed, score, side } = app.challengeInfo;
     b.dataset.side = side;
     b.textContent = t.t('challengeBanner', { seed, score, side: t.t(side === 'fleet' ? 'playFleet' : 'playDroplet') });
+    const exit = document.createElement('button');
+    exit.className = 'pill-btn';
+    exit.textContent = t.lang === 'en' ? 'Leave challenge' : '退出挑战';
+    exit.onclick = exitChallenge;
+    b.append(' ', exit);
     b.classList.remove('hidden');
   }
   if (app.screen === 'playing' || app.screen === 'paused') buildActionDock();
@@ -1035,6 +1072,7 @@ function enterPlayingState(replayChallenge = false) {
       : app.seed === dailySeedCode(prevUtcDateKey(getDailyNowMs())) ? 'practice' : 'custom';
     const side = app.playerSide;
     match = { side, mode, skills: new Set(), active: false, fromLesson: fromLesson === side };
+    if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
     journey.play();
     if (sharedLanding) journey.signal('shared:start');
     if (match.fromLesson) lessonMetric('play');
@@ -1094,6 +1132,10 @@ function finishMatch(showDeparture) {
       sendGameplayMetric({
         event: 'match_end',
         active: !!match?.active,
+        brake: match?.active && match.brake ? {
+          ...match.brake,
+          saved: Object.values(app.world.fleetState.brakes || {}).filter(hit => hit.savedTick != null).length,
+        } : undefined,
         skills: [...(match?.skills || [])],
         trained: trained.has(app.playerSide),
         visit: acquisition.finish(),
@@ -1156,7 +1198,8 @@ function enterSettlement() {
   if (!app.archivedReport) acquisition.first.report();
   if (!app.archivedReport && app.lastSavedRecord && !app.lastSavedRecord.featured) {
     const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
-    showToast(saved ? t.t('replaySavedToast') : t.lang === 'en' ? 'Replay not saved. Export it before leaving.' : '录像未能保存，离开前可手动导出。');
+    if (saved) showToast(t.t('replaySavedToast'));
+    else saveWarning();
   }
   document.querySelectorAll('#settlement-overlay details').forEach((d) => {
     d.open = false;
@@ -1605,6 +1648,7 @@ function quitToTitle() {
   app.clipRecorder = null;
   setFirstGuide(null);
   if (app.obActive) { exitTraining(); return; }
+  exitChallenge();
   endAttempt('quit');
   acquisition.first.quit();
   app.dailyMatchKey = null;
@@ -1636,6 +1680,7 @@ for (const [id, key] of [['flash', 'reduceFlash'], ['shake', 'reduceShake'], ['t
 }
 
 function leaveSettlement() {
+  exitChallenge();
   app.archivedReport = null;
   app.checkpoints = [];
   app.screen = 'title';
@@ -2096,7 +2141,7 @@ function finishCoach(rec, report) {
     const { rank, escaped, score } = original;
     report.baseline = { rank, escaped, score, scoreVersion: original.scoreVersion };
   }
-  saveBattleRecord(platform, rec, report);
+  if (!saveBattleRecord(platform, rec, report)) saveWarning();
   updateMyBattlesBadge();
   exitReplayPlayback();
   app.archivedReport = { ...report, lastSavedRecord: rec, coachOrigin };
@@ -2108,6 +2153,7 @@ function finishCoach(rec, report) {
 
 function exitReplayPlayback() {
   app.uiState.fleetOpening = null;
+  app.unsavedReplay = null;
   app.replayPlayer.active = false;
   app.replayPlayer.liveCoach = false;
   app.replayPlayer.record = null;
@@ -2138,9 +2184,6 @@ function exitReplayPlayback() {
     app.screen = 'title';
     $('title-overlay').classList.remove('hidden');
     app.world = null;
-    if (typeof window !== 'undefined' && window.location && /^\/r\//.test(window.location.pathname)) {
-      window.history.replaceState(null, '', '/');
-    }
   }
 }
 
@@ -2157,9 +2200,7 @@ function importReplayFromText(raw) {
     return;
   }
   rec._source = 'import';
-  saveBattleRecord(platform, rec);
-  updateMyBattlesBadge();
-  showToast(t.t('replayImportOk'));
+  storeImport(rec);
   startReplayPlayback(rec);
 }
 
@@ -2178,6 +2219,7 @@ $('btn-coach-same-seed').addEventListener('click', () => {
 $('btn-rep-challenge').addEventListener('click', () => {
   trackUiAction('replay_challenge');
   if (landingReplay && app.replayPlayer.record === landingReplay) journey.signal('shared:challenge');
+  exitChallenge();
   const rp = app.replayPlayer;
   const seed = (rp.record && rp.record.seed) || app.seed;
   const side = (rp.record && rp.record.playerSide) || app.playerSide;
@@ -2194,11 +2236,24 @@ $('btn-my-battles').addEventListener('click', () => openBattlesModal('title'));
 $('btn-settle-battles').addEventListener('click', () => app.archivedReport ? leaveSettlement() : openBattlesModal('settlement'));
 $('btn-close-battles').addEventListener('click', closeBattlesModal);
 
+// Invalidate outstanding imports even if the player later returns to this screen.
+let replayRequest = 0;
+for (const event of ['click', 'pagehide', 'hashchange']) {
+  window.addEventListener(event, () => { replayRequest++; }, true);
+}
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') replayRequest++;
+}, true);
+
 async function openSharedReplayByCode(code, importing = false) {
   if (!code || !isDailyOnlineEnabled()) return;
+  const request = ++replayRequest;
+  const stale = () => request !== replayRequest || app.replayPlayer.active || (importing
+    ? $('battles-overlay').classList.contains('hidden') : app.screen !== 'title');
   showToast(t.t('sharedReplayLoading'));
   try {
     const res = await fetchSharedReplayByCode(code);
+    if (stale()) return;
     const rec = decodeReplayInput(res.replayDdr1);
     if (!rec) throw new Error('decode_failed');
     const rankTag = rec.summary?.rank || res.rank || '';
@@ -2206,26 +2261,22 @@ async function openSharedReplayByCode(code, importing = false) {
     const labelDate = res.dailyKey ? res.dailyKey : `#${res.seed}`;
     rec.title = `${res.nickname} · ${labelDate}${suffix}`;
     rec.titleEn = `${res.nickname} · ${labelDate}${suffix}`;
-    rec.shareCode = res.shareCode || code;
     if (!rec.engineVer && res.engineVer) rec.engineVer = res.engineVer;
     rec._source = 'shared';
     if (!importing) landingReplay = rec;
     if (importing) {
-      if ($('battles-overlay').classList.contains('hidden')) return;
-      saveBattleRecord(platform, rec);
-      updateMyBattlesBadge();
-      showToast(t.t('replayImportOk'));
+      storeImport(rec);
     } else {
       app.battlesReturnScreen = 'title';
     }
     startReplayPlayback(rec);
     if (!importing) journey.signal('shared:play');
-  } catch {
+  } catch (error) {
+    if (stale()) return;
     journey.signal('fault:replay');
-    showToast(t.t('sharedReplayNotFound'));
-    if (typeof window !== 'undefined' && window.location && /^\/r\//.test(window.location.pathname)) {
-      window.history.replaceState(null, '', '/');
-    }
+    if (error.name === 'TimeoutError') showToast(t.lang === 'en' ? 'Replay timed out. Retry.' : '加载录像超时，请重试。');
+    else if (navigator.onLine === false) showToast(t.lang === 'en' ? 'Offline. Reconnect and retry.' : '网络已断开，请联网后重试。');
+    else showToast(t.t(error.status === 404 ? 'sharedReplayNotFound' : 'dailyReplayErr'));
   }
 }
 
@@ -2260,7 +2311,12 @@ $('inp-import-file').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => { trackUiAction('replay_import'); importReplayFromText(String(reader.result || '')); };
+  const request = ++replayRequest;
+  reader.onload = () => {
+    if (request !== replayRequest) return;
+    trackUiAction('replay_import');
+    importReplayFromText(String(reader.result || ''));
+  };
   reader.readAsText(file);
   e.target.value = '';
 });
@@ -2272,6 +2328,7 @@ $('replay-import').addEventListener('submit', e => {
   $('inp-import-code').value = '';
 });
 
+$('btn-rep-save').onclick = () => exportReplayFile(app.replayPlayer.record);
 $('btn-rep-exit').addEventListener('click', exitReplayPlayback);
 
 // =========================================================================
@@ -2629,6 +2686,8 @@ function lessonMetric(stage) {
 function orderMetric(code) {
   if (!match) return;
   if (code) match.skills.add(code);
+  if (code === 'Z' && match.brake) match.brake.clouds++;
+  if (code === 'H' && match.brake && app.world.fleetState.lastBrake?.tick === app.world.tick) match.brake.interrupts++;
   if (match.active) return;
   match.active = true;
   const seconds = Math.max(0, app.world.tick - (app.playerSide === 'fleet' ? 900 : 0)) / 60;
@@ -2654,13 +2713,13 @@ const {
   playMoment, prepareMoment, focusMoment, updateReplayDockDom,
 } = createReplayControls({
   app, t, camera, fx, renderer, audio, settings, setFirstGuide, syncPipControlsUI, updateHudDom,
-  currentReport, cancelReportLoad, showToast, acquisition, resetClock: () => { accumulator = 0; },
+  currentReport, cancelReportLoad, showToast, acquisition, exitChallenge, resetClock: () => { accumulator = 0; },
 });
 const {
   getDailyNowMs, syncDailyModalChrome, renderCurrentDailyBoard,
   openDailyModal, closeDailyModal, ensureDailyTurnstileRendered,
 } = createDailyArena({
-  app, t, renderer, trackUiAction, showToast, startNewMatch, syncArenaHonor, journey,
+  app, t, renderer, trackUiAction, showToast, startNewMatch, exitChallenge, syncArenaHonor, journey,
   copyShareShortUrl, startReplayPlayback,
 });
 const renderSiteLike = initSiteLike(t, acquisition);
@@ -2692,10 +2751,11 @@ if (missingReplay) {
     window.history.replaceState(null, '', '/');
   }
 } else if (bootSharedCode && isDailyOnlineEnabled()) {
+  history.replaceState(null, '', '/');
   openSharedReplayByCode(bootSharedCode);
 } else if (app.pendingSharedReplay) {
+  history.replaceState(null, '', location.href.split('#')[0]);
   landingReplay = app.pendingSharedReplay;
-  landingReplay._source = 'shared';
   startReplayPlayback(app.pendingSharedReplay);
   journey.signal('shared:play');
   app.pendingSharedReplay = null;

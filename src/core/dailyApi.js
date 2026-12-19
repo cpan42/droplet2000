@@ -124,12 +124,16 @@ export function rollNewDailyNickname(platform) {
   return setSavedDailyNickname(platform, fresh, true);
 }
 
+function arenaFetch(url, options) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout?.(12000) });
+}
+
 // Opening the archive must not create a new leaderboard identity or count a board view.
 export async function fetchArenaHonor(platform) {
   if (!isDailyOnlineEnabled()) return null;
   const token = platform.getStorage(DAILY_TOKEN_KEY, '');
   if (!token) return null;
-  const res = await fetch('/api/daily?' + new URLSearchParams({ mode: 'honor', token }));
+  const res = await arenaFetch('/api/daily?' + new URLSearchParams({ mode: 'honor', token }));
   return res.ok ? (await res.json()).arenaHonorAt : null;
 }
 
@@ -138,7 +142,7 @@ export async function fetchDailyBoard(platform, { day, side, mode = 'day' }) {
   const token = getDailyPlayerToken(platform);
   const params = mode === 'alltime' ? { mode: 'alltime', side, token } : { day, side, token };
   const qs = new URLSearchParams(params);
-  const res = await fetch(`/api/daily?${qs.toString()}`, {
+  const res = await arenaFetch(`/api/daily?${qs.toString()}`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
@@ -157,7 +161,7 @@ export async function submitDailyScore(
     throw new Error('Offline mode');
   }
   const playerToken = getDailyPlayerToken(platform);
-  const res = await fetch('/api/daily/submit', {
+  const res = await arenaFetch('/api/daily/submit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -187,7 +191,7 @@ export async function fetchDailyReplay(id) {
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
-  const res = await fetch(`/api/daily/replay/${encodeURIComponent(id)}`, {
+  const res = await arenaFetch(`/api/daily/replay/${encodeURIComponent(id)}`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
@@ -210,7 +214,7 @@ export async function shareReplayOnline(platform, { replayDdr1, nickname = '' })
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
-  const res = await fetch('/api/replays/share', {
+  const res = await arenaFetch('/api/replays/share', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -233,7 +237,7 @@ export async function fetchSharedReplayByCode(code) {
   if (!isDailyOnlineEnabled()) {
     throw new Error('Offline mode');
   }
-  const res = await fetch(`/api/replays/${encodeURIComponent(code)}`, {
+  const res = await arenaFetch(`/api/replays/${encodeURIComponent(code)}`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
