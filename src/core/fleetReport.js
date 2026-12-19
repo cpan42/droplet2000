@@ -1,3 +1,14 @@
+import { HERO_SHIP_DEFS } from './names.js';
+
+// Saved escape events carry unique bilingual names, even in pre-index reports.
+// Only the simulation's survivorPair flag can open the flight log.
+export function twinSignals(summary) {
+  return ['bronze', 'quantum'].map(id => {
+    const def = HERO_SHIP_DEFS.find(h => h.id === id);
+    return summary.replay.escapeEvents.find(e => e.isHero && !e.overGDead && e.nameEn === def.en);
+  });
+}
+
 // The saved DDR1 inputs stay unchanged. This small index lives only in the
 // local report, keyed by the same ship IDs as replay.escapeEvents.
 export function fleetIndex(world, events = world.replay.escapeEvents) {

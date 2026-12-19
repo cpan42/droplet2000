@@ -81,6 +81,9 @@ export function readCareer(store) {
         Number.isFinite(record.score) && typeof record.seed === 'string' &&
         Number.isSafeInteger(record.date) && typeof record.rank === 'string') profile[side] = record;
   }
+  // Older profiles retain a best result but have no match counter.
+  profile.fleetGames = Number.isSafeInteger(data?.fleetGames) && data.fleetGames >= 0
+    ? data.fleetGames : Number(!!profile.fleet);
   if (Array.isArray(data?.dailyDays)) {
     profile.dailyDays = [...new Set(data.dailyDays.filter(d => typeof d === 'string' && ISO_DAY_RE.test(d)))].sort().slice(-400);
   }
@@ -102,6 +105,7 @@ export function recordCareer(store, summary, record, mode, moments) {
   if (!record || record.featured || !['droplet', 'fleet'].includes(side) ||
       summary.seedCode === 'TUT-01' || summary.destroyed + summary.escaped + summary.overGEscaped !== summary.totalShips) return null;
   const profile = readCareer(store);
+  if (side === 'fleet') profile.fleetGames++;
   const old = profile[side];
   const delta = old ? (summary.escaped - old.escaped) * (side === 'fleet' ? 1 : -1) : 0;
   const status = !old ? 'first' : delta > 0 ? 'better' : delta === 0 ? 'tie' : 'behind';

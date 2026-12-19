@@ -16,6 +16,10 @@ function bestLine(side, best, en) {
 export function renderBestLines(store, t) {
   const profile = readCareer(store);
   const en = t.lang === 'en';
+  const hint = !profile.awards.twinLights && profile.fleetGames % 4 === 3;
+  document.getElementById('t-play-fleet-desc').textContent = hint
+    ? (en ? 'Which two ships escaped in the novel?' : '原著中逃出的那两艘战舰，你还记得它们的名字吗？')
+    : t.t('playFleetDesc');
   for (const side of ['droplet', 'fleet']) {
     const best = profile[side];
     document.getElementById('best-' + side).textContent = !best ? '' :
@@ -122,6 +126,8 @@ export function renderArchive(store, t, recent = [], playLog) {
       const info = careerNode('div', '');
       info.append(careerNode('strong', '', secret ? (en ? 'Hidden achievement' : '隐藏成就') : en ? english : zh));
       if (!secret) info.append(careerNode('small', '', en ? description : hint));
+      else if (id === 'twinLights') info.append(careerNode('small', '',
+        en ? 'Try changing the fate of two flagships.' : '试着改变两艘名舰的命运。'));
       if (date) info.append(careerNode('time', 'mono', (recent.includes(id) ? (en ? 'NEW · ' : '本局解锁 · ') : '') + new Date(date).toLocaleDateString(t.lang)));
       if (date && id === 'twinLights' && playLog) {
         const watch = careerNode('button', 'medal-link', en ? 'View flight log  ›' : '查看航行日志  ›');
