@@ -7,7 +7,7 @@ import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { dispatchPlayerAction } from '../src/core/replay.js';
 import { BATTLE_CFG, computeMatchSummary, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
-import { fleetLockSeconds } from '../src/render/fleetOpening.js';
+import { advanceFleetOpening, fleetOpeningRate, fleetLockSeconds } from '../src/render/fleetOpening.js';
 import { Camera2D } from '../src/render/camera.js';
 import { FirstGuide, guideRect, skillFailure } from '../src/ui/firstGuide.js';
 import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
@@ -21,13 +21,17 @@ import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
   assert.equal(availableBreakoutSlots([manual, manual, manual], 4), 1);
 }
 
-// The retinal clock and skill labels count down in real seconds during live play.
+// The retinal clock and skill labels count down in real seconds in live play and full replays at 1×.
 {
   const world = createWorld({ playerSide: 'fleet', seed: 'CLOCK' });
   const opening = { unlockedAt: null };
+  const replay = { fleetOpening: opening };
+  assert.equal(fleetOpeningRate(null), 1);
+  assert.equal(fleetOpeningRate(opening), 1.5);
   assert.equal(fleetLockSeconds(world, null), 15);
   for (let tick = 0; tick < 900; tick++) {
     world.tick = tick;
+    assert.equal(fleetLockSeconds(world, opening), (900 - tick) / (60 * fleetOpeningRate(opening)));
     assert.equal(Math.ceil(fleetLockSeconds(world, opening)), 10 - Math.floor(tick / 90));
   }
   world.tick = 900;
@@ -35,6 +39,15 @@ import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
   world.tick = 500;
   world.fleetState.phase = 1;
   assert.equal(fleetLockSeconds(world, opening), 0);
+  assert.equal(advanceFleetOpening(replay, world), true);
+  assert.equal(fleetOpeningRate(opening), 1);
+  assert.equal(fleetLockSeconds(world, replay.fleetOpening), 0);
+  world.tick += 164;
+  assert.equal(advanceFleetOpening(replay, world), false);
+  assert.equal(replay.fleetOpening.unlockedAt, 500);
+  world.tick++;
+  advanceFleetOpening(replay, world);
+  assert.equal(replay.fleetOpening, null);
 }
 
 const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 760], [1440, 900], [1920, 1080]];

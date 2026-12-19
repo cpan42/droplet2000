@@ -1200,10 +1200,6 @@ export class BattleRenderer {
 
     if (uiState?.fleetOpening && !uiState.guideCountdown) {
       drawFleetOpening(ctx, camera, world, uiState.fleetOpening, t);
-    } else if (playerSide === 'fleet' && fleetState.phase === 0 && !isHighlight && !uiState?.guideCountdown) {
-      const remSec = Math.max(1, Math.ceil((fleetState.awakeTick - world.tick) / 60));
-      const pulse = 0.7 + 0.3 * Math.sin(timeSec * 4);
-      drawBanner(t.t(compactBanner ? 'fleetHubrisShort' : 'fleetHubrisBanner', { s: remSec }), '#e9a48f', pulse, camera.hudTopPad + 46);
     } else if (playerSide === 'fleet' && fleetState.endgameClimaxTriggered) {
       const isAlert = fleetState.endgameClimaxBannerTimer > 0;
       const pulse = isAlert ? 0.75 + 0.25 * Math.sin(timeSec * 7) : 0.6;

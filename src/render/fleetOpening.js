@@ -1,7 +1,11 @@
-// Only live fleet matches accelerate the opening. Training and replay HUDs
-// keep their battle clock. Deriving the display from ticks also respects pause.
+// Live Fleet, full replays and same-seed demos share a ten-second opening.
+// Replay speed scales this presentation clock. Clips and training use their own clocks.
 export const FLEET_OPENING_RATE = 1.5;
 const openingTicksPerSecond = 60 * FLEET_OPENING_RATE;
+
+export function fleetOpeningRate(opening) {
+  return opening?.unlockedAt === null ? FLEET_OPENING_RATE : 1;
+}
 
 export function fleetLockSeconds(world, opening) {
   if (world.fleetState.phase !== 0) return 0;
@@ -9,7 +13,21 @@ export function fleetLockSeconds(world, opening) {
   return Math.max(0, ticks) / (opening ? openingTicksPerSecond : 60);
 }
 
-export const FLEET_HANDOFF_SECONDS = 2.75;
+const FLEET_HANDOFF_SECONDS = 2.75;
+
+// Observe every step, including seek fast-forward, so an early unlock from
+// fleet losses gets the same handoff as a normally timed unlock.
+export function advanceFleetOpening(ui, world) {
+  const opening = ui.fleetOpening;
+  if (!opening || world.fleetState.phase === 0) return false;
+  if (opening.unlockedAt === null) {
+    opening.unlockedAt = world.tick;
+    return true;
+  }
+  if (world.tick - opening.unlockedAt >= 60 * FLEET_HANDOFF_SECONDS) ui.fleetOpening = null;
+  return false;
+}
+
 const openingFaces = new Map();
 
 function openingFace(seconds) {
