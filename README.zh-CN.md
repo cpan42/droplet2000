@@ -1,6 +1,8 @@
 # 末日之战：水滴
 
-[English](README.md) · **简体中文** · [在线游玩](https://droplet2000.com/) · [下载离线版](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
+## [▶ 在线试玩 · https://droplet2000.com](https://droplet2000.com/)
+
+[English](README.md) · **简体中文** · [下载离线版](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
 
 **一枚水滴，两千艘战舰。** 在刘慈欣的《三体Ⅱ：黑暗森林》里，只有两艘战舰逃出了末日之战。换你指挥，能救出第三艘吗？
 

@@ -1,6 +1,8 @@
 # Doomsday: The Droplet
 
-**English** · [简体中文](README.zh-CN.md) · [Play in your browser](https://droplet2000.com/) · [Download the offline game](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
+## [▶ Play now · https://droplet2000.com](https://droplet2000.com/)
+
+**English** · [简体中文](README.zh-CN.md) · [Download the offline game](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
 
 **One probe. Two thousand warships.** In Liu Cixin’s *The Dark Forest*, only two ships escape the Doomsday Battle. Can you save a third?
 
