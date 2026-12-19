@@ -1,3 +1,5 @@
+import { createFiveLights } from './render/fiveLights.js';
+import { playFleetSignal } from './audio/fiveLights.js';
 import { FLEET_HANDOFF_SECONDS, FLEET_OPENING_RATE, fleetLockSeconds } from './render/fleetOpening.js';
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
@@ -188,7 +190,7 @@ const app = {
     previewIsQueue: false,
     fleetDrag: null,
     fleetBreakoutPreview: null,
-    pipOpen: window.innerWidth >= 780,
+    pipOpen: window.innerWidth >= 780 && window.innerHeight >= 520,
     pipBoost: false, // false = Zoom Sync, true = Macro 2x Boost
     minimapOpen: window.innerWidth >= 820,
     slowMoAlpha: 0,
@@ -940,6 +942,7 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
   app.replayPlayer.active = false;
   app.replayPlayer.record = null;
   app.dailySubmitted = false;
+  app.uiState.fiveLights = createFiveLights(group => playFleetSignal(audio, group));
   app.uiState.fleetOpening = side === 'fleet' ? { unlockedAt: null, settings } : null;
   if (app.uiState.fleetOpening) {
     accumulator = 0;
@@ -2590,7 +2593,8 @@ function frame(now) {
     camera.update(app.world, rawDt, app.world.rng.fx);
     fx.update(rawDt);
     updateGuides();
-    renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip);
+    const lights = app.screen === 'playing' && !app.obActive && !app.replayPlayer.active && app.uiState.fiveLights;
+    renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip, lights || null);
 
     hudCounter++;
     if (app.screen === 'playing' && hudCounter % 4 === 0) {

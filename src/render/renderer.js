@@ -416,7 +416,7 @@ export class BattleRenderer {
     return bank.normal;
   }
 
-  render(ctx, world, camera, fx, uiState, t, isHighlight = false) {
+  render(ctx, world, camera, fx, uiState, t, isHighlight = false, lights = null) {
     const W = camera.width;
     const H = camera.height;
     const { cfg, playerSide, droplet, fleetState, ships, squads } = world;
@@ -1226,6 +1226,8 @@ export class BattleRenderer {
         drawWorldLabel(ctx, name, x, y, 1, false, '#ffe6a3', 13, 500, true);
       }
     }
+
+    lights?.draw(ctx, camera, world, uiState, t.lang === 'en');
 
     if ((playerSide === 'droplet' || playerSide === 'fleet') && uiState && uiState.pipOpen) {
       this._drawOpticalPiP(ctx, world, camera, fx, uiState, canSeeDroplet, timeSec, t);
