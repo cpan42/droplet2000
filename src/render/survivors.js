@@ -304,129 +304,76 @@ export function createSurvivorScene(film) {
     ship(-361 + dx, 110 - 0.26 * dx, 0.553 - 0.098 * course, -0.25, t, 1);
     c.restore();
   }
-  function screw(x, y, r) {
-    dot(x, y, r * 1.27, '#02080c');
-    dot(x, y, r, grad(x, y - r, x + 0.5 * r, y + r, '#717675', '#293638', '#0a1416', '#424d49'));
-    dot(x, y, r * 0.54, '#060b0e');
-    line('M' + (x - r * 0.54) + ' ' + y + 'h' + r * 1.08, '#131d20', r * 0.24);
-  }
-  function rib(x, y, w, h, base, edge = '#1c292e') {
-    c.fillStyle = '#02080dd9';
-    c.fillRect(x - 3, y - 1, w + 6, h + 5);
-    c.fillStyle = base;
-    c.fillRect(x, y, w, h);
-    c.strokeStyle = edge;
-    c.lineWidth = 1.6;
-    c.strokeRect(x, y, w, h);
-    c.fillStyle = '#c9d8bc4a';
-    c.fillRect(x + 1, y, w - 2, 1);
-    c.fillRect(x, y + 1, 0.66, h - 2);
-  }
   function hull() {
     seed = 86;
-    const metal = (x, w) => grad(x, 0, x + w, 3, '#0d171d', '#384344', '#172228', '#0a1219', '#131f24');
-    c.fillStyle = grad(-180, 380, 630, 270, '#030608', '#152229', '#071119', '#16232a');
+    c.fillStyle = grad(-200, 340, 680, 260, '#04080e', '#101b24', '#08121a', '#14222c');
     c.fillRect(-440, -490, 2440, 1910);
-    // Longitudinal channels, bundled supply lines and cross ties
-    for (let i = 0; i < 14; i++) {
-      c.save();
-      c.translate(i * 64 - 196, -450);
-      c.transform(1, 0, -0.1, 1, 0, 0);
-      const w = rnd(26, 53);
-      rib(0, 0, w, 1748, metal(0, w));
-      for (let k = 0; k < 12; k++) {
-        const y = k * 151;
-        rib(-3, y, w + 6, 19, grad(0, y, 0, y + 18, '#131e22', '#455255', '#0e191d'));
-        screw(w * 0.5, y + 9, 4);
-      }
-      c.restore();
-    }
-    // Recessed life support manifold along the left bulkhead
+    // Clean modular composite bulkhead cladding (no exposed pipes or rivets)
     c.save();
-    c.translate(175, 312);
-    c.rotate(-0.135);
-    rib(-171, -114, 284, 628, metal(-160, 277));
-    rib(-135, -78, 198, 549, '#070f15');
-    for (let i = 0; i < 7; i++) {
-      const x = -120 + i * 25;
-      let w = 10 + 8 * (i % 2);
-      const d = 'M' + x + ' -127v' + (214 - i * 15) + 'q0 32 23 52l' + (28 + 3 * i) + ' 34q17 13 17 44v337';
-      line(d, '#02070c', w + 5);
-      line(d, i % 3 ? '#202d31' : '#40332a', w);
-      c.save();
-      c.translate(-w * 0.26, 0);
-      line(d, '#8c989657', 1.8);
-      c.setLineDash([1.5, 5.4]);
-      line(d, '#050d11aa', w * 0.74);
-      c.restore();
+    c.transform(1, 0, -0.1, 1, 0, 0);
+    for (let i = 0; i < 6; i++) {
+      const x = -200 + i * 164;
+      c.fillStyle = grad(x, 0, x + 160, 0, '#091119', '#162430', '#0f1a24', '#081017');
+      c.fillRect(x, -460, 160, 1780);
+      line('M' + x + ' -460v1780', '#03080e', 2.8);
+      line('M' + (x + 2) + ' -460v1780', '#7ca4b828', 0.9);
     }
-    for (let y of [-23, 238, 380]) {
-      rib(-143, y, 251, 27, grad(0, y, 0, y + 27, '#475659', '#162329', '#12191e'));
-      for (let i = 0; i < 6; i++) screw(-129 + 44 * i, y + 13, 4.1);
+    for (let y of [-10, 310, 680]) {
+      line('M-220 ' + y + 'h1040', '#03080e', 2.6);
+      line('M-220 ' + (y + 2) + 'h1040', '#7da6ba22', 0.9);
     }
     c.restore();
-    // Slim data plate, cable glands and the fluid control assembly
+    // Flush quartz-covered Deep-Sea fluid conduit channel (sealed luminous hydraulic rails)
     c.save();
-    c.translate(186, 363);
-    c.rotate(-0.135);
-    rib(0, 0, 125, 198, grad(0, 0, 124, 190, '#3f4b48', '#19252b', '#0d1a20'));
-    for (let x of [8, 117]) for (let y of [8, 190]) screw(x, y, 3);
-    rib(13, 16, 99, 68, '#07151b');
-    c.font = '8px monospace';
-    c.fillStyle = '#92a495';
-    c.fillText('DEEP SEA   /   04', 21, 30);
+    c.translate(148, 326);
+    c.rotate(-0.115);
+    paint('M-98 -310H46V590H-98Z', '#070f17', '#273c4d', 1.6);
+    paint('M-84 -296H32V576H-84Z', '#040a10');
+    for (let i = 0; i < 3; i++) {
+      const cx = -60 + i * 34;
+      line('M' + cx + ' -280V560', '#0d222e', 13);
+      line('M' + cx + ' -280V560', i === 1 ? '#57b8cf66' : '#3a849955', 6.5);
+      line('M' + (cx - 1.5) + ' -280V560', '#b8f0ff88', 1.4);
+      for (let k = -220; k < 500; k += 58) {
+        c.fillStyle = i === 1 ? '#8ae4f548' : '#58b4c830';
+        c.fillRect(cx - 3, k, 6, 22);
+      }
+    }
+    halo(-26, 120, 110, 340, '#3ca0b822');
+    paint('M-84 -296H32V576H-84Z', grad(-84, -100, 32, 220, '#8ad8ec14', '#ffffff04', '#4aa8bd10'), '#466a7d55', 1.0);
+    for (let y of [-110, 140, 370]) {
+      paint('M-94 ' + y + 'H42V' + (y + 14) + 'H-94Z', grad(0, y, 0, y + 14, '#2a3d4e', '#13202b', '#0b141c'), '#050b11', 1.2);
+      line('M-92 ' + (y + 2) + 'H40', '#96b9cc44', 0.8);
+    }
+    // Integrated flush glass telemetry panel beside the fluid conduit
+    paint('M62 20H202V162H62Z', '#060d15eb', '#3c5b6e88', 1.2);
+    c.font = '8.5px monospace';
+    c.fillStyle = '#9cd0de';
+    c.fillText('DEEP SEA  /  04', 74, 42);
+    c.font = '7px monospace';
+    c.fillStyle = '#d3ba8cbb';
+    c.fillText('HYDRAULIC  120G', 74, 57);
     for (let i = 0; i < 16; i++) {
-      c.fillStyle = i < 13 ? '#77a194' : '#1c2f31';
-      c.fillRect(22 + i * 5, 42, 3, 9);
-      c.fillStyle = '#3d5a5c';
-      c.fillRect(22 + i * 5, 56, 2, 3);
+      c.fillStyle = i < 13 ? '#6ec6da' : '#182c36';
+      c.fillRect(74 + i * 7.2, 72, 4.4, 11);
     }
     for (let i = 0; i < 3; i++) {
-      let x = 27 + i * 35;
-      dot(x, 98, 6, '#040911');
-      dot(x, 98, 3, i === 0 ? '#efab54' : '#38524b');
-      if (!i) halo(x, 98, 21, 16, '#ff9a4448');
-      screw(x, 125, 8);
-      let d =
-        'M' +
-        x +
-        ' 156C' +
-        (x + 9) +
-        ' 250 ' +
-        (x + 14) +
-        ' 230 ' +
-        (x - 42) +
-        ' 350S' +
-        (x + 80) +
-        ' 478 ' +
-        (x + 60) +
-        ' 615';
-      line(d, '#02070c', 22);
-      line(d, '#182124', 16);
-      c.save();
-      c.translate(-4, 0);
-      line(d, '#87958c56', 2.5);
-      c.restore();
-      rib(x - 12, 144, 24, 27, metal(x - 12, 24));
-      for (let k = 0; k < 4; k++) line('M' + (x - 13) + ' ' + (151 + k * 5) + 'h26', '#0b1316', 2.3);
+      const lx = 86 + i * 40;
+      dot(lx, 112, 3.3, i === 0 ? '#f6ba68' : '#5bc4db');
+      halo(lx, 112, 13, 13, i === 0 ? '#ff9f4338' : '#5bc4db28');
     }
+    c.font = '6.5px monospace';
+    c.fillStyle = '#7ea3b5aa';
+    c.fillText('AF-1041 · NOMINAL', 74, 142);
     c.restore();
-    // Indirect lighting in the ceiling recess
+    // Sleek recessed dual-tone linear ceiling cove light
     c.save();
-    c.translate(160, 103);
+    c.translate(168, 92);
     c.rotate(-0.96);
-    rib(-100, -42, 352, 83, grad(0, -42, 0, 42, '#192027', '#35404a', '#081018'));
-    rib(-75, -29, 294, 57, '#090e11');
-    for (let i = 0; i < 11; i++) {
-      const x = i * 25 - 62;
-      rib(x, -20, 15, 39, '#66331c', '#371d14');
-      c.fillStyle = '#ffb45e';
-      c.fillRect(x + 3, -15, 8, 30);
-      c.fillStyle = '#ffe6ad';
-      c.fillRect(x + 5, -13, 4, 26);
-      halo(x + 7, 0, 27, 65, '#ff924550');
-    }
-    halo(64, 0, 242, 98, '#e779302f');
+    paint('M-125 -14H235V14H-125Z', '#091119', '#2b3e4f', 1.3);
+    paint('M-112 -3.5H222V3.5H-112Z', grad(-112, 0, 222, 0, '#72d4ea22', '#ffcf86', '#ffe9c2', '#82dff2', '#72d4ea22'));
+    halo(55, 0, 220, 44, '#ff9c4238');
+    halo(55, 0, 270, 92, '#4ab8cf22');
     c.restore();
   }
   function cabinWall() {
@@ -434,77 +381,40 @@ export function createSurvivorScene(film) {
       c.translate(400, 480);
       hull();
       seed = 65;
-      const x = 1020,
-        y = 359;
       c.save();
-      c.translate(x, y);
+      c.translate(1020, 359);
       c.scale(0.96, 0.965);
-      const metal = grad(
-        -511,
-        -280,
-        464,
-        413,
-        '#0a171a',
-        '#344548',
-        '#636760',
-        '#182931',
-        '#404745',
-        '#111a21',
-        '#07131b',
-      );
-      const steel = grad(-444, 290, 500, -250, '#233539', '#121b1e', '#776451', '#354546', '#152028');
+      const metal = grad(-511, -280, 464, 413, '#08121a', '#213342', '#425b6d', '#14232f', '#2a3d4d', '#0d1721', '#061018');
       for (let [r, w, col] of [
-        [663, 136, '#03090f'],
-        [673, 85, metal],
-        [658, 56, '#0b1017'],
-        [633, 6, '#526169'],
-        [618, 23, steel],
-        [593, 32, '#0a1219'],
-        [567, 46, metal],
-        [548, 11, '#02070c'],
-        [537, 9, steel],
-        [526, 16, '#010812'],
-        [517, 3, '#526161'],
-        [509, 12, metal],
-        [502, 4, '#0a1317'],
-        [499, 2, '#8cafa8'],
+        [656, 126, '#040910'],
+        [650, 68, metal],
+        [612, 16, '#08111a'],
+        [578, 50, '#13202c'],
+        [546, 10, '#040910'],
+        [528, 24, metal],
+        [512, 6, '#050b12'],
+        [505, 8, '#1e3545'],
+        [499, 2.2, '#8cd6e6'],
       ])
         oval(0, 0, r, r, null, col, w);
-      for (let r of [507, 512, 529, 534, 546, 558, 572, 587, 606, 618, 652, 686]) {
-        oval(0, 0, r, r, null, '#03080bbf', 1.8);
-        oval(0, 0, r + 1.5, r + 1.5, null, '#90a2974a', 1);
+      oval(0, 0, 513, 513, null, '#63cde042', 1.4);
+      for (let r of [544, 608, 666]) {
+        oval(0, 0, r, r, null, '#03080db0', 1.6);
+        oval(0, 0, r + 1.5, r + 1.5, null, '#8bc2d438', 0.9);
       }
-      for (let i = 0; i < 120; i++) {
-        c.rotate(TAU / 120);
-        if (i % 10 === 0) {
-          rib(542, -33, 121, 66, grad(542, -30, 552, 31, '#303b40', '#637170', '#151c20', '#344043'));
-          rib(559, -22, 75, 44, '#0b1217');
-          for (let k = 0; k < 7; k++) {
-            rib(566 + k * 9, -18, 4, 36, steel, '#334243');
-          }
-          screw(550, 0, 5);
-          screw(649, 0, 8);
-        } else {
-          screw(564, 0, i % 2 ? 5 : 3.3);
-          screw(614, 0, 3.5);
-          if (i % 2 === 1) line('M581 -5v10', '#8394908f', 1.2);
-          if (i % 5 === 0) {
-            line('M544 0h48M622 0h85', '#040b10', 4);
-            line('M544 3h44M624 3h82', '#78837c', 0.8);
-          }
+      for (let i = 0; i < 72; i++) {
+        c.rotate(TAU / 72);
+        if (i % 6 === 0) {
+          line('M544 0h64', '#040910', 2.4);
+          line('M546 2h60', '#7bb8cc44', 0.8);
+          paint('M620 -12H642V12H620Z', '#0b1520', '#48738a77', 1.0);
+        } else if (i % 2 === 0) {
+          line('M517 0h7', '#7ad0e344', 0.9);
         }
-        if (i % 2) line('M515 -4v8', '#01070a', 1.6);
-        if ([6, 15, 39, 67, 75, 93, 106, 115].includes(i)) {
-          rib(516, -51, 32, 102, '#061317');
-          for (let k = 0; k < 4; k++) {
-            const y = -40 + 21 * k;
-            c.fillStyle = '#925122';
-            c.fillRect(525, y, 11, 18);
-            c.fillStyle = '#ffce85';
-            c.fillRect(528, y + 1, 5, 16);
-          }
-          halo(532, 0, 39, 78, '#ff922b99');
-          halo(530, 0, 117, 160, '#dd702432');
+        if ([5, 11, 44, 56, 65].includes(i)) {
+          paint('M523 -36H533V36H523Z', '#07121b', '#38586b', 0.9);
+          paint('M526.5 -29H529.5V29H526.5Z', i % 2 ? '#ffd494' : '#8ce8ff');
+          halo(528, 0, 26, 56, i % 2 ? '#ff9d4058' : '#58d2eb44');
         }
       }
       c.globalCompositeOperation = 'destination-out';
@@ -513,29 +423,29 @@ export function createSurvivorScene(film) {
       // The thick inner bevel reflects the cabin lights on the inner pane.
       const glass = c.createRadialGradient(0, 0, 375, 0, 0, 498);
       glass.addColorStop(0, '#19383c00');
-      glass.addColorStop(0.83, '#21373b30');
-      glass.addColorStop(0.98, '#010915ab');
+      glass.addColorStop(0.83, '#21373b28');
+      glass.addColorStop(0.98, '#010915a6');
       glass.addColorStop(1, '#296e7861');
       dot(0, 0, 498, glass);
-      for (let i = 0; i < 1800; i++) {
+      for (let i = 0; i < 1200; i++) {
         const a = rnd(0, TAU),
-          r = 498 - 121 * random() ** 3;
-        dot(r * cos(a), r * sin(a), rnd(0.18, 1.3), '#8cbabd2b');
+          r = 498 - 115 * random() ** 3;
+        dot(r * cos(a), r * sin(a), rnd(0.18, 1.15), '#8cbabd24');
       }
       c.restore();
-      glaze(239, 85, 370, 87, -0.96, '#ff912437');
-      glaze(312, 323, 280, 481, 0, '#02090f77');
-      glaze(948, 856, 925, 215, -0.08, '#01040aaf');
+      glaze(239, 85, 370, 87, -0.96, '#ff9a382e');
+      glaze(312, 323, 280, 481, 0, '#02090f68');
+      glaze(948, 856, 925, 215, -0.08, '#01040aa8');
       const m = c.getImageData(0, 0, 2400, 1860),
         d = m.data;
       for (let j = 0, k = 0; j < 1860; j++)
         for (let i = 0; i < 2400; i++, k += 4) {
           if (!d[k + 3]) continue;
           const f =
-            (random() - 0.5) * 13 +
-            (noise(i * 0.016, j * 0.016) - 0.5) * 11 +
-            (noise(i * 0.11, j * 0.11) - 0.5) * 8;
-          for (let a = k; a < k + 3; a++) d[a] += f * min(0.9, d[a] * 0.016);
+            (random() - 0.5) * 9 +
+            (noise(i * 0.016, j * 0.016) - 0.5) * 8 +
+            (noise(i * 0.11, j * 0.11) - 0.5) * 5;
+          for (let a = k; a < k + 3; a++) d[a] += f * min(0.85, d[a] * 0.014);
         }
       c.putImageData(m, 0, 0);
       c.globalCompositeOperation = 'destination-in';
@@ -570,22 +480,12 @@ export function createSurvivorScene(film) {
   }
   function pilot() {
     seed = 97;
-    const suit = (x, y, u, v) => grad(x, y, u, v, '#050e15', '#111f24', '#293738', '#686c62');
-    function seam(d, w = 2) {
-      line(d, '#01080dbd', w + 3);
-      line(d, spec, w * 0.53);
-    }
-    function ribs(x, y, angle, n, width, spacing) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(angle);
-      for (let i = 0; i < n; i++) {
-        let d = 'M0 0q' + width * 0.46 + ' 12 ' + width + ' 1';
-        line(d, '#020a10', spacing);
-        line(d, '#526e74a0', 1.6);
-        c.translate(0, spacing);
-      }
-      c.restore();
+    // Sleek shipboard Deep-Sea cabin uniform (tailored deep navy-slate knit with pale brass officer trim)
+    const suit = (x, y, u, v) => grad(x, y, u, v, '#08101a', '#162333', '#273a4e', '#485f75');
+    const trim = '#d3ba8c';
+    function seam(d, w = 1.6) {
+      line(d, '#030911b0', w + 1.8);
+      line(d, '#7f99ad66', w * 0.55);
     }
     function leg(far) {
       c.save();
@@ -593,45 +493,41 @@ export function createSurvivorScene(film) {
         c.translate(55, -79);
         c.rotate(0.066);
       }
-      // Boot and calf
+      // Soft shipboard cabin shoe / neoprene deck bootie & tailored trouser calf
       paint(
-        'M602 729Q615 706 659 727L706 780Q711 794 764 804C794 815 787 842 774 850L713 846 621 811 568 795 562 770Z',
-        suit(662, 811, 694, 748),
-        shadow,
-        4,
+        'M602 729Q616 708 658 729L705 782Q715 796 762 806C789 815 783 838 770 845L710 842 622 810 572 794 567 772Z',
+        grad(660, 818, 695, 745, '#070e17', '#172230', '#2d3c4b'),
+        '#050b12b8',
+        2,
       );
-      paint('M560 774L716 833 783 836 781 855 714 856 609 816 562 811 551 792Z', '#030a10', '#25343a', 2);
-      line('M661 730L704 781Q706 795 759 804', spec, 2);
-      seam('M610 719L662 786 649 801M677 815L718 795');
+      // Slim flexible deck sole (no chunky EVA lug tread)
+      paint('M566 783L712 835 776 838 774 848 710 849 616 815 570 805 562 793Z', '#050b12', '#263544', 1.2);
+      line('M660 732L702 782Q709 795 756 806', '#85a6b858', 1.4);
+      seam('M615 724L660 781', 1.1);
+      // Fitted trouser calf (smooth fabric, no corrugated bellows or heavy shin armor)
       paint(
-        'M695 458Q735 425 784 447C850 477 828 539 791 583L718 683 673 751Q626 764 585 717L625 641 673 531Z',
+        'M695 458Q735 426 784 448C845 476 824 538 789 582L718 682 673 749Q628 761 588 717L627 640 673 531Z',
         suit(655, 539, 806, 610),
-        shadow,
-        4,
+        '#050c15c0',
+        2.2,
       );
-      ribs(622, 656, 0.48, 6, 92, 8);
+      // Clean ankle cuff band
+      paint('M588 712Q629 748 674 739L666 753Q622 762 582 724Z', '#101b28', '#3e556b88', 1.2);
+      line('M592 715Q630 747 671 740', trim + '7a', 1.1);
+      seam('M695 628L762 536', 1.2);
+      line('M786 452Q834 470 825 513L806 551', cold, 1.9);
+      line('M784 587L732 673 711 698', '#8eb0c255', 1.4);
+      // Tailored trouser thigh & bent knee (smooth hip blend, no boxy flap)
       paint(
-        'M657 602L718 517 794 551 726 669 673 645Z',
-        grad(667, 602, 781, 630, '#07131d', '#1b333d', '#3b5861'),
-        shadow,
-        4,
-      );
-      seam('M689 630L755 540M707 641L770 545');
-      paint('M734 461L790 452Q830 462 830 511L808 557 752 553 724 521Z', suit(729, 506, 833, 510), shadow, 3);
-      line('M789 451Q838 470 829 514L810 552', cold, 2.4);
-      line('M785 588L733 675 712 699', spec, 2);
-      // Thigh and knee
-      paint(
-        'M381 562Q439 547 506 539Q574 532 638 479L706 435C738 414 781 422 797 466Q811 497 775 534L700 610 586 686C542 719 437 687 399 633Z',
+        'M412 566Q460 550 516 540Q578 530 640 479L706 436C737 416 778 424 794 466Q808 497 773 534L700 610 588 684C545 713 452 682 416 630Q399 596 412 566Z',
         suit(585, 667, 533, 489),
-        shadow,
-        5,
+        '#050c15a8',
+        1.8,
       );
-      paint('M528 558L659 471 723 563 604 648 579 635Z', suit(608, 635, 668, 494), '#051016', 3);
-      seam('M562 562L650 498 693 555 612 618Z');
-      line('M633 486L705 435Q763 403 795 458', cold, 3);
-      line('M705 438Q764 411 784 453', '#c4f9ef', 1.5);
-      line('M692 458L729 505M686 461L721 510', '#d3a66e99', 5);
+      seam('M526 566Q602 528 672 480', 1.1);
+      line('M544 574Q622 536 690 486', trim + '50', 1.2);
+      line('M633 486L705 436Q761 405 793 458', cold, 2.2);
+      line('M705 439Q762 413 782 453', '#c4f9ef80', 1.1);
       if (far) {
         c.globalCompositeOperation = 'source-atop';
         c.fillStyle = '#03111c88';
@@ -640,230 +536,162 @@ export function createSurvivorScene(film) {
       c.restore();
     }
     leg(true);
-    // Neck and undersuit
+    // Fitted indoor torso & slender feminine chest/waist
     paint(
-      'M467 299Q499 342 572 350L615 429Q628 448 597 506L571 566 489 651 370 582 387 429Z',
-      suit(404, 477, 608, 421),
-      shadow,
-      3,
+      'M467 303Q501 340 572 350L608 429Q618 449 591 506L566 564 494 646 400 582 414 429Z',
+      suit(418, 477, 606, 421),
+      '#050c15b0',
+      1.9,
     );
-    line('M573 352Q593 405 614 424', cold, 3);
-    ribs(495, 355, 0.22, 6, 76, 7);
-    // Soft pack, collars and torso
-    paint('M421 326Q369 333 344 400L323 499 331 561 366 575 428 420 458 373Z', '#071118', '#3d5055', 2);
-    seam('M336 500L358 397Q371 343 421 337');
-    line('M351 412L342 457', copper, 5);
+    line('M571 353Q589 404 607 424', cold, 2.0);
+    // Slender, fitted feminine back-to-waist-to-hip S-curve (tightened ~30px inward, no bulky jacket hump)
     paint(
-      'M456 318C428 326 403 330 388 390L357 479C322 575 373 653 454 681L541 634 516 533 552 418 528 361Z',
-      suit(358, 435, 555, 474),
-      shadow,
-      4,
+      'M460 320C440 330 424 348 416 394Q408 446 396 494C380 562 406 634 470 668L546 626 520 531 548 418 527 362Z',
+      suit(396, 444, 552, 474),
+      '#050c15b8',
+      1.9,
     );
-    seam('M402 394Q349 562 421 618M388 460L380 508 400 527M404 579L460 599');
-    paint('M418 335L439 292Q495 334 576 340L583 369Q493 359 418 335Z', suit(485, 346, 501, 301), shadow, 3);
-    line('M437 296Q482 330 577 341', '#b0dae0', 3);
-    line('M432 308Q505 346 577 350', '#050b12', 8);
-    line('M479 326L511 339', copper, 3);
+    seam('M430 398Q398 534 446 604M426 564L474 586', 1.0);
+    // Subtle fitted waist contour highlight & seam (follows slender waist inward)
+    line('M406 544Q446 576 502 580', '#060e1799', 2.0);
+    line('M408 543Q446 574 501 578', trim + '50', 0.95);
+    // Trim standing mandarin collar hugging the neck smoothly
+    paint('M444 328L457 301Q500 331 569 340L574 360Q499 350 444 328Z', grad(488, 354, 510, 302, '#0b1522', '#1d2f44', '#354b62'), '#060e18c0', 1.7);
+    line('M457 303Q498 332 569 341', trim, 1.85);
+    line('M450 315Q501 343 571 350', '#07101a90', 1.4);
+    // Subtle front zip/placket line with brass collar clasp
+    line('M554 361Q576 405 584 455', trim + '5c', 1.25);
+    dot(561, 349, 2.2, trim);
     leg(false);
-    // Forearm wrapping across bent legs
+    // Smooth continuous hip & lower-back drape blending torso into bent thigh (erases sharp hip box corner)
     paint(
-      'M422 400C431 345 517 345 540 392L557 471 578 506C627 512 681 490 742 480L766 540Q664 585 562 592C511 597 488 550 460 497L426 442Z',
+      'M404 510Q392 558 412 612Q432 652 478 672Q506 664 524 636Q464 606 438 548Z',
+      grad(396, 598, 496, 556, '#0a1420', '#172536', '#26384c'),
+    );
+    // Delicate fitted uniform sleeve wrapping cleanly to bare wrist
+    paint(
+      'M434 396C442 350 516 348 538 392L555 470 577 506C623 511 676 492 734 481L752 536Q656 579 560 587C513 592 492 548 468 496L438 441Z',
       suit(538, 547, 610, 389),
-      shadow,
-      4,
+      '#050c15c0',
+      2.0,
     );
+    // Slim upper shoulder cap & natural sleeve drape
     paint(
-      'M430 382Q467 341 520 369Q553 384 544 443L468 469 429 436Z',
-      grad(432, 420, 527, 358, '#0a161e', '#263436', '#74786c'),
-      shadow,
-      3,
+      'M441 384Q472 350 518 371Q548 386 540 440L472 464 440 434Z',
+      grad(442, 420, 526, 362, '#0d1927', '#213448', '#4d657c'),
+      '#06101a66',
+      1.3,
     );
-    line('M429 382Q461 343 515 367Q540 376 545 406', '#edc38c9e', 2.6);
-    seam('M452 464L527 437 534 408M479 478L544 454');
+    line('M440 384Q468 351 515 370Q538 379 542 406', '#d8e8ec5c', 1.5);
+    seam('M458 460L526 437 533 408', 1.0);
+    // === Original Asian Fleet Shoulder Emblem (玄铁重戟 + 轨道弧 + 北极星) ===
     c.save();
-    c.translate(481, 401);
-    c.rotate(-0.32);
-    // Embroidered shoulder patch, stitched over the sleeve.
-    const plate = 'M-27 -19H27V19H-27Z';
-    paint(plate, grad(-23, 12, 20, -20, '#110f0e', '#3a2921', '#665249'), '#0b1518', 1.65);
-    paint('M-24 -16H24V16H-24Z', grad(-23, 15, 23, -19, '#411914', '#8c3021', '#aa422d'));
-    function star(x, y, r) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(r > 4 ? 0 : Math.atan2(-8 - y, -16 - x) + PI * 0.5);
-      let p = new Path2D();
-      for (let a = 0; a < 10; a++) {
-        const d = a % 2 ? 0.38 * r : r;
-        p.lineTo(d * sin((a * PI) / 5), -d * cos((a * PI) / 5));
-      }
-      p.closePath();
-      paint(p, '#ffcf69');
-      c.restore();
-    }
-    star(-16, -8, 4.9);
-    star(-8, -12.8, 1.6);
-    star(-4.8, -9.6, 1.6);
-    star(-4.8, -4.8, 1.6);
-    star(-8, -1.6, 1.6);
-    c.setLineDash([1.3, 1.3]);
-    line('M-25.5 -17.5H25.5V17.5H-25.5Z', '#ffe7b476', 0.55);
+    c.translate(481, 399);
+    c.rotate(-0.31);
+    const shield = 'M0 -24L21 -16V4Q21 19 0 25Q-21 19 -21 4V-16Z';
+    paint(shield, grad(-16, 18, 18, -22, '#08121d', '#15273a', '#243c54'), '#071018', 2.2);
+    paint(shield, null, trim, 1.5);
+    c.setLineDash([1.4, 1.3]);
+    line('M0 -21.2L18.2 -14V3.5Q18.2 16.5 0 22Q-18.2 16.5 -18.2 3.5V-14Z', '#f3dfb578', 0.65);
     c.setLineDash([]);
-    for (let i = -15; i < 16; i += 1.4) line('M-23 ' + i + 'h46', '#08070955', 0.55);
-    paint('M-23 22H23V33H-23Z', '#0e1a1b', '#414947', 0.65);
-    c.font = 'bold 7px monospace';
-    c.fillStyle = '#bcba9b';
-    c.fillText('C H I N A', -19, 30);
+    // Planetary horizon orbital arc
+    line('M-14.5 7.5Q0 -1.5 14.5 7.5', '#cfa96c9e', 1.5);
+    line('M-11 11.5Q0 5.5 11 11.5', '#8fb6cca0', 0.9);
+    // Twin-pronged Asian Fleet halberd-cruiser silhouette (玄铁重戟)
+    paint('M0 -15L4 -4 8.5 3 5.2 4.5 3.6 -0.5 2.4 13.5 0 11 -2.4 13.5 -3.6 -0.5 -5.2 4.5 -8.5 3 -4 -4Z', grad(0, -15, 0, 14, '#fff2cf', '#dec18c', '#9d8254'));
+    // Center ice-white spine & guiding star at apex
+    line('M0 -13.5V8.5', '#e4f7ff', 1.15);
+    paint('M0 -20.5L1.3 -17.3 4.5 -16 1.3 -14.7 0 -11.5 -1.3 -14.7 -4.5 -16 -1.3 -17.3Z', '#fff4d4');
+    dot(-10, -8, 1, '#e6cf9c');
+    dot(10, -8, 1, '#e6cf9c');
+    // Subtle embroidered thread sheen
+    for (let i = -18; i < 20; i += 2.2) line('M-17 ' + i + 'h34', '#050a1033', 0.45);
+    // Clean stacked rocker tabs: BRONZE AGE + crew name tape Wenli. F
+    paint('M-26 27H26V37H-26Z', '#0c1622', trim + '99', 0.8);
+    c.font = 'bold 6px monospace';
+    c.textAlign = 'center';
+    c.fillStyle = '#e2cfa7';
+    c.fillText('BRONZE AGE', 0, 34);
+    paint('M-24 39.5H24V49.5H-24Z', '#0b141f', '#89a3b588', 0.75);
+    c.fillStyle = '#ede6d8';
+    c.fillText('Wenli. F', 0, 46.5);
     c.restore();
-    ribs(481, 485, -0.45, 7, 67, 8);
-    paint('M594 512L689 488 711 563 600 583 582 539Z', suit(659, 575, 645, 496), '#09151b', 3);
-    line('M593 511L703 485', '#a8dfda', 2);
-    seam('M616 519L679 505 690 552 621 568Z');
-    for (let i = 0; i < 5; i++) line('M' + (637 + i * 8) + ' 527l4 17', '#8dafa944', 3);
-    ribs(700, 492, -0.29, 8, 73, 8);
-    // Thin gauntlet and fingers draped over the knee
-    paint(
-      'M738 483Q785 451 812 473L846 500Q852 513 842 514L826 503L844 525Q846 534 837 536L822 521 834 541Q836 548 828 550L815 536 820 550Q815 559 808 550L789 528 758 537Z',
-      grad(791, 540, 812, 463, '#07151c', '#273c42', '#779392'),
-      shadow,
-      3,
+    // Subtle hull-number chest stencil along the tailored placket: AF-1041
+    c.save();
+    c.translate(557, 404);
+    c.rotate(0.28);
+    c.font = 'bold 6.2px monospace';
+    c.fillStyle = '#d3ba8cb8';
+    c.fillText('AF-1041', -14, 0);
+    c.restore();
+    // Tailored forearm seam & fitted officer cuff (no armored forearm plate)
+    seam('M588 516L718 489M606 566L726 538', 1.0);
+    line('M590 508L724 482', '#a8dfda5e', 1.5);
+    // Bare human hand & relaxed fingers gently cradling her knee (sculptural warm skin + soft wrist shadow)
+    const handPath =
+      'M738 484Q782 456 809 475L842 500Q848 511 838 513L822 503L840 524Q842 533 833 535L818 521 830 540Q832 547 824 548L811 535 816 549Q811 557 804 548L786 528 754 535Z';
+    const hp = paint(
+      handPath,
+      grad(755, 542, 822, 466, '#5c3631', '#9c6658', '#cd9882', '#e8c1aa'),
+      '#3a212088',
+      1.35,
     );
-    seam('M790 496L820 520M802 486L826 504M779 507L812 534', 1.2);
-    line('M750 477Q786 453 812 474L846 500', cold, 2);
-    paint('M726 479L745 473 768 543 747 552Z', '#142128', '#677c7b', 2);
-    line('M740 487L748 510', copper, 4);
-    // Occlusion where the limbs overlap, pressed folds, and textile weave.
+    c.save();
+    c.clip(hp);
+    glaze(752, 512, 22, 34, -0.25, '#2b181970'); // soft shadow cast by cuff onto wrist
+    glaze(786, 486, 30, 17, -0.26, '#ffe4ca66'); // top hand highlight
+    glaze(813, 518, 25, 19, 0.55, '#82463d58'); // knuckle & finger valley warmth
+    glaze(822, 496, 18, 12, 0.4, '#b8ece644'); // cool deep-sea bounce along fingers
+    line('M790 496L820 520M802 486L825 504M779 508L811 534', '#58302aa8', 1.05);
+    c.restore();
+    line('M749 479Q783 457 809 476L841 500', '#c8f1eca8', 1.3);
+    // Sleek dark cuff layered cleanly OVER the wrist with pale brass officer rank ring + subtle vital-sign LED
+    paint('M714 481L737 476 756 537 734 545Z', grad(724, 540, 742, 478, '#0b1521', '#1c2d40', '#2c4156'), '#08111ab0', 1.4);
+    line('M722 481L741 540', trim, 2.0);
+    dot(732, 496, 1.5, '#ffcb7a');
+    // Soft cloth occlusion & gentle fabric creases (indoors knit feel, not heavy armored folds)
     c.save();
     c.globalCompositeOperation = 'source-atop';
     for (const d of [
       [562, 638, 187, 67, -0.46],
-      [783, 568, 62, 31, 0.42],
-      [397, 441, 42, 155, 0.25],
-      [477, 356, 97, 22, 0.22],
-      [543, 484, 57, 22, 1.19],
-      [721, 511, 65, 15, 1.28],
-      [626, 588, 130, 19, -0.22],
-      [473, 631, 117, 62, 0.12],
-      [644, 717, 73, 34, 0.58],
+      [783, 568, 56, 28, 0.42],
+      [422, 444, 34, 148, 0.2],
+      [482, 356, 90, 18, 0.22],
+      [543, 484, 54, 20, 1.19],
+      [718, 511, 56, 13, 1.28],
+      [626, 588, 128, 18, -0.22],
+      [478, 626, 102, 54, 0.12],
+      [644, 717, 70, 32, 0.58],
     ])
-      glaze(...d, '#020610c5');
+      glaze(...d, '#020712b0');
     for (const [x, y, r, h, a] of [
-      [412, 557, 75, 20, 0.3],
-      [441, 570, 47, 19, -0.6],
-      [433, 588, 57, 22, 0.56],
-      [407, 552, 48, 12, 0.1],
-      [453, 623, 42, 17, -0.8],
-      [495, 643, 77, 16, -0.6],
-      [490, 654, 80, 14, -0.37],
-      [553, 619, 55, 12, -0.6],
-      [531, 576, 43, 12, 0.49],
-      [567, 576, 38, 19, -1.35],
-      [548, 560, 31, 10, -1.25],
-      [583, 563, 38, 10, -1.2],
-      [736, 450, 42, 9, 0.48],
-      [738, 435, 57, 7, 0.12],
-      [740, 650, 43, 15, -1.3],
-      [732, 635, 29, 8, 0.52],
-      [673, 577, 48, 9, -0.8],
-      [624, 771, 36, 13, 0.3],
-      [646, 769, 33, 14, -0.5],
-      [450, 381, 38, 9, -0.8],
-      [459, 365, 38, 6, -0.3],
-      [482, 373, 34, 8, -0.26],
-      [589, 419, 36, 8, 0.9],
-      [581, 395, 33, 8, 0.69],
-      [490, 455, 37, 11, -0.21],
-      [512, 449, 29, 8, -0.44],
-      [497, 463, 28, 9, -0.6],
-      [453, 433, 24, 6, 0.72],
+      [414, 557, 70, 18, 0.3],
+      [441, 570, 44, 17, -0.6],
+      [495, 643, 74, 15, -0.6],
+      [553, 619, 52, 11, -0.6],
+      [531, 576, 40, 11, 0.49],
+      [567, 576, 36, 17, -1.35],
+      [736, 450, 40, 8, 0.48],
+      [740, 650, 40, 13, -1.3],
+      [673, 577, 46, 8, -0.8],
+      [459, 365, 36, 6, -0.3],
+      [589, 419, 34, 8, 0.9],
+      [490, 455, 35, 10, -0.21],
     ]) {
       c.save();
       c.translate(x, y);
       c.rotate(a);
-      glaze(0, 1, r, h, 0, '#030810d0');
-      glaze(3, -h * 0.46, r * 0.85, h * 0.5, 0.015, '#a4987e25');
-      glaze(3, -h * 0.45, r * 0.48, h * 0.11, 0.015, '#cbbe9914');
+      glaze(0, 1, r, h, 0, '#040a1496');
+      glaze(3, -h * 0.46, r * 0.85, h * 0.46, 0.015, '#9ab2c71f');
       c.restore();
     }
-    for (const [x, y, rot] of [
-      [812, 485, 0.68],
-      [807, 499, 0.67],
-      [801, 511, 0.7],
-      [795, 524, 0.9],
-    ]) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(rot);
-      glaze(5, -1, 24, 6, 0, '#a6a4936e');
-      glaze(5, 5, 25, 5, 0, '#040814b5');
-      for (let n = -2; n <= 2; n++) line('M' + n * 2 + ' -5q-1 4 0 9', '#01091277', 0.8);
-      c.restore();
-    }
-    for (let i = 0; i < 1350; i++) {
-      const x = rnd(343, 825),
-        y = rnd(350, 790);
-      line('M' + x + ' ' + y + 'l' + rnd(0.3, 3) + ' -1', i % 3 ? '#04091080' : '#dbdbc532', 0.45);
+    // Fine indoor knit weave micro-texture (skipping bare hand zone x > 742)
+    for (let i = 0; i < 850; i++) {
+      const x = rnd(355, 740),
+        y = rnd(345, 790);
+      line('M' + x + ' ' + y + 'l' + rnd(0.4, 2.6) + ' -0.8', i % 3 ? '#040a1460' : '#b7cee022', 0.4);
     }
     c.restore();
-    // Equipment pack and retaining straps
-    c.save();
-    c.translate(363, 408);
-    c.rotate(0.285);
-    paint(
-      'M-23 -44L-16 -56H10L17 -46V64L6 80H-21Z',
-      grad(-22, 0, 16, 0, '#090e12', '#455053', '#202e32', '#0d171b'),
-      '#0e1416',
-      2,
-    );
-    for (let i = 0; i < 10; i++) {
-      const y = i * 6 - 40;
-      line('M-15 ' + y + 'h23', '#050d14', 3.9);
-      line('M-14 ' + (y + 1.6) + 'h21', '#697779', 0.65);
-    }
-    paint('M-16 29H8V55H-16Z', '#101619', '#4d5450', 1);
-    for (let j = 0; j < 3; j++) {
-      c.fillStyle = j ? '#635335' : '#ffcc7e';
-      c.fillRect(-12, 35 + j * 6, 14, 2);
-    }
-    c.restore();
-    for (let j = 0; j < 2; j++) {
-      let d =
-        'M' +
-        (447 + j * 9) +
-        ' 325C' +
-        (403 + j * 15) +
-        ' 321 ' +
-        (367 + j * 9) +
-        ' 418 ' +
-        (378 + j * 9) +
-        ' 493Q386 521 375 559';
-      line(d, '#081015', 10);
-      line(d, '#293337', 6);
-      line(d, '#536362', 1.2);
-      c.setLineDash([1, 3]);
-      line(d, '#070c10aa', 6);
-      c.setLineDash([]);
-    }
-    for (const [x, y, r] of [
-      [477, 329, 0.34],
-      [535, 347, 0.2],
-      [714, 512, 1.2],
-      [669, 554, -0.23],
-      [725, 624, -1.08],
-    ]) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(r);
-      paint(
-        'M-11 -5H10L12 1L8 6H-10Z',
-        grad(0, -5, 0, 6, '#aaada2', '#38464b', '#111820', '#384344'),
-        '#0c1517',
-        1.2,
-      );
-      line('M-6 -1h12', '#131a1f', 3.8);
-      dot(-8, 0, 1, '#c6c9b4');
-      dot(8, 0, 1, '#868365');
-      c.restore();
-    }
   }
   function cloth() {
     // Diffuse, woven highlights are baked once into the suit, with finer grain on skin.
@@ -874,7 +702,7 @@ export function createSurvivorScene(film) {
         if (!b[k + 3]) continue;
         const y = (j + 182) / 1.8,
           x = (i + 510) / 1.8;
-        const skin = y < 310 || (y < 338 && x > 573);
+        const skin = y < 310 || (y < 338 && x > 573) || (x > 742 && y > 455 && y < 562);
         const n = skin
           ? (random() - 0.5) * 6
           : (random() - 0.5) * 17 +
@@ -1061,83 +889,59 @@ export function createSurvivorScene(film) {
     c.restore();
   }
   function cap() {
-    const pal = ['#131a21', '#223249', '#385575'];
+    // Option B: Streamlined Deep-Sea composite cabin helmet with ear-pod micro-antenna, Asian Fleet crest & AF-1041 stencil
     const cut =
-      'Q639 170 640 192 C605 194 574 212 569 238 C569 263 583 271 578 289 Q568 305 552 314 Q544 319 525 315';
-    let d = 'M620 153 ' + cut + ' Q471 302 446 266 C411 212 437 155 481 132 C521 109 579 115 620 153Z';
-    let p = paint(d, grad(496, 296, 572, 126, ...pal), pal[0], 3.6);
+      'Q645 166 643 190 C611 190 582 206 574 233 C571 256 581 268 574 288 Q560 305 538 312 Q522 316 502 311';
+    const d = 'M624 146 ' + cut + ' Q460 302 440 262 C414 206 441 148 488 125 C536 102 592 110 624 146Z';
+    const p = paint(d, grad(466, 294, 588, 118, '#0c141f', '#1c2c3e', '#344c63', '#5f7a91'), '#070e17', 2.4);
     c.save();
     c.clip(p);
-    paint('M448 287 Q426 176 545 118 Q487 182 518 221 L497 344 452 328Z', '#081019a3');
-    let g = glaze;
-    g(542, 119, 101, 74, 0, '#b7cdd340');
-    g(434, 214, 97, 89, 0, '#07121aa4');
-    g(520, 247, 79, 60, 0.1, '#02090dd5');
-    for (let j = 0; j < 18; j++) {
-      let x = rnd(430, 576),
-        y = rnd(148, 286),
-        a = rnd(-1.1, 1.1);
-      g(x, y, 26, 4, a, '#0a121b24');
-      g(x + 2, y - 4, 24, 4, a, '#cbdfd813');
-    }
-    for (let x = 355; x < 673; x += 1.13) {
-      let path = 'M' + x + ' 105q' + ((x - 520) * 0.27 - 23) + ' 92 22 221';
-      line(path, '#040b1240', 0.55);
-      c.setLineDash([0.51, 0.92]);
-      line(path, '#bbc5bf40', 0.24);
-      c.setLineDash([]);
-    }
-    function seam(path, w = 4) {
-      line(path, '#07101872', w + 1);
-      line(path, '#77838250', w - 1);
-      c.setLineDash([1.16, 1.3]);
-      line(path, '#dbd2b383', 0.55);
-      c.setLineDash([]);
-    }
-    seam('M464 310Q403 160 570 104', 5);
-    seam('M553 112Q475 164 518 234');
-    seam('M424 188Q500 157 566 238');
-    {
-      let path = 'M446 296Q516 277 532 224Q547 163 601 127';
-      line(path, '#161e279f', 18);
-      line(path, '#abaf9f64', 14);
-      seam(path, 3);
-    }
-    line(d, '#091018b8', 13);
-    line(d, pal[1], 9);
-    c.setLineDash([1.6, 1.1]);
-    line(d, '#cecfb487', 1.55);
-    c.setLineDash([]);
-    g(469, 271, 99, 63, 0.4, '#050d18aa');
+    // Clean sculpted composite shell specular reflection & dark lower bevel
+    glaze(560, 122, 116, 56, 0.14, '#b8e3ef4a');
+    glaze(548, 136, 76, 16, 0.16, '#e6f9ff34');
+    glaze(444, 224, 96, 86, 0.05, '#03080fcc');
+    glaze(536, 260, 74, 56, 0.12, '#040a12b8');
+    // Sleek futuristic composite contour lines
+    line('M466 296Q432 174 580 112', '#070f18c8', 3.2);
+    line('M468 295Q435 175 582 113', '#a6cad658', 1.0);
+    line('M428 192Q506 164 576 220', '#070f18b0', 2.6);
+    line('M429 191Q507 163 577 219', '#d3ba8c78', 1.1);
+    // Translucent cyan visor-rail groove along brow
+    line('M574 128Q614 140 638 178', '#78d8e858', 2.2);
     c.restore();
+    // Padded dark interior liner rim hugging temple & brow
+    line('M624 146 ' + cut, '#09111b', 7.5);
+    line('M624 146 ' + cut, '#243648', 3.6);
+    line('M624 146 ' + cut, '#d3ba8cb0', 1.15);
+    // Integrated sleek titanium acoustic pod + swept short micro-antenna
     c.save();
-    c.translate(536, 250);
+    c.translate(543, 248);
     c.rotate(-0.12);
-    {
-      const r = 26;
-      oval(0, 0, r + 2, 30, '#07121a', '#687575', 0.6);
-      oval(0, 0, r, 28, grad(-19, 20, 16, -24, pal[0], pal[1], pal[2]), '#01070c', 1.6);
-      c.setLineDash([1.7, 1.65]);
-      oval(0, 0, r - 3, 25, null, '#dccaa77d', 0.76);
-      c.setLineDash([]);
-      {
-        oval(0, 0, 16, 19, '#131b21', '#626968', 0.8);
-        for (let x = -12; x <= 12; x += 3)
-          for (let y = -15; y <= 15; y += 3) if (x * x + 0.76 * y * y < 174) dot(x, y, 0.76, '#020710');
-      }
-      dot(0, 21, 1.25, '#d5ac6f');
-    }
+    // Swept short comms micro-antenna rising cleanly off the rear-top mount of the ear pod
+    paint('M-15 -14L-19 -20 -13 -22 -9 -16Z', '#192838', '#7596a8', 0.9);
+    line('M-16 -20L-34 -50', '#070e16d0', 3.4);
+    line('M-16 -20L-34 -50', grad(-16, -20, -34, -50, '#2c4154', '#8fb2c4', '#dcecf2'), 1.7);
+    line('M-18 -23L-20 -26', '#d3ba8c', 2.4);
+    dot(-34.5, -51, 2.0, '#c7e8f5');
+    dot(-34.5, -51, 1.0, '#fff7dc');
+    // Ear pod body
+    oval(0, 0, 20, 24, grad(-16, 16, 14, -18, '#0b141f', '#213347', '#48637a'), '#060d15', 1.8);
+    oval(0, 0, 14, 17, '#0d1824', '#d3ba8c99', 1.0);
+    oval(0, 0, 7.5, 9.5, '#152536', '#7498ad66', 0.8);
+    line('M-5 -2h10M-5 2h10', '#8bb4c755', 0.9);
+    dot(0, 17.5, 1.7, '#ffcb7a');
     c.restore();
-    {
-      c.save();
-      c.translate(533, 184);
-      c.rotate(-0.29);
-      paint('M-16 -8h32v16h-32Z', '#261d1a', '#a28b66', 0.56);
-      paint('M-14 -6h28v12h-28Z', '#69291f');
-      dot(-9, -1, 2.45, '#e5b367');
-      for (let j = 0; j < 4; j++) dot(-5 + sin(j * 1.09) * 1.8, -4 + j * 2.1, 0.69, '#ffcf75');
-      c.restore();
-    }
+    // Asian Fleet gold twin-spear mark & AF-1041 hull stencil on helmet temple
+    c.save();
+    c.translate(534, 176);
+    c.rotate(-0.24);
+    paint('M0 -10L3.8 -1 7.2 4.5 4 5.4 1.8 1.2 0 8 -1.8 1.2 -4 5.4 -7.2 4.5 -3.8 -1Z', '#e4ca98');
+    line('M-9 6Q0 1 9 6', '#9cd4e699', 1.0);
+    c.font = 'bold 6.4px monospace';
+    c.textAlign = 'center';
+    c.fillStyle = '#e1cca2d8';
+    c.fillText('AF-1041', 0, 15.5);
+    c.restore();
   }
   // Draw the hair between neck and collar. Keep the root fixed under the rotating cap.
   const angle = 0.172;
@@ -1147,62 +951,81 @@ export function createSurvivorScene(film) {
     const sx = 576 - 63 * cos(angle) - 31 * sin(angle),
       sy = 242 - 63 * sin(angle) + 31 * cos(angle);
     const lift = -2;
-    glaze(436, 277, 87, 50, -0.1, '#67a8a826');
-    // A strand follows the nape first, then its free end bends out over the shoulder.
+    // A lush jet-black flowing volume ribbon + dense individual strands trailing gracefully underwater.
     function lock(level, width, tail, crest, bend, n) {
       const h = lift * 0.7 - angle * 29;
       // The wave reaches the tips later than the roots. Keep each lock coherent.
       const phase = time * 0.72 + tail * 0.043;
       const base = level + h + 3 * sin(phase);
       const drift = 10 * sin(phase - 0.9) + 4 * sin(time * 0.43);
+      // Soft opaque jet-black body ribbon so the ponytail reads thick & lush instead of sparse lines
+      {
+        const cx = 452,
+          cy = base,
+          ex = 322,
+          ey = tail + drift + h + (tail - 297) * 0.24,
+          k = crest + 6 * sin(phase - 0.56) + h;
+        const core = new Path2D();
+        core.moveTo(sx + 6, sy);
+        core.bezierCurveTo(sx + 4, sy + 22, 484, cy + bend, cx, cy);
+        core.bezierCurveTo(cx - 42, cy - bend * 1.6, 386, k, ex, ey);
+        core.bezierCurveTo(ex - 36, ey + 4, ex - 64, ey + 10 * sin(phase - 1.5), ex - 88, ey + 12 * sin(phase - 1.7));
+        const cg = c.createLinearGradient(512, 0, ex - 88, 0);
+        cg.addColorStop(0, '#020407dd');
+        cg.addColorStop(0.55, '#030509b8');
+        cg.addColorStop(0.84, '#05080d58');
+        cg.addColorStop(1, '#05080d00');
+        line(core, cg, width * 2.05);
+      }
       for (let i = 0; i < n; i++) {
         const t = rnd(-1, 1),
-          j = width * t,
-          loose = i % 13 === 0,
-          wisp = loose ? rnd(-8, 10) : rnd(-1.8, 1.8);
-        const x = rnd(450, 457) + j * 0.31,
-          y = base + j + wisp * 0.4;
-        const ex = rnd(313, 352),
-          ey = tail + drift + h + t * width * 0.62 + wisp + (tail - 297) * 0.24;
+          j = width * 1.25 * t,
+          loose = i % 15 === 0,
+          wisp = loose ? rnd(-9, 11) : rnd(-2.2, 2.2);
+        const x = rnd(448, 458) + j * 0.31,
+          y = base + j + wisp * 0.45;
+        const ex = rnd(294, 344),
+          ey = tail + drift + h + t * width * 0.95 + wisp + (tail - 297) * 0.26;
         const p = new Path2D();
-        p.moveTo(sx + 7 + j, sy + rnd(-3, 3));
-        p.bezierCurveTo(sx + 6 + j, sy + 22, 484, y + bend, x, y);
+        p.moveTo(sx + 7 + j * 0.85, sy + rnd(-3, 3));
+        p.bezierCurveTo(sx + 6 + j * 0.9, sy + 22, 484, y + bend, x, y);
 
         const k = crest + 6 * sin(phase - 0.56) + h + j + wisp;
-        p.bezierCurveTo(x - 42, y - bend * 1.7, 388, k, ex, ey);
-        const length = 30 + 38 * (1 - t * t) + 24 * sin(i * 0.69 + tail);
+        p.bezierCurveTo(x - 42, y - bend * 1.7, 384, k, ex, ey);
+        const length = 42 + 46 * (1 - t * t) + 26 * sin(i * 0.69 + tail);
         p.bezierCurveTo(
-          ex + (ex - 388) * 0.6,
-          ey + (ey - k) * 0.6,
-          ex - length * 0.7,
-          ey + 8 * sin(tail) + wisp,
+          ex + (ex - 384) * 0.55,
+          ey + (ey - k) * 0.55,
+          ex - length * 0.72,
+          ey + 9 * sin(tail) + wisp,
           ex - length,
-          ey + 9 * sin(phase - 1.6) + 10 * sin(tail) + j * 0.15,
+          ey + 10 * sin(phase - 1.6) + 11 * sin(tail) + j * 0.16,
         );
 
         c.save();
         const col = c.createLinearGradient(520, 0, ex - length, 0);
-        const fiber = i % 5 === 1 ? '#6d8999' : loose ? '#070d18' : i % 4 === 3 ? '#131c24' : '#060c12';
-        col.addColorStop(0, fiber + (i % 5 === 1 ? '13' : 'dd'));
-        col.addColorStop(0.39, fiber + (i % 5 === 1 ? '74' : 'd9'));
-        col.addColorStop(0.7, fiber + (i % 5 === 1 ? '45' : 'a6'));
+        const hi = i % 13 === 1;
+        const fiber = hi ? '#3d5a6b' : loose ? '#030509' : i % 4 === 3 ? '#0a0f16' : '#020306';
+        col.addColorStop(0, fiber + (hi ? '18' : 'f0'));
+        col.addColorStop(0.45, fiber + (hi ? '52' : 'eb'));
+        col.addColorStop(0.78, fiber + (hi ? '2c' : 'b8'));
         col.addColorStop(1, fiber + '00');
-        line(p, col, loose ? rnd(0.11, 0.39) : i % 5 === 1 ? rnd(0.13, 0.44) : rnd(0.34, 1.16));
+        line(p, col, loose ? rnd(0.2, 0.55) : hi ? rnd(0.18, 0.5) : rnd(0.55, 1.75));
         c.restore();
       }
     }
     if (!roots) {
-      lock(311, 7, 319, 320, 6, 66);
-      lock(309, 4, 301, 307, 9, 39);
-      lock(302, 7, 339, 317, -1, 67);
-      lock(301, 5, 305, 319, -4, 46);
-      lock(296, 6, 283, 269, 11, 53);
-      lock(304, 5, 306, 276, 8, 45);
-      lock(298, 4, 270, 277, 7, 17);
-      lock(296, 3, 290, 245, 12, 6);
-      lock(292, 3, 263, 254, 9, 4);
-      lock(303, 5, 337, 301, -3, 47);
-      lock(296, 4, 320, 304, 1, 31);
+      lock(313, 9, 326, 324, 6, 86);
+      lock(310, 6, 304, 309, 9, 54);
+      lock(304, 9, 348, 322, -1, 88);
+      lock(301, 7, 312, 321, -4, 64);
+      lock(296, 8, 282, 268, 11, 70);
+      lock(304, 7, 306, 276, 8, 58);
+      lock(298, 6, 266, 272, 7, 34);
+      lock(294, 5, 284, 246, 12, 22);
+      lock(290, 5, 256, 248, 9, 18);
+      lock(305, 7, 356, 308, -4, 66);
+      lock(297, 6, 328, 308, 1, 48);
       seed = prev;
       return;
     }
@@ -1347,7 +1170,7 @@ export function createSurvivorScene(film) {
     if (narrow) {
       c.translate(-140, -200);
     }
-    ship(1090 + 62 * (1 - Math.exp(-t * 0.026)), 343 + cos(t * 0.07) * 7, 0.175, -0.16, t, 0);
+    ship(1125 + 62 * (1 - Math.exp(-t * 0.026)), 294 + cos(t * 0.07) * 7, 0.175, -0.16, t, 0);
     c.drawImage(wall, -400, -480);
     c.restore();
     c.save();
@@ -1425,10 +1248,10 @@ export function createSurvivorScene(film) {
     c.scale(1.8, 1.8);
     survivor();
     c.globalCompositeOperation = 'source-atop';
-    glaze(462, 157, 192, 213, 0.37, '#0c344940');
-    glaze(608, 236, 87, 146, -0.22, '#61929925');
-    glaze(581, 268, 62, 108, 0.27, '#1539501e');
-    glaze(552, 114, 99, 70, 0.15, '#b7e8e937');
+    glaze(462, 157, 192, 213, 0.37, '#0c34491c');
+    glaze(608, 236, 87, 146, -0.22, '#61929922');
+    glaze(581, 268, 62, 108, 0.27, '#1539501c');
+    glaze(552, 114, 99, 70, 0.15, '#b7e8e918');
     glaze(482, 242, 73, 115, 0.3, '#06223456');
     glaze(482, 182, 153, 8, -0.42, '#a2ddf016');
   });
