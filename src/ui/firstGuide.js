@@ -25,13 +25,13 @@ function selectable(ship) {
 export function guideRect(world, camera, anchor, training = false) {
   const fleet = world.playerSide === 'fleet';
   const vertical = camera.portraitRotated;
-  const length = training ? Math.max(76, camera.zoom * 550)
+  const length = training ? Math.max(76, camera.zoom * 800)
     : fleet ? Math.max(21, camera.zoom * 145) : Math.max(54, camera.zoom * 380);
   // Put the excess finger/mouse clearance outside the formation. This keeps the
   // highlighted group small at phone zoom without requiring a 3px-wide gesture.
-  const breadth = fleet ? 18 : 15;
+  const breadth = training ? Math.max(18, camera.zoom * 54) : fleet ? 18 : 15;
   const inset = fleet ? camera.zoom * 20 : 7;
-  const outward = Math.max(0, breadth / 2 - inset) / camera.zoom;
+  const outward = training ? 0 : Math.max(0, breadth / 2 - inset) / camera.zoom;
   const project = ship => camera.worldToScreen(ship.x, ship.y - outward);
   const width = vertical ? breadth : length;
   const height = vertical ? length : breadth;
@@ -42,9 +42,9 @@ export function guideRect(world, camera, anchor, training = false) {
     let best = Infinity;
     const sign = world.droplet.x < 0 ? 1 : -1;
     const edge = -world.cfg.matrixRows * world.cfg.shipSpacingY / 2;
-    // Keep the lesson above the briefing card in both camera orientations.
+    // Practice along the center of the formation, also when rotated for portrait.
     const aim = training
-      ? project({ x: vertical ? -480 : 0, y: vertical ? -50 : edge })
+      ? project({ x: 0, y: 0 })
       : project({ x: sign * (fleet ? 900 : 475), y: edge });
     for (const ship of world.ships) {
       if (!selectable(ship)) continue;

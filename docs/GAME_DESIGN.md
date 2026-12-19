@@ -4,9 +4,9 @@
 
 ## The opening
 
-Choose the Droplet to contain the fleet or command the Joint Fleet to save crews. Normal play uses a shared ruleset. A seed fixes the entry vector and initial formation. The opening quote waits for Space, Enter, a click or a tap. Training uses a separate `TUT-01` match. Each full lesson has 14 steps, or eight without the shared tour. Once you finish the six shared HUD and camera steps, both sides open with just their own lessons. Choose **Review HUD tour** to bring the tour back.
+Choose the Droplet to contain the fleet or command the Joint Fleet to save crews. Normal play uses a shared ruleset. A seed fixes the entry vector and initial formation. The opening quote waits for Space, Enter, a click or a tap. Training uses a separate `TUT-01` match. The Droplet lesson has 14 steps and the fleet lesson has 15, including its opening wait for command. Skipping the shared tour leaves eight and nine steps respectively. Once you finish the six shared HUD and camera steps, both sides open with just their own lessons. Choose **Review HUD tour** to bring the tour back.
 
-In the Droplet drill, four ships prepare on one flank while a lone ship on the other turns gold. Press E once to stall both groups, box the lone ship and use Q after it enters Ahead Four. Box the remaining ships to double back. The drill ends when all five targets are destroyed.
+In the Droplet drill, draw a long box across the center of the formation. Press E to stall both flanks and finish the two ships on your route. The drill pauses about 0.7 seconds before a lone ship on the far flank ignites. Box it, then press Q once it enters Ahead Four. Double back for the two ships still preparing. Destroy all five to finish the drill.
 
 The fleet drill starts with first contact. Box 20 ships to draw the Droplet toward one flank, then box five ships on the opposite flank while the first group is still preparing. Overpressure boosts both groups. Brake and blind the returning Droplet to cover the five ships. After the cloud clears, the Droplet dashes again. Training pauses at the red brackets so you can press Q to interrupt. The drill ends once all five crews escape. In a live match the Droplet may choose a different target.
 

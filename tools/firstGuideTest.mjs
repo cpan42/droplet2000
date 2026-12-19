@@ -212,6 +212,7 @@ for (const side of ['droplet', 'fleet']) {
     for (let index = first; index < full.total - 1; index++) {
       const step = trainingStep(side, index);
       let coords;
+      if (step.box) frameTrainingBattle(camera, w);
       if (step.box && size) {
         const r = step.id !== 'row' ? trainingGroupRect(battle.targets, camera, true) : guideRect(w, camera, null, true);
         inView(r);
@@ -223,6 +224,13 @@ for (const side of ['droplet', 'fleet']) {
         const b = camera.screenToWorld(Math.round(r.left + r.width), Math.round(r.top + r.height));
         const drag = i % 2 ? [b.x, b.y, a.x, a.y] : [a.x, a.y, b.x, b.y];
         const rounded = drag.map(Math.round);
+        if (step.id === 'row') {
+          const opening = evaluateKillBox(w, ...rounded);
+          assert.ok(opening.minX < 0 && opening.maxX > 0 && opening.minY < 0 && opening.maxY > 0);
+          assert.ok(Math.max(r.width, r.height) >= 76 && Math.min(r.width, r.height) >= 18);
+          assert.equal(opening.grade, 'S');
+          assert.equal(trainingBoxSelection(battle, step, [630, -285, 1070, -235]).error, 'trainAim');
+        }
         const selection = trainingBoxSelection(battle, step, step.id !== 'row' ? snapTrainingDrag(battle.targets, camera.zoom, rounded) : rounded);
         assert.ok(selection.coords, [side, width, selection.error]);
         coords = selection.coords;
@@ -340,13 +348,22 @@ for (const side of ['droplet', 'fleet']) {
         assert.ok(targets.every(s => s.state === ShipState.DEEP_SEA_PREP && !s.deepSeaStallTimer &&
           s.prepProgress >= 0.06 && s.prepProgress < 0.5));
       }
+      if (step.id === 'flare') {
+        // Switch only when the nearby pass is complete and one real countdown is urgent.
+        const runner = targets.at(-1);
+        assert.ok(runner.state === ShipState.DEEP_SEA_READY && runner.readyCountdown > 0 && runner.readyCountdown <= 0.7);
+        assert.equal(trainingResult(battle).count, 2);
+        assert.ok(targets.slice(0, 2).every(s => s.state === ShipState.DEEP_SEA_PREP && s.deepSeaStallTimer === 0));
+      }
       if (step.id === 'chase') {
+        assert.equal(targets.at(-1).readyCountdown, 0);
         assert.equal(targets.at(-1).state, ShipState.AHEAD_FOUR);
         assert.equal(droplet.currentTargetId, targets.at(-1).id);
       }
       if (step.id === 'dash') {
         assert.equal(targets.at(-1).state, ShipState.DESTROYED);
-        assert.ok(battle.targets.length && battle.targets.every(s => s.x < 0));
+        assert.equal(battle.targets.length, 2);
+        assert.ok(battle.targets.every(s => s.x < 0));
       }
       if (step.id === 'boost' || step.id === 'brake') {
         const distance = Math.min(...targets.map(s => Math.hypot(s.x - droplet.x, s.y - droplet.y)));
@@ -367,12 +384,12 @@ for (const side of ['droplet', 'fleet']) {
 }
 assert.ok(LESSON_PAUSE_SECONDS >= 0.5);
 assert.ok(demoSeconds.fleet[0] >= 3 && demoSeconds.fleet[0] <= 4);
-// Both drills hold for decisions. The pulse leads directly to retargeting,
+// Both drills hold for decisions. The pulse lets the near pass finish,
 // while the last fleet action must allow for the whole trip to the rim.
 for (const side of ['droplet', 'fleet']) {
   const bounds = side === 'fleet'
     ? [[3, 4], [4, 5.5], [3.5, 5], [3.5, 5], [5, 8], [3, 5]]
-    : [[4, 5.5], [5, 7], [0.65, 1], [3.5, 5], [2, 3.5], [5, 7]];
+    : [[4, 5.5], [5, 7], [3.5, 5], [2, 2.5], [2.5, 3.5], [5, 8]];
   for (const [i, [min, max]] of bounds.entries()) {
     const seconds = demoSeconds[side][i];
     assert.ok(seconds >= min && seconds <= max, [side, i, seconds]);

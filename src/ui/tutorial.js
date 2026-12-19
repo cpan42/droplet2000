@@ -71,23 +71,23 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     row: {
       title: pick('沿列切入舰阵', 'Enter along a ship row'),
-      task: pick(drag + '，顺着示范框选中一列战舰后松开。', drag + ' along the marked row of ships, then release.'),
+      task: pick(drag + '，沿舰阵中部框出一条长带后松开。', drag + ' across the center row, then release.'),
       done: pick('航迹已锁定，水滴正沿最优折线高速贯穿舰列。', 'Route locked. Watch the Droplet slice straight through the row.'),
     },
     dragon: {
       title: pick('密群清场 · 银光巨龙', 'Crowd surge · Silver Dragon'),
       task: pick('水滴已扎进密集舰群！' + prompt + '，引燃燃料舱触发连锁殉爆。', 'The Droplet is deep in the crowd. ' + prompt + ' to ignite fuel cores in chain blasts.'),
-      done: pick('舰队四散。水滴正切入一组蓝圈，另一翼也有一艘在注液。', 'The fleet scatters. You close on four blue rings while one ship prepares on the far flank.'),
+      done: pick('舰队四散。切入蓝圈，留意另一翼的单舰。', 'Closing on blue rings. Watch the far flank.'),
     },
     flare: {
       title: pick('另一翼告急', 'Threat on the far flank'),
       task: pick('黄圈舰即将点火！' + prompt + '，同时压制两翼。', 'A gold ring! The far ship is about to launch. ' + prompt + ' to stall both wings.'),
-      done: pick('点火中断。虚线表示注液暂时停滞。', 'Ignition interrupted. Dashed rings show stalled prep.'),
+      done: pick('虚线表示停滞。趁机扫清身边的目标。', 'Dashed rings mean stalled. Finish the close pass.'),
     },
     chase: {
       title: pick('转向截击', 'Switch targets'),
-      task: pick('趁它还没恢复，' + drag + '，单独框住刚才那艘黄圈舰。', drag + ' around the lone ship before it recovers.'),
-      done: pick('水滴正在横穿舰阵。留意目标重新点火。', 'Crossing the formation. Watch for ignition.'),
+      task: pick('这边还在注液，另一翼即将点火！' + drag + '，锁定黄圈舰。', 'Only the far ship is ready to launch! ' + drag + ' around the gold ring.'),
+      done: pick('目标锁定，注意点火。', 'Crossing the formation. Watch for ignition.'),
     },
     dash: {
       title: pick('截击前进四', 'Intercept at Ahead Four'),
@@ -96,7 +96,7 @@ export function lessonCopy(step, side, lang, skipped = false) {
     },
     return: {
       title: pick('折返清场', 'Double back'),
-      task: pick('截击成功！原来的舰群已恢复注液。' + drag + '，折返拦下余舰。', 'Intercept confirmed! The first group has resumed prep. ' + drag + ' around the remaining ships.'),
+      task: pick('截击成功！' + drag + '，折返拦下余舰。', 'Intercept confirmed! ' + drag + ' around the remaining ships.'),
       done: pick('水滴折返，追击剩余目标。', 'Returning to finish the intercept.'),
     },
     diversion: {

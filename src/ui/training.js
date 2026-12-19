@@ -16,8 +16,8 @@ const lessonOrder = {
 // At 60 Hz the two sides need different numbers of ticks to reach the same
 // teaching beat. Scale playback only, leaving longer for the final action.
 const lessonActions = {
-  row: ['B'], dragon: ['D', 'act-dragon', 1.45], flare: ['F', 'act-flare', 0.15],
-  chase: ['B'], dash: ['S', 'act-snap', 0.25], return: ['B', null, 1.45],
+  row: ['B'], dragon: ['D', 'act-dragon', 1.45], flare: ['F', 'act-flare', 1.6],
+  chase: ['B', null, 0.65], dash: ['S', 'act-snap', 0.5], return: ['B', null, 1.45],
   diversion: ['O', null, 0.14], breakout: ['O', null, 0.14],
   boost: ['R', 'act-fleet-overpress', 1.35], brake: ['H', 'act-fleet-pin', 0.55],
   cloud: ['Z', 'act-fleet-cage', 0.6], rescue: ['H', 'act-fleet-pin', 1],
@@ -110,10 +110,11 @@ export function frameTrainingBattle(camera, world) {
   const { width, height, centerY, portraitRotated } = camera;
   if (portraitRotated) {
     // Leave room for the first fleet drag just below the instruction bar.
-    const top = world.playerSide === 'fleet' ? 220 : world.tick ? 228 : 195;
-    const zoom = Math.max(0.09, Math.min((width - 40) / 1350, (height - top - 115) / (world.playerSide === 'droplet' && world.tick ? 2750 : 2550), 0.4));
+    const intercept = world.playerSide === 'droplet' && world.tick;
+    const top = world.playerSide === 'fleet' ? 220 : intercept ? 228 : 195;
+    const zoom = Math.max(intercept ? 0.07 : 0.09, Math.min((width - 40) / 1350, (height - top - 115) / (intercept ? 3100 : 2550), 0.4));
     camera.zoom = camera.targetZoom = zoom;
-    camera.panToWorld(-1240 + (centerY - top) / zoom, 0, true);
+    camera.panToWorld((intercept ? -1500 : -1240) + (centerY - top) / zoom, 0, true);
   } else {
     const top = height < 480 ? 143 : 182;
     // Include the full formation and the Droplet's entry above the action dock.
@@ -128,8 +129,11 @@ export function trainingBoxSelection(battle, step, coords) {
   if (step.code === 'B') {
     const box = evaluateKillBox(world, ...coords, 0);
     if (!box.count) return { error: 'guideEmpty' };
-    // Reserve both flanks for the interception. Do not accept a full-board drag.
-    if (step.id === 'row') return box.minX < -1100 || box.maxX > 1100 ? { error: 'trainAim' } : { coords };
+    // The opening must cross the central strip so the next blast spares both flanks.
+    if (step.id === 'row') {
+      const central = box.minX <= 400 && box.maxX >= -400;
+      return central && box.minX >= -1100 && box.maxX <= 1100 ? { coords } : { error: 'trainAim' };
+    }
     if (!targets.every(s => box.routeIds.includes(s.id))) return { error: 'trainAim' };
     return { coords: groupBounds(targets) };
   }
@@ -145,7 +149,7 @@ export function trainingBoxSelection(battle, step, coords) {
 export function issueTrainingOrder(battle, step, coords) {
   const { world, targets } = battle;
   if (!step.code || (step.code === 'O' && !targets.length)) return false;
-  if (!coords) coords = step.id === 'row' ? [-320, -95, 320, -50]
+  if (!coords) coords = step.id === 'row' ? [-400, -27, 400, 27]
     : step.box ? groupBounds(targets) : [];
   if (!dispatchPlayerAction(world, null, step.code, ...coords)) return false;
   // The drill directs the opponent, just as it does for the final intercept.
@@ -153,10 +157,12 @@ export function issueTrainingOrder(battle, step, coords) {
   // The shock of Silver Dragon sends the surviving squads into the same
   // staggered radial evasion used in battle. The opening remains stationary.
   if (step.id === 'dragon') {
-    const wing = world.ships.filter(s => s.col === 0 && s.row < 4);
+    // Separate the close pair on the current route from the later return targets.
+    const pair = row => [row, row + 1].map(r => world.ships[r * world.cfg.matrixCols]);
+    const wing = pair(2);
     setFleetBreakoutBox(world, ...groupBounds(wing), true);
     battle.targets = wing;
-    battle.objective = [...wing, world.ships[world.cfg.matrixCols - 1]];
+    battle.objective = [...pair(14), ...wing, world.ships[world.cfg.matrixCols - 1]];
     commandFleetGlobalScatter(world);
   }
   battle.orderTick = world.tick;
@@ -206,18 +212,21 @@ export function advanceTraining(battle, step) {
     }
     case 'dragon': {
       const runner = battle.objective.at(-1);
-      // Lead into the blue rings just after Silver Dragon expires. The first
-      // real hit sets up the choice between finishing here and turning back.
+      if (elapsed === 240) setFleetBreakoutBox(world, ...groupBounds(battle.objective.slice(0, 2)));
+      // Enter the first pair after Silver Dragon. The later pair is still
+      // filling when the opposite runner is about to launch.
       if (elapsed === 280) setDropletKillBox(world, ...groupBounds(battle.targets.slice(-1)));
       if (elapsed < 280 || runner.state !== ShipState.DEEP_SEA_READY || !battle.targets.some(s => s.state === ShipState.DESTROYED)) return false;
       battle.targets = [runner];
       return true;
     }
-    case 'flare':
-      return battle.targets[0].deepSeaStallTimer > 0;
+    case 'flare': {
+      const [runner] = battle.targets;
+      return runner.state === ShipState.DEEP_SEA_READY && runner.readyCountdown <= 0.7;
+    }
     case 'chase': {
       const [runner] = battle.targets;
-      if (runner.state === ShipState.DEEP_SEA_READY) commandFleetAheadFour(world, [runner.squadId]);
+      if (runner.state === ShipState.DEEP_SEA_READY && runner.readyCountdown <= 0) commandFleetAheadFour(world, [runner.squadId]);
       return runner.state === ShipState.AHEAD_FOUR && runner.aheadFourTimer >= 0.3;
     }
     case 'dash':
