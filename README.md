@@ -8,13 +8,17 @@
 
 Pilot the Droplet through the formation or lead the Joint Fleet into deep space. In this single-player browser strategy game, the AI commands the other side in real time. Play in English or Simplified Chinese with a mouse, trackpad or touchscreen. The entire game also runs offline in one HTML file.
 
-[![The Droplet and Joint Fleet at the faction selection screen](docs/screenshots/title-en.jpg)](https://droplet2000.com/)
+[![The Droplet cuts through one row of ships and doubles back along the next](docs/gameplay/return-en.gif)](https://droplet2000.com/)
+
+One long box, two rows of ships. Hit **Space** on the return pass to trigger Silver Dragon. Gameplay shown at 1.9× speed.
 
 ## One battle, two ways to play
 
 ### The Droplet · Break the formation
 
 **Right-drag** a narrow box along a row of ships. Release to let the Droplet plot a path through them. A tight box cuts down on detours. Hold **Shift** and draw a second box to queue your next attack.
+
+[![Drag a box along two rows and watch the Droplet sweep back](docs/gameplay/order-en.gif)](docs/gameplay/order-en.gif)
 
 Once the fleet scatters, watch for blue rings. Do you finish the row in front of you or turn back for the crew about to ignite its engines? Even after a ship reaches Ahead Four, you can still intercept it before it escapes. When red lines converge on you, box the opposite flank and press **Q** to dodge.
 
@@ -23,6 +27,8 @@ Once the fleet scatters, watch for blue rings. Do you finish the row in front of
 You have about **10 seconds** to study the Droplet’s approach before command unlocks. Right-drag around a large group on one flank to draw it away. Then box a handful of ships on the other flank. Multiple breakout slots let both groups prepare at once. Orders within three seconds draw a faster response while each group still has at least six ships preparing.
 
 Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ahead Four, ships accelerate toward the dashed outer ring, **3,200 km** from the center. An escape only counts if the crew survives.
+
+[![Watch the rings turn gold, then see EM Brake buy time for the escape](docs/gameplay/escape-en.gif)](docs/gameplay/escape-en.gif)
 
 | Key | Droplet | Joint Fleet |
 | --- | --- | --- |
@@ -40,14 +46,14 @@ Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ah
 
 When red brackets appear around a ship, press **Q** to interrupt the incoming Snap. Training pauses at the warning. In a live battle you have up to **0.7 seconds**. The rescue counts when the crew escapes.
 
-| Practice a rescue | Review the Fleet breakout |
-| --- | --- |
-| [![Red brackets mark a ship under threat during EM Brake training](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A Fleet report showing escape routes, survivors and command highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
-
 ## What would you do differently?
 
+| Hunt chart · Trace the attack | Breakout chart · Filter by fleet |
+| --- | --- |
+| [![The hunt chart draws the path and marks the named ships](docs/gameplay/chart-en.gif)](docs/gameplay/chart-en.gif) | [![The breakout chart highlights Asian, North American and European escape routes in turn](docs/gameplay/routes-en.gif)](docs/gameplay/routes-en.gif) |
+
 - **Compare your tactics with the AI.** Choose **Watch AI play this battle** on the results screen. The AI plays your side on the same seed. See where it switched targets or when it opened a second breakout.
-- **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 224 ships in the other.
+- **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 203 ships in the other.
 - **Challenge a friend.** Keep up to 24 replays locally, watch at 1× to 8× speed and import or export recordings. Share a replay link online so a friend can watch and try the same opening.
 - **Daily Arena.** Everyone gets the same seed at midnight UTC. Each side has daily and all-time standings. The server verifies submissions by replaying them. Yesterday’s battle stays open for practice.
 - **Achievements and secrets.** Chase personal bests and unlock 24 achievements. Look for *Bronze Age* and *Quantum* in the same row near a corner of the formation. Can you get both crews out alive?
