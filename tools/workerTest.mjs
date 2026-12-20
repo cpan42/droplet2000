@@ -520,6 +520,9 @@ async function runTests() {
   const goodDdr1 = makeDdr1({ seed: 'D-20261208', side: 'droplet' });
   const okCheck = decodeAndValidateDdr1(goodDdr1, { expectedSeed: 'D-20261208', expectedSide: 'droplet' });
   assert.equal(okCheck.ok, true);
+  const archive = JSON.parse(Buffer.from(goodDdr1.slice(5), 'base64url'));
+  const hudArchive = 'DDR1:' + Buffer.from(JSON.stringify({ ...archive, hud4: true })).toString('base64url');
+  assert.equal(decodeAndValidateDdr1(hudArchive, { expectedSeed: 'D-20261208' }).ok, false);
   assert.equal(okCheck.summary.destroyed + okCheck.summary.escaped + okCheck.summary.overGEscaped, 2000);
 
   // Conservation violation rejected
@@ -977,7 +980,7 @@ async function runTests() {
       { ...baseItem, claimed: { ...baseItem.claimed, score: baseItem.claimed.score + 500 } },
       { rejectBuiltinCoach: false }
     );
-    assert.equal(tamperedVerdict.status, 'rejected');
+    assert.equal(tamperedVerdict.status, 'review');
     assert.ok(tamperedVerdict.error.includes('Mismatch on score'));
   }
 
@@ -1040,7 +1043,7 @@ async function runTests() {
       globalThis.fetch = async () => Response.json({ error: 'private details' }, { status: 503 });
       await assert.rejects(runVerifierBatchLoop(options), { message: 'Failed to fetch pending items (HTTP 503)' });
       assert.equal(logs.length, 1);
-      assert.match(logs[0], /^Verification complete: processed=2, verified=1, rejected=1 \(\d+ms\)$/);
+      assert.match(logs[0], /^Verification complete: processed=2, verified=1, rejected=1, review=0 \(\d+ms\)$/);
     } finally {
       globalThis.fetch = originalFetch;
       console.log = originalLog;

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {
   createWorld, stepWorld, ENGINE_VER, commandDropletSnapSkill,
+  getActiveBreakoutBoxes, setFleetBreakoutBox, commandFleetOverpressure, ShipState,
   queueDropletKillBox, setDropletKillBox, computeMatchSummary,
 } from '../src/core/world.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
@@ -23,6 +24,21 @@ function advance(w, tick) {
   }
   assert.equal(w.tick, tick);
 }
+
+// A HUD refresh between simulation updates used to change the AI's target.
+const fleet = createWorld({ ...setup, playerSide: 'fleet' });
+fleet.fleetState.phase = 1;
+fleet.fleetState.energy = 100;
+fleet.fleetState.breakoutBoxes = [{ shipIds: [0, 1, 2, 3, 4, 5], aliveCount: 6 }];
+const snapshot = structuredClone(fleet.fleetState.breakoutBoxes);
+for (const ship of fleet.ships.slice(0, 4)) ship.state = ShipState.DEEP_SEA_PREP;
+for (let i = 0; i < 8; i++) assert.equal(getActiveBreakoutBoxes(fleet)[0].aliveCount, 4);
+assert.equal(setFleetBreakoutBox(fleet, 99999, 99999, 100000, 100000), false);
+assert.deepEqual(fleet.fleetState.breakoutBoxes, snapshot);
+for (const ship of fleet.ships.slice(0, 4)) ship.state = ShipState.MANEUVER;
+assert.equal(commandFleetOverpressure(fleet), false);
+assert.deepEqual(getActiveBreakoutBoxes(fleet), []);
+assert.deepEqual(fleet.fleetState.breakoutBoxes, snapshot);
 
 const spectator = createWorld({ ...setup, playerSide: 'spectator' });
 assert.equal(spectator.coordinatedFleet, false);

@@ -1468,12 +1468,21 @@ export function commandFleetToggleMode(world, autoLaunch, wingSize) {
 // + Autonomous Full-Disc Evasion & Canon AFK Baseline (~1-3 escapes if AFK!)
 // =========================================================================
 
+// UI and coach queries must never change the AI's simulation snapshot.
 export function getActiveBreakoutBoxes(world) {
+  return scanBreakoutBoxes(world, false);
+}
+
+function refreshBreakoutBoxes(world) {
+  return scanBreakoutBoxes(world, true);
+}
+
+function scanBreakoutBoxes(world, commit) {
   const boxes = world.fleetState.breakoutBoxes || [];
   const ships = world.ships;
   const active = [];
   for (let i = 0; i < boxes.length; i++) {
-    const b = boxes[i];
+    const b = commit ? boxes[i] : { ...boxes[i] };
     let alive = 0;
     let sumX = 0;
     let sumY = 0;
@@ -1503,7 +1512,7 @@ export function getActiveBreakoutBoxes(world) {
       active.push(b);
     }
   }
-  world.fleetState.breakoutBoxes = active;
+  if (commit) world.fleetState.breakoutBoxes = active;
   return active;
 }
 
@@ -1653,7 +1662,9 @@ export function setFleetBreakoutBox(world, x0, y0, x1, y1, isAuto = false) {
     launchRewarded: false,
     createdTick: world.tick,
   };
-  fleetState.breakoutBoxes.push(boxObj);
+  // Commit only successful orders. Rejected commands are absent from the replay.
+  fleetState.breakoutBoxes = active;
+  active.push(boxObj);
   if (!isAuto) {
     fleetState.maxManualBoxes = Math.max(fleetState.maxManualBoxes, active.filter(b => !b.isAuto).length);
     fleetState.lastPlayerOrderTick = world.tick;
@@ -1782,7 +1793,6 @@ export function commandFleetOverpressure(world) {
   const { fleetState, ships, cfg } = world;
   if (fleetState.phase === 0 || fleetState.overpressSkillCd > 0 || fleetState.energy < 35) return false;
 
-  const activeBoxes = getActiveBreakoutBoxes(world);
   let affected = 0;
   let cleansed = 0;
   for (let i = 0; i < ships.length; i++) {
@@ -1792,6 +1802,7 @@ export function commandFleetOverpressure(world) {
     }
   }
   if (affected === 0) return false;
+  const activeBoxes = refreshBreakoutBoxes(world);
 
   fleetState.energy = Math.max(0, fleetState.energy - 35);
   fleetState.overpressSkillCd = OVERPRESS_COOLDOWN;
@@ -2133,7 +2144,7 @@ function stepFleetAutonomousBaseline(world) {
   // 2) Canon AFK Baseline: if player hasn't issued an order for >=10s (and >=28s elapsed),
   // clumsy autonomous captains (favoring Quantum / Bronze Age) open up to 2 opposite-side slow breakouts (~1-3 canon survivors on AFK!)
   if (world.tick % 90 === 0 && world.tick >= 28 * 60) {
-    const activeBoxes = getActiveBreakoutBoxes(world);
+    const activeBoxes = refreshBreakoutBoxes(world);
     const playerIdle = world.tick - fleetState.lastPlayerOrderTick >= 10 * 60;
     if (playerIdle && activeBoxes.length < 2) {
       let bestSq = null;
@@ -2621,7 +2632,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
   if (fleetAIUpdate && world.playerSide !== 'fleet') fleetAIUpdate(world);
   if (world.playerSide === 'fleet') {
     stepFleetAutonomousBaseline(world);
-    if (world.tick % 12 === 0) getActiveBreakoutBoxes(world);
+    if (world.tick % 12 === 0) refreshBreakoutBoxes(world);
   }
 
   // =========================================================================
@@ -3447,6 +3458,10 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       world.lifeboats.splice(i, 1);
     }
   }
+
+  // Archived fleet replays recovered from pre-fix builds can carry their
+  // original refresh cadence. Live matches never use the presentation clock.
+  if (world.legacyHud4 && world.tick % 4 === 0) refreshBreakoutBoxes(world);
 
   if (activeCount === 0 || world.tick >= MATCH_TICKS) {
     recomputeSquadCentroids(world);

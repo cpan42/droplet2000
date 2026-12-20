@@ -1,6 +1,7 @@
 // Exercise the actual migration, including the boundary between places 20 and 21.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { handleSubmitDaily, handleGetDaily, handleGetReplay, handleInternalPending } from '../worker/daily.js';
 import { DatabaseSync } from 'node:sqlite';
 import {
   THREE_BODY_CALLSIGNS, generateDailyCallsign, getOrCreateDailyNickname,
@@ -111,6 +112,79 @@ for (const side of sides) {
   update(id, 'verified', 306);
   assert.equal(get().replay_ddr1, id + 'D');
   assert.equal(prior(), undefined);
+}
+apply('0010_arena_review.sql');
+// Run the Worker SQL against real tables, including the rank and promotion queries.
+const env = { VERIFY_ADMIN_TOKEN: 'test-only', DB: {
+  prepare(sql) {
+    const stmt = db.prepare(sql.replace(/\?(\d+)/g, ':p$1'));
+    let params = {};
+    return {
+      bind(...values) {
+        params = Object.fromEntries(values.map((value, i) => ['p' + (i + 1), value]));
+        return this;
+      },
+      first: () => stmt.get(params) ?? null,
+      all: () => ({ results: stmt.all(params) }),
+      run: () => ({ meta: stmt.run(params) }),
+    };
+  },
+} };
+async function queued(id) {
+  const url = new URL('https://test/api/internal/pending?limit=50');
+  const request = new Request(url, { headers: { Authorization: 'Bearer ' + env.VERIFY_ADMIN_TOKEN } });
+  const queue = await (await handleInternalPending(request, env, url)).json();
+  return queue.items.some(item => item.id === id);
+}
+const now = Date.parse('2026-12-20T15:00Z');
+for (const side of sides) {
+  const token = i => 'test-token-unique-' + side + i;
+  const submit = async i => {
+    const escaped = side === 'fleet' ? 200 - i : 100 + i;
+    const payload = {
+      v: 1, ev: ENGINE_VER, s: 'D-20261220', p: side[0], d: 'n', k: 12000,
+      sm: { rank: 'S', score: 1000, destroyed: 2000 - escaped, escaped, elapsedSec: 200 },
+      ac: [[100, side === 'fleet' ? 'O' : 'B', 0, 0, 10, 10]],
+    };
+    const response = await handleSubmitDaily(new Request('https://test/api/daily/submit', {
+      method: 'POST', headers: { 'CF-Connecting-IP': '192.0.2.' + i },
+      body: JSON.stringify({
+        dailyKey: '2026-12-20', playerSide: side, engineVer: ENGINE_VER, playerToken: token(i),
+        nickname: side + i, replayDdr1: 'DDR1:' + Buffer.from(JSON.stringify(payload)).toString('base64url'),
+      }),
+    }), env, null, now);
+    const body = await response.json();
+    assert.equal(response.status, 201, body.error);
+    return body.entry;
+  };
+  const board = async query => {
+    const url = new URL('https://test/api/daily?side=' + side + query);
+    return (await handleGetDaily(new Request(url), env, url, now)).json();
+  };
+  const entries = [];
+  for (let i = 1; i <= 11; i++) entries.push(await submit(i));
+  // Even 11th place is queued when there are fewer than 20 better certified runs.
+  assert.equal(entries[10].verifyStatus, 'pending');
+  for (let i = 30; i < 50; i++) add(side, i, 'verified', ENGINE_VER);
+  const ordinary = await submit(12);
+  assert.equal(ordinary.position, 12);
+  assert.equal(ordinary.verifyStatus, 'listed');
+  assert.equal(await queued(ordinary.id), false);
+  const replay = id => handleGetReplay(new Request('https://test/'), env, id);
+  assert.equal((await replay(ordinary.id)).status, 200);
+  assert.equal((await board('&mode=alltime')).leaderboard.some(e => e.id === ordinary.id), false);
+  update(entries[0].id, 'review', now + 1);
+  assert.equal((await replay(entries[0].id)).status, 404);
+  const mine = await board('&token=' + token(1));
+  assert.equal(mine.myEntry, null);
+  assert.equal(mine.myReview.escaped, entries[0].escaped);
+  assert.equal((await board('')).myReview, null);
+  assert.equal(mine.leaderboard[10].verifyStatus, 'listed');
+  update(entries[1].id, 'rejected', now + 2);
+  const promoted = (await board('')).leaderboard[9];
+  assert.equal(promoted.id, ordinary.id);
+  assert.equal(promoted.verifyStatus, 'pending');
+  assert.equal(await queued(ordinary.id), true);
 }
 db.close();
 console.log('PASS arena honors: verified Top 20 on each side, backfill, first entry, displacement and promotion');

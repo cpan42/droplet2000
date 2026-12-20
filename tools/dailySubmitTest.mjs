@@ -25,7 +25,7 @@ globalThis.window = {
 globalThis.fetch = async (url, options) => {
   sent.push(JSON.parse(options.body)['cf-turnstile-response']);
   if (sent.length === 1) return Response.json({ code: 'TURNSTILE_FAILED' }, { status: 403 });
-  return Response.json({ improved: true, position: 2, totalEntries: 5 }, { status: 201 });
+  return Response.json({ improved: true, entry: { verifyStatus: 'pending' }, position: 2, totalEntries: 5 }, { status: 201 });
 };
 
 const app = { dailyMatchKey: '2026-12-20', summary: { playerSide: 'fleet' }, lastSavedRecord: {} };
@@ -66,5 +66,5 @@ assert.deepEqual(sent, ['rejected', 'fresh']);
 assert.deepEqual(removed, [1, 2, 3, 4]);
 assert.equal(el('daily-turnstile-slot').child, null);
 assert.equal(app.dailySubmitted, true);
-assert.equal(status.textContent, 'Pilot-9 已上榜 · 今日第 2 / 5 名');
+assert.equal(status.textContent, 'Pilot-9 已上榜 · 今日第 2 / 5 名 · 待验算');
 console.log('Daily submit verification, retry, stale record and cleanup passed');

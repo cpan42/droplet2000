@@ -36,7 +36,7 @@ async function lookupSharedBattleByCode(db, code, includeReplay = true) {
     .prepare(
       `SELECT ${colsDaily}
        FROM daily_entries
-       WHERE share_code = ?1 AND verify_status IN ('verified', 'pending')`
+       WHERE share_code = ?1 AND verify_status IN ('verified', 'pending', 'listed')`
     )
     .bind(code)
     .first();

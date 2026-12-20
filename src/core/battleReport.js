@@ -13,6 +13,7 @@ export function createReplayWorldInstance(rec) {
     difficulty: rec.difficulty,
   });
   if (rec.playerSide === 'fleet') {
+    if (rec.legacyHud4 && rec.engineVer === 'V5.6') w.legacyHud4 = true;
     const qId = w.heroMap.quantum;
     const sqId = qId !== undefined ? w.ships[qId].squadId : 0;
     w.fleetState.selectedSquadIds = [sqId];
