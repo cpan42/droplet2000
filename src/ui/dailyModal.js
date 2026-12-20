@@ -75,6 +75,7 @@ export function showArenaRules({ side, data, dayMode }, t) {
     t.t('arenaTies'),
     t.t('arenaSchedule'),
     t.t('arenaVerification'),
+    t.t('arenaCallsignRule'),
     t.t('dailyAllTimeSub'),
   ];
   if (data?.stats) {

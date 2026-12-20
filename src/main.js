@@ -887,6 +887,7 @@ function applyI18n() {
   $('btn-daily-roll-nick').title = t.t('dailyRollNickTip');
   $('btn-daily-roll-nick').setAttribute('aria-label', t.t('dailyRollNickTip'));
   $('t-daily-submit-title').textContent = t.t('dailySubmitTitle');
+  $('inp-daily-nick').title = t.t('arenaCallsignRule');
   $('inp-daily-nick').placeholder = t.t('dailyNickPlaceholder');
   $('btn-daily-submit').textContent = t.t('dailySubmitBtn');
   $('btn-daily-open-board').textContent = t.t('dailyViewBoardBtn');

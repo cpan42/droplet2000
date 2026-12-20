@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { handleSubmitDaily, handleGetDaily, handleGetReplay, handleInternalPending } from '../worker/daily.js';
+import { handleGetSharedReplay } from '../worker/replays.js';
 import { DatabaseSync } from 'node:sqlite';
 import {
   THREE_BODY_CALLSIGNS, generateDailyCallsign, getOrCreateDailyNickname,
@@ -52,11 +53,11 @@ for (const file of fs.readdirSync('migrations').sort()) if (/^000[1-7]_/.test(fi
 const insert = db.prepare(`INSERT INTO daily_entries
   (id,engine_ver,daily_key,seed,player_side,player_token_hash,nickname,rank,score,destroyed,escaped,
    elapsed_sec,action_count,replay_ddr1,replay_hash,verify_status,created_at,updated_at)
-  VALUES (?,?,'2026-12-13','D-20261213',?,?, 'Demo','S',1000,?,?,200,8,'',?,?,1,1)`);
+  VALUES (?,?,'2026-12-13','D-20261213',?,?, ?,'S',1000,?,?,200,8,'',?,?,1,1)`);
 function add(side, place, state, version = 'V4.8') {
   const key = side + place;
   const escaped = side === 'fleet' ? 300 - place : place;
-  insert.run(key, version, side, key, 2000 - escaped, escaped, key, state);
+  insert.run(key, version, side, key, key, 2000 - escaped, escaped, key, state);
 }
 const sides = ['droplet', 'fleet'];
 for (const side of sides) {
@@ -86,7 +87,7 @@ for (const side of sides) {
   // Active engine version (e.g. V5.0+) triggers independently of historical V4.8 backfill.
   if (ENGINE_VER !== 'V4.8') {
     const curKey = `${side}_${ENGINE_VER}_1`;
-    insert.run(curKey, ENGINE_VER, side, curKey, 1998, 2, curKey, 'pending');
+    insert.run(curKey, ENGINE_VER, side, curKey, curKey, 1998, 2, curKey, 'pending');
     assert.equal(earned(curKey), undefined);
     update(curKey, 'verified', 205);
     assert.equal(earned(curKey), 205);
@@ -114,6 +115,10 @@ for (const side of sides) {
   assert.equal(prior(), undefined);
 }
 apply('0010_arena_review.sql');
+db.exec(`INSERT INTO callsigns VALUES
+  ('old','Old','pilot',1,1), ('recent','Recent','pilot',2,4), ('third','Third','pilot',3,3)`);
+apply('0011_unified_callsign.sql');
+assert.deepEqual(db.prepare('SELECT nickname FROM callsigns').all().map(row => row.nickname), ['Recent']);
 // Run the Worker SQL against real tables, including the rank and promotion queries.
 const env = { VERIFY_ADMIN_TOKEN: 'test-only', DB: {
   prepare(sql) {
@@ -186,5 +191,58 @@ for (const side of sides) {
   assert.equal(promoted.verifyStatus, 'pending');
   assert.equal(await queued(ordinary.id), true);
 }
+// A callsign follows the player across sides and dates. Original replay
+// bytes, queue timestamps and verified fallback scores must stay intact.
+const owner = 'test-token-unique-droplet4';
+const other = 'test-token-unique-fleet4';
+const read = async (side, mode = 'day', day = '2026-12-20') => {
+  const url = new URL(`https://test/api/daily?side=${side}&mode=${mode}&token=${owner}&day=${day}`);
+  return (await (await handleGetDaily(new Request(url), env, url, now)).json()).myEntry;
+};
+let submittedAt = now;
+const rename = async (nickname, escaped, token = owner) => {
+  const payload = {
+    v: 1, ev: ENGINE_VER, s: 'D-20261220', p: 'd', d: 'n', k: 12000,
+    sm: { rank: 'S', score: 1000, destroyed: 2000 - escaped, escaped, elapsedSec: 200 },
+    ac: [[100, 'B', 0, 0, 10, 10]],
+  };
+  return handleSubmitDaily(new Request('https://test/api/daily/submit', {
+    method: 'POST', headers: { 'CF-Connecting-IP': token === owner ? '192.0.2.99' : '192.0.2.100' },
+    body: JSON.stringify({
+      dailyKey: '2026-12-20', playerSide: 'droplet', engineVer: ENGINE_VER, playerToken: token,
+      nickname, replayDdr1: 'DDR1:' + Buffer.from(JSON.stringify(payload)).toString('base64url'),
+    }),
+  }), env, null, ++submittedAt);
+};
+const first = await read('droplet');
+const hash = db.prepare('SELECT player_token_hash FROM daily_entries WHERE id=?').get(first.id).player_token_hash;
+insert.run('yesterday', ENGINE_VER, 'fleet', hash, 'Legacy', 1500, 500, 'another', 'verified');
+update(first.id, 'verified', now);
+const replay = async id => (await handleGetReplay(new Request('https://test/'), env, id)).json();
+const prev = await replay(first.id);
+assert.equal((await rename('FLEET4', 1)).status, 409);
+assert.deepEqual(await replay(first.id), prev);
+assert.equal((await rename('Pilot-New', 2)).status, 200);
+const queuedAt = submittedAt;
+assert.equal((await read('droplet', 'alltime')).nickname, 'Pilot-New');
+assert.equal((await read('fleet', 'day', '2026-12-13')).nickname, 'Pilot-New');
+assert.equal((await replay(first.id + '_pb')).nickname, 'Pilot-New');
+assert.equal((await rename('Pilot-Final', 500)).status, 200);
+assert.equal((await read('droplet')).escaped, 2);
+assert.equal((await read('fleet', 'alltime')).nickname, 'Pilot-Final');
+assert.equal((await queued(first.id)), true);
+assert.equal(db.prepare('SELECT updated_at FROM daily_entries WHERE id=?').get(first.id).updated_at, queuedAt);
+const retry = await rename('Pilot-New', 2);
+assert.equal((await retry.json()).claimedNickname, 'Pilot-Final');
+assert.equal((await rename('Pilot-Final', 2, other)).status, 400);
+assert.equal((await rename('Pilot-New', 501, other)).status, 201);
+assert.equal((await rename('PILOT-NEW', 0)).status, 409);
+assert.equal((await read('droplet')).nickname, 'Pilot-Final');
+update(first.id, 'review', now + 2000);
+assert.deepEqual(await replay(first.id), { ...prev, nickname: 'Pilot-Final' });
+const shared = await handleGetSharedReplay(new Request('https://test/'), env, null, first.shareCode);
+assert.equal((await shared.json()).nickname, 'Pilot-Final');
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM callsigns WHERE player_token_hash=?').get(hash).n, 1);
+console.log('PASS arena callsigns across dates, sides, prior bests, retries and replay links');
 db.close();
 console.log('PASS arena honors: verified Top 20 on each side, backfill, first entry, displacement and promotion');
