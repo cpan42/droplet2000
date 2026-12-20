@@ -6,29 +6,41 @@
 
 **One probe. Two thousand warships.** In Liu Cixin’s *The Dark Forest*, only two ships escape the Doomsday Battle. Can you save a third?
 
-Pilot the Droplet through the formation or lead the Joint Fleet into deep space. In this single-player browser strategy game, the AI commands the other side in real time. Play in English or Simplified Chinese with a mouse, trackpad or touchscreen. The entire game also runs offline in one HTML file.
+Pick a side and face the AI in a real-time strategy game that runs in your browser. **The battle plays out even if you never issue an order.** The Droplet hunts nearby ships. The fleet scatters, and captains try to escape. A few well-timed orders can change who gets out.
+
+- **The Droplet** · Destroy as many ships as you can. Your top priority is to keep crewed ships from escaping.
+- **Joint Fleet** · Get as many ships as you can across the boundary with their crews alive. Empty hulls don’t count.
 
 [![The Droplet cuts through one row of ships and doubles back along the next](docs/gameplay/return-en.gif)](https://droplet2000.com/)
 
-One long box, two rows of ships. Hit **Space** on the return pass to trigger Silver Dragon. Gameplay shown at 1.9× speed.
+**One drag, one keypress.** Right-drag a box around two rows of ships. The Droplet plots its own route. Hit **Space** on the return pass to trigger a chain reaction with Silver Dragon. *Gameplay shown at 1.9× speed.*
 
-## One battle, two ways to play
+## When do you step in?
 
-### The Droplet · Break the formation
+### The Droplet · Finish the row or chase one ship?
 
-**Right-drag** a narrow box along a row of ships. Release to let the Droplet plot a path through them. A tight box cuts down on detours. Hold **Shift** and draw a second box to queue your next attack.
+The shape of your box matters. A long, narrow selection sends the Droplet straight down a row with fewer detours. Hold **Shift** and draw a second box to queue the next attack.
 
 [![Drag a box along two rows and watch the Droplet sweep back](docs/gameplay/order-en.gif)](docs/gameplay/order-en.gif)
 
-Once the fleet scatters, watch for blue rings. Do you finish the row in front of you or turn back for the crew about to ignite its engines? Even after a ship reaches Ahead Four, you can still intercept it before it escapes. When red lines converge on you, box the opposite flank and press **Q** to dodge.
+Across the formation, a blue ring turns yellow. That ship is about to ignite its engines. Press **E** to delay ignition while you finish the row, then box the ship to give chase. Even at Ahead Four, you can still catch it with **Q** before it crosses the boundary.
 
-### Joint Fleet · Make the Droplet turn back
+### Joint Fleet · Draw the Droplet away
 
-You have about **10 seconds** to study the Droplet’s approach before command unlocks. Right-drag around a large group on one flank to draw it away. Then box a handful of ships on the other flank. Multiple breakout slots let both groups prepare at once. Orders within three seconds draw a faster response while each group still has at least six ships preparing.
+You have about **10 seconds** to watch the Droplet’s approach before command unlocks. Box a large group on one flank to draw it away, then a small group on the other. Each order uses one breakout slot, so both groups can prepare at once.
 
-Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ahead Four, ships accelerate toward the dashed outer ring, **3,200 km** from the center. An escape only counts if the crew survives.
+Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. Ships then engage Ahead Four automatically and race toward the dashed outer ring. If red brackets flash around a fleeing ship, you have up to **0.7 seconds** to press **Q** and interrupt the Droplet’s dash.
 
 [![Watch the rings turn gold, then see EM Brake buy time for the escape](docs/gameplay/escape-en.gif)](docs/gameplay/escape-en.gif)
+
+### From the novel to the game
+
+As in the novel, the Droplet punches straight through warships. Fleet crews must immerse themselves in protective fluid to survive the acceleration of Ahead Four.
+
+The game adds three skills per side. Press **Q** as the Droplet to dash toward a fleeing ship. Press **Q** as the fleet at just the right moment and a salvo stops that same dash.
+
+<details>
+<summary>Controls, skills and SSS grades</summary>
 
 | Key | Droplet | Joint Fleet |
 | --- | --- | --- |
@@ -38,13 +50,13 @@ Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ah
 
 **Going for SSS?** Destroy at least 1,880 ships and let at most two escape as the Droplet, or bring at least 120 ships out alive as the fleet.
 
-### First flight
-
-- **Mouse** · Right-drag to give orders. Time slows while you draw. Pan with the left or middle button, zoom with the wheel and pause with **Esc**.
+- **Desktop** · Right-drag to give orders. Time slows while you draw. Pan with the left or middle button, zoom with the wheel and pause with **Esc**.
 - **Trackpad and touch** · Enable trackpad mode in **Settings** to select with a left-drag. On touchscreens, drag one finger to give orders, use two to pan or zoom and tap a skill to activate it.
 - **Training** · Try a guided battle for each side. Open the **Field manual** for skills and tactics, or pause to browse illustrated tips.
 
-When red brackets appear around a ship, press **Q** to interrupt the incoming Snap. Training pauses at the warning. In a live battle you have up to **0.7 seconds**. The rescue counts when the crew escapes.
+</details>
+
+Play in English or Simplified Chinese with a mouse, trackpad or touchscreen. The whole game also runs offline in a single HTML file.
 
 ## What would you do differently?
 
