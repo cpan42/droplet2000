@@ -6,6 +6,7 @@ const SOURCE_HOSTS = {
   v2ex: ['v2ex.com'],
   zhihu: ['zhihu.com'],
   wechat: ['weixin.qq.com', 'wechat.com'],
+  hn: ['news.ycombinator.com'],
   github: ['github.com'],
   search: ['google.com', 'google.com.hk', 'bing.com', 'baidu.com', 'duckduckgo.com', 'sogou.com', 'search.yahoo.com'],
 };

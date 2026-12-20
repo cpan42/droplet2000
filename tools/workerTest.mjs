@@ -446,7 +446,7 @@ function createMockD1() {
             if (!row) return { meta: { changes: 0 } };
             row.nickname = args[0];
             row.attempts += 1;
-            row.updated_at = args[1];
+            if (row.verify_status !== 'pending') row.updated_at = args[1];
             return { meta: { changes: 1 } };
           }
           if (q.startsWith('UPDATE daily_entries SET verify_status = ?1')) {
@@ -584,6 +584,7 @@ async function runTests() {
   // Health check
   const healthRes = await worker.fetch(new Request('https://droplet2000.com/api/health'), env, dummyCtx);
   assert.equal(healthRes.status, 200);
+  assert.equal((await healthRes.json()).engineVer, ENGINE_VER);
 
   const today = utcDateKey();
   const todaySeed = dailySeedFromKey(today);
@@ -624,6 +625,8 @@ async function runTests() {
   const firstCode = await snapshot(4, 15200);
   assert.notEqual(firstCode, sub1Body.entry.shareCode);
   // Submit Player 1 worse run (escaped=8) -> Best-Only preserves escaped=4
+  const pendingEntry = db._entries.find(r => r.id === sub1Body.entry.id);
+  const queuedAt = pendingEntry.updated_at -= 60000;
   const sub1Worse = await worker.fetch(
     new Request('https://droplet2000.com/api/daily/submit', {
       method: 'POST',
@@ -641,6 +644,7 @@ async function runTests() {
     dummyCtx
   );
   assert.equal(sub1Worse.status, 200);
+  assert.equal(pendingEntry.updated_at, queuedAt);
   const sub1WorseBody = await sub1Worse.json();
   assert.equal(sub1WorseBody.improved, false);
   assert.equal(sub1WorseBody.entry.escaped, 4);
@@ -672,6 +676,7 @@ async function runTests() {
     assert.equal((await reply.json()).escaped, escaped);
   }
   assert.equal(sub1BetterBody.improved, true);
+  assert.ok(pendingEntry.updated_at > queuedAt);
   assert.equal(sub1BetterBody.entry.escaped, 0);
 
   // Submit Player 2 (escaped=2)
@@ -1319,6 +1324,7 @@ async function runTests() {
             mode: 'custom',
             rank: 'SSS',
             active: true,
+            engine: ENGINE_VER, trained: true, savedFlagships: ['quantum', 'bronze'],
             brake: { warnings: 8, interrupts: 3, saved: 2, clouds: 4 },
             score: 18200,
             destroyed: 1820,
@@ -1480,6 +1486,8 @@ async function runTests() {
     assert.ok(rows.some((r) => r.metric === 'geo' && r.dim === 'JP' && r.cnt >= 1));
     assert.ok(rows.some((r) => r.metric === 'ui_action' && r.dim === 'manual_open' && r.cnt >= 1));
 
+    assert.ok(rows.some(r => r.metric === 'journey' && r.dim === 'bal:' + ENGINE_VER + ':f:1:1:178:SSS'));
+    assert.ok(rows.some(r => r.dim === 'ships:' + ENGINE_VER + ':f:1:1:3'));
     const minRows = [...db._metricsMinute.values()];
     assert.ok(minRows.some((r) => r.metric === 'match_start' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'match_end' && r.cnt >= 1));
@@ -1493,6 +1501,42 @@ async function runTests() {
     assert.ok(minRows.some((r) => r.metric === 'geo:JP' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'cli:zh:desktop' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'err:metrics_origin_blocked:403' && r.cnt >= 1));
+
+    const isolated = createMockD1();
+    const writes = [];
+    const fleet = {
+      event: 'match_end', side: 'fleet', active: true, trained: false, rank: 'A',
+      engine: ENGINE_VER, escaped: 12, brake: { warnings: 4, interrupts: 2, saved: 1, clouds: 3 },
+    };
+    const res = await worker.fetch(new Request('https://droplet2000.com/api/metrics', {
+      method: 'POST', body: JSON.stringify({ event: 'batch', items: [
+        { ...fleet, savedFlagships: [] },
+        { ...fleet, savedFlagships: ['quantum','bronze','northern','kunpeng','einstein','ark'] },
+        { ...fleet, active: false, savedFlagships: ['ark', 'ark'] },
+        { ...fleet, engine: undefined, brake: undefined },
+        { ...fleet, engine: 'untrusted', brake: undefined },
+        { ...fleet, side: 'droplet', rank: 'S', escaped: 2, destroyed: 1800, avgDistKm: 105 },
+        { event: 'title_view', visit: { source: 'hn', lang: 'en' } },
+        { event: 'ui_action', action: 'flight_log_open' },
+      ] }),
+    }), { ...env, DB: isolated }, { waitUntil: task => writes.push(task) });
+    assert.equal(res.status, 204);
+    await Promise.all(writes);
+    const hot = Object.fromEntries([...isolated._metricsMinute.values()].map(r => [r.metric, r.cnt]));
+    assert.equal(hot['fleet:brake:0'], 2);
+    assert.equal(hot['fleet:brake:1'], 8);
+    assert.equal(hot['fleet:brake:2'], 4);
+    assert.equal(hot['fleet:brake:3'], 2);
+    assert.equal(hot['fleet:cloud:1'], 6);
+    assert.equal(hot['j:bal:' + ENGINE_VER + ':f:1:0:12:A'], 2);
+    assert.equal(hot['j:bal:' + ENGINE_VER + ':d:1:0:2:S'], 1);
+    assert.equal(hot['j:kms:' + ENGINE_VER + ':d:1:0'], 105);
+    assert.equal(hot['j:ships:' + ENGINE_VER + ':f:1:0:0'], 1);
+    assert.equal(hot['j:ships:' + ENGINE_VER + ':f:1:0:63'], 1);
+    assert.equal(Object.keys(hot).filter(k => k.startsWith('j:ships:')).length, 2);
+    assert.ok(Object.keys(hot).some(k => k.startsWith('aq:visit:hn:')));
+    assert.equal(hot['ui:flight_log_open'], 1);
+    assert.ok(!JSON.stringify(hot).includes('untrusted'));
 
     // Confirm /api/internal/stats is NOT exposed on the public main game Worker
     const noStatsApi = await worker.fetch(new Request('https://droplet2000.com/api/internal/stats'), env, dummyCtx);
