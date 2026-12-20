@@ -16,7 +16,7 @@
 //   double4 : elapsedSec (or request latency / count)
 //   double5 : avgDistKm (or secondary numeric)
 
-import { readBoundedJson, isValidSide, utcDateKey } from './validate.js';
+import { ENGINE_VER, readBoundedJson, isValidSide, utcDateKey } from './validate.js';
 import { normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
@@ -42,6 +42,7 @@ const ALLOWED_UI_ACTIONS = new Set([
   'replay_import',
   'about_open',
   'github_click',
+  'flight_log_open',
 ]);
 const ALLOWED_MODES = new Set(['daily', 'practice', 'custom', 'challenge', 'featured', 'shared', 'local', 'coach']);
 const ALLOWED_RANKS = new Set(['SSS', 'S', 'A', 'B', 'C', 'D']);
@@ -232,7 +233,8 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
         }
         if (r.metric === 'fleet_tactics') {
           for (const [i, n] of [r.cnt, r.sum1, r.sum2, r.sum3].entries()) {
-            if (n) hotSeen.set('fleet:' + r.dim + ':' + i, n);
+            const key = 'fleet:' + r.dim + ':' + i;
+            if (n) hotSeen.set(key, (hotSeen.get(key) || 0) + n);
           }
         }
         // Numeric sums use the same event minute as their denominator.
@@ -482,6 +484,27 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
 const JOURNEY_KEYS = /^(visible|boot:(fast|medium|slow)|fault:(script|promise|replay)|fps:(low|ok)|shared:(land|start|play|watch|challenge)|arena:(open|play|finish|practice|attempt|failed|success|retry)|order:[df]:(early|mid|late)|exit:[df]:(restart|quit):(early|mid|late)|lesson:[df]:(intro|start|tour|reuse|skip|interrupted|assisted|done|play|order|(exit|pass|demo):(arrival|status|skills|optics|map|zoom|pan|row|dragon|flare|chase|dash|return|diversion|breakout|boost|brake|cloud|rescue)))$/;
 const DWELL = /^(play|browse):([0-9]|1[0-9]|2[0-4])$/;
 const row = dim => ({ metric: 'journey', dim });
+// Stable bit assignments for aggregate rescue counts. Never persist a ship name supplied by a client.
+const FLAGSHIPS = ['quantum', 'bronze', 'northern', 'kunpeng', 'einstein', 'ark'];
+function balanceRows(b, side, rank) {
+  if (!side || !rank || b.engine !== ENGINE_VER || typeof b.active !== 'boolean' ||
+      typeof b.trained !== 'boolean' || !Number.isSafeInteger(b.escaped) || b.escaped < 0 || b.escaped > 2000) return [];
+  const cohort = [ENGINE_VER, side[0], +b.active, +b.trained].join(':');
+  // Exact, bounded histogram. Keep the actual rank since SSS also depends on kills.
+  const rows = [row('bal:' + cohort + ':' + b.escaped + ':' + rank)];
+  if (side === 'droplet' && Number.isSafeInteger(b.destroyed) && b.destroyed > 0 &&
+      Number.isSafeInteger(b.avgDistKm) && b.avgDistKm > 0 && b.avgDistKm <= 10000) {
+    rows.push(row('kmn:' + cohort), { metric: 'journey', dim: 'kms:' + cohort, cnt: b.avgDistKm });
+  }
+  const ships = b.savedFlagships;
+  if (side === 'fleet' && Array.isArray(ships) && ships.length <= Math.min(b.escaped, FLAGSHIPS.length) &&
+      new Set(ships).size === ships.length && ships.every(id => FLAGSHIPS.includes(id))) {
+    const mask = ships.reduce((bits, id) => bits | (1 << FLAGSHIPS.indexOf(id)), 0);
+    rows.push(row('ships:' + cohort + ':' + mask));
+  }
+  return rows;
+}
+
 function ingest(request, env, ctx, nowMs, b, country, build) {
   const { event } = b;
   const minute = Math.floor(nowMs / 60000);
@@ -591,6 +614,7 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
           sum3: elapsedSec,
         },
         ...tactics,
+        ...balanceRows(b, side, rank),
       ],
       logFields: { score, destroyed, escaped, elapsedSec, avgDistKm, lang, device },
     });

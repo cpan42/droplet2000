@@ -1156,6 +1156,8 @@ function finishMatch() {
       if (mode === 'daily') journey.signal('arena:finish');
       sendGameplayMetric({
         event: 'match_end',
+        engine: app.world.engineVer,
+        savedFlagships: app.summary.playerSide === 'fleet' ? app.summary.savedFlagships : undefined,
         active: !!match?.active,
         brake: match?.active && match.brake ? {
           ...match.brake,
@@ -1919,7 +1921,7 @@ function formatDateShort(ts) {
 function announceMilestone(id, date) {
   if (!recordMilestone(platform, id, date)) return '';
   if (!$('battles-overlay').classList.contains('hidden')) {
-    renderArchive(platform, t, app.battlesReturnScreen === 'settlement' ? app.careerResult?.earned : [], flightLog.open);
+    renderArchive(platform, t, app.battlesReturnScreen === 'settlement' ? app.careerResult?.earned : [], openFlightLog);
   }
   const medal = medals.find(item => item[0] === id);
   return t.lang === 'en' ? 'Achievement unlocked · ' + medal[3] : '解锁成就 · ' + medal[2];
@@ -2044,7 +2046,7 @@ $('tab-career').onclick = () => selectVaultPage(true);
 $('tab-replays').onclick = () => selectVaultPage(false);
 
 function openBattlesModal(returnScreen = app.screen, archive = false) {
-  renderArchive(platform, t, returnScreen === 'settlement' ? app.careerResult?.earned : [], flightLog.open);
+  renderArchive(platform, t, returnScreen === 'settlement' ? app.careerResult?.earned : [], openFlightLog);
   selectVaultPage(archive);
   $('career-archive').scrollTop = 0;
   trackUiAction('my_battles_open');
@@ -2777,7 +2779,11 @@ const renderSiteLike = initSiteLike(t, acquisition);
 const renderFeedback = initFeedback(t);
 const mixer = createMixer(audio, platform, t, toggleAudioMute);
 const flightLog = createFlightLog(t, audio, titleMotion);
-$('survivor-link').onclick = flightLog.open;
+function openFlightLog() {
+  trackUiAction('flight_log_open');
+  flightLog.open();
+}
+$('survivor-link').onclick = openFlightLog;
 const aboutPage = createAboutPage(t, renderer, audio, titleMotion, isDailyOnlineEnabled());
 $('mix-dialog').addEventListener('close', () => aboutPage.syncAudio());
 window.addEventListener('resize', resizeCanvas);

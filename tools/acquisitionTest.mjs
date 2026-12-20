@@ -11,6 +11,10 @@ assert.equal(resolve('https://reddit.com.attacker.example/'), 'external');
 assert.equal(resolve('https://www.google.com/search?q=secrets'), 'search');
 assert.equal(resolve('https://m.v2ex.com/t/123'), 'v2ex');
 
+assert.equal(resolve('https://news.ycombinator.com/item?id=123'), 'hn');
+assert.equal(resolve('https://news.ycombinator.com.example.org/'), 'external');
+assert.equal(resolve('https://www.ycombinator.com/'), 'external');
+
 const sent = [];
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
   sendBeacon(url, blob) { assert.equal(url, '/api/metrics'); sent.push(blob); return true; },

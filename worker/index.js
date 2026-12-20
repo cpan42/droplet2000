@@ -1,5 +1,6 @@
 // Cloudflare Worker entrypoint for droplet2000.com (Daily Battle API + Shareable Battle Links + Static Assets).
 
+import { ENGINE_VER } from './validate.js';
 import { handleFeedback } from './feedback.js';
 import { handleSiteLikes } from './likes.js';
 import {
@@ -122,7 +123,7 @@ export default {
       }
 
       if (pathname === '/api/health' && request.method === 'GET') {
-        return jsonResponse({ ok: true, service: 'droplet2000-daily' });
+        return jsonResponse({ ok: true, service: 'droplet2000-daily', engineVer: ENGINE_VER });
       }
 
       return jsonResponse({ error: 'Not Found' }, { status: 404 });

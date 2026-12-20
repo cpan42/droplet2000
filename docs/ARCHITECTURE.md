@@ -77,6 +77,10 @@ Apply [migration 0009](../migrations/0009_verified_bests.sql) to D1 before updat
 
 Active, completed Fleet matches include counts in `match_end`. The daily `fleet_tactics` row for `brake` records matches, actionable warnings, interrupts and rescued ships in that order. The `cloud` row records matches and Cloud Blackout casts. Minute keys are `fleet:brake:0..3` and `fleet:cloud:0..1`. Count one warning per Snap and one rescue per crewed ship that escaped. Training, AI demos and replays are excluded.
 
+Versioned finishes include the engine, side, input and training flags, escape count and actual rank. The Worker aggregates escape counts and records a six-bit crewed flagship rescue mask for Fleet games. One game can qualify for both rescue achievements. Opening the flight log is a separate UI action. Hacker News referrals use the host `news.ycombinator.com`. The client sends only the source category and ignores URL tags.
+
+While a daily replay is pending, `updated_at` tracks when that replay entered the queue. A lower score does not reset the clock. The health endpoint reports the active verification engine.
+
 [Page timing](../src/core/journey.js) accumulates visible time per page load across menus, training, battles and replays. Hiding or leaving the page saves the current bucket. Each visible interval schedules a checkpoint after one minute, then every five minutes. Restoring the page keeps accumulated visible time and restarts the checkpoint timer. Measurements stop after 24 hours from first visibility. Abrupt termination can lose the last interval. Starting a match moves that page into the played group.
 
 [First match](../src/core/firstMatch.js) groups outcomes by homepage arrival. Only accepted commands count as activation. Completion, completion with input, opening the report and starting again are separate marks. Formal match activity, training and diagnostics use event time. Returns are grouped by the minute of the first observed formal start on this browser. Another formal start on UTC day one or seven qualifies. No persistent visitor identifier is used.

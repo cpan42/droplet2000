@@ -877,7 +877,10 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     } else {
       improved = false;
       await env.DB.prepare(
-        `UPDATE daily_entries SET nickname = ?1, attempts = attempts + 1, updated_at = ?2 WHERE id = ?3`
+        // Pending updated_at is the enqueue time of this exact replay. A weaker run
+        // changes the nickname/attempts but must not restart its verification clock.
+        `UPDATE daily_entries SET nickname = ?1, attempts = attempts + 1,
+          updated_at = CASE WHEN verify_status = 'pending' THEN updated_at ELSE ?2 END WHERE id = ?3`
       )
         .bind(nickname, nowMs, existing.id)
         .run();
@@ -1033,7 +1036,7 @@ export async function handleInternalPending(request, env, url) {
             exact_ticks, action_count, replay_ddr1, replay_hash, created_at, updated_at
      FROM daily_entries
      WHERE verify_status = 'pending' AND engine_ver = ?1
-     ORDER BY created_at ASC
+     ORDER BY updated_at ASC, id ASC
      LIMIT ?2`
   )
     .bind(ENGINE_VER, limit)
