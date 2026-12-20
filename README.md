@@ -11,9 +11,9 @@ Take on the AI in a lightweight, single-player RTS that runs in your browser. **
 - **The Droplet** · Cut through rows of ships and break off to intercept anyone about to launch. Let as few crewed ships escape as possible.
 - **Joint Fleet** · Launch groups on different flanks, draw the Droplet away and get as many crews out alive as you can. Empty hulls don’t count.
 
-[![The Droplet cuts through one row of ships and doubles back along the next](docs/gameplay/return-en.gif)](https://droplet2000.com/)
+[![The Droplet tears through a row of ships. The view pulls back to show the fleet breaking out on the opposite flank.](docs/gameplay/return-en.gif)](https://droplet2000.com/)
 
-Box two rows of ships. As the Droplet doubles back through the wreckage, press **Space** to ignite the debris with Silver Dragon and set off a chain reaction. *Gameplay shown at 1.9× speed.*
+Watch the left flank as the camera pulls back. On the right, **Cloud Blackout** blinds the Droplet, giving *Bronze Age* and two other ships time to escape.
 
 ## Controls and skills
 

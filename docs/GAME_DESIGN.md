@@ -125,7 +125,7 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 | C | At least 78% contained | A living escape or a lifeboat rescue |
 | D | Otherwise | Otherwise |
 
-[Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time and earlier submission. Rankings and letter grades serve different purposes.
+[Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time. Remaining ties favor the entry created first, then the lower entry ID. Improving a daily best keeps the original entry’s creation time. Rankings and letter grades serve different purposes.
 
 Both daily and all-time standings are scoped to the current engine version (V5.6).
 
