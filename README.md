@@ -4,59 +4,98 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Download the offline game](https://github.com/cpan42/droplet2000/raw/refs/heads/main/dist/index.html)
 
-**One probe. Two thousand warships.** In Liu Cixin’s *The Dark Forest*, only two ships escape the Doomsday Battle. Can you save a third?
+**One probe. Two thousand warships.** In Liu Cixin’s *The Dark Forest*, only two ships escape the Doomsday Battle. Can you intercept those last two ships or save a third?
 
-Pilot the Droplet through the formation or lead the Joint Fleet into deep space. In this single-player browser strategy game, the AI commands the other side in real time. Play in English or Simplified Chinese with a mouse, trackpad or touchscreen. The entire game also runs offline in one HTML file.
+Take on the AI in a lightweight, single-player RTS that runs in your browser. **Draw a box around a group of ships to hunt them down or send them to safety.**
 
-[![The Droplet and Joint Fleet at the faction selection screen](docs/screenshots/title-en.jpg)](https://droplet2000.com/)
+- **The Droplet** · Cut through rows of ships and break off to intercept anyone about to launch. Let as few crewed ships escape as possible.
+- **Joint Fleet** · Launch groups on different flanks, draw the Droplet away and get as many crews out alive as you can. Empty hulls don’t count.
 
-## One battle, two ways to play
+[![The Droplet cuts through one row of ships and doubles back along the next](docs/gameplay/return-en.gif)](https://droplet2000.com/)
 
-### The Droplet · Break the formation
+Box two rows of ships. As the Droplet doubles back through the wreckage, press **Space** to ignite the debris with Silver Dragon and set off a chain reaction. *Gameplay shown at 1.9× speed.*
 
-**Right-drag** a narrow box along a row of ships. Release to let the Droplet plot a path through them. A tight box cuts down on detours. Hold **Shift** and draw a second box to queue your next attack.
+## Controls and skills
 
-Once the fleet scatters, watch for blue rings. Do you finish the row in front of you or turn back for the crew about to ignite its engines? Even after a ship reaches Ahead Four, you can still intercept it before it escapes. When red lines converge on you, box the opposite flank and press **Q** to dodge.
+**Hold the right mouse button and drag.** Time slows as you draw. Release to send the Droplet after the selected ships or order them to break out.
 
-### Joint Fleet · Make the Droplet turn back
-
-You have about **10 seconds** to study the Droplet’s approach before command unlocks. Right-drag around a large group on one flank to draw it away. Then box a handful of ships on the other flank. Multiple breakout slots let both groups prepare at once. Orders within three seconds draw a faster response while each group still has at least six ships preparing.
-
-Blue rings show Deep-Sea preparation. Yellow rings count down to ignition. At Ahead Four, ships accelerate toward the dashed outer ring, **3,200 km** from the center. An escape only counts if the crew survives.
+In the novel, crews must immerse themselves in protective fluid to survive the acceleration of Ahead Four. In the game, **blue rings** show Deep-Sea preparation and **yellow rings** count down to ignition. Each side gets three skills to influence that race.
 
 | Key | Droplet | Joint Fleet |
 | --- | --- | --- |
-| **Q** | **Apex Snap** · Dash to intercept a target | **EM Brake** · Fire a slowing salvo. Press when red brackets flash around a fleeing ship to interrupt a Snap |
-| **E** | **Deep-Sea Flare** · Reveal ships in preparation and delay ignition | **Overpressure** · Speed up preparation and ignition across all breakout groups |
-| **Space** | **Silver Dragon** · Accelerate and ignite debris in dense formations | **Cloud Blackout** · Sacrifice ships to break the Droplet’s lock and briefly blind it |
+| **Q** | **Apex Snap**<br>Dash to intercept | **EM Brake**<br>Slow the Droplet or interrupt a dash |
+| **E** | **Deep-Sea Flare**<br>Expose ships and delay launch | **Overpressure**<br>Clear stalls and speed up launches |
+| **Space** | **Silver Dragon**<br>Speed up and ignite debris | **Cloud Blackout**<br>Sacrifice ships to break the Droplet’s lock and blind it |
 
-**Going for SSS?** Destroy at least 1,880 ships and let at most two escape as the Droplet, or bring at least 120 ships out alive as the fleet.
+Droplet skills cost propulsion energy. Fleet skills cost command power. As the Fleet, you start with 50 power. Do you spend 35 on **Overpressure** to speed up both flanks, or save all 50 for **Cloud Blackout** when the Droplet closes in?
 
-### First flight
+New here? Start with **Training** in the main menu. Each side has a guided battle. Pause during play to open the **Field manual**.
 
-- **Mouse** · Right-drag to give orders. Time slows while you draw. Pan with the left or middle button, zoom with the wheel and pause with **Esc**.
-- **Trackpad and touch** · Enable trackpad mode in **Settings** to select with a left-drag. On touchscreens, drag one finger to give orders, use two to pan or zoom and tap a skill to activate it.
-- **Training** · Try a guided battle for each side. Open the **Field manual** for skills and tactics, or pause to browse illustrated tips.
+<details>
+<summary>Camera, trackpad and touch controls</summary>
 
-When red brackets appear around a ship, press **Q** to interrupt the incoming Snap. Training pauses at the warning. In a live battle you have up to **0.7 seconds**. The rescue counts when the crew escapes.
+- **Mouse** · Right-click for a quick order. Pan with the left or middle button, zoom with the wheel and pause with **Esc**.
+- **Trackpad** · Enable trackpad mode in **Settings**. Left-drag to give orders and hold **Alt** while dragging to pan.
+- **Touch** · Drag one finger to give orders, use two to pan or zoom and tap a skill to activate it.
 
-| Practice a rescue | Review the Fleet breakout |
+</details>
+
+## Tactics in action
+
+The Droplet plots its route inside the box. Ships launch as soon as they’re ready. Both sides keep fighting between orders. While one group is moving, you can line up your next box.
+
+### The Droplet · Sweep a row, then break off for the intercept
+
+Aim for an S-grade speed boost by drawing a long, narrow box around at least 12 ships in a row. While the Droplet sweeps that row, hold **Shift** and draw a second box to queue the next attack.
+
+[![Drag a box along two rows and watch the Droplet sweep back](docs/gameplay/order-en.gif)](docs/gameplay/order-en.gif)
+
+On the far flank, a blue ring turns yellow. Press **E** to delay ignition, finish the nearby ships and box the distant target. Even if it reaches Ahead Four, you can still press **Q** to catch it before it escapes.
+
+### Joint Fleet · Draw the Droplet to one flank and launch from the other
+
+Watch where the Droplet strikes during the first **10 seconds**. When command unlocks, box about 20 ships on that flank as a diversion, then five on the other. Press **E** while both groups are preparing to speed them up together.
+
+[![Watch the rings turn gold, then see EM Brake buy time for the escape](docs/gameplay/escape-en.gif)](docs/gameplay/escape-en.gif)
+
+The Droplet doubles back. Red brackets flash around a fleeing ship. You have up to **0.7 seconds** to press **Q** and interrupt the dash. Use the time you’ve bought to launch another breakout.
+
+You start with **three breakout slots** and gain a **fourth** late in the battle. Each box uses one slot until every ship in it has launched or been destroyed. Look for gold ticks next to the power bar to see how many slots are free.
+
+## Battle reports, replays and Daily Arena
+
+**Going for SSS?** As the Droplet, destroy at least 1,880 ships and let at most two crewed ships escape. As the Fleet, get at least 120 ships out with their crews alive.
+
+| Hunt chart · Trace the attack | Breakout chart · Filter by fleet |
 | --- | --- |
-| [![Red brackets mark a ship under threat during EM Brake training](docs/screenshots/battle-en.jpg)](docs/screenshots/battle-en.jpg) | [![A Fleet report showing escape routes, survivors and command highlights](docs/screenshots/report-en.jpg)](docs/screenshots/report-en.jpg) |
-
-## What would you do differently?
+| [![The hunt chart draws the path and marks the named ships](docs/gameplay/chart-en.gif)](docs/gameplay/chart-en.gif) | [![The breakout chart highlights Asian, North American and European escape routes in turn](docs/gameplay/routes-en.gif)](docs/gameplay/routes-en.gif) |
 
 - **Compare your tactics with the AI.** Choose **Watch AI play this battle** on the results screen. The AI plays your side on the same seed. See where it switched targets or when it opened a second breakout.
-- **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 224 ships in the other.
+- **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 203 ships in the other.
 - **Challenge a friend.** Keep up to 24 replays locally, watch at 1× to 8× speed and import or export recordings. Share a replay link online so a friend can watch and try the same opening.
 - **Daily Arena.** Everyone gets the same seed at midnight UTC. Each side has daily and all-time standings. The server verifies submissions by replaying them. Yesterday’s battle stays open for practice.
 - **Achievements and secrets.** Chase personal bests and unlock 24 achievements. Look for *Bronze Age* and *Quantum* in the same row near a corner of the formation. Can you get both crews out alive?
 
 **Sharing a run** from a report or My battles creates a link to that recording. Arena links follow the player's best run for that day and side. If browser storage is full or disabled, export the replay as JSON before leaving.
 
+## How play style affects escapes
+
+We simulated **1,056 battles** in V5.6. We tested four play styles on each side, using scripts to play the same 132 openings against the standard AI. Both columns show **average crewed escapes per battle**.
+
+| Play style | As Droplet ↓ | As Fleet ↑ |
+| --- | ---: | ---: |
+| No orders | 252.68 | 0.31 |
+| Casual | 167.67 | 8.74 |
+| Skilled | 41.05 | 21.50 |
+| Master | 5.52 | 100.75 |
+
+The fleet saved at least three ships in **6 of 132** battles on its own and **105 of 132** with casual orders. On the other side, the master Droplet held escapes to two or fewer in **56 of 132** battles.
+
+[How the scripts play, medians and full results](docs/GAME_DESIGN.md#v56-balance-benchmark)
+
 ## Play offline or build from source
 
-Save [dist/index.html](dist/index.html) and open it in a browser. Rankings, short replay links and feedback require the online service.
+Play in English or Simplified Chinese. Save [dist/index.html](dist/index.html) and open it in a browser. Rankings, short replay links and feedback require the online service.
 
 The game runs a deterministic 60 Hz simulation in vanilla JavaScript. Canvas 2D draws the ships, starfields and explosions. Web Audio synthesizes the music and sound effects. A seed and a timed command log reproduce the battle. The offline build needs no external assets or runtime packages.
 

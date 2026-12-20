@@ -27,12 +27,13 @@ flowchart TD
 | --- | --- |
 | Screen transitions, keyboard, fixed-step accumulator | [main.js](../src/main.js), [DOM](../src/index.html), [styles](../src/style.css) |
 | Battlefield gestures and status | [Pointer handling](../src/ui/battlePointer.js), [HUD and skills](../src/ui/battleHud.js) |
+| Report and highlights | [Debrief](../src/ui/debrief.js), [star charts](../src/render/reportChart.js), [clip selection](../src/core/highlights.js), [checkpoints](../src/core/clipCheckpoints.js) |
 | Playback and export | [Playback controls](../src/ui/replayControls.js), [replay sharing](../src/ui/replaySharing.js) |
 | Daily Arena | [Leaderboard and submission](../src/ui/dailyArena.js), [verification widget](../src/ui/turnstile.js) |
 | State transitions, energy, scoring | [world.js](../src/core/world.js), [spatial index](../src/core/spatial.js), [deterministic math](../src/core/detMath.js) |
 | Opponents and same-seed demonstrations | [Droplet AI](../src/ai/dropletAI.js), [Fleet AI](../src/ai/fleetAI.js), [coach](../src/ai/masterCoach.js) |
 | Rendering and camera | [renderer](../src/render/renderer.js), [camera](../src/render/camera.js), [effects](../src/render/fx.js) |
-| Training, manual and pause tips | [training](../src/ui/training.js), [manual](../src/ui/fieldManual.js), [tips](../src/ui/pauseNotes.js) |
+| Training, manual and pause tips | [training](../src/ui/training.js), [manual](../src/ui/fieldManual.js), [pause controls](../src/ui/pauseTips.js), [tip content](../src/ui/pauseNotes.js) |
 | Language and attribution | [dictionary](../src/core/i18n.js), [quotes](../src/config/quotes.js), [credits](../src/config/credits.js) |
 | Career, persistence and reports | [career](../src/core/career.js), [platform](../src/core/platform.js), [report store](../src/core/reportStore.js) |
 
@@ -52,13 +53,13 @@ Only keys referenced exclusively by literal `t.t` calls can be shortened. Exclud
 | `make build` | Tracked `dist/index.html` | Inline CSS and JS, no network dependency |
 | `make build-site` | Ignored `site-dist/` | Online configuration, metadata, headers, favicon and social image |
 
-Screenshots in `docs/` only appear in documentation. The production page permits the Turnstile loader. The offline game has no loader. The site build uses `SITE_ORIGIN` and `TURNSTILE_SITEKEY` for public values.
+Screenshots and gameplay GIFs in `docs/` are documentation assets. Neither build includes them. The site build uses `SITE_ORIGIN` for canonical and social links and `TURNSTILE_SITEKEY` for the challenge widget. It also sets `window.__DROPLET_REPO_URL__` in [the build script](../tools/build.mjs). A nonempty URL enables the GitHub button and About link. Check the destination while signed out before publishing. The offline build omits the site configuration and Turnstile loader.
 
 The [site header template](../site/_headers) allows the two inline scripts by their SHA-256 hashes. Build the HTML and headers together. Changes to either script, including whitespace and site configuration, change the hashes. [Replay links](../worker/replays.js) pass the code in a meta tag and preserve the asset policy. The page allows Turnstile scripts and frames, the Cloudflare Web Analytics script injected at the edge, same-origin API calls, Blob workers for reports and inline styles for the HUD. Use `make test-worker-local` to check the policy on the home page, valid shares and missing shares.
 
 ## Online boundary
 
-[worker/index.js](../worker/index.js) routes requests using [wrangler.jsonc](../wrangler.jsonc). Static files are served through `ASSETS`. D1 uses `DB` and the ordered [SQL migrations](../migrations). Use `make dev-worker` with Wrangler for local integration. The local configuration and D1 state are separate from production.
+[worker/index.js](../worker/index.js) routes requests using [wrangler.jsonc](../wrangler.jsonc). Static files are served through `ASSETS`. D1 uses `DB` and the ordered [SQL migrations](../migrations). With `wrangler` on your PATH, `make dev-worker` builds the site, applies the migrations to local D1 and starts the development server. `make test-worker-local` performs the same setup and runs the [integration suite](../tools/workerLocalE2E.mjs) on port 8791. Both use [local bindings](../wrangler.local.jsonc).
 
 | Route | Role |
 | --- | --- |
@@ -68,7 +69,7 @@ The [site header template](../site/_headers) allows the two inline scripts by th
 | `/api/internal/pending`, `/api/internal/verify-results` | Authenticated queue used by the [scheduled verifier](../tools/verifyDailyReplays.mjs) |
 | `/api/health` | Service readiness |
 
-The scheduled workflow runs every 15 minutes and skips verification when its admin secret is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.
+The [verification workflow](../.github/workflows/verify-daily.yml) is scheduled every 15 minutes. It requests up to four batches of 25 submissions per run and skips verification when `VERIFY_ADMIN_TOKEN` is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.
 
 Apply [migration 0009](../migrations/0009_verified_bests.sql) to D1 before updating the Worker and verifier. The daily board shows provisional improvements. The Hall of Fame uses `daily_verified` to keep the previous verified replay available. Verdicts must match the row ID, replay hash, active engine and pending status. Jobs missing a hash leave the run for the next pass. Approval retires the prior run and rejection restores it.
 
@@ -76,8 +77,13 @@ Apply [migration 0009](../migrations/0009_verified_bests.sql) to D1 before updat
 
 Active, completed Fleet matches include counts in `match_end`. The daily `fleet_tactics` row for `brake` records matches, actionable warnings, interrupts and rescued ships in that order. The `cloud` row records matches and Cloud Blackout casts. Minute keys are `fleet:brake:0..3` and `fleet:cloud:0..1`. Count one warning per Snap and one rescue per crewed ship that escaped. Training, AI demos and replays are excluded.
 
-[Page timing](../src/core/journey.js) accumulates visible time per page load across menus, training, battles and replays. A visibility change or page exit saves the current bucket. A checkpoint runs after one visible minute and every five minutes thereafter. Restoring a page resumes its clock. Measurements stop after 24 hours from first visibility. Abrupt termination can lose the last interval. Starting a match moves that page into the played group.
+[Page timing](../src/core/journey.js) accumulates visible time per page load across menus, training, battles and replays. Hiding or leaving the page saves the current bucket. Each visible interval schedules a checkpoint after one minute, then every five minutes. Restoring the page keeps accumulated visible time and restarts the checkpoint timer. Measurements stop after 24 hours from first visibility. Abrupt termination can lose the last interval. Starting a match moves that page into the played group.
 
 [First match](../src/core/firstMatch.js) groups outcomes by homepage arrival. Only accepted commands count as activation. Completion, completion with input, opening the report and starting again are separate marks. Formal match activity, training and diagnostics use event time. Returns are grouped by the minute of the first observed formal start on this browser. Another formal start on UTC day one or seven qualifies. No persistent visitor identifier is used.
 
-[Telemetry](../worker/telemetry.js) accepts individual events and envelopes of up to eight items within 4096 bytes. Both use existing minute and UTC day tables. Only the online build enables client telemetry. DNT and GPC disable it. For QA, set `window.__DROPLET_NO_METRICS__ = true` before initialization. Run `make check` and verify both build targets after changes.
+[Telemetry](../worker/telemetry.js) accepts individual events and envelopes of up to eight items within 4096 bytes. Both use existing minute and UTC day tables. Only the online build enables client telemetry. DNT and GPC disable it. For QA, set `window.__DROPLET_NO_METRICS__ = true` before initialization.
+
+## Verifying changes
+
+- Run `make check` to rebuild the offline HTML and test the source and bundled replays. Run `make build-site` separately to check the online build.
+- After engine or UI changes, run `make playtest` in desktop and mobile Chrome viewports. Review [both master recordings](REPLAY_SYSTEM.md#regression-fixtures), both training paths, first-match hints, demonstrations and the Field manual. Compare the seed, result, highlight timing, controls and HUD with the current game. Refresh affected examples and keep older replay fixtures.
