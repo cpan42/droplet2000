@@ -121,6 +121,13 @@ The [regression baseline](../tools/balance-baseline.json) locks five scenarios. 
 
 ## V5.6 balance benchmark
 
+The [player scripts](../tools/ceilingBench.mjs) vary how often they assess the battle and which tactics they use. The opposing AI stays on normal difficulty. The intervals below are in simulation time. A check can result in several commands or none.
+
+- **No orders** (`afk`) leaves the Droplet to hunt nearby targets or fleet captains to attempt their own breakouts.
+- **Casual** checks every 6 seconds as the Droplet and every 4 seconds as the fleet. It favors nearby clusters or up to two manual breakout groups.
+- **Skilled** checks every 2 seconds as the Droplet and every 1.5 seconds as the fleet. It prioritizes imminent escapes or spreads breakout groups across the available slots.
+- **Master** uses the [in-game AI coach](../src/ai/masterCoach.js). It checks every 0.35 seconds as the Droplet and every 0.75 seconds as the fleet.
+
 Run [the comparison](../tools/balanceCompare.mjs) with `node tools/balanceCompare.mjs 132` and select V5.6. Each row covers AUD-001 through AUD-132. Fewer crewed escapes are better for the Droplet, more for the Fleet. Ranks are counts. The master Droplet allowed at most two crewed escapes in 56 of 132 games.
 
 | Profile | Mean duration | Crewed escapes, mean / median | Mean score | Ranks |

@@ -15,6 +15,21 @@ Pick a side and face the AI in a real-time strategy game that runs in your brows
 
 **One drag, one keypress.** Right-drag a box around two rows of ships. The Droplet plots its own route. Hit **Space** on the return pass to trigger a chain reaction with Silver Dragon. *Gameplay shown at 1.9× speed.*
 
+## How many ships get away?
+
+We simulated **1,056 battles** in V5.6. We tested four play styles on each side, using scripts to play the same 132 openings against the standard AI. Both columns show **average crewed escapes per battle**.
+
+| Play style | As Droplet ↓ | As Fleet ↑ |
+| --- | ---: | ---: |
+| No orders | 252.68 | 0.31 |
+| Casual | 167.67 | 8.74 |
+| Skilled | 41.05 | 21.50 |
+| Master | 5.52 | 100.75 |
+
+The fleet saved at least three ships in **6 of 132** battles on its own and **105 of 132** with casual orders. On the other side, the master Droplet held escapes to two or fewer in **56 of 132** battles.
+
+[How the scripts play, medians and full results](docs/GAME_DESIGN.md#v56-balance-benchmark)
+
 ## When do you step in?
 
 ### The Droplet · Finish the row or chase one ship?
