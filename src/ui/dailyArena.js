@@ -17,7 +17,7 @@ import {
 import { paintArenaScene } from '../render/arena.js';
 import { showArenaRules, showCallsignDirectory, formatUtcCountdown, renderDailyBoardModal, renderDailyStreakBar } from './dailyModal.js';
 import { $ } from './dom.js';
-import { createTurnstileController } from './turnstile.js';
+import { acquireTurnstileToken } from './turnstile.js';
 
 // Own the leaderboard, callsign, submission and verification widget for one page.
 export function createDailyArena({
@@ -197,24 +197,14 @@ export function createDailyArena({
     }
   }
 
-  const dailyTurnstile = createTurnstileController('daily-turnstile-slot', 'daily_submit', {
-    removeOnReset: false,
-    onInteractiveChange(isInteractive, waiting) {
-      if (isInteractive && waiting) {
-        const statusEl = $('daily-submit-status');
-        statusEl.textContent = t.t('dailySubmitVerifyPrompt');
-        statusEl.classList.remove('hidden', 'err', 'ok');
-      }
-    },
-  });
-
-  function ensureDailyTurnstileRendered() {
-    dailyTurnstile.ensureRendered();
-  }
+  let submittingRecord = null;
 
   async function handleDailyScoreSubmit() {
     if (app.archivedReport || !app.dailyMatchKey || !app.lastSavedRecord || !app.summary || app.dailySubmitted) return;
     const record = app.lastSavedRecord;
+    if (submittingRecord === record) return;
+    const dailyKey = app.dailyMatchKey;
+    const isCurrent = () => app.lastSavedRecord === record && app.dailyMatchKey === dailyKey;
     const nickInput = $('inp-daily-nick');
     const statusEl = $('daily-submit-status');
     const subBtn = $('btn-daily-submit');
@@ -237,25 +227,19 @@ export function createDailyArena({
     statusEl.classList.add('hidden');
 
     journey.signal('arena:attempt');
-    let tokenConsumed = false;
+    submittingRecord = record;
     try {
-      const { token: turnstileToken, cancelled } = await dailyTurnstile.acquireToken();
-      if (app.lastSavedRecord !== record) return;
-      if (cancelled) {
-        subBtn.disabled = false;
-        subBtn.textContent = t.t('dailySubmitBtn');
-        return;
-      }
+      const turnstileToken = await acquireTurnstileToken($('daily-turnstile-slot'), 'daily_submit');
+      if (!isCurrent()) return;
       if (getTurnstileSitekey() && !turnstileToken) {
         const err = new Error('turnstile_timeout');
         err.code = 'TURNSTILE_FAILED';
         err.status = 403;
         throw err;
       }
-      tokenConsumed = Boolean(turnstileToken);
-      const replayDdr1 = encodeReplayToShareCode(app.lastSavedRecord);
+      const replayDdr1 = encodeReplayToShareCode(record);
       const res = await submitDailyScore(platform, {
-        dailyKey: app.dailyMatchKey,
+        dailyKey,
         playerSide: app.summary.playerSide,
         nickname,
         autoNickname,
@@ -263,7 +247,7 @@ export function createDailyArena({
         turnstileToken,
       });
       journey.signal('arena:success');
-      if (app.lastSavedRecord !== record) return;
+      if (!isCurrent()) return;
       app.dailySubmitted = true;
       const finalName = res.claimedNickname || res.entry?.nickname || nickname;
       syncDailyCallsignUI(true);
@@ -276,13 +260,12 @@ export function createDailyArena({
       statusEl.classList.add('ok');
       $('btn-daily-open-board').classList.remove('hidden');
     } catch (err) {
-      if (app.lastSavedRecord !== record) return;
+      if (!isCurrent()) return;
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
       journey.signal('arena:failed');
       const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
       const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
-      if (isTurnstile) tokenConsumed = true;
       statusEl.textContent = isTaken
         ? t.t('dailySubmitTakenErr')
         : isTurnstile
@@ -292,7 +275,7 @@ export function createDailyArena({
       statusEl.classList.add('err');
       if (isTaken) nickInput.focus();
     } finally {
-      if (tokenConsumed) dailyTurnstile.consumeCleanup();
+      if (submittingRecord === record) submittingRecord = null;
     }
   }
 
@@ -342,6 +325,5 @@ export function createDailyArena({
     renderCurrentDailyBoard,
     openDailyModal,
     closeDailyModal,
-    ensureDailyTurnstileRendered,
   };
 }

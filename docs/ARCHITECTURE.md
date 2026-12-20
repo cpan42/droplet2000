@@ -55,6 +55,8 @@ Only keys referenced exclusively by literal `t.t` calls can be shortened. Exclud
 
 Screenshots and gameplay GIFs in `docs/` are documentation assets. Neither build includes them. The site build uses `SITE_ORIGIN` for canonical and social links and `TURNSTILE_SITEKEY` for the challenge widget. It also sets `window.__DROPLET_REPO_URL__` in [the build script](../tools/build.mjs). A nonempty URL enables the GitHub button and About link. Check the destination while signed out before publishing. The offline build omits the site configuration and Turnstile loader.
 
+Configure the site key in **Invisible** mode in Cloudflare. The client requests a fresh token on each submission. Worker Siteverify checks the token before accepting a score. Replay verification runs separately.
+
 The [site header template](../site/_headers) allows the two inline scripts by their SHA-256 hashes. Build the HTML and headers together. Changes to either script, including whitespace and site configuration, change the hashes. [Replay links](../worker/replays.js) pass the code in a meta tag and preserve the asset policy. The page allows Turnstile scripts and frames, the Cloudflare Web Analytics script injected at the edge, same-origin API calls, Blob workers for reports and inline styles for the HUD. Use `make test-worker-local` to check the policy on the home page, valid shares and missing shares.
 
 ## Online boundary

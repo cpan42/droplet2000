@@ -55,6 +55,8 @@ flowchart TD
 
 `docs/` 中的截图与实战 GIF 只用于文档，两种构建均不包含这些文件。站点构建使用 `SITE_ORIGIN` 生成规范网址与社交分享链接，使用 `TURNSTILE_SITEKEY` 配置验证组件。[构建脚本](../tools/build.mjs)还会写入 `window.__DROPLET_REPO_URL__`，该值非空时启用首页 GitHub 按钮和「关于」页仓库链接。发布前请用未登录的浏览器验证目标地址。离线版不注入站点配置，也不加载 Turnstile。
 
+在 Cloudflare 将站点密钥对应的组件设为 **Invisible** 模式。客户端每次提交成绩时申请新令牌，Worker 通过 Siteverify 校验后才接受成绩。录像验算独立进行。
+
 [站点响应头模板](../site/_headers)用 SHA-256 哈希允许两个内联脚本。HTML 和响应头应一起构建，脚本空白或站点配置变化都会改变哈希。[录像分享页](../worker/replays.js)通过 meta 标签传递分享码并保留静态页策略。策略允许 Turnstile 脚本与框架、Cloudflare 在边缘注入的访问统计脚本、同源 API、战报所需的 Blob Worker 和战斗面板需要的内联样式。运行 `make test-worker-local` 可检查首页、有效及失效分享页的策略。
 
 ## 在线服务

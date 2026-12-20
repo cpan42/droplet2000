@@ -39,6 +39,7 @@ test:
 	node tools/careerTest.mjs
 	node tools/fleetReportTest.mjs
 	node tools/arenaTest.mjs
+	node tools/dailySubmitTest.mjs
 	node tools/audioTest.mjs
 
 ## Apply local D1 migrations and run real Wrangler local E2E test

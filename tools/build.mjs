@@ -299,6 +299,10 @@ if (!isSiteMode) {
       : []),
   ].join('\n');
 
+  if (turnstileSitekey) {
+    html = html.replace('id="t-turnstile-privacy"',
+      'id="t-turnstile-privacy" href="https://www.cloudflare.com/turnstile-privacy-policy/"');
+  }
   const siteHtml = html.replace('</head>', () => `${metaTags}\n</head>`);
   fs.rmSync(siteDistDir, { recursive: true, force: true });
   fs.mkdirSync(siteDistDir, { recursive: true });
