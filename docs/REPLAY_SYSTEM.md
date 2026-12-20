@@ -7,7 +7,7 @@ The portable recording is a sequence of player commands. The battle report and i
 ## From input to playback
 
 1. [dispatchPlayerAction](../src/core/replay.js) normalizes inputs before executing them. It appends `[world.tick, code, ...args]` only if execution did not return `false`. Coordinates use integer world units.
-2. Initialize the same seed, faction and difficulty through [createReplayWorldInstance](../src/core/battleReport.js). Fleet playback restores the starting squad selection.
+2. Restore the recorded engine version, seed, faction and difficulty through [createReplayWorldInstance](../src/core/battleReport.js). Fleet playback restores the starting squad selection.
 3. Apply all commands due at a tick in their original order **before** advancing the simulation. Recompute the opposing AI. Keep the [logic and effects random streams](../src/core/rng.js) separate. Use [deterministic math](../src/core/detMath.js) for simulation operations that need it.
 4. At the end, compare the computed result with the stored summary. Changing frame rate, camera, visual effects or UI language must never change a battle outcome.
 
@@ -29,9 +29,11 @@ The recording’s `engineVer` (`ev` in DDR1) selects the flagship layout. V5.0 a
 
 Fleet replays through V5.2 retain the original 4.5/5.5 s cloud and impact extensions. Since V5.3 a fixed 4/5 s timer starts at first impact.
 
-V5.4 and later record fleet Q as H. Replay reconstructs the 0.7 s interrupt window from relative motion. Only a confirmed crewed escape can produce a Clutch Rescue highlight. Fleet Q in V5.3 and earlier recordings retains its critical-hit requirement.
+The Fleet Q command kept its `H` code when precision braking arrived in V5.4. From that version onward, playback reconstructs the interrupt window of up to 0.7 s from relative motion. Only a confirmed crewed escape can produce a Clutch Rescue highlight. Fleet Q in V5.3 and earlier recordings retains its critical-hit requirement.
 
-Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reconstruction defaults missing versions to 1 and verifies the original score. Daily verification always uses the current scoring rules.
+Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. [Report reconstruction](../src/core/battleReport.js) defaults a missing score version to 1. It checks rank, score, destroyed ships, crewed escapes, over-G escapes and total distance when present in the saved summary.
+
+[Daily verification](../tools/verifyDailyReplays.mjs) uses current rules. It checks ship conservation, rank, score and all three ship counts, plus average distance per kill, elapsed seconds and the exact tick count.
 
 - **Offline** users can export a JSON file, copy a DDR1 code and import it through My battles.
 - **Snapshots and daily bests**. Reports, playback and the archive share recordings deduplicated by the full DDR1 payload in `shared_replays`. Arena links follow the daily best. Legacy links cannot recover recordings already overwritten on the board.
@@ -47,7 +49,7 @@ Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reco
 | Derived reports | IndexedDB `dd_battle_reports` → `reports` | Associated with saved recordings and invalidated on identity mismatch |
 | Recent reports | In memory | Up to four per page |
 
-[Report storage](../src/core/reportStore.js) checks the seed, side, difficulty, exact tick count and actions as well as the ID. [The loader](../src/core/reportLoader.js) warms recent records and examples during idle time, prioritizes visible rows and shares running jobs with explicit requests. Background reconstruction stops during gameplay or when the page is hidden. If storage is unavailable, an old recording may need rebuilding. Without Worker support only an explicit request runs the simulation on the main thread.
+[Report storage](../src/core/reportStore.js) checks the seed, side, difficulty, exact tick count and actions as well as the ID. For V5.2–V5.6, the key also includes the engine version. For score versions above 1, it includes the score version and score. [The loader](../src/core/reportLoader.js) warms recent records and examples during idle time, prioritizes visible rows and shares running jobs with explicit requests. Background reconstruction stops during gameplay or when the page is hidden. Recordings from V5.0 onward support reconstruction. For imports with a missing or unsupported engine version, Details requires an existing cached report. Without Worker support only an explicit request runs the simulation on the main thread.
 
 [The report worker](../src/core/reportWorker.js) runs as a module in development. The single-file build uses a Blob created from the serialized bundle function. Keep its dependencies inside that function. The worker can finish without audio, DOM or a live match. Opening Details never awards achievements or resubmits an Arena result.
 
@@ -55,21 +57,26 @@ Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. Local report reco
 
 The theater offers 1×, 2×, 4× and 8× playback. Ordinary backward seeking rebuilds from the seed. Forward seeking consumes commands and simulation steps up to the target tick. The same-seed coach generates new commands live.
 
-[Highlights](../src/core/highlights.js) follow the player's side. Droplet reports cover first impact, the Silver Dragon burst, peak chain, interception and the last crewed escape. Fleet reports select up to five moments from first, third and last breakouts, flagship escapes, narrow escapes, group breakouts, sacrificial clouds and magnetic braking. A narrow escape is the closest crossing within 120 km of the Droplet. A group breakout is the largest group of at least five ships within ten seconds. If no crewed ship escapes, the report includes the final transmission.
+[Highlights](../src/core/highlights.js) are selected for the player’s side. Each report keeps up to five distinct event ticks and presents them in chronological order.
 
-Both [debriefs](../src/ui/debrief.js) and downloaded PNGs use the [same chart renderer](../src/render/reportChart.js). The hunt chart plots recorded turns, impacts and exits. Its snapshots stop at the selected tick. Flagship replays follow the ship ID, resolved for older reports by matching unique ship names to the original seeded formation.
+- **Droplet** candidates in priority order are the last direct hit on a crewed flagship, the strongest one-second Silver Dragon burst (at least five kills), peak chain, farthest interception, last direct hit on a crewed ship and first direct hit.
+- **Fleet** preserves the first and last crewed escapes. The other candidates include a Clutch Rescue, the closest escape within 120 km of the Droplet, Cloud Blackout impact, the largest group of at least five escapes in ten seconds, the first flagship escape, the third escape and EM Brake. With no crewed escapes, the report includes the final transmission.
 
-The [Fleet chart and roster](../src/core/fleetReport.js) exclude empty hulls. Lights show exit bearings with staggered radii to separate nearby ships. Players can search either language, filter by fleet and follow individual ships in replay. Older cached reports display recorded exits immediately. A background reconstruction fills in flagship losses and command highlights while preserving the original career and daily context.
+Both [debriefs](../src/ui/debrief.js) and downloaded PNGs use the [same chart renderer](../src/render/reportChart.js). The hunt chart plots recorded turns, impacts and exits. Its three-second animation starts once the report is opaque and the chart center is on screen. Reduced motion shows the completed chart immediately. Snapshots stop at the selected tick. Flagship replays follow the ship ID, resolved for older reports by matching unique ship names to the original seeded formation.
 
-Clips normally start seven seconds before the event, adjusted to fit an eleven-second window. [Checkpoints](../src/core/clipCheckpoints.js) sample every 180 ticks and retain relevant lead-ins, including ship fields, spatial grid, RNG state and input cursor. Fleet reports retain up to eight additional sparse checkpoints for individual ships. Hunt reports reuse samples preceding the six flagship events. The player restores a nearby point and advances in interruptible batches. Missing checkpoints fall back to slower reconstruction.
+The [Fleet chart and roster](../src/core/fleetReport.js) exclude empty hulls. Lights show exit bearings with staggered radii to separate nearby ships. Players can search either language, filter by fleet and follow individual ships in replay. The loader removes obsolete escape clips from cached Droplet highlights. Older Fleet reports display recorded exits immediately. A background reconstruction fills in flagship losses and command highlights while preserving the original career and daily context.
+
+Clips normally start seven seconds before the event, adjusted to fit an eleven-second window. Playback slows to 0.4× from 0.7 s before the event to 0.5 s after it. [Checkpoints](../src/core/clipCheckpoints.js) sample every 180 ticks and retain relevant lead-ins, including ship fields, spatial grid, RNG state and input cursor. Fleet reports retain up to eight additional sparse checkpoints for individual ships. Hunt reports reuse samples preceding the six flagship events. The player restores a nearby point and advances in interruptible batches. Missing checkpoints fall back to slower reconstruction.
 
 ## Regression fixtures
 
-The V5.6 demonstrations face the same AI as a player. The Droplet faces a flank at 53.2 seconds and destroys all 2,000 ships. The Fleet saves Quantum (00:43) and Bronze Age (00:43). Watching a replay grants no achievements. Replays through V5.5 retain their original opponent behavior.
+The V5.6 demonstrations face the same AI as a player. The Droplet faces a flank at 53.2 seconds and destroys all 2,000 ships. The Fleet saves Bronze Age and Quantum at 00:43, then Ark at 02:03. Watching a replay grants no achievements. Replays through V5.5 retain their original opponent behavior.
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | AI-M161 | 13,048 | 2,000 | 0 | 0 | 21,066 |
 | AI-F24234 | 14,071 | 1,797 | 203 | 0 | 22,200 |
 
-Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep AI-M03 (V5.0/5.1) and AI-F547 (V5.2) as compatibility fixtures when refreshing the playable examples.
+To refresh the examples, check the two seeds in [the recorder](../tools/recordMasterReplay.mjs) first. Running `node tools/recordMasterReplay.mjs` records and verifies both matches, then overwrites `src/core/featuredReplays.js`. Review the actions, outcomes and highlights before committing.
+
+Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep the historical V5.0–V5.5 fixtures when refreshing the two playable examples.

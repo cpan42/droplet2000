@@ -27,12 +27,13 @@ flowchart TD
 | --- | --- |
 | 页面切换、键盘、固定步长累加器 | [main.js](../src/main.js)、[页面结构](../src/index.html)、[样式](../src/style.css) |
 | 战场手势与状态 | [鼠标与触屏输入](../src/ui/battlePointer.js)、[战斗面板与技能栏](../src/ui/battleHud.js) |
+| 战报与高光 | [结算页](../src/ui/debrief.js)、[星图](../src/render/reportChart.js)、[片段筛选](../src/core/highlights.js)、[检查点](../src/core/clipCheckpoints.js) |
 | 回放与导出 | [播放控制](../src/ui/replayControls.js)、[录像分享](../src/ui/replaySharing.js) |
 | 每日竞技场 | [榜单与成绩提交](../src/ui/dailyArena.js)、[验证组件](../src/ui/turnstile.js) |
 | 状态转换、能量与计分 | [world.js](../src/core/world.js)、[空间索引](../src/core/spatial.js)、[确定性数学](../src/core/detMath.js) |
 | 对手与同种子示范 | [水滴 AI](../src/ai/dropletAI.js)、[舰队 AI](../src/ai/fleetAI.js)、[示范教练](../src/ai/masterCoach.js) |
 | 绘制与镜头 | [渲染器](../src/render/renderer.js)、[镜头](../src/render/camera.js)、[特效](../src/render/fx.js) |
-| 实战教学、手册与暂停技巧 | [教学](../src/ui/training.js)、[手册](../src/ui/fieldManual.js)、[技巧](../src/ui/pauseNotes.js) |
+| 实战教学、手册与暂停技巧 | [教学](../src/ui/training.js)、[手册](../src/ui/fieldManual.js)、[暂停轮播](../src/ui/pauseTips.js)、[提示内容](../src/ui/pauseNotes.js) |
 | 双语、引文与制作名单 | [词典](../src/core/i18n.js)、[引文](../src/config/quotes.js)、[制作名单](../src/config/credits.js) |
 | 战绩、存档与战报 | [个人档案](../src/core/career.js)、[平台适配](../src/core/platform.js)、[战报存储](../src/core/reportStore.js) |
 
@@ -52,13 +53,13 @@ flowchart TD
 | `make build` | 纳入版本控制的 `dist/index.html` | 样式和脚本内联，无网络依赖 |
 | `make build-site` | 忽略提交的 `site-dist/` | 在线配置、分享元数据、响应头、图标和社交预览图 |
 
-`docs/` 中的截图仅用于文档。线上站点允许加载 Turnstile，离线版没有这个脚本。站点构建使用 `SITE_ORIGIN` 和 `TURNSTILE_SITEKEY` 两个公开配置值。
+`docs/` 中的截图与实战 GIF 只用于文档，两种构建均不包含这些文件。站点构建使用 `SITE_ORIGIN` 生成规范网址与社交分享链接，使用 `TURNSTILE_SITEKEY` 配置验证组件。[构建脚本](../tools/build.mjs)还会写入 `window.__DROPLET_REPO_URL__`，该值非空时启用首页 GitHub 按钮和「关于」页仓库链接。发布前请用未登录的浏览器验证目标地址。离线版不注入站点配置，也不加载 Turnstile。
 
 [站点响应头模板](../site/_headers)用 SHA-256 哈希允许两个内联脚本。HTML 和响应头应一起构建，脚本空白或站点配置变化都会改变哈希。[录像分享页](../worker/replays.js)通过 meta 标签传递分享码并保留静态页策略。策略允许 Turnstile 脚本与框架、Cloudflare 在边缘注入的访问统计脚本、同源 API、战报所需的 Blob Worker 和战斗面板需要的内联样式。运行 `make test-worker-local` 可检查首页、有效及失效分享页的策略。
 
 ## 在线服务
 
-[worker/index.js](../worker/index.js) 根据 [wrangler.jsonc](../wrangler.jsonc) 中的绑定处理请求。静态资源使用 `ASSETS`，D1 使用 `DB` 和按顺序执行的 [SQL 迁移](../migrations)。安装 Wrangler 后可用 `make dev-worker` 进行本地联调，本地配置和 D1 数据与生产环境分开。
+[worker/index.js](../worker/index.js) 根据 [wrangler.jsonc](../wrangler.jsonc) 中的绑定处理请求。静态资源使用 `ASSETS`，D1 使用 `DB` 和按顺序执行的 [SQL 迁移](../migrations)。安装 Wrangler 并确保命令行可执行 `wrangler` 后，运行 `make dev-worker` 会构建站点、迁移本地 D1 并启动开发服务器。`make test-worker-local` 执行相同的构建与迁移，再在 8791 端口运行[集成测试](../tools/workerLocalE2E.mjs)。两者都使用[本地绑定](../wrangler.local.jsonc)。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -68,7 +69,7 @@ flowchart TD
 | `/api/internal/pending`、`/api/internal/verify-results` | [定时验算程序](../tools/verifyDailyReplays.mjs)使用的鉴权队列 |
 | `/api/health` | 服务状态 |
 
-定时工作流每 15 分钟运行一次，未配置管理密钥时跳过验算。不要把验算令牌放到浏览器代码、日志或示例网址中。验收离线版时，应独立检查录像库、回放和分享码回退路径。
+[验算工作流](../.github/workflows/verify-daily.yml)计划每 15 分钟运行一次，每次最多请求 4 批，每批最多 25 条。未配置 `VERIFY_ADMIN_TOKEN` 时跳过验算。不要把验算令牌放到浏览器代码、日志或示例网址中。验收离线版时，应独立检查录像库、回放和分享码回退路径。
 
 先在目标 D1 应用[迁移 0009](../migrations/0009_verified_bests.sql)，再更新 Worker 与验算程序。每日榜展示待验的新纪录，历史榜通过 `daily_verified` 继续展示此前已认证的战局。验算结果需匹配行 ID、录像哈希、当前引擎及待验状态。旧任务缺少哈希时留给下一轮复验。通过后清理旧记录，被拒时恢复原录像与战绩。
 
@@ -76,8 +77,13 @@ flowchart TD
 
 主动操作并完局的舰队玩家沿用 `match_end` 上报计数。每日表中 `fleet_tactics` 的 `brake` 行依次保存局数、可操作预警次数、打断次数、获救舰数，`cloud` 行保存局数和铸云次数。分钟表对应 `fleet:brake:0..3` 与 `fleet:cloud:0..1`。同一次穿刺只计一次预警，同一艘载人舰成功逃脱只计一次救援。教学、AI 和回放不参与。
 
-[页面计时](../src/core/journey.js)按一次可见页面加载累计前台时间，包含菜单、教学、战斗和录像。切到后台或离开时保存分桶，首次可见一分钟后记一次检查点，此后每五分钟检查一次。恢复同一页面会从原位置继续，最多记录首次可见后的 24 小时。终止浏览器可能丢失最后一个区间。同页开局后样本转入已开局组。
+[页面计时](../src/core/journey.js)按一次可见页面加载累计前台时间，包含菜单、教学、战斗和录像。切到后台或离开时保存分桶，每次进入前台一分钟后记一次检查点，此后每五分钟检查一次。恢复同一页面会保留累计可见时长并重启检查点计时器，最多记录首次可见后的 24 小时。终止浏览器可能丢失最后一个区间。同页开局后样本转入已开局组。
 
 [首局](../src/core/firstMatch.js)以首页到达时间分组。实际接受指令才计为有效操作。完成战斗、操作过且完成、进入战报和再开分别统计。正式对局、教学和操作诊断使用事件时间。留存以本浏览器首次观测到的正式开局分钟分组，记录恰好在 UTC 次日及第七日再次正式开局的浏览器。没有持久访客编号。
 
-[采集端](../worker/telemetry.js)接受单事件，也接受最多 8 项、共 4096 字节的批次。分钟表和 UTC 日表复用现有结构。仅线上包启用，尊重 DNT、GPC，验收可在初始化前设置 `window.__DROPLET_NO_METRICS__ = true` 关闭客户端指标。每次改动需运行 `make check` 并检查两种构建。
+[采集端](../worker/telemetry.js)接受单事件，也接受最多 8 项、共 4096 字节的批次。分钟表和 UTC 日表复用现有结构。仅线上包启用，尊重 DNT、GPC，验收可在初始化前设置 `window.__DROPLET_NO_METRICS__ = true` 关闭客户端指标。
+
+## 改动后的验证
+
+- 运行 `make check` 重新构建离线 HTML，检查源码和打包后的录像。另用 `make build-site` 验证线上构建。
+- 引擎或界面改动后，运行 `make playtest` 检查桌面和移动端 Chrome 视口。核对[两份大师录像](REPLAY_SYSTEM.zh-CN.md#回归样本)、双方教学、首局提示、演示及战术手册。逐项确认种子、结果、高光时机、操作与战场提示是否符合当前版本，更新受影响的示例并保留旧版录像回归样本。
