@@ -4634,12 +4634,6 @@ html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
   display: none;
 }
 
-.daily-turnstile-slot {
-  flex-basis: 100%;
-  display: flex;
-  justify-content: flex-end;
-}
-
 @media (max-width: 680px) {
   .daily-submit-bar {
     flex-direction: column;

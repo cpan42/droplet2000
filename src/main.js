@@ -918,6 +918,12 @@ function applyI18n() {
   $('t-about-copy-body').textContent = t.t('aboutCopyrightBody');
   $('t-about-priv-title').textContent = t.t('aboutPrivacyTitle');
   $('t-about-priv-body').textContent = t.t('aboutPrivacyBody');
+  const privacyLink = $('t-turnstile-privacy');
+  if (privacyLink.href) {
+    privacyLink.parentElement.classList.remove('hidden');
+    $('t-turnstile-notice').textContent = t.t('turnstileNotice');
+    privacyLink.textContent = t.t('turnstilePrivacy');
+  }
   const repoEl = $('about-repo-val');
   const ghBtn = $('btn-github');
   const repoUrl = typeof window !== 'undefined' && typeof window.__DROPLET_REPO_URL__ === 'string' ? window.__DROPLET_REPO_URL__ : '';
@@ -1385,7 +1391,6 @@ function populateSettlementUI() {
       const subBtn = $('btn-daily-submit');
       subBtn.disabled = false;
       subBtn.textContent = t.t('dailySubmitBtn');
-      ensureDailyTurnstileRendered();
     }
   }
 }
@@ -2770,7 +2775,7 @@ const {
 });
 const {
   getDailyNowMs, syncDailyModalChrome, renderCurrentDailyBoard,
-  openDailyModal, closeDailyModal, ensureDailyTurnstileRendered,
+  openDailyModal, closeDailyModal,
 } = createDailyArena({
   app, t, renderer, trackUiAction, showToast, startNewMatch, exitChallenge, syncArenaHonor, journey,
   copyShareShortUrl, startReplayPlayback,
