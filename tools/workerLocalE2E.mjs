@@ -204,9 +204,10 @@ try {
       replayDdr1: coachDdr1,
     }),
   });
-  assert.ok(subCoachRes.status === 201 || subCoachRes.status === 200);
   const subCoach = await subCoachRes.json();
-  const coachId = subCoach.entry.id;
+  const alreadyRejected = subCoachRes.status === 400 && subCoach.code === 'INVALID_REPLAY';
+  assert.ok(subCoachRes.ok || alreadyRejected);
+  const coachId = subCoach.entry?.id;
 
   // 6. Run REAL deterministic replay verifier against local Wrangler + D1!
   const verStats = await runVerifierBatchLoop({
@@ -216,7 +217,8 @@ try {
     maxBatches: 2,
   });
   assert.ok(verStats.totalVerified >= 1 || subReal.duplicate);
-  assert.ok(verStats.totalRejected >= 1 || subFake.duplicate);
+  assert.ok(verStats.totalRejected >= 1 || subCoach.duplicate || alreadyRejected);
+  assert.ok(verStats.totalReview >= 1 || subFake.duplicate);
 
   // 7. Confirm REAL run is verified on GET /api/daily and replay is downloadable
   const afterRealRes = await fetch(`${BASE}/api/daily?day=${today}&side=droplet&token=${realToken}`);
@@ -245,6 +247,8 @@ try {
   const afterFake = await afterFakeRes.json();
   assert.equal(afterFake.arenaHonorAt, null);
   assert.equal(afterFake.myEntry, null);
+  assert.ok(afterFake.myReview);
+  assert.equal(afterReal.myReview, null);
   assert.ok(!afterFake.leaderboard.some((e) => e.id === fakeId));
 
   const repFakeRes = await fetch(`${BASE}/api/daily/replay/${fakeId}`);
@@ -257,7 +261,7 @@ try {
   assert.equal(hall.mode, 'alltime');
   assert.ok(hall.leaderboard.some((e) => e.id === realId && e.verifyStatus === 'verified' && e.dailyKey === today));
   assert.ok(!hall.leaderboard.some((e) => e.id === fakeId));
-  if (!subCoach.duplicate) {
+  if (!subCoach.duplicate && !alreadyRejected) {
     assert.ok(!hall.leaderboard.some((e) => e.id === coachId), 'Built-in AI Coach clone must be rejected and hidden');
   }
 
@@ -290,7 +294,10 @@ try {
     });
     assert.equal((await stale.json()).updated, 0);
     const stats = await runVerifierBatchLoop({ origin: BASE, token: ADMIN_TOKEN, limit: 25, maxBatches: 1 });
-    assert.equal(stats.totalRejected, 1);
+    assert.equal(stats.totalReview, 1);
+    const personal = await (await fetch(BASE + '/api/daily?side=droplet&token=' + realToken)).json();
+    assert.equal(personal.myEntry.verifyStatus, 'verified');
+    assert.equal(personal.myReview.score, realEntry.score + 200);
     const restored = await (await fetch(BASE + '/api/daily/replay/' + realId)).json();
     assert.equal(restored.replayDdr1, realDdr1);
   }

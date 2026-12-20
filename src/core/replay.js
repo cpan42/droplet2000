@@ -248,6 +248,7 @@ export function encodeReplayToShareCode(rec) {
   const payload = {
     v: 1,
     ...(ev ? { ev } : {}),
+    ...(rec.legacyHud4 ? { hud4: true } : {}),
     t: rec.title || '',
     te: rec.titleEn || '',
     a: rec.author || '',
@@ -275,6 +276,7 @@ export function decodeReplayInput(rawText) {
       if (!p || !p.s || !Array.isArray(p.ac)) return null;
       return {
         v: 1,
+        legacyHud4: p.hud4 === true,
         engineVer: typeof p.ev === 'string' ? p.ev.slice(0, 12) : '',
         id: `imp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
         featured: false,

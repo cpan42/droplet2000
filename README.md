@@ -73,7 +73,7 @@ You start with **three breakout slots** and gain a **fourth** late in the battle
 - **Compare your tactics with the AI.** Choose **Watch AI play this battle** on the results screen. The AI plays your side on the same seed. See where it switched targets or when it opened a second breakout.
 - **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 203 ships in the other.
 - **Challenge a friend.** Keep up to 24 replays locally, watch at 1× to 8× speed and import or export recordings. Share a replay link online so a friend can watch and try the same opening.
-- **Daily Arena.** Everyone gets the same seed at midnight UTC. Each side has daily and all-time standings. The server verifies submissions by replaying them. Yesterday’s battle stays open for practice.
+- **Daily Arena.** Everyone gets the same seed at midnight UTC. Each side has daily and all-time standings. Scores appear immediately on the daily board. The server replays the daily top 10 and potential all-time top 20 runs. Only verified runs enter the all-time standings. Yesterday’s battle stays open for practice.
 - **Achievements and secrets.** Chase personal bests and unlock 24 achievements. Look for *Bronze Age* and *Quantum* in the same row near a corner of the formation. Can you get both crews out alive?
 
 **Sharing a run** from a report or My battles creates a link to that recording. Arena links follow the player's best run for that day and side. If browser storage is full or disabled, export the replay as JSON before leaving.

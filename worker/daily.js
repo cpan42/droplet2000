@@ -40,9 +40,9 @@ export function jsonResponse(body, { status = 200, cacheControl = 'no-store', ex
 
 function orderByClause(side) {
   if (side === 'droplet') {
-    return 'escaped ASC, score DESC, avg_dist_km ASC, elapsed_sec ASC, created_at ASC';
+    return 'escaped ASC, score DESC, avg_dist_km ASC, elapsed_sec ASC, created_at ASC, id ASC';
   }
-  return 'escaped DESC, score DESC, elapsed_sec ASC, created_at ASC';
+  return 'escaped DESC, score DESC, elapsed_sec ASC, created_at ASC, id ASC';
 }
 
 function formatEntryRow(row, position, myTokenHash) {
@@ -81,10 +81,10 @@ async function computeAllTimeRankPosition(db, { engineVer, side, entry }) {
              OR (escaped = ?2 AND score > ?3)
              OR (escaped = ?2 AND score = ?3 AND avg_dist_km < ?4)
              OR (escaped = ?2 AND score = ?3 AND avg_dist_km = ?4 AND elapsed_sec < ?5)
-             OR (escaped = ?2 AND score = ?3 AND avg_dist_km = ?4 AND elapsed_sec = ?5 AND created_at < ?6)
+             OR (escaped = ?2 AND score = ?3 AND avg_dist_km = ?4 AND elapsed_sec = ?5 AND (created_at, id) < (?6, ?7))
            )`
       )
-      .bind(engineVer, entry.escaped, entry.score, entry.avg_dist_km, entry.elapsed_sec, entry.created_at)
+      .bind(engineVer, entry.escaped, entry.score, entry.avg_dist_km, entry.elapsed_sec, entry.created_at, entry.id)
       .first();
     return Number(row?.better_cnt || 0) + 1;
   }
@@ -99,10 +99,10 @@ async function computeAllTimeRankPosition(db, { engineVer, side, entry }) {
            escaped > ?2
            OR (escaped = ?2 AND score > ?3)
            OR (escaped = ?2 AND score = ?3 AND elapsed_sec < ?4)
-           OR (escaped = ?2 AND score = ?3 AND elapsed_sec = ?4 AND created_at < ?5)
+           OR (escaped = ?2 AND score = ?3 AND elapsed_sec = ?4 AND (created_at, id) < (?5, ?6))
          )`
     )
-    .bind(engineVer, entry.escaped, entry.score, entry.elapsed_sec, entry.created_at)
+    .bind(engineVer, entry.escaped, entry.score, entry.elapsed_sec, entry.created_at, entry.id)
     .first();
   return Number(row?.better_cnt || 0) + 1;
 }
@@ -114,16 +114,16 @@ async function computeRankPosition(db, { engineVer, dailyKey, side, entry }) {
         `SELECT COUNT(*) AS better_cnt
          FROM daily_entries
          WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = 'droplet'
-           AND verify_status IN ('verified', 'pending')
+           AND verify_status IN ('verified', 'pending', 'listed')
            AND (
              escaped < ?3
              OR (escaped = ?3 AND score > ?4)
              OR (escaped = ?3 AND score = ?4 AND avg_dist_km < ?5)
              OR (escaped = ?3 AND score = ?4 AND avg_dist_km = ?5 AND elapsed_sec < ?6)
-             OR (escaped = ?3 AND score = ?4 AND avg_dist_km = ?5 AND elapsed_sec = ?6 AND created_at < ?7)
+             OR (escaped = ?3 AND score = ?4 AND avg_dist_km = ?5 AND elapsed_sec = ?6 AND (created_at, id) < (?7, ?8))
            )`
       )
-      .bind(engineVer, dailyKey, entry.escaped, entry.score, entry.avg_dist_km, entry.elapsed_sec, entry.created_at)
+      .bind(engineVer, dailyKey, entry.escaped, entry.score, entry.avg_dist_km, entry.elapsed_sec, entry.created_at, entry.id)
       .first();
     return Number(row?.better_cnt || 0) + 1;
   }
@@ -133,15 +133,15 @@ async function computeRankPosition(db, { engineVer, dailyKey, side, entry }) {
       `SELECT COUNT(*) AS better_cnt
        FROM daily_entries
        WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = 'fleet'
-         AND verify_status IN ('verified', 'pending')
+         AND verify_status IN ('verified', 'pending', 'listed')
          AND (
            escaped > ?3
            OR (escaped = ?3 AND score > ?4)
            OR (escaped = ?3 AND score = ?4 AND elapsed_sec < ?5)
-           OR (escaped = ?3 AND score = ?4 AND elapsed_sec = ?5 AND created_at < ?6)
+           OR (escaped = ?3 AND score = ?4 AND elapsed_sec = ?5 AND (created_at, id) < (?6, ?7))
          )`
     )
-    .bind(engineVer, dailyKey, entry.escaped, entry.score, entry.elapsed_sec, entry.created_at)
+    .bind(engineVer, dailyKey, entry.escaped, entry.score, entry.elapsed_sec, entry.created_at, entry.id)
     .first();
   return Number(row?.better_cnt || 0) + 1;
 }
@@ -278,7 +278,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
               avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
        FROM daily_entries
        WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
-         AND verify_status IN ('verified', 'pending')
+         AND verify_status IN ('verified', 'pending', 'listed')
        ORDER BY ${orderByClause(side)}
        LIMIT ?4`
     )
@@ -289,7 +289,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
       `SELECT COUNT(*) AS total_entries, AVG(escaped) AS avg_escaped
        FROM daily_entries
        WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
-         AND verify_status IN ('verified', 'pending')`
+         AND verify_status IN ('verified', 'pending', 'listed')`
     )
       .bind(ENGINE_VER, rawDay, side)
       .first(),
@@ -305,7 +305,9 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
     myTokenHash
       ? env.DB.prepare(
           `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
-                  avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+                  avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at,
+                  (SELECT escaped FROM daily_reviews WHERE id = daily_entries.id) AS review_escaped,
+                  (SELECT score FROM daily_reviews WHERE id = daily_entries.id) AS review_score
            FROM daily_entries
            WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
         )
@@ -318,7 +320,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
   const leaderboard = rows.map((row, idx) => formatEntryRow(row, idx + 1, myTokenHash));
 
   let myEntry = null;
-  if (myRow && myRow.verify_status !== 'rejected') {
+  if (myRow && !['rejected', 'review'].includes(myRow.verify_status)) {
     const inTop = leaderboard.find((e) => e.id === myRow.id);
     if (inTop) {
       myEntry = inTop;
@@ -360,6 +362,8 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
       mode: 'day',
       arenaHonorAt,
       day: rawDay,
+      myReview: myRow?.review_escaped != null
+        ? { escaped: myRow.review_escaped, score: myRow.review_score } : null,
       seed: dailySeedFromKey(rawDay),
       side,
       engineVer: ENGINE_VER,
@@ -697,18 +701,26 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
      UNION ALL
      SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
-     FROM daily_prior WHERE replay_hash = ?1`
+     FROM daily_prior WHERE replay_hash = ?1
+     UNION ALL
+     SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+            avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+     FROM daily_reviews WHERE replay_hash = ?1`
   )
     .bind(replayHash)
     .first();
 
   if (dupRow) {
+    if (dupRow.verify_status === 'review' || dupRow.verify_status === 'rejected') {
+      return jsonResponse({ code: dupRow.verify_status === 'review' ? 'UNDER_REVIEW' : 'INVALID_REPLAY',
+        error: 'Replay is not ranked' }, { status: 400 });
+    }
     const [pos, countRow] = await Promise.all([
       computeRankPosition(env.DB, { engineVer: ENGINE_VER, dailyKey, side: playerSide, entry: dupRow }),
       env.DB.prepare(
         `SELECT COUNT(*) AS total_entries FROM daily_entries
          WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
-           AND verify_status IN ('verified', 'pending')`
+           AND verify_status IN ('verified', 'pending', 'listed')`
       )
         .bind(ENGINE_VER, dailyKey, playerSide)
         .first(),
@@ -826,7 +838,7 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
       avgDistKm: existing.avg_dist_km,
       elapsedSec: existing.elapsed_sec,
     };
-    const shouldReplace = existing.verify_status === 'rejected' || isBetterEntry(sm, existingComparable, playerSide);
+    const shouldReplace = ['review', 'rejected'].includes(existing.verify_status) || isBetterEntry(sm, existingComparable, playerSide);
 
     if (shouldReplace) {
       improved = true;
@@ -910,13 +922,29 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     env.DB.prepare(
       `SELECT COUNT(*) AS total_entries FROM daily_entries
        WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
-         AND verify_status IN ('verified', 'pending')`
+         AND verify_status IN ('verified', 'pending', 'listed')`
     )
       .bind(ENGINE_VER, dailyKey, playerSide)
       .first(),
   ]);
 
-  if ((isNewPlayer || improved) && env.GITHUB_DISPATCH_TOKEN && ctx && typeof ctx.waitUntil === 'function') {
+  // Ordinary runs stay on the daily board without a replay job. Compare
+  // against certified history only, so provisional scores cannot block a candidate.
+  if (improved && pos > 10 &&
+      await computeAllTimeRankPosition(env.DB, { engineVer: ENGINE_VER, side: playerSide, entry: savedRow }) > 20) {
+    // Recheck daily placement atomically in case a provisional leader just left.
+    const listed = await env.DB.prepare(
+      `UPDATE daily_entries SET verify_status = 'listed'
+       WHERE id = ?1 AND replay_hash = ?2 AND verify_status = 'pending'
+         AND id NOT IN (SELECT id FROM daily_entries
+           WHERE engine_ver = ?3 AND daily_key = ?4 AND player_side = ?5
+             AND verify_status IN ('verified', 'pending', 'listed')
+           ORDER BY ${orderByClause(playerSide)} LIMIT 10)`
+    ).bind(savedRow.id, replayHash, ENGINE_VER, dailyKey, playerSide).run();
+    if (listed.meta.changes) savedRow.verify_status = 'listed';
+  }
+
+  if (improved && savedRow.verify_status === 'pending' && env.GITHUB_DISPATCH_TOKEN && ctx && typeof ctx.waitUntil === 'function') {
     ctx.waitUntil(triggerVerifyWorkflow(env, nowMs));
   }
 
@@ -969,7 +997,7 @@ export async function handleGetReplay(request, env, id) {
   const row = await env.DB.prepare(
     `SELECT id, engine_ver, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
      FROM daily_entries
-     WHERE id = ?1 AND verify_status IN ('verified', 'pending')
+     WHERE id = ?1 AND verify_status IN ('verified', 'pending', 'listed')
      UNION ALL
      SELECT id, engine_ver, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
      FROM daily_prior WHERE id = ?1`
@@ -1092,10 +1120,11 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
   let updated = 0;
   let verifiedCount = 0;
   let rejectedCount = 0;
+  let reviewCount = 0;
   const delays = [0, 0, 0];
   for (const item of results) {
     if (!item || typeof item.id !== 'string' || typeof item.replayHash !== 'string') continue;
-    if (item.status !== 'verified' && item.status !== 'rejected') continue;
+    if (!['verified', 'rejected', 'review'].includes(item.status)) continue;
     const errText = typeof item.error === 'string' ? item.error.slice(0, 200) : '';
     const r = await env.DB.prepare(
       `UPDATE daily_entries
@@ -1111,6 +1140,7 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
         delays[wait < 60000 ? 0 : wait < 300000 ? 1 : 2]++;
       }
       if (item.status === 'verified') verifiedCount++;
+      else if (item.status === 'review') reviewCount++;
       else rejectedCount++;
     }
   }
@@ -1120,16 +1150,17 @@ export async function handleInternalVerifyResults(request, env, nowMs = Date.now
     ctx,
     nowMs,
     mode: 'verifier',
-    detail: rejectedCount > 0 ? 'has_rejected' : 'all_clean',
+    detail: reviewCount ? 'has_review' : rejectedCount ? 'has_rejected' : 'all_clean',
     score: updated,
     escaped: verifiedCount,
     destroyed: rejectedCount,
     rollupRows: [
       { metric: 'daily_verified', dim: 'batch', cnt: updated, sum1: verifiedCount, sum2: rejectedCount },
+      ...(reviewCount ? [{ metric: 'daily_review', dim: 'mismatch', cnt: reviewCount }] : []),
       ...delays.map((cnt, i) => ({ metric: 'journey', dim: 'verification:' + ['fast','normal','slow'][i], cnt }))
         .filter(r => r.cnt),
     ],
-    logFields: { updated, verifiedCount, rejectedCount },
+    logFields: { updated, verifiedCount, rejectedCount, reviewCount },
   });
 
   return jsonResponse({ ok: true, updated });

@@ -11,10 +11,10 @@ import { pathToFileURL } from 'node:url';
 import {
   ENGINE_VER,
   MATCH_TICKS,
-  createWorld,
   stepWorld,
   computeMatchSummary,
 } from '../src/core/world.js';
+import { createReplayWorldInstance } from '../src/core/battleReport.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
 import {
@@ -32,22 +32,11 @@ import {
 const MAX_REPLAY_TICKS = MATCH_TICKS + 600;
 const coachFingerprintCache = new Map();
 
-function createStandardWorld(seed, playerSide) {
-  const world = createWorld({ seed, playerSide, difficulty: 'normal' });
-  if (playerSide === 'fleet') {
-    const qId = world.heroMap.quantum;
-    const sqId = qId !== undefined ? world.ships[qId].squadId : 0;
-    world.fleetState.selectedSquadIds = [sqId];
-    world.fleetState.selectedShipCount = world.squads[sqId]?.aliveCount || 50;
-  }
-  return world;
-}
-
 export function getBuiltinCoachActions(seed, playerSide) {
   const key = `${seed}:${playerSide}`;
   if (coachFingerprintCache.has(key)) return coachFingerprintCache.get(key);
 
-  const world = createStandardWorld(seed, playerSide);
+  const world = createReplayWorldInstance({ seed, playerSide, difficulty: 'normal' });
   const recorder = createReplayRecorder({ seed, playerSide, difficulty: 'normal' });
   const coachState = createCoachState();
   const dispatch = (code, ...args) => dispatchPlayerAction(world, recorder, code, ...args);
@@ -136,7 +125,7 @@ export function verifySingleDailyItem(item, { rejectBuiltinCoach = true } = {}) 
     }
   }
 
-  const world = createStandardWorld(rec.seed, rec.playerSide);
+  const world = createReplayWorldInstance(rec);
 
   let idx = 0;
   const actions = rec.actions;
@@ -150,13 +139,13 @@ export function verifySingleDailyItem(item, { rejectBuiltinCoach = true } = {}) 
   }
 
   if (!world.finished) {
-    return { id, status: 'rejected', error: `Replay did not finish within ${MAX_REPLAY_TICKS} ticks` };
+    return { id, status: 'review', error: `Replay did not finish within ${MAX_REPLAY_TICKS} ticks` };
   }
 
   const s = computeMatchSummary(world);
   const actualOverG = s.overGEscaped || 0;
   if (s.destroyed + s.escaped + actualOverG !== s.totalShips) {
-    return { id, status: 'rejected', error: 'Ship conservation violated during replay' };
+    return { id, status: 'review', error: 'Ship conservation violated during replay' };
   }
 
   const checks = [
@@ -174,7 +163,7 @@ export function verifySingleDailyItem(item, { rejectBuiltinCoach = true } = {}) 
     if (expected !== actual) {
       return {
         id,
-        status: 'rejected',
+        status: 'review',
         error: `Mismatch on ${field}: claimed=${expected} actual=${actual}`,
       };
     }
@@ -217,6 +206,7 @@ export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatch
   let totalProcessed = 0;
   let totalVerified = 0;
   let totalRejected = 0;
+  let totalReview = 0;
   const startedAt = Date.now();
 
   for (let batch = 0; batch < maxBatches; batch++) {
@@ -234,6 +224,7 @@ export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatch
       results.push({ ...verdict, replayHash: item.replayHash, queuedAt: item.queuedAt });
       totalProcessed++;
       if (verdict.status === 'verified') totalVerified++;
+      else if (verdict.status === 'review') totalReview++;
       else totalRejected++;
     }
 
@@ -251,8 +242,8 @@ export async function runVerifierBatchLoop({ origin, token, limit = 25, maxBatch
   }
 
   const elapsedMs = Date.now() - startedAt;
-  console.log(`Verification complete: processed=${totalProcessed}, verified=${totalVerified}, rejected=${totalRejected} (${elapsedMs}ms)`);
-  return { totalProcessed, totalVerified, totalRejected, elapsedMs };
+  console.log(`Verification complete: processed=${totalProcessed}, verified=${totalVerified}, rejected=${totalRejected}, review=${totalReview} (${elapsedMs}ms)`);
+  return { totalProcessed, totalVerified, totalRejected, totalReview, elapsedMs };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

@@ -4122,6 +4122,7 @@ html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
     background: color-mix(in srgb, var(--accent) 6%, transparent);
   }
   .columns > :last-child { padding-right: 8px; }
+  .arena-review { color: var(--accent); font-size: 12px; line-height: 1.6; margin: 10px 0; }
   #daily-board-wrap {
     overflow: auto;
     min-height: 0;

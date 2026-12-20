@@ -38,7 +38,7 @@ Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. [Report reconstru
 - **Offline** users can export a JSON file, copy a DDR1 code and import it through My battles.
 - **Snapshots and daily bests**. Reports, playback and the archive share recordings deduplicated by the full DDR1 payload in `shared_replays`. Arena links follow the daily best. Legacy links cannot recover recordings already overwritten on the board.
 - **Online** sharing posts the replay to [the replay service](../worker/replays.js). A `/r/:code` page carries per-match social preview tags and starts the shared recording. Long `#replay=DDR1:…` links remain readable. A seed challenge starts a playable match rather than replaying the sender’s actions.
-- **Daily Arena** verification is separate from opening a shared recording. [The scheduled verifier](../tools/verifyDailyReplays.mjs) replays pending submissions and sends verdicts to the service. A local report is never proof of rank.
+- **Daily Arena** verification is separate from opening a shared recording. [The scheduled verifier](../tools/verifyDailyReplays.mjs) replays pending submissions and sends verdicts to the service. A local report is never proof of rank. HUD reads and unsuccessful commands never update simulation state. Only recovered V5.6 Fleet archives use the legacy four-tick refresh marker. Daily submissions cannot set it.
 
 ## My battles
 

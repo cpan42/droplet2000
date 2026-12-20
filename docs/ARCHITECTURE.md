@@ -73,7 +73,9 @@ The [site header template](../site/_headers) allows the two inline scripts by th
 
 The [verification workflow](../.github/workflows/verify-daily.yml) is scheduled every 15 minutes. It requests up to four batches of 25 submissions per run and skips verification when `VERIFY_ADMIN_TOKEN` is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.
 
-Apply [migration 0009](../migrations/0009_verified_bests.sql) to D1 before updating the Worker and verifier. The daily board shows provisional improvements. The Hall of Fame uses `daily_verified` to keep the previous verified replay available. Verdicts must match the row ID, replay hash, active engine and pending status. Jobs missing a hash leave the run for the next pass. Approval retires the prior run and rejection restores it.
+Apply D1 migrations through [0010](../migrations/0010_arena_review.sql) before updating the Worker and verifier. Each side and engine has its own rankings. All submissions go through rate limits, Turnstile and input checks. Ordinary daily scores are `listed`. Daily top 10 and potential all-time top 20 runs are `pending` and get a full replay and AI coach comparison. Only verified runs enter the Hall of Fame.
+
+Verdicts must match the pending row ID, replay hash and active engine. A replay mismatch goes to `review`. The latest disputed replay and reason are saved privately for each entry, and only its owner sees the review notice. Invalid recordings and AI copies are rejected. In both cases the previous verified best is restored when available and newly eligible daily leaders enter the queue.
 
 ## Online measurements
 

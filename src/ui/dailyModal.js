@@ -74,6 +74,7 @@ export function showArenaRules({ side, data, dayMode }, t) {
     t.t(side === 'droplet' ? 'arenaRulesDroplet' : 'arenaRulesFleet'),
     t.t('arenaTies'),
     t.t('arenaSchedule'),
+    t.t('arenaVerification'),
     t.t('dailyAllTimeSub'),
   ];
   if (data?.stats) {
@@ -138,6 +139,11 @@ function summary(data, side, dayMode, t) {
         : leaders)
     );
   }
+  if (!me && data.myReview) {
+    return intro(t.t('arenaReview'), t.t('arenaReviewRun', {
+      n: data.myReview.escaped, score: number(data.myReview.score),
+    })) + leaders;
+  }
   if (!me)
     return (
       intro(
@@ -195,6 +201,11 @@ function regionBadge(region, t) {
   return `<span class="region${flag ? ' flag' : ''}" role="img" title="${label}" aria-label="${label}">${mark}</span>`;
 }
 
+function verificationLabel(entry, t) {
+  if (entry.verifyStatus === 'verified') return t.t('dailyVerifiedTip');
+  return entry.verifyStatus === 'listed' ? t.t('dailyListedTip') : t.t('dailyPendingTip');
+}
+
 function entryDetails(entry, region, side, t) {
   const key = entry.nickname.match(/^([a-zA-Z]+)-\d{3}$/)?.[1];
   const profile = Object.hasOwn(CALLSIGN_PROFILES, key) ? CALLSIGN_PROFILES[key] : null;
@@ -205,7 +216,7 @@ function entryDetails(entry, region, side, t) {
     side === 'droplet' && entry.avgDistKm + ' km/' + t.t('arenaPerShip'),
     '#' + entry.seed,
     t.t('arenaSubmitted') + ' · ' + arenaEntryTime(entry.createdAt).slice(0, 19).replace('T', ' ') + ' UTC',
-    t.t(entry.verifyStatus === 'verified' ? 'dailyVerifiedTip' : 'dailyPendingTip'),
+    verificationLabel(entry, t),
   ];
   showInfo(
     entry.nickname,
@@ -222,7 +233,7 @@ function row(entry, index, region, side, hall, t) {
   const date = iso.slice(0, 10) || entry.dailyKey;
   const time = iso.slice(11, 19);
   const verified = entry.verifyStatus === 'verified';
-  const badge = escapeHtml(t.t(verified ? 'dailyVerifiedTip' : 'dailyPendingTip'));
+  const badge = escapeHtml(verificationLabel(entry, t));
   const share = escapeHtml(t.t('dailyShareLinkTip'));
   const nickname = escapeHtml(entry.nickname);
   const label = escapeHtml(t.t(side === 'fleet' ? 'arenaRescues' : 'arenaEscapes'));
@@ -230,7 +241,7 @@ function row(entry, index, region, side, hall, t) {
   return `<div data-index="${index}" class="grid row daily-row${entry.isMe ? ' mine' : ''}">
  <div class="rank medal${n}">${medal(n)}${pad(n)}</div>
  <div class="name">${regionBadge(region, t)}<button class="alias" aria-haspopup="dialog" title="${nickname}">${nickname}</button>
- <i title="${badge}" aria-label="${badge}">${verified ? '✓' : '·'}</i>${entry.isMe ? `<em>${escapeHtml(t.t('dailyMeTag'))}</em>` : ''}</div>
+ <i title="${badge}" aria-label="${badge}">${verified ? '✓' : entry.verifyStatus === 'listed' ? '' : '…'}</i>${entry.isMe ? `<em>${escapeHtml(t.t('dailyMeTag'))}</em>` : ''}</div>
  <div class="level">${escapeHtml(entry.rank)}</div>
  <div class="result" data-label="${label}">${Number(entry.escaped)} <small>${escapeHtml(t.t('arenaShips'))}</small></div>
  <div class="score">${number(entry.score)}</div>
@@ -268,6 +279,14 @@ export function renderDailyBoardModal({
   columns.classList.toggle('hidden', !entries.length);
   rows.scrollTop = 0;
   rows.onclick = null;
+  const review = live && !hall && data.myReview;
+  const reviewNote = review ? escapeHtml(t.t('arenaReviewRun', {
+    n: review.escaped, score: number(review.score),
+  }) + ' · ' + t.t('arenaReviewReason')) : '';
+  if (!entries.length && review) {
+    rows.innerHTML = `<div class="empty">${seal}<h2>${escapeHtml(t.t('arenaReview'))}</h2><p>${reviewNote}</p></div>`;
+    return;
+  }
   if (!entries.length) {
     const [heading, hint] = offline
       ? ['', 'dailyOfflineNote']
@@ -302,7 +321,9 @@ export function renderDailyBoardModal({
       ? new Intl.DisplayNames(t.lang, { type: 'region', fallback: 'none' })
       : null;
   const origins = entries.map((e) => submissionRegion(e.country, regions));
-  rows.innerHTML = entries.map((entry, index) => row(entry, index, origins[index], side, hall, t)).join('');
+  const notice = review
+    ? `<p class="arena-review" role="status">${escapeHtml(t.t('arenaReview'))} · ${reviewNote}</p>` : '';
+  rows.innerHTML = notice + entries.map((entry, index) => row(entry, index, origins[index], side, hall, t)).join('');
   rows.onclick = (e) => {
     const button = e.target.closest('button');
     if (!button) return;

@@ -256,6 +256,7 @@ export function createDailyArena({
       statusEl.textContent = res.improved
         ? t.t('dailySubmitOkNew', { name: finalName, pos, total: res.totalEntries })
         : t.t('dailySubmitOkSame', { name: finalName, pos, total: res.totalEntries });
+      if (res.entry?.verifyStatus === 'pending') statusEl.textContent += ' · ' + t.t('dailyPending');
       statusEl.classList.remove('hidden', 'err');
       statusEl.classList.add('ok');
       $('btn-daily-open-board').classList.remove('hidden');
@@ -266,8 +267,9 @@ export function createDailyArena({
       journey.signal('arena:failed');
       const isTaken = err?.code === 'CALLSIGN_TAKEN' || err?.status === 409;
       const isTurnstile = err?.code === 'TURNSTILE_FAILED' || err?.status === 403;
-      statusEl.textContent = isTaken
-        ? t.t('dailySubmitTakenErr')
+      statusEl.textContent = err?.code === 'UNDER_REVIEW'
+        ? t.t('arenaReviewReason')
+        : isTaken ? t.t('dailySubmitTakenErr')
         : isTurnstile
           ? t.t('dailySubmitTurnstileErr')
           : t.t('dailySubmitFail', { err: err?.message || 'error' });

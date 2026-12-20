@@ -110,6 +110,10 @@ export function decodeAndValidateDdr1(ddr1, { expectedSeed = '', expectedSide = 
     return { ok: false, error: 'Unsupported replay version' };
   }
 
+  // Only a reviewed archive may specify the legacy HUD simulation.
+  if (expectedSeed && payload.hud4 !== undefined) {
+    return { ok: false, error: 'Archived replay cannot be submitted' };
+  }
   const seed = String(payload.s || '').trim().toUpperCase().slice(0, 16);
   if (!/^[A-Z0-9_-]{2,16}$/.test(seed)) {
     return { ok: false, error: 'Invalid seed in replay' };
