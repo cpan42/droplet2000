@@ -33,12 +33,14 @@ The Fleet Q command kept its `H` code when precision braking arrived in V5.4. Fr
 
 Since V5.1, Droplet recordings set `summary.scoreVersion = 2`. [Report reconstruction](../src/core/battleReport.js) defaults a missing score version to 1. It checks rank, score, destroyed ships, crewed escapes, over-G escapes and total distance when present in the saved summary.
 
-[Daily verification](../tools/verifyDailyReplays.mjs) uses current rules. It checks ship conservation, rank, score and all three ship counts, plus average distance per kill, elapsed seconds and the exact tick count.
+HUD reads and unsuccessful commands leave the simulation unchanged. Recovered V5.6 Fleet recordings can use the legacy four-tick refresh marker (`hud4`). The arena rejects submissions with this marker.
 
 - **Offline** users can export a JSON file, copy a DDR1 code and import it through My battles.
 - **Snapshots and daily bests**. Reports, playback and the archive share recordings deduplicated by the full DDR1 payload in `shared_replays`. Arena links follow the daily best. Legacy links cannot recover recordings already overwritten on the board.
 - **Online** sharing posts the replay to [the replay service](../worker/replays.js). A `/r/:code` page carries per-match social preview tags and starts the shared recording. Long `#replay=DDR1:…` links remain readable. A seed challenge starts a playable match rather than replaying the sender’s actions.
-- **Daily Arena** verification is separate from opening a shared recording. [The scheduled verifier](../tools/verifyDailyReplays.mjs) replays pending submissions and sends verdicts to the service. A local report is never proof of rank. HUD reads and unsuccessful commands never update simulation state. Only recovered V5.6 Fleet archives use the legacy four-tick refresh marker. Daily submissions cannot set it.
+- **Daily Arena** lists accepted scores immediately. The daily top 10 and potential all-time top 20 enter the [verification queue](ARCHITECTURE.md#online-boundary). Only verified scores qualify for the all-time board.
+
+[The scheduled verifier](../tools/verifyDailyReplays.mjs) replays queued runs with the current rules. It checks rank, score, all three ship counts and their sum, average distance per kill, elapsed seconds and the exact tick count. Opening a shared recording or rebuilding a local report does not certify a score.
 
 ## My battles
 
