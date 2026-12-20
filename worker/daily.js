@@ -45,6 +45,13 @@ function orderByClause(side) {
   return 'escaped DESC, score DESC, elapsed_sec ASC, created_at ASC, id ASC';
 }
 
+// Keep the submitted name as a fallback for pre-registry data. Only internal
+// table names are passed here. Resolving at read time also covers prior bests.
+export function arenaNickname(table) {
+  return `COALESCE((SELECT c.nickname FROM callsigns c
+    WHERE c.player_token_hash = ${table}.player_token_hash), ${table}.nickname) AS nickname`;
+}
+
 function formatEntryRow(row, position, myTokenHash) {
   return {
     position,
@@ -177,7 +184,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
   if (mode === 'alltime') {
     const [listRes, countRow, myRow] = await Promise.all([
       env.DB.prepare(
-        `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+        `SELECT id, share_code, daily_key, seed, ${arenaNickname('daily_verified')}, country, rank, score, destroyed, escaped, over_g_escaped,
                 avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
          FROM daily_verified
          WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified'
@@ -197,7 +204,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
 
       myTokenHash
         ? env.DB.prepare(
-            `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+            `SELECT id, share_code, daily_key, seed, ${arenaNickname('daily_verified')}, country, rank, score, destroyed, escaped, over_g_escaped,
                     avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
              FROM daily_verified
              WHERE engine_ver = ?1 AND player_side = ?2 AND verify_status = 'verified' AND player_token_hash = ?3
@@ -274,7 +281,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
 
   const [listRes, countRow, statRow, myRow] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+      `SELECT id, share_code, daily_key, seed, ${arenaNickname('daily_entries')}, country, rank, score, destroyed, escaped, over_g_escaped,
               avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
        FROM daily_entries
        WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3
@@ -304,7 +311,7 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
 
     myTokenHash
       ? env.DB.prepare(
-          `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+          `SELECT id, share_code, daily_key, seed, ${arenaNickname('daily_entries')}, country, rank, score, destroyed, escaped, over_g_escaped,
                   avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at,
                   (SELECT escaped FROM daily_reviews WHERE id = daily_entries.id) AS review_escaped,
                   (SELECT score FROM daily_reviews WHERE id = daily_entries.id) AS review_score
@@ -381,46 +388,21 @@ export async function handleGetDaily(request, env, url, nowMs = Date.now(), ctx 
   );
 }
 
-async function claimUniqueCallsign(db, { nickname, playerTokenHash, autoNickname, nowMs }) {
+async function saveWithCallsign(nickname, autoNickname, save) {
   const tryClaim = async (candidate) => {
-    const lower = candidate.toLowerCase();
-    const existing = await db
-      .prepare('SELECT nickname, player_token_hash FROM callsigns WHERE nickname_lower = ?1')
-      .bind(lower)
-      .first();
-
-    if (existing) {
-      if (existing.player_token_hash === playerTokenHash) {
-        if (existing.nickname !== candidate) {
-          await db
-            .prepare('UPDATE callsigns SET nickname = ?1, updated_at = ?2 WHERE nickname_lower = ?3')
-            .bind(candidate, nowMs, lower)
-            .run();
-        }
-        return { ok: true, nickname: candidate };
-      }
-      return { ok: false, taken: true };
+    try {
+      const result = await save(candidate);
+      return { ok: true, nickname: candidate, reassigned: candidate !== nickname, changed: result.meta.changes > 0 };
+    } catch (error) {
+      // The registry trigger runs inside the score write, so two simultaneous
+      // submissions cannot both acquire a name or lose their old names.
+      if (!String(error.message).includes('UNIQUE constraint failed: callsigns.nickname_lower')) throw error;
+      return { ok: false };
     }
-
-    const res = await db
-      .prepare(
-        `INSERT INTO callsigns (nickname_lower, nickname, player_token_hash, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?4)
-         ON CONFLICT(nickname_lower) DO NOTHING`
-      )
-      .bind(lower, candidate, playerTokenHash, nowMs)
-      .run();
-
-    if (res?.meta?.changes) {
-      return { ok: true, nickname: candidate };
-    }
-    return { ok: false, taken: true };
   };
 
   const firstTry = await tryClaim(nickname);
-  if (firstTry.ok) {
-    return { ok: true, nickname: firstTry.nickname, reassigned: false };
-  }
+  if (firstTry.ok) return firstTry;
 
   if (!autoNickname) {
     return {
@@ -448,9 +430,7 @@ async function claimUniqueCallsign(db, { nickname, playerTokenHash, autoNickname
     }
     const candidate = `${base.slice(0, 15 - String(suffix).length)}-${suffix}`;
     const nextTry = await tryClaim(candidate);
-    if (nextTry.ok) {
-      return { ok: true, nickname: nextTry.nickname, reassigned: true };
-    }
+    if (nextTry.ok) return nextTry;
   }
 
   return {
@@ -694,16 +674,16 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
 
   // Idempotent duplicate replay check
   const dupRow = await env.DB.prepare(
-    `SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+    `SELECT id, share_code, daily_key, seed, ${arenaNickname('daily_entries')}, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_entries
      WHERE replay_hash = ?1
      UNION ALL
-     SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+     SELECT id, share_code, daily_key, seed, ${arenaNickname('daily_prior')}, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_prior WHERE replay_hash = ?1
      UNION ALL
-     SELECT id, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+     SELECT id, share_code, daily_key, seed, ${arenaNickname('daily_reviews')}, country, rank, score, destroyed, escaped, over_g_escaped,
             avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
      FROM daily_reviews WHERE replay_hash = ?1`
   )
@@ -711,6 +691,9 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     .first();
 
   if (dupRow) {
+    if (dupRow.player_token_hash !== playerTokenHash) {
+      return jsonResponse({ code: 'DUPLICATE_REPLAY', error: 'Replay already submitted' }, { status: 400 });
+    }
     if (dupRow.verify_status === 'review' || dupRow.verify_status === 'rejected') {
       return jsonResponse({ code: dupRow.verify_status === 'review' ? 'UNDER_REVIEW' : 'INVALID_REPLAY',
         error: 'Replay is not ranked' }, { status: 400 });
@@ -735,11 +718,65 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     });
   }
 
-  const claim = await claimUniqueCallsign(env.DB, {
-    nickname: rawNickname,
-    playerTokenHash,
-    autoNickname,
-    nowMs,
+  const existing = await env.DB.prepare(
+    `SELECT id, replay_hash, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+            avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
+     FROM daily_entries
+     WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
+  )
+    .bind(ENGINE_VER, dailyKey, playerSide, playerTokenHash)
+    .first();
+
+  const isNewPlayer = !existing;
+  const improved = isNewPlayer || ['review', 'rejected'].includes(existing.verify_status) ||
+    isBetterEntry(sm, {
+      escaped: existing.escaped, score: existing.score,
+      avgDistKm: existing.avg_dist_km, elapsedSec: existing.elapsed_sec,
+    }, playerSide);
+  const id = existing?.id ?? crypto.randomUUID();
+  const shareCode = existing?.share_code ?? generateShareCode(8);
+  const scoreFields = [
+    country, sm.rank, sm.score, sm.destroyed, sm.escaped, sm.overGEscaped,
+    sm.avgDistKm, sm.elapsedSec, sm.exactTicks, sm.actionCount, body.replayDdr1, replayHash, nowMs,
+  ];
+  const claim = await saveWithCallsign(rawNickname, autoNickname, nickname => {
+    if (isNewPlayer) {
+      return env.DB.prepare(
+        `INSERT INTO daily_entries (
+           id, share_code, engine_ver, daily_key, seed, player_side, player_token_hash,
+           nickname, country, rank, score, destroyed, escaped, over_g_escaped,
+           avg_dist_km, elapsed_sec, exact_ticks, action_count,
+           replay_ddr1, replay_hash, verify_status, verify_error, attempts, created_at, updated_at
+         ) VALUES (
+           ?1, ?2, ?3, ?4, ?5, ?6, ?7,
+           ?8, ?9, ?10, ?11, ?12, ?13, ?14,
+           ?15, ?16, ?17, ?18,
+           ?19, ?20, 'pending', '', 1, ?21, ?21
+         )`
+      )
+        .bind(id, shareCode, ENGINE_VER, dailyKey, expectedSeed, playerSide, playerTokenHash, nickname, ...scoreFields)
+        .run();
+    }
+    if (improved) {
+      return env.DB.prepare(
+        `UPDATE daily_entries
+         SET nickname = ?1, country = ?2, rank = ?3, score = ?4, destroyed = ?5,
+             escaped = ?6, over_g_escaped = ?7, avg_dist_km = ?8, elapsed_sec = ?9,
+             exact_ticks = ?10, action_count = ?11, replay_ddr1 = ?12, replay_hash = ?13,
+             verify_status = 'pending', verify_error = '', attempts = attempts + 1, updated_at = ?14
+         WHERE id = ?15 AND replay_hash = ?16
+           AND NOT EXISTS (SELECT 1 FROM daily_prior WHERE replay_hash = ?13)`
+      )
+        .bind(nickname, ...scoreFields, id, existing.replay_hash)
+        .run();
+    }
+    // A weaker run can change the name without resetting the pending replay's queue time.
+    return env.DB.prepare(
+      `UPDATE daily_entries SET nickname = ?1, attempts = attempts + 1,
+        updated_at = CASE WHEN verify_status = 'pending' THEN updated_at ELSE ?2 END WHERE id = ?3`
+    )
+      .bind(nickname, nowMs, id)
+      .run();
   });
   if (!claim.ok) {
     recordErrorEvent(env, {
@@ -756,153 +793,14 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
   }
   const nickname = claim.nickname;
 
-  const existing = await env.DB.prepare(
-    `SELECT id, replay_hash, share_code, daily_key, seed, nickname, country, rank, score, destroyed, escaped, over_g_escaped,
-            avg_dist_km, elapsed_sec, verify_status, attempts, player_token_hash, created_at
-     FROM daily_entries
-     WHERE engine_ver = ?1 AND daily_key = ?2 AND player_side = ?3 AND player_token_hash = ?4`
-  )
-    .bind(ENGINE_VER, dailyKey, playerSide, playerTokenHash)
-    .first();
-
-  let savedRow;
-  let improved = false;
-  let isNewPlayer = false;
-
-  if (!existing) {
-    isNewPlayer = true;
-    improved = true;
-    const id = crypto.randomUUID();
-    const shareCode = generateShareCode(8);
-    await env.DB.prepare(
-      `INSERT INTO daily_entries (
-         id, share_code, engine_ver, daily_key, seed, player_side, player_token_hash,
-         nickname, country, rank, score, destroyed, escaped, over_g_escaped,
-         avg_dist_km, elapsed_sec, exact_ticks, action_count,
-         replay_ddr1, replay_hash, verify_status, verify_error, attempts, created_at, updated_at
-       ) VALUES (
-         ?1, ?2, ?3, ?4, ?5, ?6, ?7,
-         ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-         ?15, ?16, ?17, ?18,
-         ?19, ?20, 'pending', '', 1, ?21, ?21
-       )`
-    )
-      .bind(
-        id,
-        shareCode,
-        ENGINE_VER,
-        dailyKey,
-        expectedSeed,
-        playerSide,
-        playerTokenHash,
-        nickname,
-        country,
-        sm.rank,
-        sm.score,
-        sm.destroyed,
-        sm.escaped,
-        sm.overGEscaped,
-        sm.avgDistKm,
-        sm.elapsedSec,
-        sm.exactTicks,
-        sm.actionCount,
-        body.replayDdr1,
-        replayHash,
-        nowMs
-      )
-      .run();
-
-    savedRow = {
-      id,
-      share_code: shareCode,
-      daily_key: dailyKey,
-      seed: expectedSeed,
-      nickname,
-      country,
-      rank: sm.rank,
-      score: sm.score,
-      destroyed: sm.destroyed,
-      escaped: sm.escaped,
-      over_g_escaped: sm.overGEscaped,
-      avg_dist_km: sm.avgDistKm,
-      elapsed_sec: sm.elapsedSec,
-      verify_status: 'pending',
-      attempts: 1,
-      player_token_hash: playerTokenHash,
-      created_at: nowMs,
-    };
-  } else {
-    const existingComparable = {
-      escaped: existing.escaped,
-      score: existing.score,
-      avgDistKm: existing.avg_dist_km,
-      elapsedSec: existing.elapsed_sec,
-    };
-    const shouldReplace = ['review', 'rejected'].includes(existing.verify_status) || isBetterEntry(sm, existingComparable, playerSide);
-
-    if (shouldReplace) {
-      improved = true;
-      const replaced = await env.DB.prepare(
-        `UPDATE daily_entries
-         SET nickname = ?1, country = ?2, rank = ?3, score = ?4, destroyed = ?5,
-             escaped = ?6, over_g_escaped = ?7, avg_dist_km = ?8, elapsed_sec = ?9,
-             exact_ticks = ?10, action_count = ?11, replay_ddr1 = ?12, replay_hash = ?13,
-             verify_status = 'pending', verify_error = '', attempts = attempts + 1, updated_at = ?14
-         WHERE id = ?15 AND replay_hash = ?16
-           AND NOT EXISTS (SELECT 1 FROM daily_prior WHERE replay_hash = ?13)`
-      )
-        .bind(
-          nickname,
-          country,
-          sm.rank,
-          sm.score,
-          sm.destroyed,
-          sm.escaped,
-          sm.overGEscaped,
-          sm.avgDistKm,
-          sm.elapsedSec,
-          sm.exactTicks,
-          sm.actionCount,
-          body.replayDdr1,
-          replayHash,
-          nowMs,
-          existing.id,
-          existing.replay_hash
-        )
-        .run();
-      if (!replaced.meta.changes) return jsonResponse({ error: 'Best changed. Retry.' }, { status: 409 });
-
-      savedRow = {
-        ...existing,
-        nickname,
-        country,
-        rank: sm.rank,
-        score: sm.score,
-        destroyed: sm.destroyed,
-        escaped: sm.escaped,
-        over_g_escaped: sm.overGEscaped,
-        avg_dist_km: sm.avgDistKm,
-        elapsed_sec: sm.elapsedSec,
-        verify_status: 'pending',
-        attempts: existing.attempts + 1,
-      };
-    } else {
-      improved = false;
-      await env.DB.prepare(
-        // Pending updated_at is the enqueue time of this exact replay. A weaker run
-        // changes the nickname/attempts but must not restart its verification clock.
-        `UPDATE daily_entries SET nickname = ?1, attempts = attempts + 1,
-          updated_at = CASE WHEN verify_status = 'pending' THEN updated_at ELSE ?2 END WHERE id = ?3`
-      )
-        .bind(nickname, nowMs, existing.id)
-        .run();
-      savedRow = {
-        ...existing,
-        nickname,
-        attempts: existing.attempts + 1,
-      };
-    }
-  }
+  if (!claim.changed) return jsonResponse({ error: 'Best changed. Retry.' }, { status: 409 });
+  const savedRow = improved ? {
+    id, share_code: shareCode, daily_key: dailyKey, seed: expectedSeed, nickname, country,
+    rank: sm.rank, score: sm.score, destroyed: sm.destroyed, escaped: sm.escaped,
+    over_g_escaped: sm.overGEscaped, avg_dist_km: sm.avgDistKm, elapsed_sec: sm.elapsedSec,
+    verify_status: 'pending', attempts: (existing?.attempts ?? 0) + 1,
+    player_token_hash: playerTokenHash, created_at: existing?.created_at ?? nowMs,
+  } : { ...existing, nickname, attempts: existing.attempts + 1 };
 
   // Update daily macro stats
   await env.DB.prepare(
@@ -995,11 +893,11 @@ export async function handleGetReplay(request, env, id) {
     return jsonResponse({ error: 'Invalid replay id' }, { status: 400 });
   }
   const row = await env.DB.prepare(
-    `SELECT id, engine_ver, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
+    `SELECT id, engine_ver, share_code, daily_key, seed, player_side, ${arenaNickname('daily_entries')}, verify_status, replay_ddr1
      FROM daily_entries
      WHERE id = ?1 AND verify_status IN ('verified', 'pending', 'listed')
      UNION ALL
-     SELECT id, engine_ver, share_code, daily_key, seed, player_side, nickname, verify_status, replay_ddr1
+     SELECT id, engine_ver, share_code, daily_key, seed, player_side, ${arenaNickname('daily_prior')}, verify_status, replay_ddr1
      FROM daily_prior WHERE id = ?1`
   )
     .bind(id)
@@ -1029,7 +927,7 @@ export async function handleGetReplay(request, env, id) {
       verifyStatus: row.verify_status,
       replayDdr1: row.replay_ddr1,
     },
-    { cacheControl: 'public, max-age=3600' }
+    { cacheControl: 'no-store' }
   );
 }
 

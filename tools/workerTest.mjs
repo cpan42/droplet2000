@@ -69,6 +69,14 @@ function createMockD1() {
   const stats = new Map();
   const rateLimits = new Map();
   const callsigns = new Map();
+  function recordName(owner, nickname) {
+    const key = nickname.toLowerCase();
+    if (callsigns.has(key) && callsigns.get(key) !== owner) {
+      throw new Error('UNIQUE constraint failed: callsigns.nickname_lower');
+    }
+    for (const [name, player] of callsigns) if (player === owner) callsigns.delete(name);
+    callsigns.set(key, owner);
+  }
 
   function sortRows(rows, side) {
     return rows.slice().sort((a, b) => {
@@ -110,9 +118,6 @@ function createMockD1() {
             const next = (rateLimits.get(key) || 0) + 1;
             rateLimits.set(key, next);
             return { cnt: next };
-          }
-          if (q.startsWith('SELECT nickname, player_token_hash FROM callsigns WHERE nickname_lower = ?1')) {
-            return callsigns.get(args[0]) || null;
           }
           if (q.startsWith('SELECT COUNT(*) AS cnt FROM callsigns')) {
             return { cnt: callsigns.size };
@@ -337,19 +342,6 @@ function createMockD1() {
             metricsDaily.set(key, cur);
             return { meta: { changes: 1 } };
           }
-          if (q.startsWith('INSERT INTO callsigns')) {
-            const lower = args[0];
-            if (callsigns.has(lower)) return { meta: { changes: 0 } };
-            callsigns.set(lower, { nickname: args[1], player_token_hash: args[2], created_at: args[3], updated_at: args[3] });
-            return { meta: { changes: 1 } };
-          }
-          if (q.startsWith('UPDATE callsigns SET nickname = ?1')) {
-            const cur = callsigns.get(args[2]);
-            if (!cur) return { meta: { changes: 0 } };
-            cur.nickname = args[0];
-            cur.updated_at = args[1];
-            return { meta: { changes: 1 } };
-          }
           if (q.startsWith('DELETE FROM daily_rate_limits')) {
             const cutoff = args[0];
             for (const k of rateLimits.keys()) {
@@ -388,6 +380,7 @@ function createMockD1() {
             return { meta: { changes: row ? 1 : 0 } };
           }
           if (q.startsWith('INSERT INTO daily_entries')) {
+            recordName(args[6], args[7]);
             entries.push({
               id: args[0],
               share_code: args[1],
@@ -420,6 +413,7 @@ function createMockD1() {
           if (q.startsWith('UPDATE daily_entries SET nickname = ?1, country = ?2')) {
             const row = entries.find((e) => e.id === args[14]);
             if (!row) return { meta: { changes: 0 } };
+            recordName(row.player_token_hash, args[0]);
             Object.assign(row, {
               nickname: args[0],
               country: args[1],
@@ -444,6 +438,7 @@ function createMockD1() {
           if (q.startsWith('UPDATE daily_entries SET nickname = ?1, attempts = attempts + 1')) {
             const row = entries.find((e) => e.id === args[2]);
             if (!row) return { meta: { changes: 0 } };
+            recordName(row.player_token_hash, args[0]);
             row.nickname = args[0];
             row.attempts += 1;
             if (row.verify_status !== 'pending') row.updated_at = args[1];

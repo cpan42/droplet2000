@@ -205,7 +205,7 @@ try {
     }),
   });
   const subCoach = await subCoachRes.json();
-  const alreadyRejected = subCoachRes.status === 400 && subCoach.code === 'INVALID_REPLAY';
+  const alreadyRejected = subCoachRes.status === 400 && ['INVALID_REPLAY', 'DUPLICATE_REPLAY'].includes(subCoach.code);
   assert.ok(subCoachRes.ok || alreadyRejected);
   const coachId = subCoach.entry?.id;
 

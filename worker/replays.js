@@ -12,7 +12,7 @@ import {
   escapeHtmlAttr,
 } from './validate.js';
 import { checkRateLimit, checkDailyQuota } from './rateLimit.js';
-import { jsonResponse } from './daily.js';
+import { arenaNickname, jsonResponse } from './daily.js';
 import {
   getRequestCountry,
   isSocialBotRequest,
@@ -27,9 +27,9 @@ function formatClockSec(sec) {
 
 async function lookupSharedBattleByCode(db, code, includeReplay = true) {
   const colsDaily = includeReplay
-    ? `id, engine_ver, share_code, daily_key, seed, player_side, nickname, country, rank, score, destroyed, escaped,
+    ? `id, engine_ver, share_code, daily_key, seed, player_side, ${arenaNickname('daily_entries')}, country, rank, score, destroyed, escaped,
        over_g_escaped, avg_dist_km, elapsed_sec, verify_status, replay_ddr1, created_at`
-    : `id, engine_ver, share_code, daily_key, seed, player_side, nickname, country, rank, score, destroyed, escaped,
+    : `id, engine_ver, share_code, daily_key, seed, player_side, ${arenaNickname('daily_entries')}, country, rank, score, destroyed, escaped,
        over_g_escaped, avg_dist_km, elapsed_sec, verify_status, created_at`;
 
   const dailyRow = await db
@@ -395,7 +395,7 @@ export async function handleGetSharedReplay(request, env, ctx, code) {
     logFields: { shareCode: found.shareCode, source: found.source, seed: found.seed },
   });
 
-  return jsonResponse(found, { cacheControl: 'public, max-age=3600' });
+  return jsonResponse(found, { cacheControl: found.source === 'daily' ? 'no-store' : 'public, max-age=3600' });
 }
 
 // GET /r/:code — Serves index.html with dynamically rewritten OpenGraph / Twitter cards & instant replay code
@@ -465,6 +465,7 @@ export async function handleSharePageRoute(request, env, url, code, ctx = null) 
     logFields: { shareCode: meta.shareCode, source: meta.source, seed: meta.seed, isBotPreview: bot },
   });
 
+  if (meta.source === 'daily') headers.set('Cache-Control', 'no-store');
   const isDroplet = meta.playerSide === 'droplet';
   const sideLabel = isDroplet ? '三体水滴 · The Droplet' : '人类联合舰队 · Joint Fleet';
   const statSnippet = isDroplet

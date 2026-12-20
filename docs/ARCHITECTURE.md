@@ -73,7 +73,9 @@ The [site header template](../site/_headers) allows the two inline scripts by th
 
 The [verification workflow](../.github/workflows/verify-daily.yml) is scheduled every 15 minutes. It requests up to four batches of 25 submissions per run and skips verification when `VERIFY_ADMIN_TOKEN` is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.
 
-Apply D1 migrations through [0010](../migrations/0010_arena_review.sql) before updating the Worker and verifier. Each side and engine has its own rankings. All submissions go through rate limits, Turnstile and input checks. Ordinary daily scores are `listed`. Daily top 10 and potential all-time top 20 runs are `pending` and get a full replay and AI coach comparison. Only verified runs enter the Hall of Fame.
+Apply D1 migrations through [0011](../migrations/0011_unified_callsign.sql) before updating the Worker and verifier. Each side and engine has its own rankings. All submissions go through rate limits, Turnstile and input checks. Ordinary daily scores are `listed`. Daily top 10 and potential all-time top 20 runs are `pending` and get a full replay and AI coach comparison. Only verified runs enter the Hall of Fame.
+
+A browser player token has one callsign across dates, sides and engine versions. Migration 0011 keeps the most recently updated name. A new submission can rename the player and release the old name even when the best score stays unchanged. A collision rolls back the write. Boards and arena replay links resolve the current name by player token hash. Separately shared snapshots keep their original attribution.
 
 Verdicts must match the pending row ID, replay hash and active engine. A replay mismatch goes to `review`. The latest disputed replay and reason are saved privately for each entry, and only its owner sees the review notice. Invalid recordings and AI copies are rejected. In both cases the previous verified best is restored when available and newly eligible daily leaders enter the queue.
 
