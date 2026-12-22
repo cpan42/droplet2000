@@ -83,7 +83,7 @@ Verdicts must match the pending row ID, replay hash and active engine. A replay 
 
 Active, completed Fleet matches include counts in `match_end`. The daily `fleet_tactics` row for `brake` records matches, actionable warnings, interrupts and rescued ships in that order. The `cloud` row records matches and Cloud Blackout casts. Minute keys are `fleet:brake:0..3` and `fleet:cloud:0..1`. Count one warning per Snap and one rescue per crewed ship that escaped. Training, AI demos and replays are excluded.
 
-Versioned finishes include the engine, side, input and training flags, escape count and actual rank. The Worker aggregates escape counts and records a six-bit crewed flagship rescue mask for Fleet games. One game can qualify for both rescue achievements. Opening the flight log is a separate UI action. Hacker News referrals use the host `news.ycombinator.com`. The client sends only the source category and ignores URL tags.
+Versioned finishes include the engine, side, input and training flags, escape count and actual rank. The Worker aggregates escape counts and records a six-bit crewed flagship rescue mask for Fleet games. One game can qualify for both rescue achievements. Opening the flight log is a separate UI action. Hacker News referrals use `news.ycombinator.com`. YouTube referrals include `youtube.com`, `youtu.be`, `youtube-nocookie.com` and their subdomains. Missing referrers remain direct or unknown. The client sends only the source category and ignores URL tags.
 
 While a daily replay is pending, `updated_at` tracks when that replay entered the queue. A lower score does not reset the clock. The health endpoint reports the active verification engine.
 
