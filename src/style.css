@@ -1274,7 +1274,12 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 #first-guide-clock { color: var(--guide-accent); font-size: 15px; }
 #first-guide-clock:empty { display: none; }
-#first-guide-text { padding: 8px 0; }
+#first-guide-text {
+  padding: 8px 0;
+  font-size: clamp(14px, 1.25vw, 16px);
+  font-weight: 600;
+  text-wrap: balance;
+}
 #btn-guide-skip {
   pointer-events: auto;
   flex: none;
@@ -1284,6 +1289,39 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   padding: 0 12px;
 }
 #btn-guide-skip:hover { color: var(--mirror); }
+#camera-hint {
+  position: absolute;
+  right: 16px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  background: rgb(9 12 17 / 86%);
+  border: 1px solid color-mix(in srgb, var(--side-ink) 35%, transparent);
+  color: var(--side-ink);
+  font: 500 14px/1.5 var(--sans);
+  pointer-events: none;
+  animation: camera-fade 5s both;
+}
+#camera-hint.compact {
+  padding: 5px 7px;
+  font-size: 12px;
+  white-space: pre-line;
+  text-align: center;
+}
+#camera-hint.compact::after { display: none; }
+#camera-hint.pan { right: auto; left: 16px; }
+#camera-hint::after {
+  content: '↕';
+  display: inline-block;
+  margin-left: 8px;
+  animation: camera-scroll 1.2s ease-in-out infinite alternate;
+}
+#camera-hint.pan::after { content: '↔'; animation-name: camera-pan; }
+@keyframes camera-scroll { to { transform: translateY(-4px); } }
+@keyframes camera-pan { to { transform: translateX(4px); } }
+@keyframes camera-fade { 0%, 100% { opacity: 0; } 7%, 90% { opacity: 1; } }
+:root.reduce-motion #camera-hint::after { animation: none; }
+
 #first-guide-demo {
   position: fixed;
   pointer-events: none;
@@ -1334,7 +1372,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   top: calc(100% + 9px);
   bottom: auto;
 }
-#first-guide-demo.training:not(.aiming):not(.priority) span {
+#first-guide-demo.labeled:not(.aiming):not(.priority) span {
   position: absolute;
   display: block;
   padding: 5px 10px;
@@ -1352,6 +1390,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 #guide-start { top: 0; right: calc(100% + 26px); }
 /* A split mouse outline identifies the right button even before the drag starts. */
+#camera-hint.mouse::before,
 #guide-start.mouse::before,
 .tour:is([data-lesson="zoom"], [data-lesson="pan"]) .mouse #live-guide-txt strong::before {
   content: "";
@@ -1365,9 +1404,11 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   background: linear-gradient(90deg, transparent 46%, currentColor 46%) top / 100% 44% no-repeat,
               linear-gradient(transparent 40%, currentColor 40% 45%, transparent 45%);
 }
+#camera-hint.zoom.mouse::before,
 .tour[data-lesson="zoom"] .mouse #live-guide-txt strong::before {
   background: linear-gradient(currentColor, currentColor) center 2px / 3px 7px no-repeat;
 }
+#camera-hint.pan.mouse::before,
 #guide-start.mouse.left::before,
 .tour[data-lesson="pan"] .mouse #live-guide-txt strong::before {
   transform: scaleX(-1);
@@ -1401,11 +1442,11 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   left: 0;
   animation: guide-drag 2.1s ease-in-out infinite;
 }
-#first-guide-demo.training:not(.priority) i {
+#first-guide-demo:not(.priority) i {
   background: rgba(125, 200, 240, 0.16);
   box-shadow: inset 0 0 0 1px rgba(210, 238, 255, 0.55);
 }
-#hud[data-side="fleet"] #first-guide-demo.training:not(.priority) i {
+#hud[data-side="fleet"] #first-guide-demo:not(.priority) i {
   background: rgba(224, 193, 130, 0.16);
   box-shadow: inset 0 0 0 1px rgba(246, 228, 186, 0.55);
 }

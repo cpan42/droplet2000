@@ -10,10 +10,12 @@ export function bindBattlePointer({
   audio,
   settings,
   onLessonCameraMove,
+  learnCamera,
   guideFeedback,
   tapSelection,
   dragBox,
 }) {
+  let pinchStart;
   const isTrackpad = () => Boolean(settings?.trackpadMode);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -51,6 +53,7 @@ export function bindBattlePointer({
         const pts = [...app.activeTouches.values()];
         app.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         app.lastPinchCenter = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+        pinchStart = { ...app.lastPinchCenter, dist: app.lastPinchDist, zoom: camera.targetZoom };
         return;
       }
     }
@@ -207,6 +210,15 @@ export function bindBattlePointer({
       app.uiState.fiveLights?.release(e);
       app.activeTouches.delete(e.pointerId);
       if (app.activeTouches.size < 2) {
+        // Touch pointers move one at a time. Classify the net gesture so a
+        // single pinch doesn't also retire the two-finger pan hint.
+        if (pinchStart && app.lastPinchCenter && e.type === 'pointerup') {
+          const pan = Math.hypot(app.lastPinchCenter.x - pinchStart.x, app.lastPinchCenter.y - pinchStart.y);
+          const spread = Math.abs(app.lastPinchDist - pinchStart.dist);
+          if (pan >= 18 && pan > spread) learnCamera('pan');
+          else if (spread >= 12 && camera.targetZoom !== pinchStart.zoom) learnCamera('zoom');
+        }
+        pinchStart = null;
         app.lastPinchDist = 0;
         app.lastPinchCenter = null;
       }
@@ -219,7 +231,6 @@ export function bindBattlePointer({
     const screenDrag = Math.hypot(e.clientX - app.pointer.startX, e.clientY - app.pointer.startY);
     const ws = app.pointer.worldStart;
     const we = camera.screenToWorld(e.clientX, e.clientY);
-    const btn = app.pointer.button;
     const isOrderBtn = Boolean(app.pointer.orderMode);
     const wasPanning = app.pointer.panning;
     const isQueue = Boolean(e.shiftKey || app.pointer.shiftKey);
@@ -236,14 +247,16 @@ export function bindBattlePointer({
       return;
     }
     if (wasPanning) {
+      if (screenDrag >= 18) learnCamera('pan');
       const guide = app.guide;
-      if (guide && !guide.boxed && !isTrackpad() && (guide.side === 'droplet' || app.world.fleetState.phase) && btn === 0 && screenDrag >= 18 && ++guide.pans === 2) {
-        guide.touch = false;
-        guide.hint('guidePan', app.world.tick);
+      if (guide && !guide.boxed && e.pointerType !== 'touch' && e.button === (isTrackpad() ? 2 : 0) && (guide.side === 'droplet' || app.world.fleetState.phase) && screenDrag >= 18 && ++guide.pans === 2) {
+        guide.mark?.('pan');
+        guide.hint(isTrackpad() ? guide.dragKey() : 'guidePan', app.world.tick);
       }
       return;
     }
 
+    if (app.guide) app.guide.pans = 0;
     if (app.playerSide === 'droplet') {
       app.uiState.previewBox = null;
       app.uiState.previewIsQueue = false;

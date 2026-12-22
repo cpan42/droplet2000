@@ -70,7 +70,8 @@ import {
   frameTrainingBattle,
   snapTrainingDrag,
 } from './ui/training.js';
-import { FirstGuide, guideRect, skillFailure } from './ui/firstGuide.js';
+import { createCameraHints, showCameraHint } from './ui/cameraHints.js';
+import { FirstGuide, guideRect, skillFailure, openingGuide, rememberBox } from './ui/firstGuide.js';
 import { closingQuotes, quoteSource } from './config/quotes.js';
 import { createQuotePicker } from './ui/openingQuote.js';
 import { createPauseTips } from './ui/pauseTips.js';
@@ -96,6 +97,8 @@ let updateHuntChart;
 
 const t = createTranslator(platform.detectLanguage());
 const camera = new Camera2D();
+const cameraHint = $('camera-hint');
+const cameraHints = createCameraHints(platform, cameraHint);
 const fx = new FXSystem();
 const renderer = new BattleRenderer();
 const pauseTips = createPauseTips(renderer);
@@ -411,6 +414,7 @@ function showLiveOnboardingBeat(index) {
     lessonMetric(outcome);
     if (outcome !== 'interrupted') trained.add(app.playerSide);
     if (outcome !== 'interrupted') trackUiAction('onboarding_done');
+    if (outcome === 'assisted') rememberBox(app.playerSide, platform);
     if (outcome === 'done') platform.setStorage('dd_onboarding_done_' + app.playerSide, true);
   }
   updateLiveGuideDom();
@@ -575,6 +579,7 @@ function playLessonOrder(coords, demonstrate = false) {
 }
 
 function setFirstGuide(guide) {
+  if (guide && !guide.mark) cameraHints.start(false);
   app.guide = guide;
   if (guide) $('guide-end').textContent = t.t(guide.side === 'fleet' ? 'trainRelease' : 'guideRelease');
   $('first-guide').classList.add('hidden');
@@ -587,8 +592,10 @@ function updateFirstGuide() {
   const { guide, world } = app;
   const playing = app.screen === 'playing' && !app.replayPlayer.active;
   const tip = playing ? guide.message(world) : null;
+  if (playing && guide.mark && guide.stage && !tip) return setFirstGuide(null);
   const locked = playing && guide.side === 'fleet' && !world.fleetState.phase;
-  app.uiState.guideCountdown = locked;
+  // Only the manual guide supplies its own countdown during the command lock.
+  app.uiState.guideCountdown = locked && !!tip;
   $('hud').classList.toggle('guiding', Boolean(tip));
   $('first-guide').classList.toggle('hidden', !tip);
   if (tip) {
@@ -598,7 +605,8 @@ function updateFirstGuide() {
     if ($('first-guide-text').textContent !== message) $('first-guide-text').textContent = message;
   }
 
-  const rect = playing && !locked && !guide.boxed && guideRect(world, camera, guide.anchor);
+  const aiming = app.pointer.down && app.pointer.orderMode;
+  const rect = tip && !locked && !guide.boxed && !aiming && guideRect(world, camera, guide.anchor, false, guide.groups);
   if (rect) guide.anchor = rect.anchor;
   drawGuideDemo(rect, false);
 }
@@ -608,7 +616,8 @@ function drawGuideDemo(rect, training) {
   demo.classList.toggle('hidden', !rect);
   if (!rect) return;
   demo.classList.toggle('aiming', app.pointer.down && !app.pointer.panning);
-  demo.classList.toggle('training', training);
+  const room = rect.left > 192 && rect.left + rect.width + 115 < camera.width;
+  demo.classList.toggle('labeled', training || (room && !!app.guide?.mark));
   const signal = training && app.playerSide === 'droplet' && !app.obStep.box;
   demo.classList.toggle('end-below', training && !signal && rect.left + rect.width + 105 > camera.width);
   demo.classList.toggle('label-below', signal && (camera.portraitRotated
@@ -637,6 +646,7 @@ function trySkill(code) {
   if (dispatchPlayerAction(app.world, app.recorder, code)) {
     orderMetric(code);
     acquisition.first.skill();
+    if (app.guide?.mark) app.guide.usedSkill = true;
     if (app.guide?.skillError) {
       app.guide.until = 0;
       app.guide.skillError = false;
@@ -674,18 +684,31 @@ function dragBox(code, start, end) {
     return;
   }
   const hit = issueSelection(code, ...coords);
-  if (hit) { orderMetric(); acquisition.first.box(app.world.tick); }
+  if (hit) {
+    orderMetric();
+    acquisition.first.box(app.world.tick);
+    if (match) rememberBox(app.playerSide, platform);
+  }
   if (!app.guide || app.guide.boxed) return;
   if (hit) {
-    app.guide.onBox(app.world.tick);
+    if (app.guide.mark) {
+      if (!app.guide.nextBox(app.world.tick)) setFirstGuide(null);
+    } else app.guide.onBox(app.world.tick);
   } else {
     const busy = code === 'O' && evaluateBreakoutBox(app.world, ...coords).count > 0;
+    app.guide.mark?.(busy ? 'busy' : 'empty');
     guideFeedback({ key: busy ? 'guideBusy' : 'guideEmpty' });
   }
 }
 
 function updateGuides() {
   if (app.guide) updateFirstGuide();
+  if (match?.mode === 'custom') {
+    const busy = app.screen !== 'playing' || document.hidden || app.pointer.down || app.activeTouches.size ||
+      $('hud').classList.contains('guiding');
+    cameraHints.update(app.world, busy, key =>
+      showCameraHint(cameraHint, key, lessonInput(), t.lang === 'en', app.world, camera, renderer, app.uiState));
+  }
   if (!app.obActive) return;
   const { targets } = app.obBattle;
   const highlight = app.playerSide === 'droplet' && targets.length > 0;
@@ -1110,6 +1133,8 @@ function enterPlayingState(replayChallenge = false) {
       : app.seed === dailySeedCode(prevUtcDateKey(getDailyNowMs())) ? 'practice' : 'custom';
     const side = app.playerSide;
     match = { side, mode, skills: new Set(), active: false, fromLesson: fromLesson === side };
+    cameraHints.start(mode === 'custom');
+    if (mode === 'custom' && !trained.has(side)) setFirstGuide(openingGuide(side, platform, sendGameplayMetric));
     match.quality = createFrameQuality(window.innerWidth <= 680, sendGameplayMetric, sizeBattleCanvas);
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
     journey.play();
@@ -1196,6 +1221,7 @@ function finishMatch() {
         mobile: window.innerWidth <= 680,
       });
     }
+    cameraHints.start(false);
     match = null;
     app.checkpoints = app.clipRecorder.forClips(app.clips);
     app.clipRecorder = null;
@@ -1408,8 +1434,12 @@ function populateSettlementUI() {
 }
 
 bindBattlePointer({
-  app, canvas, camera, renderer, audio, settings, onLessonCameraMove, guideFeedback, tapSelection, dragBox,
+  app, canvas, camera, renderer, audio, settings, onLessonCameraMove, learnCamera, guideFeedback, tapSelection, dragBox,
 });
+
+function learnCamera(key) {
+  if (app.screen === 'playing' && !app.replayPlayer.active) cameraHints.learned(key, app.world.tick);
+}
 
 function zoomWithWheel(e) {
   if (!e.deltaY) return;
@@ -1424,7 +1454,10 @@ function zoomWithWheel(e) {
   e.preventDefault();
   const previous = camera.targetZoom;
   camera.zoomBy(e.deltaY > 0 ? 0.90 : 1.11);
-  if (camera.targetZoom !== previous) onLessonCameraMove('zoom');
+  if (camera.targetZoom !== previous) {
+    learnCamera('zoom');
+    onLessonCameraMove('zoom');
+  }
   if (app.screen === 'title' && titleMotion.matches) lastTitleFrame = -Infinity;
 }
 
@@ -1627,9 +1660,14 @@ function openPausedManual(tab) {
 }
 $('btn-pause-tutorial').addEventListener('click', () => openPausedManual('overview'));
 $('btn-pause-tips').addEventListener('click', () => openPausedManual('tips'));
-$('btn-guide-skip').addEventListener('click', () => setFirstGuide(null));
+$('btn-guide-skip').addEventListener('click', () => {
+  cameraHints.start(false);
+  app.guide?.mark?.('skip');
+  rememberBox(app.playerSide, platform);
+  setFirstGuide(null);
+});
 $('btn-guide-again').addEventListener('click', () => {
-  setFirstGuide(new FirstGuide(app.playerSide, platform.getViewport().isTouch));
+  setFirstGuide(new FirstGuide(app.playerSide));
   $('btn-resume').click();
 });
 $('btn-pause-onboarding').addEventListener('click', () => {
@@ -2777,6 +2815,7 @@ function endAttempt(reason) {
   trackUiAction('match_' + reason);
   match.quality.flush(canvas.width * canvas.height);
   if (renderCap !== 2) sizeBattleCanvas(2);
+  cameraHints.start(false);
   match = null;
 }
 const { buildActionDock, updateHudDom, formatTelemetryText } = createBattleHud({

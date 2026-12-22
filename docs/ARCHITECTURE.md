@@ -107,6 +107,10 @@ Only live matches adapt the battle canvas. Every three seconds of foreground pla
 
 The first window establishes a completion cohort. Later windows report about every 30 seconds, on a scale change or at match exit (minimum one second). The client sends FPS and megapixel buckets, frame counts and intervals over 34 ms. Pauses, hidden tabs and gaps over a second are excluded. Completion is counted in the first sample’s minute and viewport group (mobile up to 680 CSS pixels). No new identifier or raw dimensions are sent.
 
+Local storage remembers a successful drag, dismissal or training completion per faction. Showing a hint alone never suppresses it in later matches. Each event counts once per match in the minute the initial hint appeared. Follow-up Fleet examples do not emit first-drag events. A successful drag is timed from the first hint, excluding the Fleet lock. Taps do not count. Two pans may be intentional.
+
+After a reduction in actual canvas scale, the next complete foreground sampling window reports paired FPS bands for the two adjacent windows (about three seconds each). Pauses, resizes and long gaps discard pending pairs. Each pair counts once at completion. This measures observed changes, which can also reflect scene complexity.
+
 ## Verifying changes
 
 - Run `make check` to rebuild the offline HTML and test the source and bundled replays. Run `make build-site` separately to check the online build.

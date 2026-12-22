@@ -1,7 +1,7 @@
 // Live Fleet, full replays and same-seed demos share a ten-second opening.
 // Replay speed scales this presentation clock. Clips and training use their own clocks.
 export const FLEET_OPENING_RATE = 1.5;
-const openingTicksPerSecond = 60 * FLEET_OPENING_RATE;
+export const openingTicksPerSecond = 60 * FLEET_OPENING_RATE;
 
 export function fleetOpeningRate(opening) {
   return opening?.unlockedAt === null ? FLEET_OPENING_RATE : 1;

@@ -72,7 +72,7 @@
   <div id="intro-overlay" class="overlay hidden">
     <div id="intro-quote" class="intro-quote"></div>
     <div id="intro-author" class="intro-sub"></div>
-    <button id="btn-skip-intro" class="pill-btn">按空格或点击开始</button>
+    <button id="btn-skip-intro" class="pill-btn"></button>
   </div>
 
   <!-- In-battle HUD -->
@@ -81,14 +81,14 @@
       <div class="hud-left">
         <div class="hud-metric m-time">
           <span id="h-time-val" class="m-val mono">00:00</span>
-          <span id="h-time-lbl" class="m-lbl">战局用时</span>
+          <span id="h-time-lbl" class="m-lbl"></span>
         </div>
         <div id="h-phase" class="hud-phase"></div>
       </div>
 
       <div class="hud-center">
         <div class="hud-metric m-kills">
-          <span id="h-kills-lbl" class="m-lbl">已歼灭</span>
+          <span id="h-kills-lbl" class="m-lbl"></span>
           <span id="h-kills-val" class="m-val mono">0</span>
         </div>
         <div id="fleet-status-strip" class="fleet-status-strip mono">
@@ -106,18 +106,18 @@
           </div>
         </div>
         <div class="hud-metric m-esc">
-          <span id="h-esc-lbl" class="m-lbl">已逃逸</span>
+          <span id="h-esc-lbl" class="m-lbl"></span>
           <span id="h-esc-val" class="m-val mono">0</span>
         </div>
       </div>
 
       <div class="hud-right">
         <div class="hud-metric m-res">
-          <span id="h-res-lbl" class="m-lbl">推进能量</span>
+          <span id="h-res-lbl" class="m-lbl"></span>
           <span id="h-res-val" class="m-val mono">60</span>
         </div>
         <div class="hud-metric m-spd">
-          <span id="h-spd-lbl" class="m-lbl">航速</span>
+          <span id="h-spd-lbl" class="m-lbl"></span>
           <span id="h-spd-val" class="m-val mono">30</span>
         </div>
         <div class="hud-btns">
@@ -140,6 +140,7 @@
 
     <div id="hud-telemetry" class="hud-telemetry"></div>
 
+    <div id="camera-hint" class="hidden" role="status"></div>
     <div id="first-guide-demo" class="hidden" aria-hidden="true">
       <b id="guide-targets"></b>
       <span id="guide-start"></span>
@@ -161,11 +162,11 @@
         <span id="lesson-view" class="lesson-view"></span>
       </div>
       <div class="lesson-actions">
-        <button id="btn-lesson-reset" class="pip-mini-btn hidden">复位视角</button>
+        <button id="btn-lesson-reset" class="pip-mini-btn hidden"></button>
         <button id="btn-lesson-retry" class="pip-mini-btn hidden"></button>
-        <button id="btn-live-guide-next" class="pip-mini-btn gold">下一步 →</button>
+        <button id="btn-live-guide-next" class="pip-mini-btn gold"></button>
         <button id="btn-tour-skip" class="pip-mini-btn hidden"></button>
-        <button id="btn-live-guide-skip" class="pip-mini-btn">退出教学</button>
+        <button id="btn-live-guide-skip" class="pip-mini-btn"></button>
       </div>
     </div>
 
@@ -176,14 +177,14 @@
         <span class="energy-tick" style="left:30%"></span>
         <span class="energy-tick" style="left:65%"></span>
         <span id="breakout-slots"><span></span> <b></b><i aria-hidden="true"></i></span>
-        <span id="energy-bar-lbl" class="energy-bar-text">推进能量</span>
+        <span id="energy-bar-lbl" class="energy-bar-text"></span>
         <span id="energy-bar-val" class="energy-bar-text">60 / 100</span>
       </div>
       <div id="action-dock" class="action-dock"></div>
       <div id="replay-dock" class="replay-dock hidden">
         <div id="rep-coach-tip" class="rep-coach-tip hidden"></div>
         <div class="replay-top-row">
-          <span id="rep-title" class="rep-title">战局回放</span>
+          <span id="rep-title" class="rep-title"></span>
           <span id="rep-action-badge" class="rep-action-badge mono"></span>
         </div>
         <div id="clip-progress" aria-hidden="true"></div>
@@ -198,11 +199,11 @@
           <input id="rep-scrubber" class="rep-scrubber" type="range" min="0" max="1000" value="0" />
           <span id="rep-time-txt" class="rep-time-txt mono">00:00 / 00:00</span>
           <button id="btn-rep-full" class="pip-mini-btn hidden"></button>
-          <button id="btn-rep-follow" class="pip-mini-btn">跟随</button>
-          <button id="btn-rep-share" class="pip-mini-btn">分享链接</button>
-          <button id="btn-rep-challenge" class="pip-mini-btn gold">挑战此局</button>
+          <button id="btn-rep-follow" class="pip-mini-btn"></button>
+          <button id="btn-rep-share" class="pip-mini-btn"></button>
+          <button id="btn-rep-challenge" class="pip-mini-btn gold"></button>
           <button id="btn-rep-save" class="pip-mini-btn hidden"></button>
-          <button id="btn-rep-exit" class="pip-mini-btn danger">退出</button>
+          <button id="btn-rep-exit" class="pip-mini-btn danger"></button>
         </div>
       </div>
     </div>
@@ -212,15 +213,15 @@
   <div id="pause-overlay" class="overlay hidden">
     <div class="hero-card pause-card" role="dialog" aria-labelledby="t-paused">
       <div class="pause-menu">
-        <h2 id="t-paused">暂停</h2>
+        <h2 id="t-paused"></h2>
         <div class="pause-actions">
-          <button id="btn-resume" class="pill-btn primary">继续战斗</button>
-          <div class="mix-pair"><button id="btn-pause-audio" class="pill-btn">声音：开</button><button id="btn-pause-mix" type="button" class="pill-btn mix-open" aria-haspopup="dialog" aria-controls="mix-dialog"></button></div>
-          <button id="btn-pause-tutorial" class="pill-btn">战术手册</button>
+          <button id="btn-resume" class="pill-btn primary"></button>
+          <div class="mix-pair"><button id="btn-pause-audio" class="pill-btn"></button><button id="btn-pause-mix" type="button" class="pill-btn mix-open" aria-haspopup="dialog" aria-controls="mix-dialog"></button></div>
+          <button id="btn-pause-tutorial" class="pill-btn"></button>
           <button id="btn-guide-again" class="pill-btn hidden"></button>
-          <button id="btn-pause-onboarding" class="pill-btn">实战教学</button>
-          <button id="btn-pause-restart" class="pill-btn">重开本局 (R)</button>
-          <button id="btn-pause-title" class="pill-btn">返回主界面</button>
+          <button id="btn-pause-onboarding" class="pill-btn"></button>
+          <button id="btn-pause-restart" class="pill-btn"></button>
+          <button id="btn-pause-title" class="pill-btn"></button>
         </div>
       </div>
       <section class="pause-tip" aria-labelledby="pause-tip-label">
@@ -253,7 +254,7 @@
     <div class="settlement-card" role="dialog" aria-labelledby="t-settle-title">
       <div class="top-bar-row settle-head">
         <button id="btn-settle-title" class="pill-btn" aria-keyshortcuts="Escape"></button>
-        <h2 id="t-settle-title">末日之战 · 终局战报</h2>
+        <h2 id="t-settle-title"></h2>
         <span id="settle-seed-badge" class="mono"></span>
       </div>
 
@@ -275,7 +276,7 @@
           <div id="settle-overg-line" class="settle-overg mono hidden"></div>
 
           <details class="dialog-disclosure">
-            <summary id="t-settle-breakdown">战损明细</summary>
+            <summary id="t-settle-breakdown"></summary>
             <div id="settle-casualty" class="settle-detail-line casualty"></div>
             <div id="settle-enemy-line" class="settle-detail-line"></div>
             <div id="settle-dist-line" class="settle-detail-line mono"></div>
@@ -283,7 +284,7 @@
           </details>
 
           <div id="coach-card" class="coach-card">
-            <div id="coach-card-title" class="coach-card-title">战术复盘</div>
+            <div id="coach-card-title" class="coach-card-title"></div>
             <progress id="fleet-progress"></progress>
             <div id="coach-card-diag" class="coach-card-diag"></div>
             <div class="coach-card-btns">
@@ -315,8 +316,8 @@
           <div id="event-log-filters" class="event-log-filters"></div>
           <div id="event-log-list" class="event-log-list"></div>
           <div class="settle-event-head">
-            <div id="t-event-log-title" class="settle-event-title">战局回顾</div>
-            <button id="btn-copy-event-log" class="pill-btn">复制日志</button>
+            <div id="t-event-log-title" class="settle-event-title"></div>
+            <button id="btn-copy-event-log" class="pill-btn"></button>
           </div>
         </section>
       </div>
@@ -324,17 +325,17 @@
       <div id="fleet-end"></div>
       <div id="daily-submit-bar" class="daily-submit-bar hidden">
         <div class="daily-submit-head">
-          <span id="t-daily-submit-title" class="daily-submit-title">竞技场战绩</span>
+          <span id="t-daily-submit-title" class="daily-submit-title"></span>
           <span id="daily-submit-seed" class="mono daily-submit-seed"></span>
         </div>
         <div id="daily-submit-form" class="daily-submit-form">
           <input id="inp-daily-nick" class="pill-input mono" maxlength="16" autocomplete="nickname" placeholder="英文代号 (2–16位 A-Z / 0-9 / -)" />
           <button id="btn-daily-roll-nick" type="button" class="pill-btn daily-roll-btn" title="随机更换三体英文代号">↻</button>
-          <button id="btn-daily-submit" class="pill-btn primary">提交至今日日榜</button>
+          <button id="btn-daily-submit" class="pill-btn primary"></button>
         </div>
         <div id="daily-turnstile-slot" class="daily-turnstile-slot"></div>
         <div id="daily-submit-status" role="status" class="daily-submit-status hidden"></div>
-        <button id="btn-daily-open-board" class="pill-btn hidden">查看今日榜单</button>
+        <button id="btn-daily-open-board" class="pill-btn hidden"></button>
       </div>
 
       <div class="controls-row settle-actions">
@@ -348,7 +349,7 @@
           <button id="btn-settle-replay" class="pill-btn primary"></button>
         </div>
         <details class="dialog-disclosure">
-          <summary id="t-settle-share">分享与导出</summary>
+          <summary id="t-settle-share"></summary>
           <div class="controls-row">
             <button id="btn-share-replay" class="pill-btn"></button>
             <button id="btn-export-replay" class="pill-btn"></button>
@@ -369,7 +370,7 @@
     <div class="settlement-card battles-card" role="dialog" aria-labelledby="t-battles-title">
       <div class="top-bar-row">
         <div>
-          <h2 id="t-battles-title">我的战局</h2>
+          <h2 id="t-battles-title"></h2>
           <div id="t-battles-sub" class="modal-sub"></div>
         </div>
         <svg class="study-inset" viewBox="0 0 120 32" aria-hidden="true">
@@ -390,10 +391,10 @@
       </div>
       <div id="career-archive" class="hidden"></div>
       <form id="replay-import" class="import-bar hidden">
-        <button id="btn-import-file" type="button" class="pill-btn">导入录像文件</button>
+        <button id="btn-import-file" type="button" class="pill-btn"></button>
         <input id="inp-import-file" type="file" accept=".json,.txt" class="hidden" />
         <input id="inp-import-code" class="pill-input mono" placeholder="粘贴 DDR1:... 分享码或录像链接..." />
-        <button id="btn-import-code" type="submit" class="pill-btn">导入并播放</button>
+        <button id="btn-import-code" type="submit" class="pill-btn"></button>
       </form>
 
       <div id="battles-list" class="battles-list"></div>
@@ -633,29 +634,29 @@
       <div id="about-info" class="about-body hidden" tabindex="0" aria-labelledby="about-info-btn">
         <div id="t-about-sub" class="mono"></div>
         <section class="about-section">
-          <h3 id="t-about-intro-title">项目简介</h3>
+          <h3 id="t-about-intro-title"></h3>
           <p id="t-about-intro-body"></p>
         </section>
 
         <section class="about-section">
-          <h3 id="t-about-links-title">开源与联系</h3>
+          <h3 id="t-about-links-title"></h3>
           <div class="about-kv mono">
             <span id="t-about-repo-lbl">GitHub</span>
             <span id="about-repo-val">github.com/cpan42/droplet2000</span>
           </div>
           <div class="about-kv mono">
-            <span id="t-about-contact-lbl">作者联系</span>
+            <span id="t-about-contact-lbl"></span>
             <a id="about-email-link" class="about-link" href="mailto:pchuan42@gmail.com">pchuan42@gmail.com</a>
           </div>
         </section>
 
         <section class="about-section">
-          <h3 id="t-about-copy-title">版权与侵权联系声明</h3>
+          <h3 id="t-about-copy-title"></h3>
           <p id="t-about-copy-body"></p>
         </section>
 
         <section class="about-section">
-          <h3 id="t-about-priv-title">隐私说明</h3>
+          <h3 id="t-about-priv-title"></h3>
           <p id="t-about-priv-body"></p>
           <p class="hidden">
             <span id="t-turnstile-notice"></span>
