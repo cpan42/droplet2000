@@ -12,8 +12,158 @@ import { dispatchPlayerAction } from '../src/core/replay.js';
 import { BATTLE_CFG, computeMatchSummary, createWorld, stepWorld, ShipState, evaluateBreakoutBox, evaluateKillBox } from '../src/core/world.js';
 import { advanceFleetOpening, fleetOpeningRate, fleetLockSeconds } from '../src/render/fleetOpening.js';
 import { Camera2D } from '../src/render/camera.js';
-import { FirstGuide, guideRect, skillFailure } from '../src/ui/firstGuide.js';
+import { FirstGuide, openingGuide, rememberBox, guideRect, skillFailure } from '../src/ui/firstGuide.js';
+import { createCameraHints, showCameraHint } from '../src/ui/cameraHints.js';
 import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
+
+{
+  const storage = new Map();
+  const store = { getStorage: (k, fallback) => storage.get(k) ?? fallback, setStorage: (k, v) => storage.set(k, v) };
+  let visible;
+  const el = { style: {}, classList: { add() { visible = null; } } };
+  let guide = createCameraHints(store, el);
+  function frame(tick, blocked = false, space = true) {
+    guide.update({ tick }, blocked, key => {
+      assert.equal(visible, null, 'camera tips must be exclusive');
+      if (space) visible = key;
+      return space;
+    });
+    return visible;
+  }
+  guide.start(false);
+  assert.equal(frame(600), null);
+  guide.start(true);
+  assert.equal(frame(900, true), null); // Locked or boxing
+  assert.equal(frame(1079), null);
+  assert.equal(frame(1080, false, false), null);
+  assert.equal(storage.size, 0, 'no free space must not count as an exposure');
+  assert.equal(frame(1140), 'zoom');
+  assert.equal(frame(1439), 'zoom');
+  assert.equal(frame(1440), null);
+  assert.equal(frame(1679), null);
+  assert.equal(frame(1680), 'pan');
+  assert.equal(frame(1681, true), null);
+  assert.equal(frame(2000), null);
+  assert.deepEqual([...storage.values()], [1, 1]);
+  guide = createCameraHints(store, el);
+  guide.start(true);
+  assert.equal(frame(180), 'zoom');
+  guide.learned('zoom', 190);
+  assert.equal(visible, null);
+  assert.equal(frame(429), null);
+  assert.equal(frame(430), 'pan');
+  guide.start(true);
+  assert.equal(frame(180), null);
+  assert.equal(frame(900), null);
+  assert.deepEqual([...storage.values()], [2, 2]);
+  storage.clear();
+  guide = createCameraHints(store, el);
+  guide.start(true);
+  guide.learned('pan', 10);
+  assert.equal(frame(180), 'zoom');
+  guide.learned('zoom', 200);
+  assert.equal(frame(600), null, 'pan already learned');
+  assert.deepEqual([...storage.values()], [2, 2]);
+  storage.clear();
+  guide = createCameraHints(store, el);
+  guide.start(true);
+  assert.equal(frame(2701), null, 'no late prompts');
+  guide.start(true);
+  guide.learned('zoom', 50);
+  assert.equal(frame(180), 'pan');
+  guide.start(false);
+  assert.equal(frame(500), null, 'skip closes the current prompt');
+}
+
+{
+  const world = createWorld({ playerSide: 'fleet', seed: 'CLOCK' });
+  const clock = { unlockedAt: null };
+  let visible;
+  const el = { style: {}, classList: { add() { visible = null; } } };
+  const storage = new Map();
+  const hints = createCameraHints({
+    getStorage: (key, fallback) => storage.get(key) ?? fallback,
+    setStorage: (key, n) => storage.set(key, n),
+  }, el);
+  function frame(tick, blocked = false) {
+    world.tick = tick;
+    hints.update(world, blocked, key => {
+      assert.equal(visible, null);
+      visible = key;
+      return true;
+    });
+    return visible;
+  }
+  hints.start(true);
+  assert.equal(frame(89), null);
+  assert.equal(frame(90), 'zoom');
+  assert.equal(fleetLockSeconds(world, clock), 9);
+  assert.equal(el.style.animationDuration, '4s');
+  assert.equal(frame(449), 'zoom');
+  assert.equal(frame(450), null);
+  assert.equal(frame(494), null);
+  assert.equal(frame(495), 'pan');
+  assert.equal(fleetLockSeconds(world, clock), 4.5);
+  assert.equal(el.style.animationDuration, '3.5s');
+  assert.equal(frame(809), 'pan');
+  assert.equal(frame(810), null);
+  assert.equal(fleetLockSeconds(world, clock), 1);
+
+  // A busy or learned zoom slot never pulls pan forward. A casualty
+  // unlock immediately preempts a visible tip, even without a drag guide.
+  hints.start(true);
+  assert.equal(frame(90, true), null);
+  assert.equal(frame(400), null);
+  assert.equal(frame(495), 'pan');
+  world.stats.destroyed = 361;
+  stepWorld(world);
+  assert.ok(world.fleetState.phase);
+  assert.equal(frame(world.tick), null);
+  assert.equal(frame(1080), null);
+  assert.equal(storage.get('dd_camera_zoom'), 1);
+  assert.equal(storage.get('dd_camera_pan'), 2);
+  world.fleetState.phase = 0;
+  hints.start(true);
+  assert.equal(frame(90), 'zoom');
+  world.fleetState.phase = 1;
+  assert.equal(frame(95, true), null);
+  assert.equal(frame(510), null);
+  assert.equal(frame(1100), null);
+}
+
+{
+  const camera = new Camera2D();
+  camera.resize(1280, 720);
+  const el = {
+    getBoundingClientRect() { return { x: this.className.startsWith('zoom') ? 1014 : 16, width: 250, height: 40 }; },
+    style: {}, classList: { add() {} },
+  };
+  const world = { ships: [], droplet: { x: 0, y: 0 } };
+  const show = (key, input, en = false) => showCameraHint(el, key, input, en, world, camera, {}, {});
+  for (const [input, zoom, pan] of [['mouse', '鼠标滚轮', '鼠标左键'], ['touch', '双指捏合', '双指拖动'], ['trackpad', '双指滚动', '右键']]) {
+    assert.ok(show('zoom', input));
+    assert.ok(el.textContent.includes(zoom));
+    assert.ok(show('pan', input));
+    assert.ok(el.textContent.includes(pan));
+    for (const key of ['zoom', 'pan']) {
+      assert.ok(show(key, input, true));
+      assert.ok(el.textContent.includes(key));
+    }
+  }
+  show('zoom', 'mouse');
+  const original = el.style.top;
+  world.ships.push(camera.screenToWorld(1150, parseInt(original) + 20));
+  assert.ok(show('zoom', 'mouse'));
+  assert.notEqual(original, el.style.top);
+  camera.resize(390, 844);
+  camera.resetForWorld(world);
+  el.getBoundingClientRect = () => ({ x: 16, width: 86, height: 48 });
+  camera.zoom *= 1.55;
+  world.ships = createWorld({ playerSide: 'droplet', seed: 'DF-2201' }).ships;
+  assert.ok(show('pan', 'touch', true), 'leave room for a hint after pinching to zoom');
+  assert.ok(el.className.includes('compact'));
+  assert.ok(el.textContent.includes('\n'));
+}
 
 {
   const manual = { isAuto: false };
@@ -116,9 +266,112 @@ for (const playerSide of ['droplet', 'fleet']) {
   }
 }
 
-const guide = new FirstGuide('droplet', true);
+// Follow the moving examples in a real match. Read-only guide queries must not
+// change box centers in the simulation or count extra first-drag conversions.
+for (const [width, height] of sizes) {
+  const w = createWorld({ playerSide: 'fleet', seed: 'PREVIEW0' });
+  while (!w.fleetState.phase && w.tick < 910) stepWorld(w, updateDropletAI, updateFleetAI);
+  const camera = new Camera2D();
+  camera.resize(width, height);
+  camera.resetForWorld(w);
+  const events = [];
+  const guide = openingGuide('fleet', { getStorage() {} }, e => events.push(e.key));
+  for (const n of [1, 2, 3]) {
+    const before = structuredClone(w.fleetState.breakoutBoxes);
+    const tip = guide.message(w);
+    if (n === 1) assert.equal(tip.key, 'guideFleet');
+    else assert.deepEqual(tip, { key: 'guideSplit', vars: { n } });
+    const rect = guideRect(w, camera, guide.anchor, false, guide.groups);
+    assert.deepEqual(w.fleetState.breakoutBoxes, before);
+    guide.anchor = rect.anchor;
+    const [x, y, dx, dy] = [rect.left, rect.top, rect.width, rect.height].map(Math.round);
+    const a = camera.screenToWorld(x, y);
+    const b = camera.screenToWorld(x + dx, y + dy);
+    assert.ok(dispatchPlayerAction(w, null, 'O', a.x, a.y, b.x, b.y));
+    const group = w.fleetState.breakoutBoxes.at(-1);
+    for (const other of guide.groups || []) {
+      assert.ok(Math.hypot(group.cx - other.cx, group.cy - other.cy) > 500);
+    }
+    assert.equal(guide.nextBox(w.tick), n < 3);
+    if (n < 3) {
+      assert.equal(guide.anchor, null);
+      guide.mark('empty');
+      for (let i = 0; i < 45; i++) stepWorld(w, updateDropletAI, updateFleetAI);
+    }
+  }
+  assert.equal(guide.message(w), null);
+  assert.equal(w.fleetState.maxManualBoxes, 3);
+  assert.deepEqual(events, ['box:f:shown', 'box:f:under10']);
+}
+{
+  const w = { tick: 900, ships: [{state: ShipState.DEEP_SEA_PREP, x: 0, y: 0}],
+    fleetState: { phase: 1, breakoutBoxes: [{shipIds: [0]}, {shipIds: [0], isAuto: true}] } };
+  const guide = openingGuide('fleet', { getStorage() {} }, () => {});
+  guide.message(w);
+  guide.nextBox(w.tick);
+  assert.equal(guide.message(w).vars.n, 2, 'automatic groups are replaceable');
+  w.tick += 360;
+  assert.equal(guide.message(w), null, 'do not keep prompting');
+  w.tick = 920;
+  for (const state of [ShipState.DESTROYED, ShipState.AHEAD_FOUR]) {
+    w.ships[0].state = state;
+    assert.equal(guide.message(w), null, 'no group left to coordinate with');
+  }
+}
+{
+  const saved = new Map([['dd_onboarding_done_droplet', true]]);
+  const store = { getStorage: key => saved.get(key), setStorage: (key, val) => saved.set(key,val),
+    getViewport: () => ({ isTouch: false }) };
+  const events = [];
+  const auto = side => openingGuide(side, store, e => events.push(e));
+  assert.equal(auto('droplet'), null);
+  const g = auto('fleet');
+  const w = { tick: 0, fleetState: { phase: 0 } };
+  assert.equal(g.message(w), null);
+  assert.equal(events.length, 0);
+  assert.ok(!saved.has('dd_box_fleet'));
+  w.tick = 900;
+  w.fleetState.phase = 1;
+  assert.equal(g.message(w).key, 'guideFleet');
+  assert.ok(!saved.has('dd_box_fleet'));
+  g.mark('empty');
+  g.mark('empty');
+  w.tick += 480;
+  assert.equal(g.message(w), null);
+  g.usedSkill = true;
+  assert.equal(g.message(w), null);
+  w.tick += 120;
+  assert.equal(g.message(w).key, 'guideFleet');
+  w.tick += 240;
+  assert.equal(g.message(w), null);
+  assert.deepEqual(events.map(e => e.key), ['box:f:shown','box:f:empty']);
+  assert.equal(events[0].minute, events[1].minute);
+  for (let i = 0; i < 5; i++) {
+    const retry = auto('fleet');
+    assert.equal(retry.message(w).key, 'guideFleet');
+    retry.mark('busy');
+  }
+  assert.ok(!saved.has('dd_box_fleet'), 'exposure and rejected orders never complete the guide');
+  saved.delete('dd_onboarding_done_droplet');
+  assert.equal(auto('droplet').message(w).key, 'guideDrag');
+  rememberBox('droplet', store);
+  assert.equal(auto('droplet'), null, 'success or dismissal ends the automatic hints');
+  assert.ok(auto('fleet'), 'each faction is independent');
+  // Reload the module to simulate a fresh page without the in-memory fallback.
+  const fresh = await import('../src/ui/firstGuide.js?reload');
+  assert.equal(fresh.openingGuide('droplet', store), null);
+  for (const oldValue of [true, 1, 2]) {
+    saved.set('dd_box_fleet', oldValue);
+    assert.ok(fresh.openingGuide('fleet', store), 'previous preview values only indicated exposure');
+  }
+  const blocked = { ...store, getStorage() {}, setStorage() {} };
+  for (let i = 0; i < 4; i++) fresh.openingGuide('fleet', blocked, () => {}).message(w);
+  fresh.rememberBox('fleet', blocked);
+  assert.equal(fresh.openingGuide('fleet', blocked), null);
+}
+const guide = new FirstGuide('droplet');
 const world = createWorld({ seed: 'GUIDE', playerSide: 'droplet' });
-assert.equal(guide.message(world).key, 'guideDragTouch');
+assert.equal(guide.message(world).key, 'guideDrag');
 guide.onBox(0);
 assert.equal(guide.message(world), null);
 for (const [state, key] of [
@@ -139,7 +392,7 @@ assert.equal(dispatchPlayerAction(world, null, 'F'), false);
 assert.equal(skillFailure(world, 'F').key, 'guideCooldown');
 
 const fleet = createWorld({ seed: 'GUIDE', playerSide: 'fleet' });
-const fleetGuide = new FirstGuide('fleet', false);
+const fleetGuide = new FirstGuide('fleet');
 assert.equal(fleetGuide.message(fleet).key, 'guideWatch');
 assert.equal(skillFailure(fleet, 'R').key, 'guideLocked');
 fleet.fleetState.phase = 1;

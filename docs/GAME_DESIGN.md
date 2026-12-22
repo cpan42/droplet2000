@@ -41,7 +41,9 @@ Live Fleet matches, full Fleet replays and same-seed Fleet AI demos start with t
 
 In **Settings → Trackpad mode**, left-click or left-drag gives orders. Pan with Alt + left-drag, right-drag or middle-drag. Hold Shift when giving a mouse or trackpad order to queue one more Droplet box.
 
-Order drags ease the clock toward 0.28×. V changes the optical view, M toggles the minimap, Esc pauses and R restarts. Use the pause menu to request control hints. The illustrated pause tips rotate every three seconds and are also available in the Field manual.
+Order drags ease the clock toward 0.28×. V changes the optical view, M toggles the minimap, Esc pauses and R restarts. A brief drag example returns every ordinary match until you learn or dismiss it for that side. It appears at the start for the Droplet and when orders unlock for the Fleet. Drag around any group of ships and the example disappears while you aim. While your first Fleet group prepares, the guide suggests distant positions for a second and third group so the Droplet has to choose whom to chase. Each follow-up lasts up to six seconds of battle time. A successful drag, dismissal or completed training disables automatic drag examples for that side in future matches. You can still enable full hints from the pause menu. The illustrated pause tips rotate every three seconds and are also available in the Field manual.
+
+In ordinary matches, a zoom tip appears on the right, followed by a pan tip on the left. The Fleet sees these tips during the opening countdown. They clear as soon as orders unlock so the breakout example can take over. The Droplet sees them after the drag example. Each tip appears in at most two matches across both sides and stops once you use the gesture.
 
 The HUD shows losses, remaining ships by fleet and escapes. At viewport widths of 760 px or less, the fleet bars move to a second row. Skill buttons distinguish ready, active, cooling, insufficient energy and blocked. The blue preparation rings turn yellow during ignition. The Droplet sees red interception rings during Ahead Four. Fleet commanders see a brief pale launch ripple.
 

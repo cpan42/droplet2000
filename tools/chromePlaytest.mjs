@@ -33,7 +33,7 @@ class PipeCDP {
         '--disable-gpu',
         '--no-sandbox',
         '--disable-dev-shm-usage',
-        '--user-data-dir=/tmp/chrome-doomsday-playtest-' + process.pid,
+        '--user-data-dir=/tmp/chrome-doomsday-playtest-' + process.pid + '-' + width,
         '--remote-debugging-pipe',
         `--window-size=${width},${height}`,
         'about:blank',
@@ -931,16 +931,45 @@ async function runMobilePlaytest() {
     }
     await cdp.clickSelector('#btn-battles-title');
     for (const side of ['droplet', 'fleet']) {
-      if (side === 'fleet') await cdp.navigate(DIST_URL + '?seed=DF-2201');
+      if (side === 'fleet') {
+        // Exercise first contact in a fresh camera profile, after the
+        // Droplet case above retired both gestures in this browser.
+        await cdp.evalJS("localStorage.removeItem('dd_camera_zoom'); localStorage.removeItem('dd_camera_pan')");
+        await cdp.navigate(DIST_URL + '?seed=DF-2201');
+      }
       await cdp.waitForVisible('#btn-start-' + side);
       await cdp.clickSelector('#btn-start-' + side);
       await cdp.waitForVisible('#btn-skip-intro');
       await sleep(350);
       await cdp.clickSelector('#btn-skip-intro');
       await cdp.waitForVisible('#btn-hud-pause');
-      if (side === 'fleet') await cdp.waitForVisible('#act-fleet-pin:not(.blocked)');
-      await sleep(350);
-      await assertNoBattleGuide(cdp);
+      if (side === 'fleet') {
+        await assertNoBattleGuide(cdp);
+        for (const key of ['zoom', 'pan']) {
+          await cdp.waitForVisible('#camera-hint.' + key + ':not(.hidden)');
+          await assertNoBattleGuide(cdp);
+          if (!await cdp.evalJS("document.querySelector('#act-fleet-pin').classList.contains('blocked')")) {
+            throw new Error('Fleet camera hint after unlock: ' + key);
+          }
+        }
+        await cdp.waitForVisible('#act-fleet-pin:not(.blocked)');
+      }
+      await cdp.waitForVisible('#first-guide-demo');
+      if (await cdp.evalJS("document.querySelector('#camera-hint').offsetWidth")) {
+        throw new Error('Camera hint overlaps drag guide');
+      }
+      if (!await cdp.evalJS("document.querySelector('#first-guide-text').textContent.includes('finger')")) {
+        throw new Error('Missing touch instruction');
+      }
+      await cdp.screenshot('05-guide-' + side + '.png');
+      // A third match must still offer the example if no drag has succeeded.
+      if (side === 'droplet') {
+        for (let i = 0; i < 2; i++) {
+          await cdp.clickSelector('#btn-hud-restart');
+          await sleep(300);
+          await cdp.waitForVisible('#first-guide-demo');
+        }
+      }
       // Observe recorded commands and rendered label bounds in the packaged app.
       await cdp.evalJS(`(() => {
         const push = Array.prototype.push, ctx = CanvasRenderingContext2D.prototype, fill = ctx.fillText;
@@ -967,11 +996,52 @@ async function runMobilePlaytest() {
       }
       await sleep(150);
       await cdp.screenshot('05-touch-' + side + '.png');
+      if (await cdp.evalJS("document.querySelector('#first-guide-demo').offsetWidth")) {
+        throw new Error('Example overlaps the player selection');
+      }
       await touch('touchEnd', []);
       await sleep(250);
       const { order, label } = await cdp.evalJS('restoreProbes(); ({order, label})');
       if (order !== (side === 'fleet' ? 'O' : 'B') || !label || label.left < 0 || label.right > 390) {
         throw new Error('Touch order or label bounds: ' + JSON.stringify({ side, order, label }));
+      }
+      if (side === 'fleet') {
+        for (const n of [2, 3]) {
+          await cdp.waitForVisible('#first-guide-demo');
+          const tip = await cdp.evalJS("document.querySelector('#first-guide-text').innerText");
+          if (!tip.includes(n + ' groups')) throw new Error('Missing follow-up: ' + tip);
+          await cdp.screenshot('05-fleet-group-' + n + '.png');
+          const r = await cdp.evalJS("document.querySelector('#first-guide-demo').getBoundingClientRect().toJSON()");
+          await touch('touchStart', [{ x: r.left, y: r.top }]);
+          await touch('touchMove', [{ x: r.right, y: r.bottom }]);
+          await sleep(80);
+          await touch('touchEnd', []);
+          await sleep(200);
+        }
+        if (!await cdp.evalJS("document.querySelector('#breakout-slots b').textContent === '0/3'")) {
+          throw new Error('Expected three simultaneous breakout groups');
+        }
+      }
+      await assertNoBattleGuide(cdp);
+      if (side === 'droplet') {
+        await cdp.clickSelector('#btn-hud-restart');
+        await sleep(300);
+        await assertNoBattleGuide(cdp);
+        for (const key of ['zoom', 'pan']) {
+          await cdp.waitForVisible('#camera-hint.' + key + ':not(.hidden)');
+          await assertNoBattleGuide(cdp);
+          const hint = await cdp.evalJS("document.querySelector('#camera-hint').innerText");
+          if (!hint.includes(key)) throw new Error('Wrong touch hint: ' + hint);
+          await touch('touchStart', [{ x: 140, y: 340 }, { x: 250, y: 340 }]);
+          await touch('touchMove', key === 'zoom'
+            ? [{ x: 110, y: 340 }, { x: 280, y: 340 }]
+            : [{ x: 140, y: 390 }, { x: 250, y: 390 }]);
+          await touch('touchEnd', []);
+          await sleep(150);
+          if (!await cdp.evalJS(`localStorage.getItem('dd_camera_${key}') === '2' && !document.querySelector('#camera-hint').offsetWidth`)) {
+            throw new Error('Camera gesture not recognized: ' + key);
+          }
+        }
       }
       console.log('Touch', side, order, label);
     }

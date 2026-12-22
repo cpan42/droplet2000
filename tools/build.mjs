@@ -98,7 +98,7 @@ function packMessages(code) {
   return result;
 }
 
-// Only private UI, camera and effects properties. Never include names
+// Only private UI, platform adapter, camera and effects properties. Never include names
 // from browser APIs, the simulator, saved records or message payloads.
 const privateProperties = new RegExp('^(?:' + [
   'ob(?:Active|Open|Step|Battle|Mode|Pause|Hint|Anchor|Skipped|SkipTour)|uiState|replayPlayer',
@@ -112,6 +112,10 @@ const privateProperties = new RegExp('^(?:' + [
   'addMinimapPing|shipSprites|pipCamX|pipCamY|getPipRect|getMinimapRect|strokeBracketFrame|worldToScreen',
   'screenToWorld|panToWorld|panByScreenDelta|followDroplet|hudTopPad|hudBottomPad|minZoom',
   'lastPinchCenter|lastPinchDist|keysDown|minimapPan|previewIsQueue|pipInit|coachRecorder|coachTipAge',
+  'getStorage|setStorage|getViewport|parseUrlHash|gameShareBase|buildChallengeUrl|detectLanguage|downloadBlob',
+  'dailyMatchKey|obRetry|liveCoach|shipHover|careerResult|skillError|fleetDrag|departureSeen',
+  'orderMode|worldStart|worldCurr|nextScan|coachOrigin|coachState|coachSaved|fleetMobileMode|fromLesson',
+  'anchorTopSy|anchorSx|usedSkill|reminded|groupBounds|signalTick|firstAction|skipTour|unlockedAt',
   'coachTipKey|lastActionAge|lastActionText|unsavedReplay',
   '_draw(?:BreakoutBox|BreakoutSpacing|KillBox|MacroMirrorDroplet|Minimap|OpticalPiP|PipRealWorld|QueuedKillBox|ThreatPointers)',
   '_getShipSprite|_initShipSprites|_initStars|_recomputeBounds|_prevSkillReady',
@@ -194,12 +198,14 @@ function reportSize(page) {
   if (cueBytes > 4 * 1024 || cueGzip > 2 * 1024) {
     throw new Error('Brake cue exceeds 4 KiB raw / 2 KiB gzip.');
   }
+  // Two bilingual camera prompts and their gesture tracking share 2 KiB
+  // of additional gzip space. Keep the original raw ceilings.
   if (bytes - filmBytes - reportBytes - signalBytes - cueBytes > 675 * 1024 ||
-      gzip - filmGzip - reportGzip - signalGzip - cueGzip > 247 * 1024) {
-    throw new Error('Page excluding flight log, battle report, five lights and brake cue exceeds 675 KiB raw / 247 KiB gzip.');
+      gzip - filmGzip - reportGzip - signalGzip - cueGzip > 249 * 1024) {
+    throw new Error('Page excluding flight log, battle report, five lights and brake cue exceeds 675 KiB raw / 249 KiB gzip.');
   }
-  if (bytes > 736 * 1024 || gzip > 276 * 1024) {
-    throw new Error('Total page exceeds 736 KiB raw / 276 KiB gzip.');
+  if (bytes > 736 * 1024 || gzip > 278 * 1024) {
+    throw new Error('Total page exceeds 736 KiB raw / 278 KiB gzip.');
   }
 }
 

@@ -32,15 +32,25 @@ t.advance(16, 188 * 5);
 assert.deepEqual(t.changes, [1]);
 t.advance(16, 188);
 assert.deepEqual(t.changes, [1, 1.25]);
-assert.equal(t.reports[1].mp, 1);
+assert.equal(t.reports.filter(r => r.event === 'quality')[1].mp, 1);
 assert.equal(t.reports[1].minute, undefined);
 t.advance(40, 75);
 t.advance(16, 188 * 10);
 assert.deepEqual(t.changes, [1, 1.25, 1]);
-assert.equal(t.reports.length, 4);
+assert.equal(t.reports.filter(r => r.event === 'quality').length, 4);
+assert.deepEqual(t.reports.filter(r => r.event === 'journey').map(r => r.key),
+  ['perf:d:drop:1:4', 'perf:d:drop:1:4']);
+for (const interruption of ['pause','resize','native']) {
+  const p = run(interruption === 'native' ? 1 : 2);
+  p.advance(40,75);
+  if (interruption === 'pause') p.quality.sample();
+  if (interruption === 'resize') p.quality.reset();
+  p.advance(16,200);
+  assert.ok(!p.reports.some(r => r.event === 'journey'));
+}
 t.advance(16, 90);
 assert.deepEqual(t.finish(), { fps: 1, mobile: false, minute: t.reports[0].minute });
-assert.equal(t.reports.length, 5);
+assert.equal(t.reports.filter(r => r.event === 'quality').length, 5);
 
 const small = run(1);
 small.advance(50, 120);

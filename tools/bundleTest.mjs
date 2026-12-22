@@ -31,7 +31,7 @@ for (const name of ['side-grid', 'hidden', 'active']) assert.equal(aliases.get(n
 const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1);
 const script = scripts[0][1].trim();
-assert.match(script, /^\(function \w+\(\)\{[\s\S]*\}\)\(\);$/, 'Worker must be a self-contained function');
+assert.match(script, /^\(function [a-zA-Z_$][\w$]*\(\)\{[\s\S]*\}\)\(\);$/, 'Worker must be a self-contained function');
 
 // Load only what reportLoader sends to the worker, without the browser DOM.
 const bootstrap = new Function('self', script);

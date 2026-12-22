@@ -1549,6 +1549,17 @@ async function runTests() {
     }
     assert.ok(!perfHot.some(r => /^j:perf:m:(base|slow)/.test(r.metric)));
 
+    for (const key of ['box:d:shown','box:f:pan','box:f:under10','perf:d:drop:2:3']) {
+      assert.equal((await submit({event:'journey', key, minute:baseline.minute})).status,204);
+      await Promise.all(perfWrites);
+      const hot = [...perfDB._metricsMinute.values()].find(r => r.metric === 'j:' + key);
+      assert.equal(hot?.cnt,1);
+      if (key.startsWith('box:')) assert.equal(hot.bucket_min,baseline.minute);
+      assert.ok([...perfDB._metricsDaily.values()].some(r => r.dim === key && r.cnt === 1));
+    }
+    for (const key of ['box:x:shown','box:d:coords','perf:d:drop:4:4','perf:m:drop:1:5']) {
+      assert.equal((await submit({event:'journey', key})).status,400);
+    }
     const isolated = createMockD1();
     const writes = [];
     const fleet = {
