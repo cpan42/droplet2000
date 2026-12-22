@@ -115,7 +115,7 @@ make playtest       # Exercise both sides in Chrome
 <summary>Save data and privacy</summary>
 
 - Offline play makes no network requests. Saves are local to this browser and origin. Export any recordings you want to keep before switching devices.
-- The website uses cookie-free aggregate analytics that respect DNT and GPC. These include play milestones and visible time ranges. This browser stores the minute of the first observed formal start and a return-day marker to count day-one and day-seven returns. Clearing site data resets these markers.
+- The website uses cookie-free aggregate analytics that respect DNT and GPC. These include play milestones, visible time ranges, frame rate and canvas size buckets, and slow frame counts. This browser stores the minute of the first observed formal start and a return-day marker to count day-one and day-seven returns. Clearing site data resets these markers.
 - Sharing a short link uploads the replay. Arena submissions include the input log for verification. Feedback can include an optional reply address and is stored separately from analytics.
 
 </details>

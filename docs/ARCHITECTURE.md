@@ -93,6 +93,12 @@ While a daily replay is pending, `updated_at` tracks when that replay entered th
 
 [Telemetry](../worker/telemetry.js) accepts individual events and envelopes of up to eight items within 4096 bytes. Both use existing minute and UTC day tables. Only the online build enables client telemetry. DNT and GPC disable it. For QA, set `window.__DROPLET_NO_METRICS__ = true` before initialization.
 
+### Battle resolution and performance
+
+Only live matches adapt the battle canvas. Every three seconds of foreground play, sustained rates below 50, 45 or 35 FPS cap the backing scale at 1.5, 1.25 or 1 respectively. Recovery needs at least 18 seconds at 55 FPS or above and climbs one step at a time. The original device scale (at most 2) remains the ceiling. Camera, controls and HUD use CSS pixels. Simulation and replay ticks are unchanged.
+
+The first window establishes a completion cohort. Later windows report about every 30 seconds, on a scale change or at match exit (minimum one second). The client sends FPS and megapixel buckets, frame counts and intervals over 34 ms. Pauses, hidden tabs and gaps over a second are excluded. Completion is counted in the first sample’s minute and viewport group (mobile up to 680 CSS pixels). No new identifier or raw dimensions are sent.
+
 ## Verifying changes
 
 - Run `make check` to rebuild the offline HTML and test the source and bundled replays. Run `make build-site` separately to check the online build.

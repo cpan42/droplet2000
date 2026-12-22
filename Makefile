@@ -29,6 +29,7 @@ test:
 	node tools/contentTest.mjs
 	node tools/smokeTest.mjs
 	node tools/regressionTest.mjs
+	node tools/frameQualityTest.mjs
 	node tools/firstGuideTest.mjs
 	node tools/brakeTest.mjs
 	node tools/fleetTacticsTest.mjs

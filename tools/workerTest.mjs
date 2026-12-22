@@ -1500,6 +1500,31 @@ async function runTests() {
     assert.ok(minRows.some((r) => r.metric === 'cli:zh:desktop' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'err:metrics_origin_blocked:403' && r.cnt >= 1));
 
+    const perfDB = createMockD1();
+    const perfWrites = [];
+    const submit = body => worker.fetch(new Request('https://droplet2000.com/api/metrics', {
+      method: 'POST', body: JSON.stringify(body),
+    }), { ...env, DB: perfDB }, { waitUntil: task => perfWrites.push(task) });
+    const baseline = { mobile: false, fps: 1, minute: Math.floor(Date.now() / 60000) - 5 };
+    const quality = { event: 'quality', ...baseline, frames: 80, slow: 30, mp: 3 };
+    for (const bad of [{ fps: 5 }, { mp: -1 }, { slow: 81 }, { frames: 1e8 }, { mobile: 1 }]) {
+      assert.equal((await submit({ ...quality, ...bad })).status, 400);
+    }
+    assert.equal((await submit({ event: 'batch', items: [quality,
+      { ...quality, minute: undefined, mobile: true, fps: 4, mp: 0, slow: 0 },
+      { event: 'match_end', side: 'fleet', baseline },
+    ] })).status, 204);
+    await Promise.all(perfWrites);
+    const perfHot = [...perfDB._metricsMinute.values()];
+    for (const [key, cnt] of Object.entries({ 'd:frames': 80, 'd:slow': 30, 'd:base:1': 1,
+      'd:end:1': 1, 'd:mp:3': 1, 'd:fps:1': 1, 'm:fps:4': 1, 'm:mp:0': 1 })) {
+      const sample = perfHot.find(r => r.metric === 'j:perf:' + key);
+      assert.equal(sample?.cnt, cnt, key);
+      if (key.startsWith('d:')) assert.equal(sample.bucket_min, baseline.minute);
+      assert.ok([...perfDB._metricsDaily.values()].some(r => r.dim === 'perf:' + key && r.cnt === cnt));
+    }
+    assert.ok(!perfHot.some(r => /^j:perf:m:(base|slow)/.test(r.metric)));
+
     const isolated = createMockD1();
     const writes = [];
     const fleet = {
