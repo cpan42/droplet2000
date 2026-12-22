@@ -119,6 +119,13 @@ const privateProperties = new RegExp('^(?:' + [
   'coachTipKey|lastActionAge|lastActionText|unsavedReplay',
   '_draw(?:BreakoutBox|BreakoutSpacing|KillBox|MacroMirrorDroplet|Minimap|OpticalPiP|PipRealWorld|QueuedKillBox|ThreatPointers)',
   '_getShipSprite|_initShipSprites|_initStars|_recomputeBounds|_prevSkillReady',
+  // Private callbacks passed directly between the UI factories and main.
+  'onLessonCameraMove|learnCamera|guideFeedback|tapSelection|dragBox|updateArrivalClock|trySkill',
+  'buildActionDock|updateHudDom|formatTelemetryText|copyShareShortUrl|shareReplayRecord|exportReplayFile',
+  'showToast|announceMilestone|getReplayActionLabel|inferReplayCoachTip|startReplayPlayback|startLiveAiCoachDemo',
+  'playMoment|prepareMoment|focusMoment|updateReplayDockDom|setFirstGuide|syncPipControlsUI|currentReport',
+  'cancelReportLoad|exitChallenge|resetClock|getDailyNowMs|syncDailyModalChrome|renderCurrentDailyBoard',
+  'openDailyModal|closeDailyModal|trackUiAction|startNewMatch|syncArenaHonor',
   'hitTestMinimap|minimapScreenToWorld|getActiveFireballCount|spawnHaloRing|risingArpeggio|updateZoom',
 ].join('|') + ')$');
 

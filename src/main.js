@@ -644,7 +644,7 @@ function trySkill(code) {
     return;
   }
   if (dispatchPlayerAction(app.world, app.recorder, code)) {
-    orderMetric(code);
+    orderMetric('skill', code);
     acquisition.first.skill();
     if (app.guide?.mark) app.guide.usedSkill = true;
     if (app.guide?.skillError) {
@@ -670,7 +670,7 @@ function issueSelection(code, ...coords) {
 }
 
 function tapSelection(code, ...coords) {
-  if (issueSelection(code, ...coords)) { orderMetric(); acquisition.first.tap(); }
+  if (issueSelection(code, ...coords)) { orderMetric('tap', code); acquisition.first.tap(); }
 }
 
 function dragBox(code, start, end) {
@@ -685,7 +685,7 @@ function dragBox(code, start, end) {
   }
   const hit = issueSelection(code, ...coords);
   if (hit) {
-    orderMetric();
+    orderMetric('drag', code);
     acquisition.first.box(app.world.tick);
     if (match) rememberBox(app.playerSide, platform);
   }
@@ -2796,9 +2796,10 @@ const arenaStarts = new Set();
 function lessonMetric(stage) {
   journey.signal('lesson:' + app.playerSide[0] + ':' + stage, false);
 }
-function orderMetric(code) {
+function orderMetric(kind, code) {
   if (!match) return;
-  if (code) match.skills.add(code);
+  acquisition.first.command(app.world, kind, code);
+  if (kind === 'skill') match.skills.add(code);
   if (code === 'Z' && match.brake) match.brake.clouds++;
   if (code === 'H' && match.brake && app.world.fleetState.lastBrake?.tick === app.world.tick) match.brake.interrupts++;
   if (match.active) return;

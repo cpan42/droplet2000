@@ -123,6 +123,27 @@ for (const dim of ['visit:youtube:GB:zm', 'fnfv:youtube:GB:zm']) {
 }
 console.log('PASS Worker acquisition: both tiers, YouTube visits and commands, cohort day, direct counts, confirmed likes and opt-outs');
 
+// New first-game counters use the arrival minute in both tiers.
+const depth = { event: 'depth', cohort: 'new', side: 'fleet', visit: youtube,
+  delta: 2, flags: ['drag2', 'pair'], sample: { end: 60, orders: 3, gap: 4, minute: 8 } };
+for (const bad of [{ flags: ['pair','pair'] }, { flags: ['strip'] }, { flags: ['coords'] },
+  { sample: { end: 60, orders: 9, minute: 8, gap: 0 } }, { sample: { end: 90, orders: 1, gap: 2 } },
+  { sample: { end: 30, orders: 1, gap: null } }, { delta: -1 }, { delta: 1e8 }, { cohort: 'x' }]) {
+  assert.equal((await metric({ ...depth, ...bad })).status, 400);
+}
+for (const headers of [{}, {DNT:'1'}, {'Sec-GPC':'1'}, {'User-Agent':'redditbot'}]) {
+  assert.equal((await metric(depth, { ...headers, 'CF-IPCountry':'GB' })).status, 204);
+}
+await Promise.all(pending);
+for (const [key,n] of Object.entries({ drag2:1, pair:1, orders:2, '60n':1, '60orders':3,
+  '60live':1, '60acted':1, '60gap':4, minute:8 })) {
+  const dim = 'fnfx' + key + ':youtube:GB:zm';
+  const day = new Date(visit.minute * 60000).toISOString().slice(0,10);
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE day=? AND metric='acquisition' AND dim=?").get(day,dim).cnt, n);
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute,'aq:'+dim).cnt, n);
+}
+console.log('PASS first-game depth: bounded checkpoint fields, privacy, arrival minute and UTC daily parity');
+
 // The public feedback route accepts a single private message, never a read.
 const submit = (message, id = token, headers = {}) =>
   post({ submissionId: id, message }, headers, '/api/feedback');

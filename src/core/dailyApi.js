@@ -275,7 +275,8 @@ export function isPrivacyOptOutEnabled() {
 const pendingMetrics = [];
 export function sendGameplayMetric(payload) {
   if (!isDailyOnlineEnabled() || isPrivacyOptOutEnabled() || !payload) return;
-  if (payload.event === 'dwell') return transmitMetric(payload);
+  // Isolate checkpoint payloads from lifecycle marks during rolling upgrades.
+  if (payload.event === 'dwell' || payload.event === 'depth') return transmitMetric(payload);
   pendingMetrics.push(payload);
   if (pendingMetrics.length === 1) queueMicrotask(() => {
     while (pendingMetrics.length) {
