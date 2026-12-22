@@ -111,7 +111,17 @@ await Promise.all(pending);
 const fullDim = 'fnfm:bilibili:US:zm';
 assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(fullDim).cnt, 1);
 assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + fullDim).cnt, 1);
-console.log('PASS Worker acquisition: both tiers, cohort day, direct counts, confirmed likes and opt-outs');
+const youtube = { ...visit, source: 'youtube' };
+for (const data of [
+  { event: 'title_view', visit: youtube },
+  { ...first, visit: youtube, stage: 'active' },
+]) assert.equal((await metric(data, { 'CF-IPCountry': 'GB' })).status, 204);
+await Promise.all(pending);
+for (const dim of ['visit:youtube:GB:zm', 'fnfv:youtube:GB:zm']) {
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(dim).cnt, 1);
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
+}
+console.log('PASS Worker acquisition: both tiers, YouTube visits and commands, cohort day, direct counts, confirmed likes and opt-outs');
 
 // The public feedback route accepts a single private message, never a read.
 const submit = (message, id = token, headers = {}) =>

@@ -15,6 +15,15 @@ assert.equal(resolve('https://news.ycombinator.com/item?id=123'), 'hn');
 assert.equal(resolve('https://news.ycombinator.com.example.org/'), 'external');
 assert.equal(resolve('https://www.ycombinator.com/'), 'external');
 
+for (const ref of [
+  'https://youtube.com/', 'https://www.youtube.com/watch?v=video',
+  'https://m.youtube.com/redirect?q=private', 'https://youtu.be/video',
+  'https://www.youtube-nocookie.com/embed/video',
+]) assert.equal(resolve(ref), 'youtube');
+for (const host of ['notyoutube.com', 'youtube.com.example.org', 'youtu.be.example.org']) {
+  assert.equal(resolve('https://' + host + '/'), 'external');
+}
+
 const sent = [];
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
   sendBeacon(url, blob) { assert.equal(url, '/api/metrics'); sent.push(blob); return true; },

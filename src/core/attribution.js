@@ -3,6 +3,7 @@ const SOURCE_HOSTS = {
   bilibili: ['bilibili.com', 'b23.tv'],
   xhs: ['xiaohongshu.com', 'xhslink.com'],
   reddit: ['reddit.com', 'redd.it'],
+  youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
   v2ex: ['v2ex.com'],
   zhihu: ['zhihu.com'],
   wechat: ['weixin.qq.com', 'wechat.com'],
