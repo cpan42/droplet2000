@@ -73,7 +73,7 @@ The [site header template](../site/_headers) allows the two inline scripts by th
 
 The [verification workflow](../.github/workflows/verify-daily.yml) is scheduled every 15 minutes. It requests up to four batches of 25 submissions per run and skips verification when `VERIFY_ADMIN_TOKEN` is absent. Never place a verification token in browser code, logs or example URLs. The service can be unavailable during offline play. Test the archive, player and share-code fallback independently of the online API.
 
-Apply D1 migrations through [0011](../migrations/0011_unified_callsign.sql) before updating the Worker and verifier. Each side and engine has its own rankings. All submissions go through rate limits, Turnstile and input checks. Ordinary daily scores are `listed`. Daily top 10 and potential all-time top 20 runs are `pending` and get a full replay and AI coach comparison. Only verified runs enter the Hall of Fame.
+Apply D1 migrations through [0012](../migrations/0012_runtime_settings.sql) before updating the Worker and verifier. Each side and engine has its own rankings. All submissions go through rate limits and input checks. Turnstile is configurable. Ordinary daily scores are `listed`. Daily top 10 and potential all-time top 20 runs are `pending` and get a full replay and AI coach comparison. Only verified runs enter the Hall of Fame.
 
 A browser player token has one callsign across dates, sides and engine versions. Migration 0011 keeps the most recently updated name. A new submission can rename the player and release the old name even when the best score stays unchanged. A collision rolls back the write. Boards and arena replay links resolve the current name by player token hash. Separately shared snapshots keep their original attribution.
 
@@ -92,6 +92,14 @@ While a daily replay is pending, `updated_at` tracks when that replay entered th
 [First match](../src/core/firstMatch.js) groups outcomes by homepage arrival. Only accepted commands count as activation. Completion, completion with input, opening the report and starting again are separate marks. Formal match activity, training and diagnostics use event time. Returns are grouped by the minute of the first observed formal start on this browser. Another formal start on UTC day one or seven qualifies. No persistent visitor identifier is used.
 
 [Telemetry](../worker/telemetry.js) accepts individual events and envelopes of up to eight items within 4096 bytes. Both use existing minute and UTC day tables. Only the online build enables client telemetry. DNT and GPC disable it. For QA, set `window.__DROPLET_NO_METRICS__ = true` before initialization.
+
+### Daily Arena verification switch
+
+After installing dependencies and signing in to Wrangler, use `make turnstile-status`, `make turnstile-off` or `make turnstile-on` for the configured **production D1** database. These commands only read or set `runtime_settings.turnstile_enabled`. The widget and secret stay provisioned. No rebuild or deployment is needed after the initial rollout. For a development database, use `node tools/turnstile.mjs off --local` after migration if no local widget is configured. The local Worker test uses this setting.
+
+Apply migration 0012 before deploying. It starts enabled and preserves an existing selection. Only the literal value `false` disables verification. With verification enabled, provision the site key, deployment-specific hostname allowlist and Worker secret. A missing secret blocks submissions.
+
+On each submission, the site reads `GET /api/daily/config` without caching and loads the widget only if required. The Worker independently checks D1 on POST. If verification just became required, the client acquires a token and retries once. Pages loaded before this release need a refresh to use the new behavior. The switch does not affect replay verification.
 
 ### Battle resolution and performance
 

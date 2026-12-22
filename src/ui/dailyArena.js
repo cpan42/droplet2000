@@ -5,7 +5,7 @@ import { encodeReplayToShareCode, decodeReplayInput } from '../core/replay.js';
 import {
   DAILY_ENGINE_VER,
   isDailyOnlineEnabled,
-  getTurnstileSitekey,
+  needsTurnstile,
   sanitizeClientCallsign,
   getOrCreateDailyNickname,
   rollNewDailyNickname,
@@ -229,23 +229,26 @@ export function createDailyArena({
     journey.signal('arena:attempt');
     submittingRecord = record;
     try {
-      const turnstileToken = await acquireTurnstileToken($('daily-turnstile-slot'), 'daily_submit');
-      if (!isCurrent()) return;
-      if (getTurnstileSitekey() && !turnstileToken) {
-        const err = new Error('turnstile_timeout');
-        err.code = 'TURNSTILE_FAILED';
-        err.status = 403;
-        throw err;
-      }
       const replayDdr1 = encodeReplayToShareCode(record);
-      const res = await submitDailyScore(platform, {
-        dailyKey,
-        playerSide: app.summary.playerSide,
-        nickname,
-        autoNickname,
-        replayDdr1,
-        turnstileToken,
-      });
+      const submit = async required => {
+        if (!isCurrent()) return;
+        const turnstileToken = required ? await acquireTurnstileToken($('daily-turnstile-slot'), 'daily_submit') : '';
+        if (!isCurrent()) return;
+        if (required && !turnstileToken) throw Object.assign(new Error(), { code: 'TURNSTILE_FAILED' });
+        return submitDailyScore(platform, {
+          dailyKey, playerSide: app.summary.playerSide, nickname, autoNickname, replayDdr1, turnstileToken,
+        });
+      };
+      const required = await needsTurnstile();
+      let res;
+      try {
+        res = await submit(required);
+      } catch (err) {
+        // The operator may have enabled verification between the preflight and the POST.
+        if (required || err.code !== 'TURNSTILE_REQUIRED') throw err;
+        res = await submit(true);
+      }
+      if (!res) return;
       journey.signal('arena:success');
       if (!isCurrent()) return;
       app.dailySubmitted = true;

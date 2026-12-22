@@ -101,12 +101,16 @@ try {
   console.log('wrangler dev --local ready on', BASE);
 
   // 1. Static asset served cleanly
+  const config = await fetch(BASE + '/api/daily/config');
+  assert.equal(config.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await config.json(), { turnstileEnabled: false });
   const htmlRes = await fetch(`${BASE}/`);
   assert.equal(htmlRes.status, 200);
   const policy = htmlRes.headers.get('content-security-policy');
   assert.ok(policy?.includes("script-src 'sha256-"), 'Missing static script policy');
   const htmlText = await htmlRes.text();
   assert.ok(htmlText.includes('window.__DROPLET_ONLINE__ = true'));
+  assert.doesNotMatch(htmlText, /<script[^>]+src=.*challenges\.cloudflare\.com/);
 
   const favRes = await fetch(`${BASE}/favicon.svg`);
   assert.equal(favRes.status, 200);

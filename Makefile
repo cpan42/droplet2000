@@ -1,4 +1,4 @@
-.PHONY: build build-site play dev test test-update check playtest help
+.PHONY: build build-site play dev test test-update check playtest help turnstile-on turnstile-off turnstile-status
 
 PORT ?= 8080
 
@@ -43,9 +43,14 @@ test:
 	node tools/dailySubmitTest.mjs
 	node tools/audioTest.mjs
 
+## Change only the production Daily Arena verification flag
+turnstile-on turnstile-off turnstile-status:
+	node tools/turnstile.mjs $(patsubst turnstile-%,%,$@) --remote
+
 ## Apply local D1 migrations and run real Wrangler local E2E test
 test-worker-local: build-site
 	CI=1 wrangler d1 migrations apply droplet2000-db --local --config wrangler.local.jsonc
+	node tools/turnstile.mjs off --local
 	node tools/workerLocalE2E.mjs
 
 ## Run local Cloudflare Worker + D1 dev server on port 8787
@@ -75,4 +80,5 @@ help:
 	@echo "  make test         Run smoke + balance/replay/UI regression guard"
 	@echo "  make test-update  Update tools/balance-baseline.json (intentional balance changes only)"
 	@echo "  make check        Build dist/index.html and run full test suite"
+	@echo "  make turnstile-status / turnstile-on / turnstile-off   Read or set production Daily Arena verification"
 	@echo "  make playtest     Build and run headless Chrome playtest"

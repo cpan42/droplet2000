@@ -208,8 +208,10 @@ const jsBundle = compact(source, 'js', true);
 new Function(jsBundle);
 const stylesheet = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
 const gameScript = '\n' + jsBundle + '\n';
-// Drop indentation before markup, preserving line breaks and inline spacing.
-let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8').replace(/^ +(?=<)/gm, '');
+// Drop standalone section labels and indentation, preserving inline spacing.
+let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8')
+  .replace(/^ +<!-- [^<>\n]+ -->\n/gm, '')
+  .replace(/^ +(?=<)/gm, '');
 
 // Shorten only private CSS variables. Keep the names used by JS or inline
 // style attributes, and never reuse a name that occurs in the source.
@@ -272,7 +274,7 @@ if (!isSiteMode) {
   console.log('Self-contained zero-external-asset verification PASSED!');
 } else {
   const buildTag = createHash('sha256').update(gameScript).digest('hex').slice(0, 8);
-  const configScript = `window.__DROPLET_BUILD__ = "${buildTag}"; window.__DROPLET_ONLINE__ = true; window.__DROPLET_REPO_URL__ = "https://github.com/cpan42/droplet2000"; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)};`;
+  const configScript = `window.__DROPLET_BUILD__ = "${buildTag}"; window.__DROPLET_ONLINE__ = true; window.__DROPLET_REPO_URL__ = "https://github.com/cpan42/droplet2000"; window.__DROPLET_TURNSTILE_SITEKEY__ = ${JSON.stringify(turnstileSitekey)}; window.__TURNSTILE_URL__ = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";`;
   // Hash the two known scripts including their exact wrapper whitespace.
   // Unexpected inline code must never become trusted by scanning the page.
   const scriptHashes = [configScript, gameScript].map(script =>
@@ -294,9 +296,6 @@ if (!isSiteMode) {
     '  <meta name="twitter:description" content="一枚水滴，面对两千艘战舰。One probe against 2,000 warships." />',
     `  <meta name="twitter:image" content="${siteOrigin}/og-card.png" />`,
     `  <script>${configScript}</script>`,
-    ...(turnstileSitekey
-      ? ['  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>']
-      : []),
   ].join('\n');
 
   if (turnstileSitekey) {
@@ -327,12 +326,7 @@ if (!isSiteMode) {
   }
 
   // Verify zero unauthorized external runtime scripts/stylesheets in production HTML
-  // (Only Cloudflare Turnstile explicit loader is permitted in --site builds.)
-  const siteHtmlNoTurnstile = siteHtml.replace(
-    /<script\s+src="https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit"\s+async\s+defer><\/script>/g,
-    ''
-  );
-  if (/<script[^>]+src=|<link[^>]+rel="stylesheet"/i.test(siteHtmlNoTurnstile)) {
+  if (/<script[^>]+src=|<link[^>]+rel="stylesheet"/i.test(siteHtml)) {
     console.error('ERROR: External script or stylesheet detected in site-dist/index.html!');
     process.exit(1);
   }
@@ -344,7 +338,7 @@ if (!isSiteMode) {
   }
   const headers = fs.readFileSync(path.join(siteDistDir, '_headers'), 'utf8');
   const policy = headers.split(/\r?\n/).find(line => line.trimStart().startsWith('Content-Security-Policy:'));
-  const scripts = [...siteHtmlNoTurnstile.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  const scripts = [...siteHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
   if (!policy?.includes(`script-src ${scriptHashes} https://challenges.cloudflare.com https://static.cloudflareinsights.com;`) ||
       policy.length > 2000 || scripts.length !== 2 ||
       scripts[0][1] !== configScript || scripts[1][1] !== gameScript) {

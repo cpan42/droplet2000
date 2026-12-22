@@ -6,8 +6,17 @@ export async function acquireTurnstileToken(slot, action) {
   const sitekey = getTurnstileSitekey();
   if (!sitekey || !isDailyOnlineEnabled() || !slot) return '';
 
-  for (let i = 0; i < 60 && !window.turnstile?.render; i++) {
-    await new Promise(resolve => setTimeout(resolve, 150));
+  if (!window.turnstile?.render) {
+    const script = document.createElement('script');
+    script.src = window.__TURNSTILE_URL__;
+    let timer;
+    await new Promise(resolve => {
+      timer = setTimeout(resolve, 9000);
+      script.onload = script.onerror = resolve;
+      document.head.appendChild(script);
+    });
+    clearTimeout(timer);
+    script.remove();
   }
   const api = window.turnstile;
   if (!api?.render) return '';

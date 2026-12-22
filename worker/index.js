@@ -6,6 +6,7 @@ import { handleSiteLikes } from './likes.js';
 import {
   jsonResponse,
   handleGetDaily,
+  turnstileEnabled,
   handleSubmitDaily,
   handleGetReplay,
   handleInternalPending,
@@ -90,6 +91,10 @@ export default {
 
       if (pathname === '/api/likes' && (request.method === 'GET' || request.method === 'POST')) {
         return await handleSiteLikes(request, env, ctx);
+      }
+
+      if (pathname === '/api/daily/config' && request.method === 'GET') {
+        return jsonResponse({ turnstileEnabled: await turnstileEnabled(env) });
       }
 
       if (pathname === '/api/daily' && request.method === 'GET') {

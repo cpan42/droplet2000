@@ -118,6 +118,13 @@ apply('0010_arena_review.sql');
 db.exec(`INSERT INTO callsigns VALUES
   ('old','Old','pilot',1,1), ('recent','Recent','pilot',2,4), ('third','Third','pilot',3,3)`);
 apply('0011_unified_callsign.sql');
+apply('0012_runtime_settings.sql');
+const flag = db.prepare("SELECT value FROM runtime_settings WHERE key='turnstile_enabled'");
+assert.equal(flag.get().value, 'true');
+assert.throws(() => db.exec("UPDATE runtime_settings SET value='invalid' WHERE key='turnstile_enabled'"));
+db.exec("UPDATE runtime_settings SET value='false' WHERE key='turnstile_enabled'");
+apply('0012_runtime_settings.sql');
+assert.equal(flag.get().value, 'false');
 assert.deepEqual(db.prepare('SELECT nickname FROM callsigns').all().map(row => row.nickname), ['Recent']);
 // Run the Worker SQL against real tables, including the rank and promotion queries.
 const env = { VERIFY_ADMIN_TOKEN: 'test-only', DB: {
