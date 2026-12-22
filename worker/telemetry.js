@@ -21,7 +21,7 @@ import { normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
-const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match', 'journey', 'retention', 'dwell', 'quality']);
+const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match', 'journey', 'retention', 'dwell', 'quality', 'depth']);
 const ALLOWED_UI_ACTIONS = new Set([
   'manual_open',
   'onboarding_start',
@@ -408,7 +408,7 @@ const isMetricsBot = request => /(bot|crawler|spider|preview|facebookexternalhit
 
 // Activity stays in its event window. Group acquisition outcomes by landing minute
 // so a game ending after midnight counts toward the visit that started it.
-export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now()) {
+export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now(), cnt = 1) {
   if (!visit || typeof visit !== 'object' || !stage) return;
   if (isMetricsBot(request)) return;
   const source = normalizeSource(visit);
@@ -417,7 +417,7 @@ export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.
   const dim = [stage, source, country, client].join(':');
   const landed = Number.isSafeInteger(visit.minute) ? visit.minute * 60_000 : nowMs;
   const at = landed <= nowMs && landed > nowMs - 86_400_000 ? landed : nowMs;
-  enqueueMetricsRollup(env, ctx, [{ metric: 'acquisition', dim }], at);
+  enqueueMetricsRollup(env, ctx, [{ metric: 'acquisition', dim, cnt }], at);
 }
 
 // POST /api/metrics — anonymous gameplay lifecycle beacon (online droplet2000.com only)
@@ -510,11 +510,50 @@ function qualityPrefix(sample) {
   return sample.mobile ? 'perf:m:' : 'perf:d:';
 }
 
+// Fixed vocabulary. Each checkpoint has its own exposure, activity and gap
+// denominators. Never mix a partial interval or an older client into them.
+const DEPTH_COMMON = ['base', 'drag1', 'drag2', 'drag5'];
+const DEPTH_FLAGS = {
+  droplet: new Set([...DEPTH_COMMON, 'strip', 'pierce', 'flare', 'target']),
+  fleet: new Set([...DEPTH_COMMON, 'pair', 'triple', 'refill', 'cloud']),
+};
+function ingestDepth(request, env, ctx, nowMs, b) {
+  const { side, flags, delta, sample, visit } = b;
+  const cohort = FIRST_COHORT.get(b.cohort);
+  const bounded = v => Number.isSafeInteger(v) && v >= 0 && v <= 10000;
+  if (!isValidSide(side) || !cohort || !Number.isSafeInteger(visit?.minute) ||
+      !Array.isArray(flags) || flags.length > 8 || new Set(flags).size !== flags.length ||
+      !flags.every(key => DEPTH_FLAGS[side].has(key)) || !bounded(delta)) return false;
+  const add = (key, count = 1) => {
+    if (count) recordAcquisition(request, env, ctx, 'f' + cohort + side[0] + 'x' + key, visit, nowMs, count);
+  };
+  if (sample !== undefined) {
+    if (!sample || ![15,30,60,120,180].includes(sample.end)) return false;
+    const { end, orders, gap, minute } = sample;
+    if (!bounded(orders) || (gap === null ? orders !== 0 :
+        !Number.isInteger(gap) || gap < 0 || gap > end) ||
+        (end === 60 ? !bounded(minute) || minute < orders || (gap === null) !== (minute === 0)
+          : minute !== undefined)) return false;
+    add(end + 'n');
+    add(end + 'orders', orders);
+    if (orders) add(end + 'live');
+    if (gap !== null) {
+      add(end + 'acted');
+      add(end + 'gap', gap);
+    }
+    if (end === 60) add('minute', minute);
+  }
+  for (const flag of flags) add(flag);
+  add('orders', delta);
+  return true;
+}
+
 function ingest(request, env, ctx, nowMs, b, country, build) {
   const { event } = b;
   const minute = Math.floor(nowMs / 60000);
   const at = m => Number.isSafeInteger(m) && m <= minute && m >= minute - 1440 ? m * 60000 : nowMs;
   const record = (keys, when = nowMs) => enqueueMetricsRollup(env, ctx, keys.map(row), when);
+  if (event === 'depth') return ingestDepth(request, env, ctx, nowMs, b);
   if (event === 'quality') {
     const prefix = qualityPrefix(b);
     if (!prefix || !Number.isInteger(b.mp) || b.mp < 0 || b.mp > 3 ||

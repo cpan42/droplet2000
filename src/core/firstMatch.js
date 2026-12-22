@@ -1,20 +1,31 @@
+import { createCommandDepth } from './commandDepth.js';
 import { sendGameplayMetric } from './dailyApi.js';
 
 // Per visible homepage load, anchored to its original acquisition minute.
 // The flag says only whether this browser has started a formal game before.
 export function createFirstMatch(store, current) {
   const key = 'dd_started_v1';
-  let cohort, side, state = 'idle';
+  let depth, cohort, side, state = 'idle';
   const seen = new Set();
 
-  function mark(stage) {
+  function emit(payload) {
     const visit = current();
-    if (!visit || !cohort || seen.has(stage)) return;
+    if (visit) sendGameplayMetric({ cohort, side, visit, ...payload });
+  }
+  function mark(stage) {
+    if (!cohort || seen.has(stage)) return;
     seen.add(stage);
-    sendGameplayMetric({ event: 'first_match', stage, cohort, side, visit });
+    emit({ event: 'first_match', stage });
+  }
+
+  function flush() { depth?.flush(); }
+  function close() {
+    flush();
+    depth = undefined;
   }
 
   return {
+    command(world, kind, code) { depth?.command(world, kind, code); },
     open() {
       if (!current() || cohort) return;
       const played = store.getStorage(key, false) === true;
@@ -24,7 +35,7 @@ export function createFirstMatch(store, current) {
     start(faction) {
       if (!current() || !cohort) return;
       if (state !== 'idle') {
-        if (state === 'playing') mark('restart');
+        if (state === 'playing') { close(); mark('restart'); }
         if (state === 'finished') mark('again');
         state = 'later';
         return;
@@ -33,6 +44,9 @@ export function createFirstMatch(store, current) {
       state = 'playing';
       if (cohort === 'new') store.setStorage(key, true);
       mark('start');
+      depth = createCommandDepth(emit);
+      window.addEventListener?.('pagehide', flush);
+      document.addEventListener?.('visibilitychange', () => { if (document.hidden) flush(); });
     },
     action() { if (state === 'playing') mark('active'); },
     report() { if (state === 'finished') mark('report'); },
@@ -46,16 +60,19 @@ export function createFirstMatch(store, current) {
     skill() { if (state === 'playing') mark('skill'); },
     advance(tick) {
       if (state !== 'playing') return;
+      if (tick % 900 === 0) depth?.advance(tick / 60);
       if (tick === 1800) mark('thirty');
       if (tick === 3600) mark('minute');
     },
     quit() {
       if (state !== 'playing') return;
+      close();
       mark('quit');
       state = 'abandoned';
     },
     finish() {
       if (state !== 'playing') return;
+      close();
       state = 'finished';
       mark('finish');
       if (seen.has('active')) mark('engaged');

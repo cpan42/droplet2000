@@ -37,6 +37,7 @@ test:
 	node tools/siteLikesTest.mjs
 	node tools/siteLikeUiTest.mjs
 	node tools/acquisitionTest.mjs
+	node tools/commandDepthTest.mjs
 	node tools/careerTest.mjs
 	node tools/fleetReportTest.mjs
 	node tools/arenaTest.mjs
