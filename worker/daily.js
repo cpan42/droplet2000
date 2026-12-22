@@ -443,10 +443,19 @@ async function saveWithCallsign(nickname, autoNickname, save) {
 
 const TURNSTILE_ACTION = 'daily_submit';
 
+// D1 is authoritative on every submission. Missing or malformed settings keep
+// verification enabled. A database failure propagates to the API error handler.
+export async function turnstileEnabled(env) {
+  const setting = await env.DB.prepare(
+    "SELECT value FROM runtime_settings WHERE key = 'turnstile_enabled'"
+  ).first();
+  return setting?.value !== 'false';
+}
+
 export async function verifyTurnstileToken(token, request, env, { expectedAction = TURNSTILE_ACTION } = {}) {
   const secret = String(env.TURNSTILE_SECRET || '').trim();
   if (!secret) {
-    return { ok: true };
+    return { ok: false, reason: 'missing_secret' };
   }
 
   const expectedHostnames = new Set(
@@ -602,21 +611,23 @@ export async function handleSubmitDaily(request, env, ctx, nowMs = Date.now()) {
     return jsonResponse({ error: 'Invalid JSON object' }, { status: 400 });
   }
 
-  const turnstileCheck = await verifyTurnstileToken(body['cf-turnstile-response'], request, env);
-  if (!turnstileCheck.ok) {
-    recordErrorEvent(env, {
-      level: 'warn',
-      event: 'turnstile_failed',
-      route: '/api/daily/submit',
-      status: 403,
-      reason: turnstileCheck.reason || 'turnstile_failed',
-      country: reqCountry,
-      detail: TURNSTILE_ACTION,
-    });
-    return jsonResponse(
-      { error: 'Verification check failed — please try again.', code: 'TURNSTILE_FAILED' },
-      { status: 403 }
-    );
+  if (await turnstileEnabled(env)) {
+    const turnstileCheck = await verifyTurnstileToken(body['cf-turnstile-response'], request, env);
+    if (!turnstileCheck.ok) {
+      recordErrorEvent(env, {
+        level: 'warn',
+        event: 'turnstile_failed',
+        route: '/api/daily/submit',
+        status: 403,
+        reason: turnstileCheck.reason || 'turnstile_failed',
+        country: reqCountry,
+        detail: TURNSTILE_ACTION,
+      });
+      return jsonResponse(
+        { error: 'Verification check failed — please try again.', code: turnstileCheck.reason === 'missing_token' ? 'TURNSTILE_REQUIRED' : 'TURNSTILE_FAILED' },
+        { status: 403 }
+      );
+    }
   }
 
   const engineVer = String(body.engineVer || '');

@@ -128,6 +128,12 @@ function arenaFetch(url, options) {
   return fetch(url, { ...options, signal: AbortSignal.timeout?.(12000) });
 }
 
+export async function needsTurnstile() {
+  const res = await arenaFetch('/api/daily/config', { cache: 'no-store' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return (await res.json()).turnstileEnabled !== false;
+}
+
 // Opening the archive must not create a new leaderboard identity or count a board view.
 export async function fetchArenaHonor(platform) {
   if (!isDailyOnlineEnabled()) return null;

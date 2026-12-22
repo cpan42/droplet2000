@@ -94,6 +94,7 @@ function createMockD1() {
   }
 
   return {
+    _turnstile: 'false',
     _entries: entries,
     _rateLimits: rateLimits,
     _metricsDaily: metricsDaily,
@@ -105,6 +106,7 @@ function createMockD1() {
     },
     prepare(sql) {
       const q = sql.replace(/\s+/g, ' ').trim().replace('FROM daily_verified', 'FROM daily_entries');
+      const db = this;
       let args = [];
       const stmt = {
         bind(...params) {
@@ -112,6 +114,9 @@ function createMockD1() {
           return stmt;
         },
         async first() {
+          if (q.startsWith('SELECT value FROM runtime_settings')) {
+            return db._turnstile == null ? null : { value: db._turnstile };
+          }
           if (q.startsWith('SELECT earned_at FROM arena_honors')) return null;
           if (q.startsWith('INSERT INTO daily_rate_limits')) {
             const key = `${args[0]}:${args[1]}`;
@@ -917,8 +922,24 @@ async function runTests() {
         dummyCtx
       );
 
-    // Missing token -> 403
-    assert.equal((await postTs('')).status, 403);
+    const config = async () => {
+      const res = await worker.fetch(new Request('https://droplet2000.com/api/daily/config'), tsEnv, dummyCtx);
+      assert.equal(res.headers.get('Cache-Control'), 'no-store');
+      return res.json();
+    };
+    assert.deepEqual(await config(), { turnstileEnabled: false });
+    for (const value of [null, 'invalid', 'true']) {
+      db._turnstile = value;
+      assert.deepEqual(await config(), { turnstileEnabled: true });
+    }
+    const secret = tsEnv.TURNSTILE_SECRET;
+    delete tsEnv.TURNSTILE_SECRET;
+    assert.equal((await postTs('tok-no-secret')).status, 403);
+    tsEnv.TURNSTILE_SECRET = secret;
+    db._rateLimits.clear();
+    const missing = await postTs('');
+    assert.equal(missing.status, 403);
+    assert.equal((await missing.json()).code, 'TURNSTILE_REQUIRED');
     // Siteverify success=false -> 403
     mockTurnstileReply = { success: false, 'error-codes': ['invalid-input-response'] };
     assert.equal((await postTs('tok-bad')).status, 403);
@@ -932,6 +953,9 @@ async function runTests() {
     mockTurnstileReply = { success: true, action: 'daily_submit', hostname: 'droplet2000.com' };
     const tsOkRes = await postTs('tok-valid-live');
     assert.equal(tsOkRes.status, 201);
+    db._turnstile = 'false';
+    assert.equal((await postTs('')).status, 200);
+    assert.equal((await postTs('')).status, 429); // off still enforces the same limit
   } finally {
     globalThis.fetch = origFetch;
   }
