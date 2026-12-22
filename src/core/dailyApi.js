@@ -1,3 +1,4 @@
+import { createTimeline } from './timeline.js';
 // Thin same-origin API client for Daily Battle & Hall of Fame (droplet2000.com).
 // Automatically disabled (zero network calls) in offline standalone dist/index.html builds!
 
@@ -271,19 +272,39 @@ export function isPrivacyOptOutEnabled() {
   return false;
 }
 
-// Coalesce synchronous marks for one interaction. No delayed flush on page exit.
+// One transport for existing counters and optional sequence blocks. Never retry
+// counters. A missing block leaves a visible gap in the session sequence.
 const pendingMetrics = [];
-export function sendGameplayMetric(payload) {
-  if (!isDailyOnlineEnabled() || isPrivacyOptOutEnabled() || !payload) return;
-  // Isolate checkpoint payloads from lifecycle marks during rolling upgrades.
-  if (payload.event === 'dwell' || payload.event === 'depth') return transmitMetric(payload);
-  pendingMetrics.push(payload);
-  if (pendingMetrics.length === 1) queueMicrotask(() => {
-    while (pendingMetrics.length) {
-      const items = pendingMetrics.splice(0, 8);
-      transmitMetric(items.length === 1 ? items[0] : { event: 'batch', items });
+let metricsTimer;
+const allowedMetrics = () => isDailyOnlineEnabled() && !isPrivacyOptOutEnabled();
+export const timeline = createTimeline(allowedMetrics, flushMetrics);
+
+export function flushMetrics() {
+  clearTimeout(metricsTimer);
+  metricsTimer = undefined;
+  const trace = timeline.take();
+  // Payloads are bounded ASCII enums, numbers and UUIDs. Split before 4 KiB.
+  while (pendingMetrics.length) {
+    let n = Math.min(pendingMetrics.length, 8);
+    while (n > 1 && JSON.stringify(pendingMetrics.slice(0, n)).length > 3950) n--;
+    const items = pendingMetrics.splice(0, n);
+    const body = items.length === 1 ? items[0] : { event: 'batch', items };
+    if (trace && !pendingMetrics.length && JSON.stringify([body, trace]).length < 3950) {
+      return transmitMetric({ ...body, trace });
     }
-  });
+    transmitMetric(body);
+  }
+  if (trace) transmitMetric({ event: 'timeline', trace });
+}
+
+export function sendGameplayMetric(payload) {
+  if (!allowedMetrics() || !payload) return;
+  pendingMetrics.push(payload);
+  if (pendingMetrics.length >= 8) return flushMetrics();
+  if (pendingMetrics.length === 1) {
+    if (typeof document !== 'undefined' && document.hidden) queueMicrotask(flushMetrics);
+    else metricsTimer = setTimeout(flushMetrics, 800);
+  }
 }
 
 function transmitMetric(payload) {

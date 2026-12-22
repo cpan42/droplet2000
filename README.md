@@ -116,6 +116,7 @@ make playtest       # Exercise both sides in Chrome
 
 - Offline play makes no network requests. Saves are local to this browser and origin. Export any recordings you want to keep before switching devices.
 - The website uses cookie-free aggregate analytics that respect DNT and GPC. These include play milestones, first-game command counts by phase, time since the last command and tactics used, visible time ranges, frame rate and canvas size buckets, and slow frame counts. This browser stores the minute of the first observed formal start and a return-day marker to count day-one and day-seven returns. Clearing site data resets these markers.
+- For game improvement, regions explicitly enabled on the server also send short-lived event sequences. A random identifier in memory groups each page load, with a fresh random ID for each formal match. Refreshing starts a new sequence. Records include timing, successful commands, selected menu actions, results, referral category, country, language and device class. The dashboard limits access to seven days and an hourly job prunes older rows. This table excludes coordinates, raw URLs, IP addresses, names and arena credentials. DNT and GPC disable this collection. Missing deliveries can leave gaps.
 - Sharing a short link uploads the replay. Arena submissions include the input log for verification. Feedback can include an optional reply address and is stored separately from analytics.
 
 </details>

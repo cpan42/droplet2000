@@ -4,6 +4,7 @@
   "name": "droplet2000",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-08",
+  "triggers": { "crons": ["17 * * * *"] },
   "workers_dev": false,
   "preview_urls": false,
   "observability": {
@@ -29,6 +30,8 @@
     "run_worker_first": true
   },
   "vars": {
+    // Empty until a regional rollout is reviewed. Comma-separated country codes.
+    "TIMELINE_COUNTRIES": "",
     "TURNSTILE_HOSTNAMES": "droplet2000.com,www.droplet2000.com",
     "GITHUB_REPO": "cpan42/droplet2000"
   },

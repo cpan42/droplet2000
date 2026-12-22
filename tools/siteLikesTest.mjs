@@ -195,4 +195,49 @@ for (const name of ['lesson:f:start','move:browse:1','stay:play:10','cohort:d1',
 assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE metric='total:f:1'").get().cnt,1350);
 console.log('PASS bounded envelopes, cohorts, milestones and minute sums');
 Date.now = realNow;
+
+// A timed-out block can arrive after a newer block. Store it once and sort by sequence.
+const sid = crypto.randomUUID(), mid = crypto.randomUUID();
+const trace = { sid, seq:3, source:'youtube', client:'ed', rows:[[10,mid,'drag',60],[11,mid,'F',62]] };
+function timelinePost(body, headers = {}, country = 'US', regions = 'US') {
+  const req = new Request(origin + '/api/metrics', {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+  req.cf = { country };
+  return worker.fetch(req, { DB, TIMELINE_COUNTRIES:regions }, ctx);
+}
+const detail = data => ({ event:'timeline', trace:data });
+for (const headers of [{DNT:'1'}, {'Sec-GPC':'1'}, {'User-Agent':'redditbot'}]) {
+  await timelinePost(detail(trace), headers);
+}
+for (const country of ['DE', 'GB', 'XX', '']) {
+  await timelinePost(detail(trace), {'CF-IPCountry':'US'}, country);
+}
+await timelinePost(detail(trace), {}, 'US', '');
+const visibleBefore = sql.prepare("SELECT SUM(cnt) AS n FROM metrics_minute WHERE metric='j:visible'").get().n || 0;
+await timelinePost({ event:'journey', key:'visible', trace }, {}, 'DE');
+await Promise.all(pending);
+assert.equal(sql.prepare("SELECT SUM(cnt) AS n FROM metrics_minute WHERE metric='j:visible'").get().n, visibleBefore + 1);
+for (const bad of [{sid:'name'}, {seq:0}, {client:'raw'}, {rows:[]}, {rows:Array(25).fill(trace.rows[0])},
+    {rows:[[0,'nickname','drag',10]]}, {rows:[[1,mid,'typed text',1]]},
+    {rows:[[1,mid,'tap',1,123,456]]}, {rows:[[1,mid,'finish',10,'S',12,2001,0]]}]) {
+  assert.equal((await timelinePost(detail({...trace,...bad}))).status, 400);
+}
+const traces = () => sql.prepare('SELECT * FROM visit_timeline ORDER BY seq').all();
+assert.equal(traces().length, 0);
+const now = Date.now();
+for (const block of [trace, trace, {...trace,seq:1,rows:[[0,null,'visit',0],[1,mid,'start',0,'fleet','custom']]}]) {
+  assert.equal((await timelinePost(detail(block))).status, 204);
+}
+const other = {...trace, sid:crypto.randomUUID(), rows:[[500,mid,'finish',3000,'B',12000,78,1922]]};
+assert.equal((await timelinePost({event:'journey',key:'visible',trace:other})).status,204);
+await Promise.all(pending);
+assert.deepEqual(traces().map(b=>b.seq), [1,3,3]);
+assert.equal(new Set(traces().map(b=>b.sid)).size,2);
+worker.scheduled({scheduledTime:now+8*86400000},{DB},ctx);
+await Promise.all(pending);
+assert.equal(traces().length,0);
+assert.ok(sql.prepare('SELECT count(*) n FROM metrics_daily').get().n>0);
+console.log('PASS timeline validation, privacy, duplicates, order and scheduled purge');
 sql.close();

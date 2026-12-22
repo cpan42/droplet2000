@@ -50,7 +50,7 @@ import { loadBattleReport, queueReports, warmNextReport, forgetQueuedReport } fr
 import { ClipCheckpoints, captureClipPoint, restoreClipPoint } from './core/clipCheckpoints.js';
 import { FEATURED_REPLAYS } from './core/featuredReplays.js';
 import {
-  isDailyOnlineEnabled,
+  isDailyOnlineEnabled, timeline, flushMetrics,
   getOrCreateDailyNickname,
   fetchArenaHonor,
   fetchSharedReplayByCode,
@@ -227,6 +227,7 @@ const app = {
 
 const seenMenus = new Set();
 function trackUiAction(action) {
+  if (action !== 'match_restart' && action !== 'match_quit') timeline.record(action);
   if (['pause_open','about_open','lang_toggle','audio_toggle','github_click','daily_alltime_tab'].includes(action)) {
     if (seenMenus.has(action)) return;
     seenMenus.add(action);
@@ -1137,6 +1138,7 @@ function enterPlayingState(replayChallenge = false) {
     if (mode === 'custom' && !trained.has(side)) setFirstGuide(openingGuide(side, platform, sendGameplayMetric));
     match.quality = createFrameQuality(window.innerWidth <= 680, sendGameplayMetric, sizeBattleCanvas);
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
+    timeline.start(side, mode);
     journey.play();
     if (sharedLanding) journey.signal('shared:start');
     if (match.fromLesson) lessonMetric('play');
@@ -1196,6 +1198,7 @@ function finishMatch() {
       app.careerResult = recordCareer(platform, app.summary, rec, mode, app.moments);
       renderBestLines(platform, t);
       if (mode === 'daily') journey.signal('arena:finish');
+      timeline.record('finish', app.world.tick, app.summary.rank, app.summary.score, app.summary.escaped, app.summary.destroyed);
       sendGameplayMetric({
         event: 'match_end',
         baseline: match?.quality.flush(canvas.width * canvas.height),
@@ -1280,7 +1283,10 @@ function enterSettlement() {
   app.activeSnapshot = null;
   app.replayAnimTime = 0;
   app.screen = 'settlement';
-  if (!app.archivedReport) acquisition.first.report();
+  if (!app.archivedReport) {
+    acquisition.first.report();
+    timeline.record('report');
+  }
   if (!app.archivedReport && app.lastSavedRecord && !app.lastSavedRecord.featured) {
     const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
     if (saved) showToast(t.t('replaySavedToast'));
@@ -2786,6 +2792,11 @@ function frame(now) {
 }
 
 const acquisition = createAcquisition(platform);
+if (isDailyOnlineEnabled()) {
+  // First-match deltas can be queued by other listeners during the same event.
+  window.addEventListener('pagehide', () => { flushMetrics(); queueMicrotask(flushMetrics); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushMetrics(); });
+}
 let match = null;
 let sharedLanding = false;
 let sharedTime = 0, landingReplay;
@@ -2798,6 +2809,7 @@ function lessonMetric(stage) {
 }
 function orderMetric(kind, code) {
   if (!match) return;
+  timeline.record(kind === 'skill' ? code : kind, app.world.tick);
   acquisition.first.command(app.world, kind, code);
   if (kind === 'skill') match.skills.add(code);
   if (code === 'Z' && match.brake) match.brake.clouds++;
@@ -2812,6 +2824,7 @@ function orderMetric(kind, code) {
 function endAttempt(reason) {
   if (!match) return;
   const seconds = (app.world?.tick || 0) / 60;
+  timeline.record(reason, app.world?.tick || 0);
   journey.signal('exit:' + match.side[0] + ':' + reason + ':' + (seconds < 30 ? 'early' : seconds < 60 ? 'mid' : 'late'), false);
   trackUiAction('match_' + reason);
   match.quality.flush(canvas.width * canvas.height);

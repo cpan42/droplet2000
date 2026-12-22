@@ -1,5 +1,6 @@
 // Cloudflare Worker entrypoint for droplet2000.com (Daily Battle API + Shareable Battle Links + Static Assets).
 
+import { purgeTimeline, timelinePage } from './timeline.js';
 import { ENGINE_VER } from './validate.js';
 import { handleFeedback } from './feedback.js';
 import { handleSiteLikes } from './likes.js';
@@ -24,6 +25,9 @@ import {
 } from './telemetry.js';
 
 export default {
+  scheduled(controller, env, ctx) {
+    ctx.waitUntil(purgeTimeline(env.DB, controller.scheduledTime));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.hostname === 'www.droplet2000.com') {
@@ -62,7 +66,8 @@ export default {
 
     if (!pathname.startsWith('/api/')) {
       if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
-        return env.ASSETS.fetch(request);
+        const page = await env.ASSETS.fetch(request);
+        return pathname === '/' || pathname === '/index.html' ? timelinePage(request, env, page) : page;
       }
       return new Response('Not Found', { status: 404 });
     }
