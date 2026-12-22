@@ -2,6 +2,7 @@ import { createBrakeCue } from './ui/brakeCue.js';
 import { createFiveLights } from './render/fiveLights.js';
 import { playFleetSignal } from './audio/fiveLights.js';
 import { advanceFleetOpening, fleetOpeningRate, fleetLockSeconds } from './render/fleetOpening.js';
+import { createFrameQuality } from './render/frameQuality.js';
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
 import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey } from './core/rng.js';
@@ -810,12 +811,20 @@ function syncMinimapControlsUI() {
   if (app.obActive) syncLessonSpot();
 }
 
+let viewport, renderCap = 2;
+function sizeBattleCanvas(cap) {
+  renderCap = cap;
+  const dpr = Math.min(viewport.dpr, cap);
+  canvas.width = Math.floor(viewport.width * dpr);
+  canvas.height = Math.floor(viewport.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function resizeCanvas() {
   lastTitleFrame = -Infinity;
-  const vp = platform.getViewport();
-  canvas.width = Math.floor(vp.width * vp.dpr);
-  canvas.height = Math.floor(vp.height * vp.dpr);
-  ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+  const vp = viewport = platform.getViewport();
+  match?.quality.reset();
+  sizeBattleCanvas(renderCap);
   camera.resize(vp.width, vp.height);
   if (!$('battles-overlay').classList.contains('hidden')) drawVaultBackdrop($('vault-backdrop'), renderer.shipSprites);
   if (app.dailyModal.open) paintArenaScene($('arena-scene'), renderer.shipSprites);
@@ -1101,6 +1110,7 @@ function enterPlayingState(replayChallenge = false) {
       : app.seed === dailySeedCode(prevUtcDateKey(getDailyNowMs())) ? 'practice' : 'custom';
     const side = app.playerSide;
     match = { side, mode, skills: new Set(), active: false, fromLesson: fromLesson === side };
+    match.quality = createFrameQuality(window.innerWidth <= 680, sendGameplayMetric, sizeBattleCanvas);
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
     journey.play();
     if (sharedLanding) journey.signal('shared:start');
@@ -1163,6 +1173,7 @@ function finishMatch() {
       if (mode === 'daily') journey.signal('arena:finish');
       sendGameplayMetric({
         event: 'match_end',
+        baseline: match?.quality.flush(canvas.width * canvas.height),
         engine: app.world.engineVer,
         savedFlagships: app.summary.playerSide === 'fleet' ? app.summary.savedFlagships : undefined,
         active: !!match?.active,
@@ -1544,6 +1555,7 @@ window.addEventListener('keyup', (e) => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    match?.quality.sample();
     audio.suspend();
     if (app.screen === 'playing') openPauseMenu(false);
   } else {
@@ -2467,6 +2479,10 @@ function frame(now) {
   requestAnimationFrame(frame);
   const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
   lastTime = now;
+  if (match) {
+    match.quality.sample(app.screen === 'playing' && !document.hidden && !app.replayPlayer.active && !app.obActive
+      ? now : undefined, canvas.width * canvas.height, viewport.dpr);
+  } else if (renderCap !== 2 && app.screen !== 'ending') sizeBattleCanvas(2);
   audio.update(soundScene(), app.world);
   if (flightLog.opened) return flightLog.frame(now);
   const isTitle = app.screen === 'title';
@@ -2759,6 +2775,8 @@ function endAttempt(reason) {
   const seconds = (app.world?.tick || 0) / 60;
   journey.signal('exit:' + match.side[0] + ':' + reason + ':' + (seconds < 30 ? 'early' : seconds < 60 ? 'mid' : 'late'), false);
   trackUiAction('match_' + reason);
+  match.quality.flush(canvas.width * canvas.height);
+  if (renderCap !== 2) sizeBattleCanvas(2);
   match = null;
 }
 const { buildActionDock, updateHudDom, formatTelemetryText } = createBattleHud({

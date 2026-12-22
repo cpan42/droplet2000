@@ -21,7 +21,7 @@ import { normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
-const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match', 'journey', 'retention', 'dwell']);
+const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match', 'journey', 'retention', 'dwell', 'quality']);
 const ALLOWED_UI_ACTIONS = new Set([
   'manual_open',
   'onboarding_start',
@@ -505,11 +505,29 @@ function balanceRows(b, side, rank) {
   return rows;
 }
 
+function qualityPrefix(sample) {
+  if (typeof sample?.mobile !== 'boolean' || !Number.isInteger(sample.fps) || sample.fps < 0 || sample.fps > 4) return '';
+  return sample.mobile ? 'perf:m:' : 'perf:d:';
+}
+
 function ingest(request, env, ctx, nowMs, b, country, build) {
   const { event } = b;
   const minute = Math.floor(nowMs / 60000);
   const at = m => Number.isSafeInteger(m) && m <= minute && m >= minute - 1440 ? m * 60000 : nowMs;
   const record = (keys, when = nowMs) => enqueueMetricsRollup(env, ctx, keys.map(row), when);
+  if (event === 'quality') {
+    const prefix = qualityPrefix(b);
+    if (!prefix || !Number.isInteger(b.mp) || b.mp < 0 || b.mp > 3 ||
+        !Number.isSafeInteger(b.frames) || b.frames < 1 || b.frames > 32768 ||
+        !Number.isSafeInteger(b.slow) || b.slow < 0 || b.slow > b.frames ||
+        (b.minute !== undefined && !Number.isSafeInteger(b.minute))) return false;
+    const rows = [row(prefix + 'fps:' + b.fps), row(prefix + 'mp:' + b.mp),
+      { ...row(prefix + 'frames'), cnt: b.frames }];
+    if (b.slow) rows.push({ ...row(prefix + 'slow'), cnt: b.slow });
+    if (b.minute !== undefined) rows.push(row(prefix + 'base:' + b.fps));
+    enqueueMetricsRollup(env, ctx, rows, at(b.minute));
+    return true;
+  }
   if (event === 'journey') {
     if (typeof b.key !== 'string' || !JOURNEY_KEYS.test(b.key)) return false;
     record([b.key], /^(arena|shared):/.test(b.key) ? at(b.minute) : nowMs);
@@ -567,6 +585,11 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
       logFields: { action, lang, device },
     });
   } else if (event === 'match_end') {
+    // Attribute completion to the opening sample, even across a UTC boundary.
+    const prefix = qualityPrefix(b.baseline);
+    if (side && prefix && Number.isSafeInteger(b.baseline.minute)) {
+      record([prefix + 'end:' + b.baseline.fps], at(b.baseline.minute));
+    }
     if (side) recordAcquisition(request, env, ctx, 'finish', b.visit, nowMs);
     const rank = ALLOWED_RANKS.has(b.rank) ? b.rank : '';
     const score = boundedInt(b.score, 0, 200_000);
