@@ -1510,15 +1510,17 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 @media (max-width: 520px) {
   /* Keep the folded scope level with the minimap while the opening text is up. */
-  #hud.fleet-watch #pip-controls:has(#btn-pip-mode.hidden),
-  #hud.guiding[data-side="droplet"] #pip-controls:has(#btn-pip-mode.hidden) {
+  #hud.guiding #pip-controls:has(#btn-pip-mode.hidden) {
     top: auto !important;
     bottom: 106px;
     transform: none;
   }
 }
-@media (max-height: 480px), (max-width: 760px) {
+@media (max-width: 760px) {
   #first-guide { top: calc(70px + var(--safe-top)); }
+}
+@media (max-width: 340px) {
+  #first-guide-text { letter-spacing: normal; }
 }
 @media (max-width: 680px) {
   #first-guide { gap: 8px; padding-left: 10px; font-size: 12px; }

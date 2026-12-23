@@ -128,28 +128,15 @@ export function drawFleetOpening(ctx, camera, world, opening, t) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.shadowBlur = 7;
-  ctx.shadowColor = '#210301';
   const captionY = size * .55 + label * 1.72;
-  // Keep all three story captions. On short screens use the gap above the
-  // clock, and yield to the HUD when the player zooms into the formation.
-  if (opening.guided && !unlocked) {
-    const hintSize = Math.max(12, label);
-    const below = captionY + hintSize * 1.8;
-    const hintY = y + below + hintSize < camera.hudTopPad + clear ? below : -size / 2 - hintSize;
-    if (y + hintY >= camera.hudTopPad + hintSize / 2) {
-      ctx.font = `500 ${hintSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#ead7ad';
-      ctx.fillText(t.t('guideWatch'), 0, hintY, width - 32);
-    }
-  }
   ctx.font = `400 ${label}px "PingFang SC", "Microsoft YaHei", sans-serif`;
   const spacing = label * (t.lang === 'en' ? .14 : caption.length > 6 ? .34 : .58);
   if ('letterSpacing' in ctx) ctx.letterSpacing = spacing + 'px';
   ctx.globalAlpha = command ? Math.min(1, (elapsed - 1.1) * 7, (FLEET_HANDOFF_SECONDS - elapsed) * 2.3)
     : unlocked ? Math.min(1, (1.1 - elapsed) * 6) : alpha * .94;
   ctx.fillStyle = command ? '#e0efff' : unlocked ? '#b9deff' : '#f5b7a0';
+  ctx.shadowBlur = 7;
+  ctx.shadowColor = '#210301';
   ctx.fillText(caption, 0, captionY);
   const gap = ctx.measureText(caption).width / 2 + label * .8;
   for (const dir of [-1, 1]) {
