@@ -43,7 +43,12 @@ class PipeCDP {
       { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] }
     );
 
-    this.proc.once('exit', () => fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }));
+    // Chrome helpers may still write to Default after the main process exits.
+    this.proc.once('close', () => {
+      fs.rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }, (err) => {
+        if (err) console.warn('Temporary browser profile cleanup failed:', err.message);
+      });
+    });
     this.proc.stdio[4].on('data', (chunk) => {
       this.buf += chunk.toString('utf8');
       const parts = this.buf.split('\0');
