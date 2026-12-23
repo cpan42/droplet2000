@@ -113,7 +113,6 @@ const settings = {
   muted: Boolean(platform.getStorage('dd_muted', false)),
   reduceFlash: Boolean(platform.getStorage('dd_flash', false)),
   reduceShake: Boolean(platform.getStorage('dd_shake', false)),
-  trackpadMode: Boolean(platform.getStorage('dd_trackpad', false)),
 };
 audio.setMuted(settings.muted);
 const motionListeners = [];
@@ -176,7 +175,7 @@ const app = {
   fleetMobileMode: 'select', // 'select' | 'scatter'
   pointer: {
     down: false,
-    button: 0,
+    orderMode: false,
     isTouch: false,
     startX: 0,
     startY: 0,
@@ -245,14 +244,14 @@ function trackUiAction(action) {
 function openPauseMenu(manual = true) {
   app.screen = 'paused';
   $('pause-overlay').dataset.side = app.playerSide;
-  pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch, settings.trackpadMode);
+  pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch);
   $('pause-overlay').classList.remove('hidden');
   $('pause-overlay').scrollTop = 0;
   if (manual) trackUiAction('pause_open');
 }
 
 function renderManualPage(term = '') {
-  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term, settings, mixer.open);
+  renderTutorialModalContent(app.tutTab, t.lang, renderer, app.tutSide, (side) => { app.tutSide = side; }, term);
 }
 
 function openTutorialModal(tab = 'overview') {
@@ -602,7 +601,7 @@ function updateFirstGuide() {
   $('first-guide').classList.toggle('hidden', !tip);
   if (tip) {
     const clock = locked ? Math.ceil(fleetLockSeconds(world, app.uiState.fleetOpening)) + 's' : '';
-    const message = t.t(tip.key, tip.vars || { hold: $('guide-start').textContent });
+    const message = t.t(tip.key, tip.vars || orderHint);
     if ($('first-guide-clock').textContent !== clock) $('first-guide-clock').textContent = clock;
     if ($('first-guide-text').textContent !== message) $('first-guide-text').textContent = message;
   }
@@ -984,8 +983,7 @@ function applyI18n() {
   $('btn-pause-title').textContent = t.t('backTitle');
   $('t-reduce-flash').textContent = t.t('reduceFlash');
   $('t-reduce-shake').textContent = t.t('reduceShake');
-  $('t-trackpad-mode').textContent = t.t('trackpadMode');
-  syncTrackpadHint();
+  syncOrderHint();
 
   $('t-settle-title').textContent = t.t('settlementTitle');
   $('btn-settle-replay').textContent = t.t('btnReplaySame');
@@ -1160,6 +1158,7 @@ function enterPlayingState(replayChallenge = false) {
     }
     sendGameplayMetric({
       event: 'match_start',
+      controls: lessonInput() === 'mouse' ? 'left1' : undefined,
       trained: trained.has(side),
       visit: acquisition.start(app.playerSide),
       side: app.playerSide,
@@ -1449,7 +1448,7 @@ function populateSettlementUI() {
 }
 
 bindBattlePointer({
-  app, canvas, camera, renderer, audio, settings, onLessonCameraMove, learnCamera, guideFeedback, tapSelection, dragBox,
+  app, canvas, camera, renderer, audio, onLessonCameraMove, learnCamera, guideFeedback, tapSelection, dragBox,
   lockedDrag: () => { if (match) timeline.record('drag_failed', app.world.tick, 'locked'); },
 });
 
@@ -1786,24 +1785,24 @@ function quitToTitle() {
 $('btn-pause-title').addEventListener('click', quitToTitle);
 
 function lessonInput() {
-  return platform.getViewport().isTouch ? 'touch' : settings.trackpadMode ? 'trackpad' : 'mouse';
+  return platform.getViewport().isTouch ? 'touch' : 'mouse';
 }
 
-function syncTrackpadHint() {
+const orderHint = {};
+function syncOrderHint() {
   const touch = platform.getViewport().isTouch;
   $('guide-start').classList.toggle('mouse', !touch);
-  $('guide-start').classList.toggle('left', settings.trackpadMode);
-  $('guide-start').textContent = t.t(touch ? 'guideFinger' : settings.trackpadMode ? 'guideLeft' : 'guideHold');
-  $('settings-input-hint').textContent = t.t(settings.trackpadMode ? 'trackpadHintOn' : 'trackpadHintOff');
+  orderHint.click = t.t(touch ? 'guideTap' : 'guideClick');
+  orderHint.hold = t.t(touch ? 'guideFinger' : 'guideLeft');
+  $('guide-start').textContent = orderHint.hold;
 }
 document.documentElement.classList.toggle('reduce-motion', settings.reduceFlash);
-for (const [id, key] of [['flash', 'reduceFlash'], ['shake', 'reduceShake'], ['trackpad', 'trackpadMode']]) {
+for (const [id, key] of [['flash', 'reduceFlash'], ['shake', 'reduceShake']]) {
   const input = $('chk-' + id);
   input.checked = settings[key];
   input.onchange = () => {
     settings[key] = input.checked;
     platform.setStorage('dd_' + id, input.checked);
-    if (id === 'trackpad') syncTrackpadHint();
     if (id === 'flash') {
       app.uiState.reducedFx = input.checked;
       document.documentElement.classList.toggle('reduce-motion', input.checked);
@@ -2718,7 +2717,7 @@ function frame(now) {
         app.pointer.down &&
         !app.pointer.panning &&
         !app.pointer.minimapPan &&
-        ((app.playerSide === 'droplet' && (app.pointer.isTouch || app.pointer.button === 2)) ||
+        ((app.playerSide === 'droplet' && app.pointer.orderMode) ||
           (app.playerSide === 'fleet' && Boolean(app.uiState.fleetBreakoutPreview)));
       const targetScale = isLiveDraggingOrder ? 0.28 : 1.0;
       const scaleLerp = 1 - Math.exp(-18 * rawDt);
@@ -2772,7 +2771,7 @@ function frame(now) {
     if (app.screen === 'playing' && !app.obActive && !app.replayPlayer.active && app.pointer.down && !app.pointer.panning && hudCounter % 3 === 0) {
       const ws = app.pointer.worldStart;
       const wc = app.pointer.worldCurr;
-      if (app.playerSide === 'droplet' && (app.pointer.isTouch || app.pointer.button === 2)) {
+      if (app.playerSide === 'droplet' && app.pointer.orderMode) {
         app.uiState.previewBox = evaluateKillBox(app.world, ws.x, ws.y, wc.x, wc.y, 28);
       } else if (app.playerSide === 'fleet' && app.uiState.fleetBreakoutPreview) {
         app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, ws.x, ws.y, wc.x, wc.y);

@@ -14,7 +14,66 @@ import { advanceFleetOpening, fleetOpeningRate, fleetLockSeconds } from '../src/
 import { Camera2D } from '../src/render/camera.js';
 import { FirstGuide, openingGuide, rememberBox, guideRect, skillFailure } from '../src/ui/firstGuide.js';
 import { createCameraHints, showCameraHint } from '../src/ui/cameraHints.js';
+import { bindBattlePointer } from '../src/ui/battlePointer.js';
 import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
+
+// Exercise the actual canvas listeners, including the 18 px threshold and modifier keys.
+for (const playerSide of ['droplet', 'fleet']) {
+  const world = createWorld({ playerSide, seed: 'DF-2201' });
+  const fleet = playerSide === 'fleet';
+  const app = { playerSide, world, screen: 'playing', pointer: {}, uiState: {}, replayPlayer: {} };
+  const listeners = {}, orders = [], pans = [];
+  let locked = 0;
+  bindBattlePointer({
+    app,
+    canvas: { style: {}, addEventListener(k, f) { listeners[k] = f; } },
+    renderer: { hitTestMinimap: x => x < 0, minimapScreenToWorld: () => ({ x: 2, y: 3 }), addMinimapPing() {} },
+    camera: {
+      screenToWorld: (x, y) => ({ x, y }),
+      panByScreenDelta: (...d) => pans.push(d), panToWorld: () => pans.push('map'),
+    },
+    audio: { unlock() {} }, onLessonCameraMove() {}, learnCamera() {},
+    tapSelection: (...args) => orders.push(['tap', ...args]),
+    dragBox: (code, a, b) => orders.push(['drag', code, a.x, a.y, b.x, b.y]),
+    lockedDrag: () => locked++,
+  });
+  function gesture(button, distance, mods = {}, x = 100) {
+    const e = { pointerType: 'mouse', button, buttons: [1, 4, 2][button], clientX: x, clientY: 100, ...mods };
+    listeners.pointerdown(e);
+    if (distance) listeners.pointermove({ ...e, clientX: x + distance });
+    listeners.pointerup({ ...e, type: 'pointerup', clientX: x + distance, buttons: 0 });
+    assert.equal(app.pointer.down, false);
+  }
+  if (fleet) {
+    gesture(0, 20);
+    assert.equal(locked, 1);
+    world.fleetState.phase = 1;
+  }
+  gesture(2, 0);
+  gesture(2, 24);
+  gesture(1, 25);
+  gesture(0, 26, { altKey: true });
+  assert.deepEqual(pans, [[24, 0], [25, 0], [26, 0]]);
+  assert.deepEqual(orders, []);
+  gesture(0, 17);
+  assert.deepEqual(orders.pop(), fleet ? ['tap', 'O', -18, -15, 252, 215] : ['tap', 'Q', 117, 100]);
+  gesture(0, 18);
+  assert.deepEqual(orders.pop(), ['drag', fleet ? 'O' : 'B', 100, 100, 118, 100]);
+  if (!fleet) {
+    gesture(0, 0, { shiftKey: true });
+    assert.deepEqual(orders.pop(), ['tap', 'N', -45, -45, 245, 245]);
+    gesture(0, 40, { shiftKey: true });
+    assert.deepEqual(orders.pop(), ['drag', 'N', 100, 100, 140, 100]);
+  }
+  gesture(0, 0, {}, -1);
+  assert.equal(pans.at(-1), 'map');
+  gesture(2, 0, {}, -1);
+  assert.equal(orders.pop()[1], fleet ? 'O' : 'Q');
+  app.replayPlayer.active = true;
+  gesture(0, 30);
+  assert.deepEqual(pans.at(-1), [30, 0]);
+  assert.deepEqual(orders, []);
+}
 
 {
   const storage = new Map();
@@ -140,7 +199,7 @@ import { availableBreakoutSlots } from '../src/ui/breakoutSlots.js';
   };
   const world = { ships: [], droplet: { x: 0, y: 0 } };
   const show = (key, input, en = false) => showCameraHint(el, key, input, en, world, camera, {}, {});
-  for (const [input, zoom, pan] of [['mouse', '鼠标滚轮', '鼠标左键'], ['touch', '双指捏合', '双指拖动'], ['trackpad', '双指滚动', '右键']]) {
+  for (const [input, zoom, pan] of [['mouse', '鼠标滚轮', '鼠标右键'], ['touch', '双指捏合', '双指拖动']]) {
     assert.ok(show('zoom', input));
     assert.ok(el.textContent.includes(zoom));
     assert.ok(show('pan', input));
@@ -183,12 +242,12 @@ for (const side of ['droplet', 'fleet']) {
       assert.equal(ignition.data[2], BATTLE_CFG.deepSeaIgniteTime + ' s');
       assert.equal(boost.data[2], ignition.data[2]);
     }
-    for (const trackpad of [false, true]) {
-      const notes = pauseNotes(side, t, false, trackpad);
+    {
+      const notes = pauseNotes(side, t, false);
       const order = notes.find(n => n.art === (side === 'fleet' ? 'breakout' : 'strip'));
-      assert.match(order.body, trackpad ? /左键|Left-drag/ : /右键|Right-drag/);
-      assert.match(notes.find(n => n.art === 'quick').body, trackpad ? /左键|left-click/i : /右键|right-click/i);
-      assert.match(notes.find(n => n.art === 'pan').body, trackpad ? /右键|Right-drag/ : /左键|Left/);
+      assert.match(order.body, /左键|Left-drag/);
+      assert.match(notes.find(n => n.art === 'quick').body, /左键|left-click/i);
+      assert.match(notes.find(n => n.art === 'pan').body, /右键|Right-drag/);
       assert.doesNotMatch(JSON.stringify(notes), /[+]320/);
     }
   }
@@ -690,7 +749,7 @@ for (const side of ['fleet', 'droplet']) {
   for (let i = 0; i < trainingStep(side, 0).total; i++) {
     const step = trainingStep(side, i);
     for (const lang of ['zh', 'en']) {
-      for (const input of ['mouse', 'trackpad', 'touch']) {
+      for (const input of ['mouse', 'touch']) {
         const { task, action } = lessonCopy(step, side, lang, input);
         if (action) assert.ok(task?.includes(action), [step.id, lang, input, action]);
         else assert.ok(!step.code, step.id);
@@ -698,8 +757,8 @@ for (const side of ['fleet', 'droplet']) {
     }
   }
   const first = trainingStep(side, trainingStep(side, 0).firstAction);
-  assert.match(lessonCopy(first, side, 'zh', 'trackpad').task, /左键/);
-  assert.match(lessonCopy(first, side, 'en', 'mouse').task, /right mouse button/);
+  assert.match(lessonCopy(first, side, 'zh', 'mouse').task, /左键/);
+  assert.match(lessonCopy(first, side, 'en', 'mouse').task, /left mouse button/);
   const touch = lessonCopy(first, side, 'zh', 'touch');
   assert.match(touch.task, /单指/);
   assert.doesNotMatch([touch.q, touch.e, touch.space].join(''), /Q|E|Space/);

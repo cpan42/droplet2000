@@ -1329,7 +1329,7 @@ async function runTests() {
         new Request('https://droplet2000.com/api/metrics', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '8.8.4.4', 'CF-IPCountry': 'JP' },
-          body: JSON.stringify({ event: 'match_start', side: 'droplet', mode: 'daily', lang: 'zh', mobile: false }),
+          body: JSON.stringify({ event: 'match_start', side: 'droplet', mode: 'daily', lang: 'zh', mobile: false, controls: 'left1' }),
         }),
         obsEnv,
         dummyCtx
@@ -1511,6 +1511,7 @@ async function runTests() {
     assert.ok(rows.some(r => r.metric === 'journey' && r.dim === 'bal:' + ENGINE_VER + ':f:1:1:178:SSS'));
     assert.ok(rows.some(r => r.dim === 'ships:' + ENGINE_VER + ':f:1:1:3'));
     const minRows = [...db._metricsMinute.values()];
+    assert.ok(minRows.some((r) => r.metric === 'j:controls:left1:d' && r.cnt === 1));
     assert.ok(minRows.some((r) => r.metric === 'match_start' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'match_end' && r.cnt >= 1));
     assert.ok(minRows.some((r) => r.metric === 'daily_submit' && r.cnt >= 1));

@@ -5,22 +5,19 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
   const en = lang === 'en';
   const fleet = side === 'fleet';
   const touch = input === 'touch';
-  const trackpad = input === 'trackpad';
   const pick = (zh, english) => en ? english : zh;
   const drag = touch ? pick('单指拖动', 'Drag one finger')
-    : trackpad ? pick('按住左键拉框', 'Drag with the left button')
-      : pick('按住鼠标右键拉框', 'Drag with the right mouse button');
+    : pick('按住左键拉框', 'Drag with the left mouse button');
   const skill = (key, zh, english) => touch ? pick(zh, english) : key;
   const q = fleet ? skill('Q', '电磁急停', 'EM Brake') : skill('Q', '锐角穿刺', 'Apex Snap');
   const e = fleet ? skill('E', '超压注液', 'Overpressure') : skill('E', '强光扫深海', 'Deep-Sea Flare');
   const space = fleet ? skill('Space', '舍身铸云', 'Cloud Blackout') : skill('Space', '银光巨龙', 'Silver Dragon');
   const key = { dragon: space, flare: e, dash: q, boost: e, rescue: q, brake: q, cloud: space }[step.id];
   const prompt = !key ? '' : touch ? pick('轻点「' + key + '」', 'Tap ' + key) : pick('按下 ' + key, 'Press ' + key);
-  const zoom = trackpad ? pick('触控板双指缩放', 'Scroll to zoom') : touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
+  const zoom = touch ? pick('双指张开放大，捏合缩小', 'Spread two fingers to zoom in, pinch to zoom out')
     : pick('滚动鼠标滚轮，向上放大、向下缩小', 'Scroll the mouse wheel up to zoom in or down to zoom out');
   const pan = touch ? pick('双指拖动画面', 'Drag with two fingers')
-    : trackpad ? pick('按住右键或用方向键移图', 'Right-drag or use arrow keys to pan')
-      : pick('按住鼠标左键或中键拖动', 'Drag with the left or middle mouse button');
+    : pick('按住右键或中键拖动', 'Drag with the right or middle mouse button');
   const resource = fleet ? pick('指挥算力', 'command power') : pick('推进能量', 'propulsion energy');
   const scenes = {
     intro: fleet ? {
@@ -149,9 +146,7 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
     action: step.id === 'zoom' ? zoom : step.id === 'pan' ? pan : step.box ? drag : prompt,
     view: touch
       ? pick('双指捏合或张开缩放 · 双指拖动画面', 'Pinch to zoom · Two-finger drag to pan')
-      : trackpad
-        ? pick('触控板双指缩放 · 右键或方向键移图', 'Scroll to zoom · Right-drag or arrows to pan')
-        : pick('滚轮缩放视野 · 按住鼠标左键拖动画面', 'Scroll to zoom · Left-drag to pan'),
+      : pick('滚轮缩放视野 · 按住右键拖动画面', 'Scroll to zoom · Right-drag to pan'),
     badge: pick(fleet ? '人类舰队 · 实战教学' : '水滴 · 实战教学', fleet ? 'Human fleet · Training' : 'Droplet · Training') +
       (step.id === 'finish' ? pick(' · 已结业', ' · Complete') : `  ${step.index + 1} / ${step.total}`),
   };

@@ -41,14 +41,11 @@ function manualDiagram(fleet) {
   </svg>`;
 }
 
-function manualOverview(t, _labels, settings) {
+function manualOverview(t) {
   const isTouch = platform.getViewport().isTouch;
-  const isTrackpad = !isTouch && Boolean(settings?.trackpadMode);
   const drag = isTouch
     ? t('单指拖动框选，松手即下令', 'Drag with one finger to select ships; release to give the order')
-    : isTrackpad
-      ? t('按住左键拖动框选，松手即下令（触控板模式）', 'Left-drag to box ships; release to order (Trackpad mode)')
-      : t('按住右键拖动框选，松手即下令', 'Hold right-click and drag to box ships; release to order');
+    : t('左键单击快速下令，按住左键拉框，松开下令', 'Left-click for a quick order. Left-drag to select a group, then release.');
   return `<div class="tut-hero-strip">
       <div class="tut-hero-copy">
         <p class="tut-lead">${t('一枚水滴，2,000 艘战舰', 'One Droplet against 2,000 ships')}</p>
@@ -167,7 +164,7 @@ function manualSkills(t, labels) {
     </div>`;
 }
 
-function manualControls(body, t, settings, openSettings) {
+function manualControls(body, t) {
   const isTouchDevice = platform.getViewport().isTouch;
   body.innerHTML = `<div class="tut-controls-bar">
       <div class="tut-tip-sides" role="group" aria-label="${t('操作方式', 'Input method')}">
@@ -175,19 +172,13 @@ function manualControls(body, t, settings, openSettings) {
         <button class="pill-btn" data-input="trackpad">${t('触控板', 'Trackpad')}</button>
         <button class="pill-btn" data-input="touch">${t('触屏', 'Touch')}</button>
       </div>
-      <button type="button" class="pill-btn tut-settings-link" aria-haspopup="dialog" aria-controls="mix-dialog">
-        ${t('在设置中切换触控板模式', 'Change trackpad mode in Settings')} <span aria-hidden="true">→</span>
-      </button>
     </div>
     <div class="tut-sides tut-controls"></div>`;
   const buttons = body.querySelectorAll('[data-input]');
-  const link = body.querySelector('.tut-settings-link');
-  if (openSettings) link.addEventListener('click', openSettings);
   function show(mode) {
     const touch = mode === 'touch';
     const trackpad = mode === 'trackpad';
     for (const btn of buttons) btn.setAttribute('aria-pressed', String(btn.dataset.input === mode));
-    link.classList.toggle('hidden', !trackpad || !openSettings);
     const coreBadge = `<span class="tut-core-badge">${t('高频', 'CORE')}</span>`;
     const row = (action, value, core = false) =>
       `<div${core ? ' class="is-core"' : ''}><dt>${action}${core ? coreBadge : ''}</dt><dd>${value}</dd></div>`;
@@ -202,16 +193,13 @@ function manualControls(body, t, settings, openSettings) {
       [
         row(t('框选下令', 'Box order'),
           touch ? t('单指拖动后松开', 'Drag one finger and release')
-            : trackpad ? t('按住左键拖动后松开', 'Left-drag and release')
-              : t('按住鼠标右键拖动后松开', 'Right-drag and release'), true),
+            : t('按住左键拖动后松开', 'Left-drag and release'), true),
         row(t('快速点选', 'Quick order'),
           touch ? t('单指轻点', 'Tap once')
-            : trackpad ? t('单击左键', 'Left-click')
-              : t('单击鼠标右键', 'Right-click'), true),
+            : t('单击左键', 'Left-click'), true),
         row(t('使用技能', 'Use skill'), touch ? t('点底部技能按钮', 'Tap a skill at the bottom') : skillKeys, true),
         ...(touch ? [] : [row(t('水滴预排下一框', 'Queue next hunt'),
-          trackpad ? t('<kbd>Shift</kbd> + 左键拖动', '<kbd>Shift</kbd> + left-drag')
-            : t('<kbd>Shift</kbd> + 右键拖动', '<kbd>Shift</kbd> + right-drag'))]),
+          t('<kbd>Shift</kbd> + 左键单击或拖动', '<kbd>Shift</kbd> + left-click or left-drag'))]),
         row(t('暂停或继续', 'Pause / resume'), touch ? t('点右上角 Ⅱ 或「继续战斗」', 'Tap Ⅱ or Resume') : '<kbd>Esc</kbd>'),
         row(t('重新开局', 'Restart'), touch ? t('点右上角 R', 'Tap R at top right') : '<kbd>R</kbd>'),
       ]
@@ -222,7 +210,7 @@ function manualControls(body, t, settings, openSettings) {
         row(t('移动视野', 'Pan'),
           touch ? t('双指拖动', 'Drag two fingers')
             : trackpad ? t('右键拖动、<kbd>Option/Alt</kbd> + 左键拖动，或方向键', 'Right-drag, <kbd>Option/Alt</kbd> + left-drag, or arrow keys')
-              : t('左键或中键拖动，也可用方向键', 'Left or middle drag, or arrow keys')),
+              : t('右键或中键拖动，也可用方向键', 'Right or middle drag, or arrow keys')),
         row(t('缩放视野', 'Zoom'),
           touch ? t('双指捏合或张开', 'Pinch or spread')
             : trackpad ? t('触控板双指上下滑动', 'Two-finger scroll on trackpad')
@@ -240,7 +228,7 @@ function manualControls(body, t, settings, openSettings) {
       show(m);
     });
   }
-  show(isTouchDevice ? 'touch' : settings?.trackpadMode ? 'trackpad' : 'mouse');
+  show(isTouchDevice ? 'touch' : 'mouse');
 }
 
 // Only allocate pixels for the visible rows and their neighbors.
@@ -277,8 +265,8 @@ function sidePillars(side, t) {
   };
 }
 
-function curatedTactics(side, t, touch, trackpad) {
-  const all = pauseNotes(side, t, touch, trackpad);
+function curatedTactics(side, t, touch) {
+  const all = pauseNotes(side, t, touch);
   const picks = side === 'fleet'
     ? [
         [6, 'basics'], [0, 'basics'], [1, 'basics'], [10, 'basics'],
@@ -293,7 +281,7 @@ function curatedTactics(side, t, touch, trackpad) {
   return picks.map(([index, category]) => ({ ...all[index], category }));
 }
 
-function manualLibrary(body, t, renderer, side, onSideChange, tab, term, trackpad) {
+function manualLibrary(body, t, renderer, side, onSideChange, tab, term) {
   const glossary = tab === 'glossary';
   const topics = glossary ? [
     ['signals', t('核心信号', 'Signals'), t('蓝圈、黄圈、前进四与死舰', 'Rings, Ahead Four & casualties')],
@@ -456,7 +444,7 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term, trackpa
   const buttons = body.querySelectorAll('[data-side]');
   function chooseSide(value) {
     currentSide = value;
-    notes = curatedTactics(value, t, touch, trackpad);
+    notes = curatedTactics(value, t, touch);
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.side === value));
     list.className = 'tut-' + value;
     topicPills.className = 'tut-topic-pills tut-' + value;
@@ -468,7 +456,7 @@ function manualLibrary(body, t, renderer, side, onSideChange, tab, term, trackpa
   chooseSide(side);
 }
 
-export function renderTutorialModalContent(tabId, lang, renderer, side, onSideChange, term = '', settings = null, openSettings = null) {
+export function renderTutorialModalContent(tabId, lang, renderer, side, onSideChange, term = '') {
   clearManualLibrary();
   const labels = I18N[lang] || I18N.zh;
   const t = (zh, en) => lang === 'en' ? en : zh;
@@ -501,10 +489,10 @@ export function renderTutorialModalContent(tabId, lang, renderer, side, onSideCh
     button.setAttribute('aria-pressed', String(id === current));
   }
   const body = document.getElementById('tut-body');
-  if (render === manualLibrary) render(body, t, renderer, side, onSideChange, current, term, settings?.trackpadMode);
-  else if (render === manualControls) render(body, t, settings, openSettings);
+  if (render === manualLibrary) render(body, t, renderer, side, onSideChange, current, term);
+  else if (render === manualControls) render(body, t);
   else {
-    body.innerHTML = render(t, labels, settings);
+    body.innerHTML = render(t, labels);
     const sides = body.querySelector('.tut-sides');
     if (side === 'fleet' && platform.getViewport().width <= 720) sides.prepend(sides.querySelector('.tut-fleet'));
   }

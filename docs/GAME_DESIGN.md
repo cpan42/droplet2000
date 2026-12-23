@@ -33,13 +33,13 @@ Live Fleet matches, full Fleet replays and same-seed Fleet AI demos start with t
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Assign a group | Right-drag and release | Drag one finger |
-| Quick intercept or compact breakout | Right-click | Tap |
-| Pan | Left/middle drag or arrow keys | Two-finger drag |
+| Assign a group | Left-drag and release | Drag one finger |
+| Quick intercept or compact breakout | Left-click | Tap |
+| Pan | Right/middle drag or arrow keys | Two-finger drag |
 | Zoom | Wheel | Pinch |
 | Activate a skill | Q, E, Space or skill button | Skill button |
 
-In **Settings → Trackpad mode**, left-click or left-drag gives orders. Pan with Alt + left-drag, right-drag or middle-drag. Hold Shift when giving a mouse or trackpad order to queue one more Droplet box.
+On the battlefield, a left drag of less than 18 pixels counts as a click. Option/Alt + left-drag pans. On the minimap, left-click or drag to move the camera and right-click to give a remote order. Hold Shift when giving a mouse or trackpad order to queue one more Droplet box.
 
 Order drags ease the clock toward 0.28×. V changes the optical view, M toggles the minimap, Esc pauses and R restarts. A brief drag example returns every ordinary match until you learn or dismiss it for that side. It appears at the start for the Droplet and when orders unlock for the Fleet. Drag around any group of ships and the example disappears while you aim. While your first Fleet group prepares, the guide suggests distant positions for a second and third group so the Droplet has to choose whom to chase. Each follow-up lasts up to six seconds of battle time. A successful drag, dismissal or completed training disables automatic drag examples for that side in future matches. You can still enable full hints from the pause menu. The illustrated pause tips rotate every three seconds and are also available in the Field manual.
 

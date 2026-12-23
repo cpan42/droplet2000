@@ -880,7 +880,7 @@ export class BattleRenderer {
     // Lifeboats remain tracked in simulation/debrief stats, intentionally omitted from main canvas
     // so stray white dots are never confused with active warships.
 
-    // Layer 4: Active Kill Box + Optional Queued Next Kill Box (Shift + Right-Drag!)
+    // Layer 4: Active Kill Box + Optional Queued Next Kill Box (Shift + Left-Drag!)
     if (
       droplet.activeBox &&
       playerSide === 'droplet' &&

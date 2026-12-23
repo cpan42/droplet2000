@@ -82,7 +82,6 @@ export function createCameraHints(store, element) {
 export function showCameraHint(el, key, input, en, world, camera, renderer, ui) {
   const zoom = key === 'zoom';
   const touch = input === 'touch';
-  const pad = input === 'trackpad';
   const { width, height, hudTopPad, hudBottomPad } = camera;
   const compact = touch && (width <= 500 || height < 480);
   const pick = (zh, english) => en ? english : zh;
@@ -90,10 +89,8 @@ export function showCameraHint(el, key, input, en, world, camera, renderer, ui) 
     el.textContent = zoom ? pick('双指张合\n缩放战场', 'Pinch to\nzoom') : pick('双指拖动\n移动视野', 'Two-finger\ndrag to pan');
   } else if (touch) {
     el.textContent = zoom ? pick('双指捏合或张开，缩放战场', 'Pinch to zoom') : pick('双指拖动，移动视野', 'Drag with two fingers to pan');
-  } else if (pad) {
-    el.textContent = zoom ? pick('双指滚动，缩放战场', 'Scroll with two fingers to zoom') : pick('按住右键拖动，移动视野', 'Right-drag to pan');
   } else {
-    el.textContent = zoom ? pick('滚动鼠标滚轮，缩放战场', 'Scroll the mouse wheel to zoom') : pick('按住鼠标左键拖动，移动视野', 'Hold the left button and drag to pan');
+    el.textContent = zoom ? pick('滚动鼠标滚轮，缩放战场', 'Scroll the mouse wheel to zoom') : pick('按住鼠标右键拖动，移动视野', 'Hold the right button and drag to pan');
   }
   el.className = key + (compact ? ' compact' : input === 'mouse' ? ' mouse' : '');
   const pip = ui.pipOpen && renderer.getPipRect(camera);
