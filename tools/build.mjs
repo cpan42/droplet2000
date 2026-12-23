@@ -205,14 +205,14 @@ function reportSize(page) {
   if (cueBytes > 4 * 1024 || cueGzip > 2 * 1024) {
     throw new Error('Brake cue exceeds 4 KiB raw / 2 KiB gzip.');
   }
-  // Two bilingual camera prompts and their gesture tracking share 2 KiB
-  // of additional gzip space. Keep the original raw ceilings.
+  // Reserve 1 KiB gzip for page timelines, batching and bilingual disclosure.
+  // Keep both raw ceilings and the existing separate feature limits.
   if (bytes - filmBytes - reportBytes - signalBytes - cueBytes > 675 * 1024 ||
-      gzip - filmGzip - reportGzip - signalGzip - cueGzip > 249 * 1024) {
-    throw new Error('Page excluding flight log, battle report, five lights and brake cue exceeds 675 KiB raw / 249 KiB gzip.');
+      gzip - filmGzip - reportGzip - signalGzip - cueGzip > 250 * 1024) {
+    throw new Error('Page excluding flight log, battle report, five lights and brake cue exceeds 675 KiB raw / 250 KiB gzip.');
   }
-  if (bytes > 736 * 1024 || gzip > 278 * 1024) {
-    throw new Error('Total page exceeds 736 KiB raw / 278 KiB gzip.');
+  if (bytes > 736 * 1024 || gzip > 279 * 1024) {
+    throw new Error('Total page exceeds 736 KiB raw / 279 KiB gzip.');
   }
 }
 

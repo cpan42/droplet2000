@@ -1,6 +1,6 @@
 // A page load, not a visitor ID. No timer runs on a hidden document. A later
 // checkpoint replaces the last histogram contribution in the arrival minute.
-import { isDailyOnlineEnabled, isPrivacyOptOutEnabled, sendGameplayMetric } from './dailyApi.js';
+import { timeline, isDailyOnlineEnabled, isPrivacyOptOutEnabled, sendGameplayMetric } from './dailyApi.js';
 
 export function observeVisit(store) {
   const enabled = () => isDailyOnlineEnabled() && !isPrivacyOptOutEnabled();
@@ -12,6 +12,7 @@ export function observeVisit(store) {
     if (!enabled() || (once && seen.has(key))) return;
     if (origin == null) { deferred.add(key); return; }
     if (once) seen.add(key);
+    if (key.startsWith('fault:')) timeline.record('fault', 0, key.slice(6));
     sendGameplayMetric({ event: 'journey', key, minute: origin });
   }
   function save() {

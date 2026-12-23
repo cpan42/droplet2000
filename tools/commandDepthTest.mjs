@@ -1,3 +1,4 @@
+import { flushMetrics } from '../src/core/dailyApi.js';
 import assert from 'node:assert/strict';
 import { createAcquisition } from '../src/core/acquisition.js';
 import { ShipState } from '../src/core/world.js';
@@ -16,7 +17,7 @@ function begin(side) {
   return acq;
 }
 async function read() {
-  await Promise.resolve();
+  flushMetrics();
   const all = await Promise.all(sent.splice(0).map(async blob => JSON.parse(await blob.text())));
   return all.flatMap(b => b.items || [b]).filter(b => b.event === 'depth');
 }

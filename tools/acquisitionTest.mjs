@@ -1,3 +1,4 @@
+import { flushMetrics } from '../src/core/dailyApi.js';
 import assert from 'node:assert/strict';
 import { referralSource } from '../src/core/attribution.js';
 import { createAcquisition } from '../src/core/acquisition.js';
@@ -38,7 +39,7 @@ const visit = createAcquisition();
 assert.equal(window.location.href, origin + '#seed=FOO&side=fleet');
 visit.open('zh', false);
 visit.open('zh', false);
-await Promise.resolve();
+flushMetrics();
 assert.equal(sent.length, 1);
 assert.equal(JSON.parse(await sent[0].text()).visit.source, 'direct');
 assert.equal(visit.start().order, 1);
@@ -48,7 +49,7 @@ assert.equal(visit.start().order, 2);
 assert.equal(visit.start().order, 3);
 visit.share();
 visit.share();
-await Promise.resolve();
+flushMetrics();
 assert.equal(sent.length, 2);
 
 document.referrer = 'https://www.reddit.com/private';
@@ -59,7 +60,7 @@ referred.open('en', true);
 assert.equal(referred.start().source, 'reddit');
 assert.equal(referred.start().order, 2);
 assert.equal(referred.finish(), undefined); // restarting before the first finish
-await Promise.resolve();
+flushMetrics();
 const referral = JSON.parse(await sent[2].text()).visit;
 assert.deepEqual(referral, { source: 'reddit', minute: referred.current().minute, lang: 'en', mobile: true });
 // Saving a PNG always downloads the file, even when native sharing is available.
@@ -75,10 +76,10 @@ assert.equal(await platform.shareOrDownloadImage(canvas, 'test.png', ''), true);
 assert.equal(await platform.shareOrDownloadImage({ toBlob(cb) { cb(null); } }, 'failed.png', ''), false);
 assert.deepEqual(downloads, ['test.png']);
 assert.equal(shareCalls, 0);
-await Promise.resolve();
+flushMetrics();
 assert.equal(sent.length, 3);
 referred.share();
-await Promise.resolve();
+flushMetrics();
 assert.equal(sent.length, 4);
 assert.equal(JSON.parse(await sent.at(-1).text()).event, 'share_success');
 
@@ -104,7 +105,7 @@ reveal();
 assert.equal(background.start().order, 1);
 window.__DROPLET_ONLINE__ = false;
 createAcquisition().open('zh', false);
-await Promise.resolve();
+flushMetrics();
 assert.equal(sent.length, before);
 console.log('PASS acquisition: direct, referrals, legacy tag cleanup, conversions, privacy and offline');
 
@@ -116,7 +117,7 @@ const store = {
 };
 navigator.sendBeacon = (_, blob) => { events.push(blob); return true; };
 const stages = async () => {
-  await Promise.resolve();
+  flushMetrics();
   const batch = await Promise.all(events.splice(0).map(async blob => JSON.parse(await blob.text())));
   return batch.flatMap(e => e.items || [e]).filter(e => e.event === 'first_match');
 };
@@ -201,7 +202,7 @@ for (const days of [1,1,2,7,7]) {
   measurement.play();
 }
 Date.now = clock;
-await Promise.resolve();
+flushMetrics();
 const all = (await Promise.all(events.map(async e => JSON.parse(await e.text())))).flatMap(e => e.items || [e]);
 const stays = all.filter(e => e.event === 'dwell');
 assert.deepEqual(stays.map(e => [e.last,e.next]), [[undefined,'browse:2'],['browse:2','play:2'],['play:2','play:10']]);
@@ -214,16 +215,16 @@ document.hidden = true;
 const deferred = observeVisit({});
 deferred.signal('shared:land');
 deferred.ready();
-await Promise.resolve();
+flushMetrics();
 assert.equal(events.length, 0);
 document.hidden = false;
 handlers.visibilitychange();
 handlers.pagehide();
-await Promise.resolve();
+flushMetrics();
 const observed = (await Promise.all(events.map(async e => JSON.parse(await e.text())))).flatMap(e => e.items || [e]);
 assert.deepEqual(observed.filter(e=>e.key).map(e=>e.key), ['visible','shared:land','boot:slow']);
 window.__DROPLET_NO_METRICS__ = true;
 deferred.signal('fault:script');
-await Promise.resolve();
-assert.equal(events.length, 2);
+flushMetrics();
+assert.equal(events.length, 1, 'visible and dwell events share one envelope');
 console.log('PASS background launch and QA exclusion');

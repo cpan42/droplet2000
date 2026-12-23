@@ -13,6 +13,7 @@ import {
   computeMatchSummary,
   evaluateKillBox,
   evaluateBreakoutBox,
+  getActiveBreakoutBoxes,
 } from './core/world.js';
 import { updateDropletAI } from './ai/dropletAI.js';
 import { updateFleetAI } from './ai/fleetAI.js';
@@ -50,7 +51,7 @@ import { loadBattleReport, queueReports, warmNextReport, forgetQueuedReport } fr
 import { ClipCheckpoints, captureClipPoint, restoreClipPoint } from './core/clipCheckpoints.js';
 import { FEATURED_REPLAYS } from './core/featuredReplays.js';
 import {
-  isDailyOnlineEnabled,
+  isDailyOnlineEnabled, timeline, flushMetrics,
   getOrCreateDailyNickname,
   fetchArenaHonor,
   fetchSharedReplayByCode,
@@ -227,6 +228,7 @@ const app = {
 
 const seenMenus = new Set();
 function trackUiAction(action) {
+  if (action !== 'match_restart' && action !== 'match_quit') timeline.record(action);
   if (['pause_open','about_open','lang_toggle','audio_toggle','github_click','daily_alltime_tab'].includes(action)) {
     if (seenMenus.has(action)) return;
     seenMenus.add(action);
@@ -653,7 +655,9 @@ function trySkill(code) {
     }
   } else {
     audio.rejected();
-    guideFeedback(skillFailure(app.world, code));
+    const error = skillFailure(app.world, code);
+    if (match) timeline.record('skill_failed', app.world.tick, code, error.key);
+    guideFeedback(error);
     if (app.guide) app.guide.skillError = true;
   }
 }
@@ -688,6 +692,11 @@ function dragBox(code, start, end) {
     orderMetric('drag', code);
     acquisition.first.box(app.world.tick);
     if (match) rememberBox(app.playerSide, platform);
+  } else if (match) {
+    const { fleetState: f, cfg, tick } = app.world;
+    const full = code === 'O' && getActiveBreakoutBoxes(app.world).filter(b => !b.isAuto).length >=
+      cfg.deepSeaSlots + (f.endgameClimaxTriggered ? 1 : 0);
+    timeline.record('drag_failed', tick, full ? 'busy' : 'empty');
   }
   if (!app.guide || app.guide.boxed) return;
   if (hit) {
@@ -1134,9 +1143,10 @@ function enterPlayingState(replayChallenge = false) {
     const side = app.playerSide;
     match = { side, mode, skills: new Set(), active: false, fromLesson: fromLesson === side };
     cameraHints.start(mode === 'custom');
-    if (mode === 'custom' && !trained.has(side)) setFirstGuide(openingGuide(side, platform, sendGameplayMetric));
-    match.quality = createFrameQuality(window.innerWidth <= 680, sendGameplayMetric, sizeBattleCanvas);
+    if (mode === 'custom' && !trained.has(side)) setFirstGuide(openingGuide(side, platform, sampleMatch));
+    match.quality = createFrameQuality(window.innerWidth <= 680, sampleMatch, sizeBattleCanvas);
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
+    timeline.start(side, mode);
     journey.play();
     if (sharedLanding) journey.signal('shared:start');
     if (match.fromLesson) lessonMetric('play');
@@ -1196,9 +1206,11 @@ function finishMatch() {
       app.careerResult = recordCareer(platform, app.summary, rec, mode, app.moments);
       renderBestLines(platform, t);
       if (mode === 'daily') journey.signal('arena:finish');
+      const baseline = match?.quality.flush(canvas.width * canvas.height);
+      timeline.record('finish', app.world.tick, app.summary.rank, app.summary.score, app.summary.escaped, app.summary.destroyed);
       sendGameplayMetric({
         event: 'match_end',
-        baseline: match?.quality.flush(canvas.width * canvas.height),
+        baseline,
         engine: app.world.engineVer,
         savedFlagships: app.summary.playerSide === 'fleet' ? app.summary.savedFlagships : undefined,
         active: !!match?.active,
@@ -1280,7 +1292,10 @@ function enterSettlement() {
   app.activeSnapshot = null;
   app.replayAnimTime = 0;
   app.screen = 'settlement';
-  if (!app.archivedReport) acquisition.first.report();
+  if (!app.archivedReport) {
+    acquisition.first.report();
+    timeline.record('report');
+  }
   if (!app.archivedReport && app.lastSavedRecord && !app.lastSavedRecord.featured) {
     const saved = loadSavedBattles(platform).some(rec => rec?.id === app.lastSavedRecord.id);
     if (saved) showToast(t.t('replaySavedToast'));
@@ -1435,6 +1450,7 @@ function populateSettlementUI() {
 
 bindBattlePointer({
   app, canvas, camera, renderer, audio, settings, onLessonCameraMove, learnCamera, guideFeedback, tapSelection, dragBox,
+  lockedDrag: () => { if (match) timeline.record('drag_failed', app.world.tick, 'locked'); },
 });
 
 function learnCamera(key) {
@@ -2786,6 +2802,14 @@ function frame(now) {
 }
 
 const acquisition = createAcquisition(platform);
+if (isDailyOnlineEnabled()) {
+  // First-match deltas can be queued by other listeners during the same event.
+  window.addEventListener('pagehide', () => { flushMetrics(); queueMicrotask(flushMetrics); });
+  document.addEventListener('visibilitychange', () => {
+    timeline.record(document.hidden ? 'hidden' : 'visible');
+    if (document.hidden) flushMetrics();
+  });
+}
 let match = null;
 let sharedLanding = false;
 let sharedTime = 0, landingReplay;
@@ -2796,8 +2820,23 @@ const arenaStarts = new Set();
 function lessonMetric(stage) {
   journey.signal('lesson:' + app.playerSide[0] + ':' + stage, false);
 }
+// Reuse the aggregate sampling cadence, including the final partial FPS sample.
+function sampleMatch(data) {
+  sendGameplayMetric(data);
+  const tick = app.world.tick;
+  if (data.event === 'quality') timeline.record('fps', tick, data.fps);
+  else if (data.key.startsWith('box:')) {
+    const stage = data.key.split(':')[2];
+    if (stage !== 'busy' && stage !== 'empty') timeline.record('guide', tick, stage);
+  } else {
+    const [, , , from, to] = data.key.split(':');
+    timeline.record('downscale', tick, +from, +to);
+  }
+}
 function orderMetric(kind, code) {
   if (!match) return;
+  if (kind === 'skill') timeline.record(code, app.world.tick);
+  else timeline.selection(app.world, kind, code);
   acquisition.first.command(app.world, kind, code);
   if (kind === 'skill') match.skills.add(code);
   if (code === 'Z' && match.brake) match.brake.clouds++;
@@ -2812,9 +2851,10 @@ function orderMetric(kind, code) {
 function endAttempt(reason) {
   if (!match) return;
   const seconds = (app.world?.tick || 0) / 60;
+  match.quality.flush(canvas.width * canvas.height);
+  timeline.record(reason, app.world?.tick || 0);
   journey.signal('exit:' + match.side[0] + ':' + reason + ':' + (seconds < 30 ? 'early' : seconds < 60 ? 'mid' : 'late'), false);
   trackUiAction('match_' + reason);
-  match.quality.flush(canvas.width * canvas.height);
   if (renderCap !== 2) sizeBattleCanvas(2);
   cameraHints.start(false);
   match = null;

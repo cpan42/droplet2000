@@ -17,6 +17,7 @@
 //   double5 : avgDistKm (or secondary numeric)
 
 import { ENGINE_VER, readBoundedJson, isValidSide, utcDateKey } from './validate.js';
+import { timelineCountry, timelineStatement } from './timeline.js';
 import { normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
@@ -468,14 +469,26 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
   }
 
   const body = parsed.data;
-  const items = body.event === 'batch' ? body.items : [body];
+  const onlyTrace = body.event === 'timeline';
+  const items = onlyTrace ? [] : body.event === 'batch' ? body.items : [body];
   const invalid = () => new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
-  if (!Array.isArray(items) || !items.length || items.length > 8) return invalid();
+  if (!Array.isArray(items) || (!onlyTrace && !items.length) || items.length > 8) return invalid();
   const build = typeof body.build === 'string' && /^[0-9a-f]{8}$/.test(body.build) ? body.build : '';
   const metricRows = new Map();
   for (const item of items) {
     if (!ALLOWED_CLIENT_EVENTS.has(item?.event) ||
         !ingest(request, env, { metricRows }, nowMs, item, country, build)) return invalid();
+  }
+  // Optional detail must never invalidate valid counters from the same request.
+  if (body.trace || onlyTrace) {
+    const region = timelineCountry(request, env);
+    if (!region && onlyTrace) return new Response(null, { status: 204 });
+    const stmt = region && timelineStatement(env.DB, body.trace, region, nowMs, ALLOWED_UI_ACTIONS);
+    if (stmt) {
+      const write = stmt.run().catch(() => console.warn('timeline_write_failed'));
+      if (ctx?.waitUntil) ctx.waitUntil(write);
+      else await write;
+    } else if (onlyTrace) return invalid();
   }
   for (const [at, rows] of metricRows) enqueueMetricsRollup(env, ctx, rows, at);
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });

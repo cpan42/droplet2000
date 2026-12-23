@@ -9,7 +9,7 @@ import { formatClock } from './settlement.js';
 import { createReplayRecorder, applyReplayAction, isLegacyReplay } from '../core/replay.js';
 import { ClipCheckpoints, restoreClipPoint } from '../core/clipCheckpoints.js';
 import { createReplayWorldInstance } from '../core/battleReport.js';
-import { sendGameplayMetric } from '../core/dailyApi.js';
+import { sendGameplayMetric, timeline } from '../core/dailyApi.js';
 import { $ } from './dom.js';
 
 // Own playback and seeking. The main loop advances frames and restores the screen on exit.
@@ -157,6 +157,7 @@ export function createReplayControls({
         : rec._source === 'shared'
           ? 'shared'
           : 'local';
+    timeline.record('replay');
     sendGameplayMetric({
       event: 'replay_watch',
       side: app.playerSide,
@@ -205,6 +206,7 @@ export function createReplayControls({
 
     enterReplayVisualChrome(`${t.t('coachLiveBanner')} · #${app.seed}`, true);
 
+    timeline.record('replay');
     sendGameplayMetric({
       event: 'replay_watch',
       side: app.playerSide,
