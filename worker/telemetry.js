@@ -697,6 +697,7 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
     if (event === 'match_start' && side && typeof b.trained === 'boolean') {
       record(['begin:' + side[0] + ':' + (b.trained ? 'trained' : 'other'), 'start:' + mode]);
     }
+    if (event === 'match_start' && side && b.controls === 'left1') record(['controls:left1:' + side[0]]);
     if (event === 'match_start' && side && b.visit) {
       const stage = b.visit.order === 1 ? side : b.visit.order === 2 ? 'second' : 'more';
       recordAcquisition(request, env, ctx, stage, b.visit, nowMs);

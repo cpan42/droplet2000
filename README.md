@@ -17,7 +17,7 @@ Watch the left flank as the camera pulls back. On the right, **Cloud Blackout** 
 
 ## Controls and skills
 
-**Hold the right mouse button and drag.** Time slows as you draw. Release to send the Droplet after the selected ships or order them to break out.
+**Left-click for a quick intercept or breakout. Hold the left button and drag to select a group.** Time slows as you draw. Release to send the Droplet after the selected ships or order them to break out.
 
 In the novel, crews must immerse themselves in protective fluid to survive the acceleration of Ahead Four. In the game, **blue rings** show Deep-Sea preparation and **yellow rings** count down to ignition. Each side gets three skills to influence that race.
 
@@ -34,8 +34,9 @@ New here? Start with **Training** in the main menu. Each side has a guided battl
 <details>
 <summary>Camera, trackpad and touch controls</summary>
 
-- **Mouse** · Right-click for a quick order. Pan with the left or middle button, zoom with the wheel and pause with **Esc**.
-- **Trackpad** · Enable trackpad mode in **Settings**. Left-drag to give orders and hold **Alt** while dragging to pan.
+- **Mouse** · Pan with the right or middle button, zoom with the wheel and pause with **Esc**.
+- **Minimap** · Left-click or drag to move the camera. Right-click to give a remote order.
+- **Trackpad** · Click or drag to give orders. Hold **Option/Alt** and drag to pan.
 - **Touch** · Drag one finger to give orders, use two to pan or zoom and tap a skill to activate it.
 
 </details>

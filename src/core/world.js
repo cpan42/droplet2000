@@ -408,7 +408,7 @@ export function setDropletKillBox(world, x0, y0, x1, y1, isAuto = false) {
   return true;
 }
 
-// V2.8 Shift + Right-Drag: Queue 1 "Next Kill Box" without interrupting current active sweep!
+// V2.8 Shift + drag: Queue 1 "Next Kill Box" without interrupting current active sweep!
 export function queueDropletKillBox(world, x0, y0, x1, y1) {
   const { droplet } = world;
   if (!droplet.activeBox || droplet.activeBox.isAuto) {
@@ -1438,7 +1438,7 @@ export function commandFleetQuickDeepSeaAt(world, wx, wy) {
   return commandFleetDeepSea(world, [best.id], fleetState.deepSeaWingMode || world.cfg.deepSeaWingSize);
 }
 
-// 1-Step Regional Push Gesture: right-drag anywhere pushes all squads within 780u in the drag direction!
+// 1-Step Regional Push Gesture: dragging anywhere pushes all squads within 780u in the drag direction!
 export function commandFleetRegionPush(world, wx, wy, dx, dy) {
   if (detHypot(dx, dy) < 18) return false;
   const { squads, fleetState } = world;
@@ -2697,7 +2697,7 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
             }
           }
         }
-        // V2.8 Seamless Handoff: if player queued a Next Kill Box (Shift + Right-Drag), promote it immediately!
+        // V2.8 Seamless Handoff: if player queued a Next Kill Box (Shift + drag), promote it immediately!
         let promoted = false;
         if (droplet.queuedBox) {
           const qb = droplet.queuedBox;

@@ -1389,7 +1389,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 #guide-start { top: 0; right: calc(100% + 26px); }
-/* A split mouse outline identifies the right button even before the drag starts. */
+/* Highlight the command button on the box and the pan button on camera hints. */
 #camera-hint.mouse::before,
 #guide-start.mouse::before,
 .tour:is([data-lesson="zoom"], [data-lesson="pan"]) .mouse #live-guide-txt strong::before {
@@ -1408,9 +1408,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 .tour[data-lesson="zoom"] .mouse #live-guide-txt strong::before {
   background: linear-gradient(currentColor, currentColor) center 2px / 3px 7px no-repeat;
 }
-#camera-hint.pan.mouse::before,
-#guide-start.mouse.left::before,
-.tour[data-lesson="pan"] .mouse #live-guide-txt strong::before {
+#guide-start.mouse::before {
   transform: scaleX(-1);
 }
 #guide-end { top: 100%; left: calc(100% + 26px); }
@@ -3108,15 +3106,6 @@ html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 14px;
-}
-
-.tut-controls-bar .tut-settings-link {
-  padding: 6px 0;
-  color: var(--droplet-ink);
-  border: 0;
-  font-size: 12px;
-  letter-spacing: .02em;
-  white-space: normal;
 }
 
 .tut-ctrl-head span {
@@ -4974,12 +4963,6 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   cursor: pointer;
 }
 .prefs label:first-child { padding: 14px 0 6px; }
-.prefs small {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink-2);
-  font: 12px/1.5 var(--sans);
-}
 .prefs input { flex: none; margin: 0; width: 17px; height: 17px; accent-color: var(--brass); cursor: pointer; }
 #mix-dialog button {
   cursor: pointer; font: inherit; padding: 0; min-height: 40px;

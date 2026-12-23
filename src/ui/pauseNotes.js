@@ -1,14 +1,14 @@
 // Each note pairs one decision with a diagram. Keep copy short enough for the three-second cycle.
 import { BATTLE_CFG, BRAKE_WINDOW_SECONDS, BRAKE_COOLDOWN, OVERPRESS_COOLDOWN, CLOUD_COOLDOWN, FLEET_COOLDOWN_RATE } from '../core/world.js';
 
-export function pauseNotes(side, t, touch, trackpad = false) {
+export function pauseNotes(side, t, touch) {
   const cfg = BATTLE_CFG;
   const notes = [];
   function add(category, art, zhTitle, zh, enTitle, en, data) {
     notes.push({ category, art, title: t(zhTitle, enTitle), body: t(zh, en), data });
   }
-  const drag = touch ? t('单指拖动', 'Drag with one finger') : trackpad ? t('按住左键拖动', 'Left-drag') : t('按住鼠标右键拖动', 'Right-drag');
-  const tap = touch ? t('轻点', 'Tap') : trackpad ? t('单击左键', 'Left-click') : t('单击鼠标右键', 'Right-click');
+  const drag = touch ? t('单指拖动', 'Drag with one finger') : t('按住左键拖动', 'Left-drag');
+  const tap = touch ? t('轻点', 'Tap') : t('单击左键', 'Left-click');
   if (side === 'droplet') {
     add('basics', 'strip', '贴着一排战舰拉框', drag + '，沿密集舰列框住至少 12 艘。细长的 S 级框内速度可达 1.30 倍。',
       'Follow a single row', drag + ' along a dense row of 12 or more ships. A narrow S strip gives 1.30× speed.');
@@ -147,8 +147,8 @@ export function pauseNotes(side, t, touch, trackpad = false) {
     'Take time to aim', 'Dragging a box slows the battle toward 0.28× speed. Check your selection before releasing.');
   add('basics', 'map', '用小地图跳转', touch ? '轻点右下角小地图即可跳到远处。拖动白色视口框，沿途查看战况。' : '按 M 展开小地图。左键点击或拖动，就能把主镜头移到另一侧。',
     'Jump across the field', touch ? 'Tap the minimap to jump, then drag the white viewport to scout nearby groups.' : 'Press M to open the minimap. Left-click or drag to move the main view.');
-  add('basics', 'pan', '移镜头，保留原指令', touch ? '用双指一起拖动画面，单指留给框选。' : trackpad ? '右键拖动或用方向键移图。' : '按住左键或中键拖动，也可用方向键移图。',
-    'Pan without new orders', touch ? 'Drag with two fingers to move the camera. Save one finger for box selection.' : trackpad ? 'Right-drag or use arrow keys to pan.' : 'Left or middle drag to pan, or use arrow keys.');
+  add('basics', 'pan', '移镜头，保留原指令', touch ? '用双指一起拖动画面，单指留给框选。' : '按住右键或中键拖动，也可用 Alt + 左键拖动或方向键移图。',
+    'Pan without new orders', touch ? 'Drag with two fingers to move the camera. Save one finger for box selection.' : 'Right-drag, middle-drag, Alt + left-drag, or use the arrow keys.');
   if (touch) {
     add('advanced', 'mapOrder', '两步操作远处舰群', '先轻点小地图跳转，再在主画面单指拉框，就能迅速切换到另一侧。',
       'Reach a distant group', 'Tap the minimap to jump to the far side, then use one finger to draw a box on the main view.');
@@ -156,7 +156,7 @@ export function pauseNotes(side, t, touch, trackpad = false) {
     add('advanced', 'mapOrder', '小地图也能下令', side === 'fleet' ? '指挥解锁后，右键单击小地图上的舰群，直接在远处开突围框。' : '右键单击小地图上的突围舰，直接下达拦截指令，无需先移动镜头。',
       'Order from the minimap', side === 'fleet' ? 'After command unlocks, right-click a group on the minimap to start a distant breakout.' : 'Right-click a breakout on the minimap to order an intercept without moving the camera.');
   }
-  add('basics', 'zoom', '缩远，找到逃逸线', (touch ? '双指捏合' : trackpad ? '双指向下滚动' : '向下滚动鼠标滚轮') + '缩小视野。大虚线圆是半径 3,200 km 的逃逸线。',
+  add('basics', 'zoom', '缩远，找到逃逸线', (touch ? '双指捏合' : '向下滚动滚轮或双指向下滚动') + '缩小视野。大虚线圆是半径 3,200 km 的逃逸线。',
     'Find the escape ring', (touch ? 'Pinch inward' : 'Scroll down') + ' to zoom out. The dashed ring marks the 3,200 km escape radius.');
   add('basics', 'scope', '一边看全局，一边看近景', touch ? '展开左上角跟拍小窗，切换倍率。主画面可以继续观察全局。' : '按 V 切换跟拍小窗倍率，主镜头仍可保留全局视野。',
     'Keep the big picture', touch ? 'Open the tracking scope at top left and switch magnification without changing the main view.' : 'Press V to change the tracking scope zoom without moving the main view.');

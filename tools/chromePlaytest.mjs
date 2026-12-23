@@ -26,6 +26,8 @@ class PipeCDP {
     this.buf = '';
     this.sessionId = null;
 
+    // A completed first-order guide must not mask a later training regression.
+    const profile = fs.mkdtempSync('/tmp/chrome-doomsday-playtest-');
     this.proc = spawn(
       CHROME_BIN,
       [
@@ -33,7 +35,7 @@ class PipeCDP {
         '--disable-gpu',
         '--no-sandbox',
         '--disable-dev-shm-usage',
-        '--user-data-dir=/tmp/chrome-doomsday-playtest-' + process.pid + '-' + width,
+        '--user-data-dir=' + profile,
         '--remote-debugging-pipe',
         `--window-size=${width},${height}`,
         'about:blank',
@@ -41,6 +43,12 @@ class PipeCDP {
       { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] }
     );
 
+    // Chrome helpers may still write to Default after the main process exits.
+    this.proc.once('close', () => {
+      fs.rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }, (err) => {
+        if (err) console.warn('Temporary browser profile cleanup failed:', err.message);
+      });
+    });
     this.proc.stdio[4].on('data', (chunk) => {
       this.buf += chunk.toString('utf8');
       const parts = this.buf.split('\0');
@@ -211,6 +219,37 @@ async function checkCoachReport(cdp) {
     throw new Error('Stale replay vault or lost focus after coach');
 }
 
+async function runOrderGuidePlaytest() {
+  const cdp = new PipeCDP(1440, 900);
+  try {
+    await cdp.init();
+    for (const side of ['droplet', 'fleet']) {
+      await cdp.navigate(DIST_URL + '?seed=DF-2201');
+      await cdp.clickSelector('#btn-start-' + side);
+      await cdp.waitForVisible('#btn-skip-intro');
+      await cdp.clickSelector('#btn-skip-intro');
+      await cdp.waitForVisible('#first-guide-demo');
+      const text = await cdp.evalJS("document.getElementById('first-guide-text').textContent");
+      if (!/左键单击.*左键拉框|Left-click.*Left-drag/.test(text)) throw new Error('Order guide: ' + text);
+      await cdp.screenshot('00-order-' + side + '.png');
+      await cdp.drag(730, 440, 752, 480, 'right', 4);
+      await cdp.drag(752, 480, 730, 440, 'right', 4);
+      await sleep(120);
+      const correction = await cdp.evalJS("document.getElementById('first-guide-text').textContent");
+      if (!/右键.*左键|Right-drag.*Left-drag/.test(correction)) throw new Error('Pan hint: ' + correction);
+      const r = await cdp.evalJS("document.getElementById('first-guide-demo').getBoundingClientRect().toJSON()");
+      await cdp.drag(r.left, r.top, r.right, r.bottom, 'left');
+      if (!await cdp.evalJS("localStorage.getItem('dd_box_" + side + "')?.includes('done')")) {
+        throw new Error('Left drag did not complete ' + side + ' guide');
+      }
+    }
+    if (cdp.errors.length) throw new Error(cdp.errors.join('\n'));
+    console.log('PASS desktop first orders and right-drag correction for both sides');
+  } finally {
+    cdp.close();
+  }
+}
+
 async function runDesktopPlaytest() {
   // Compare the packaged UI with the source replay, even when the selected seed changes.
   const [huntDemo, fleetDemo] = FEATURED_REPLAYS;
@@ -317,7 +356,7 @@ async function runDesktopPlaytest() {
     const s0a = await cdp.screenshot('00-live-onboarding-beat1.png');
     console.log('Shot:', s0a);
     const cameraHint = await cdp.evalJS('document.getElementById("ob-view").innerText');
-    if (!/滚轮.*左键|Scroll.*Left-drag/.test(cameraHint)) throw new Error('Missing camera controls in briefing');
+    if (!/滚轮.*右键|Scroll.*Right-drag/.test(cameraHint)) throw new Error('Missing camera controls in briefing');
     await cdp.clickSelector('#btn-ob-cta');
     const read = id => cdp.evalJS('document.getElementById("' + id + '").innerText');
     for (const scene of ['status', 'skills', 'optics', 'map', 'zoom', 'pan']) {
@@ -358,7 +397,7 @@ async function runDesktopPlaytest() {
     if ((await guideBounds()).width >= row.width) throw new Error('Cannot zoom out before first selection');
     await cdp.clickSelector('#btn-lesson-reset');
     await sleep(200);
-    await cdp.drag(row.left, row.top, row.right, row.bottom, 'right', 8);
+    await cdp.drag(row.left, row.top, row.right, row.bottom, 'left', 8);
     await cdp.waitForVisible('#act-dragon.lesson-focus');
     const afterRow = await kills();
     await cdp.screenshot('00-live-onboarding-beat3.png');
@@ -369,7 +408,7 @@ async function runDesktopPlaytest() {
     // The flank is already in view, and the player can move the camera while deciding.
     await cdp.waitForVisible('#first-guide-demo.priority');
     const initial = await guideBounds();
-    await cdp.drag(400, 460, 490, 500);
+    await cdp.drag(400, 460, 490, 500, 'right');
     await cdp.wheel(720, 450, -100);
     await sleep(650);
     const moved = await guideBounds();
@@ -387,7 +426,7 @@ async function runDesktopPlaytest() {
       const expected = id === 'chase' ? '2/5' : '3/5';
       if (!(await read('lesson-pace')).includes(expected)) throw new Error('Missing hunt progress ' + expected);
       await cdp.screenshot('00-droplet-' + id + '.png');
-      await cdp.drag(r.left, r.top, r.right, r.bottom, 'right', 8);
+      await cdp.drag(r.left, r.top, r.right, r.bottom, 'left', 8);
     };
     await boxWing('chase');
     await cdp.waitForVisible('#act-snap.lesson-focus');
@@ -409,7 +448,7 @@ async function runDesktopPlaytest() {
     await cdp.clickSelector('#btn-ob-cta');
     await cdp.waitForVisible('#hud[data-lesson="arrival"] #lesson-pace');
     await cdp.pressKey('e', 'KeyE');
-    await cdp.drag(430, 325, 715, 440, 'right');
+    await cdp.drag(430, 325, 715, 440, 'left');
     await cdp.screenshot('00-fleet-arrival.png');
     // Completing the Droplet tour takes Fleet straight from contact to the two orders.
     for (const id of ['diversion', 'breakout']) {
@@ -423,7 +462,7 @@ async function runDesktopPlaytest() {
           /突围槽|slots?/i.test(document.getElementById('live-guide-bar').innerText)`)) throw new Error('Missing slot coaching at ' + id);
       const r = await guideBounds();
       await cdp.screenshot('00-fleet-' + id + '.png');
-      await cdp.drag(r.left, r.top, r.right, r.bottom, 'right', 8);
+      await cdp.drag(r.left, r.top, r.right, r.bottom, 'left', 8);
     }
     await cdp.waitForVisible('#act-fleet-overpress.lesson-focus');
     if (!await cdp.evalJS(`document.querySelector('#breakout-slots b').textContent === '1/3' &&
@@ -482,18 +521,11 @@ async function runDesktopPlaytest() {
       throw new Error('Missing desktop queue shortcut');
     }
     await cdp.clickSelector('[data-input="trackpad"]');
-    await cdp.clickSelector('.tut-settings-link');
-    await cdp.waitForVisible('#mix-dialog[open] #chk-trackpad');
-    await cdp.clickSelector('#chk-trackpad');
-    await cdp.clickSelector('#mix-default');
-    if (!await cdp.evalJS("document.querySelector('#chk-trackpad').checked && localStorage.getItem('dd_trackpad') === 'true'")) {
-      throw new Error('Resetting sound levels must preserve trackpad mode');
-    }
-    await cdp.clickSelector('#chk-trackpad');
-    await cdp.clickSelector('#mix-dismiss');
-    if (!await cdp.evalJS("document.activeElement.matches('.tut-settings-link') && !document.querySelector('#tut-body input[type=checkbox]')")) {
-      throw new Error('Closing Settings should return to the trackpad instructions');
-    }
+    if (!await cdp.evalJS(`(() => {
+      const controls = document.querySelector('.tut-controls').textContent;
+      return /左键拖动|Left-drag/.test(controls) && controls.includes('Option/Alt') &&
+        !document.querySelector('#chk-trackpad, .tut-settings-link');
+    })()`)) throw new Error('Trackpad commands must work without changing settings');
     await cdp.clickSelector('.tut-tab-btn[data-tab="glossary"]');
     await cdp.waitForVisible('#tut-tip-list canvas:not([width="0"])');
     await cdp.screenshot('01d-glossary.png');
@@ -551,8 +583,8 @@ async function runDesktopPlaytest() {
 
     await assertNoBattleGuide(cdp);
     if (await cdp.evalJS("document.getElementById('breakout-slots').offsetWidth")) throw new Error('Fleet slots in Droplet HUD');
-    // 3. Play as Droplet (Scheme 3A): RIGHT-DRAG an S-grade narrow Kill-Box + LEFT-DRAG pan map + Q / E!
-    await cdp.drag(520, 350, 960, 410, 'right', 10);
+    // 3. Play as Droplet (Scheme 3A): LEFT-DRAG an S-grade narrow Kill-Box + RIGHT-DRAG pan map + Q / E!
+    await cdp.drag(520, 350, 960, 410, 'left', 10);
     await sleep(500);
     await cdp.pressKey('q', 'KeyQ');
     await sleep(700);
@@ -568,14 +600,14 @@ async function runDesktopPlaytest() {
     const s2 = await cdp.screenshot('02-droplet-minzoom-tactical-pip.png');
     console.log('Shot:', s2);
 
-    // 4. Zoom IN deep + test LEFT-DRAG pan + toggle PiP 2x Macro boost (V) + RIGHT-DRAG box to verify Real-World Macro Attack PiP!
+    // 4. Zoom IN deep + test RIGHT-DRAG pan + toggle PiP 2x Macro boost (V) + LEFT-DRAG box to verify Real-World Macro Attack PiP!
     for (let i = 0; i < 14; i++) {
       await cdp.wheel(720, 450, -220);
       await sleep(30);
     }
-    await cdp.drag(740, 460, 680, 430, 'left', 6); // Scheme 3A left-drag map pan!
+    await cdp.drag(740, 460, 680, 430, 'right', 6); // Scheme 3A right-drag map pan!
     await cdp.pressKey('v', 'KeyV'); // enable 2x Macro boost on synchronized real-world PiP
-    await cdp.drag(560, 380, 920, 490, 'right', 8); // Scheme 3A right-drag Kill-Box!
+    await cdp.drag(560, 380, 920, 490, 'left', 8); // Scheme 3A left-drag Kill-Box!
     await sleep(1600);
     await cdp.pressKey(' ', 'Space');
     await sleep(800);
@@ -684,9 +716,9 @@ async function runDesktopPlaytest() {
     if (!await cdp.evalJS(`document.querySelector('#breakout-slots b').textContent === '3/3'`)) {
       throw new Error('Fleet slots did not unlock with the controls');
     }
-    await cdp.drag(480, 320, 760, 520, 'right', 8); // Unified V4.5 Right-Drag Breakout Box!
+    await cdp.drag(480, 320, 760, 520, 'left', 8); // Left-drag Breakout Box!
     await sleep(250);
-    await cdp.drag(620, 420, 520, 340, 'left', 6); // Unified V4.5 Left-Drag Pan!
+    await cdp.drag(620, 420, 520, 340, 'right', 6); // Right-drag Pan!
     await sleep(900);
     const s4 = await cdp.screenshot('04-fleet-battle.png');
     console.log('Shot:', s4);
@@ -1134,6 +1166,7 @@ async function runSharePlaytest() {
   }
 }
 
+await runOrderGuidePlaytest();
 await runSharePlaytest();
 await runDesktopPlaytest();
 await runMobilePlaytest();

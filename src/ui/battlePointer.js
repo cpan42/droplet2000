@@ -8,7 +8,6 @@ export function bindBattlePointer({
   camera,
   renderer,
   audio,
-  settings,
   onLessonCameraMove,
   learnCamera,
   guideFeedback,
@@ -17,7 +16,6 @@ export function bindBattlePointer({
   lockedDrag,
 }) {
   let pinchStart;
-  const isTrackpad = () => Boolean(settings?.trackpadMode);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const clearHover = () => { app.uiState.shipHover = null; };
@@ -59,7 +57,7 @@ export function bindBattlePointer({
       }
     }
 
-    // Warcraft III-Style RTS Minimap Interaction (Left-Click/Drag Pan Camera; Right-Click Direct Strike/Scatter!)
+    // The minimap keeps its navigation gesture. Right-click sends a remote order.
     if (renderer.hitTestMinimap(e.clientX, e.clientY, camera, app.uiState)) {
       const mWorld = renderer.minimapScreenToWorld(e.clientX, e.clientY, camera, app.world);
       if (app.obActive && e.button === 2) return;
@@ -77,7 +75,6 @@ export function bindBattlePointer({
       app.pointer.minimapPan = true;
       if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
       onLessonCameraMove();
-      app.pointer.button = e.button;
       app.pointer.isTouch = e.pointerType === 'touch';
       camera.panToWorld(mWorld.x, mWorld.y, true);
       if (app.replayPlayer.active) app.replayPlayer.followDroplet = false;
@@ -87,15 +84,14 @@ export function bindBattlePointer({
 
     const wPos = camera.screenToWorld(e.clientX, e.clientY);
     const isTouch = e.pointerType === 'touch';
-    const trackpad = !isTouch && isTrackpad();
     // Camera controls remain live when the simulation is waiting for a lesson action.
-    const pan = !isTouch && (trackpad ? (e.button === 2 || e.button === 1 || (e.button === 0 && e.altKey)) : (e.button === 0 || e.button === 1));
-    const isOrderBtn = isTouch || (trackpad ? (e.button === 0 && !e.altKey) : e.button === 2);
+    const pan = !isTouch && (e.button === 2 || e.button === 1 || (e.button === 0 && e.altKey));
+    const isOrderBtn = isTouch || (e.button === 0 && !e.altKey);
+    if (!isOrderBtn && !pan) return;
     if (app.obActive && !pan && (app.obMode !== 'practice' || !app.obStep.box)) return;
     if (app.obActive && e.buttons) canvas.setPointerCapture(e.pointerId);
     app.pointer.down = true;
     app.pointer.minimapPan = false;
-    app.pointer.button = e.button;
     app.pointer.isTouch = isTouch;
     app.pointer.orderMode = isOrderBtn;
     app.pointer.startX = e.clientX;
@@ -107,32 +103,19 @@ export function bindBattlePointer({
     app.pointer.panning = false;
     app.pointer.shiftKey = Boolean(e.shiftKey);
 
-    // During War Replay, dragging freely pans the cinema camera without altering recorded commands!
-    if (app.replayPlayer.active) {
+    // Replays only allow camera control.
+    if (pan || app.replayPlayer.active) {
       app.pointer.panning = true;
-      app.replayPlayer.followDroplet = false;
+      if (app.replayPlayer.active) app.replayPlayer.followDroplet = false;
       canvas.style.cursor = 'grabbing';
       return;
     }
 
     if (app.playerSide === 'droplet') {
-      if (isOrderBtn) {
-        app.uiState.previewIsQueue = Boolean(e.shiftKey);
-        app.uiState.previewBox = evaluateKillBox(app.world, wPos.x - 40, wPos.y - 40, wPos.x + 40, wPos.y + 40, 26);
-      } else if (pan) {
-        app.pointer.panning = true;
-        canvas.style.cursor = 'grabbing';
-      }
-    } else {
-      // Unified 3A Controls (Droplet & Fleet): Default Right-Drag / Trackpad Left-Drag = Breakout Box; Pan on opposite button!
-      if (isOrderBtn) {
-        if (app.world.fleetState.phase > 0) {
-          app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, wPos.x - 45, wPos.y - 45, wPos.x + 45, wPos.y + 45);
-        }
-      } else if (pan) {
-        app.pointer.panning = true;
-        canvas.style.cursor = 'grabbing';
-      }
+      app.uiState.previewIsQueue = Boolean(e.shiftKey);
+      app.uiState.previewBox = evaluateKillBox(app.world, wPos.x - 40, wPos.y - 40, wPos.x + 40, wPos.y + 40, 26);
+    } else if (app.world.fleetState.phase > 0) {
+      app.uiState.fleetBreakoutPreview = evaluateBreakoutBox(app.world, wPos.x - 45, wPos.y - 45, wPos.x + 45, wPos.y + 45);
     }
   });
 
@@ -250,9 +233,9 @@ export function bindBattlePointer({
     if (wasPanning) {
       if (screenDrag >= 18) learnCamera('pan');
       const guide = app.guide;
-      if (guide && !guide.boxed && e.pointerType !== 'touch' && e.button === (isTrackpad() ? 2 : 0) && (guide.side === 'droplet' || app.world.fleetState.phase) && screenDrag >= 18 && ++guide.pans === 2) {
+      if (guide && !guide.boxed && e.pointerType !== 'touch' && e.button === 2 && (guide.side === 'droplet' || app.world.fleetState.phase) && screenDrag >= 18 && ++guide.pans === 2) {
         guide.mark?.('pan');
-        guide.hint(isTrackpad() ? guide.dragKey() : 'guidePan', app.world.tick);
+        guide.hint('guidePan', app.world.tick);
       }
       return;
     }
