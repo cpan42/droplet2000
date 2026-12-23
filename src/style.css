@@ -297,9 +297,23 @@ body.is-title #game-canvas {
 .menu-settings { display: flex; align-items: center; margin-left: auto; gap: 5px; }
 .icon-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; line-height: 1; }
 .icon-link svg { display: block; }
-.menu-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 18px; }
+.menu-links { display: grid; grid-template-columns: repeat(5, auto); align-items: center; justify-content: space-between; gap: 3px; margin-top: 16px; }
 .title-bar .pill-btn, .menu-links .pill-btn { color: #b5b8b9; border: 0; padding: 6px 10px; }
 .title-bar .pill-btn:hover, .menu-links .pill-btn:hover { color: #fff; background: #202426; }
+.menu-links .pill-btn { min-width: 44px; min-height: 44px; padding-inline: 5px; font-size: 13px; }
+.menu-links .training-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: 14px;
+  color: var(--droplet-ink);
+  border: 1px solid #87aaba73;
+  background: linear-gradient(100deg, #94c7e51e, #94c7e505);
+}
+.training-link strong { font-size: 14px; font-weight: 500; color: #daeaf3; }
+.training-link span { padding-left: 11px; border-left: 1px solid #88aabb4f; font-size: 12px; color: #b3c5d0; }
+.menu-links .training-link:is(:hover, :focus-visible) { border-color: var(--frost); background: #16232c; }
 .title-brand { display: flex; align-items: center; gap: 12px; }
 .site-like { position: relative; }
 #btn-site-like {
@@ -384,12 +398,24 @@ html[lang="en"] :is(.arena-side span, .tut-body h3, .tut-tip-grid h4, .medal str
   .title-bar .pill-btn { padding-inline: 6px; }
   #title-art { margin-bottom: 13px; }
   .hero-quote { font-size: 14px; }
-  .menu-links { margin-top: 12px; gap: 0 2px; }
-  .menu-links .pill-btn { padding-inline: 7px; }
+  .menu-links { grid-template-columns: repeat(4, auto); margin-top: 10px; }
+  .menu-links .training-link { grid-column: 1 / -1; }
   .side-grid { grid-template-columns: 1fr; margin-top: clamp(20px,4vh,36px); }
   .side-btn { padding: 12px 34px 12px 16px; }
   .side-btn.fleet { border-left: 0; border-top: 1px solid var(--hair); }
   .side-btn .s-name { font-size: 20px; margin: 4px 0; }
+}
+@media (min-width: 360px) and (max-width: 389px) {
+  .menu-links .pill-btn:not(.training-link) { padding-inline: 2px; font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .menu-links { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 679px) and (max-height: 630px) {
+  #title-art { width: 76px; margin-bottom: 6px; }
+  .t-main { margin-block: 6px; }
+  .side-grid { margin-top: 12px; }
+  .side-btn { padding-block: 7px; }
 }
 @media (max-height: 700px) {
   .title-main { padding-block: 10px; }

@@ -1001,7 +1001,8 @@ function applyI18n() {
   $('inp-import-code').placeholder = t.t('importPlaceholder');
   $('btn-import-code').textContent = t.t('btnImportPlay');
   $('btn-tutorial').textContent = t.t('btnTutorial');
-  $('btn-onboarding').textContent = t.t('btnOnboarding');
+  $('t-training-label').textContent = t.t('btnOnboarding');
+  $('t-training-hint').textContent = t.t('trainingHint');
   $('btn-pause-tutorial').textContent = t.t('btnPauseTutorial');
   $('guide-end').textContent = t.t(app.playerSide === 'fleet' ? 'trainRelease' : 'guideRelease');
   $('btn-guide-again').textContent = t.t('guideAgain');
