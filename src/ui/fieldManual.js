@@ -66,8 +66,8 @@ function manualOverview(t) {
         <b class="tut-side-goal">${t('尽量拦截突围舰。逃逸的载人舰越少，得分越高。', 'Intercept escaping ships and hold crewed escapes to a minimum.')}</b>
         ${manualDiagram(false)}
         <ol class="tut-steps">
-          <li><span>${t('先沿队列框住<b>一排战舰</b>，拿到高速 S 级猎杀框，水滴会自动规划穿刺路线。',
-            'Box <b>one column of ships</b> for a fast S-grade strip; the Droplet plots its own path.')}</span></li>
+          <li><span>${t('自动猎杀时框内速度为 0.78×。紧贴<b>一排战舰</b>拉出细长 S 框，框内速度可达 <b>1.30×</b>。水滴会自行规划路线。',
+            'Auto-hunt runs at 0.78×. Box <b>one tight row</b> for an S-grade strip at <b>1.30×</b>. The Droplet plots its own path.')}</span></li>
           <li><span>${t('距离相近时，<b>先拦黄圈，再拦蓝圈</b>。已经起飞的载人舰也能追击。',
             'At similar range, prioritize <b>gold over blue</b>. Launched ships can still be intercepted.')}</span></li>
         </ol>
@@ -77,7 +77,8 @@ function manualOverview(t) {
           <h3>${t('人类舰队', 'Human fleet')}</h3>
           <span class="tut-side-badge">${t('掩护突围', 'Escort')}</span>
         </div>
-        <b class="tut-side-goal">${t('多线突围，掩护尽可能多的载人舰脱险。', 'Coordinate multi-flank breakouts to get as many crewed ships out as possible.')}</b>
+        <b class="tut-side-goal">${t('舰队会自行疏散，尝试小规模突围。指挥两翼同时突围，救出更多载人舰。',
+          'Ships scatter on their own. Lead simultaneous breakouts on both flanks to save more crews.')}</b>
         ${manualDiagram(true)}
         <ol class="tut-steps">
           <li><span>${t('开场倒计时 10 秒，战损超过 18% 可提前接管。在远离水滴的一侧紧框 <b>4–12 艘</b>。',

@@ -746,6 +746,10 @@ for (const side of ['droplet', 'fleet']) {
 }
 assert.ok(LESSON_PAUSE_SECONDS >= 0.5);
 for (const side of ['fleet', 'droplet']) {
+  const intro = trainingStep(side, 0);
+  const fleet = side === 'fleet';
+  assert.match(lessonCopy(intro, side, 'zh', 'mouse').body, fleet ? /自行疏散.*分组/ : /自动猎杀.*加速/);
+  assert.match(lessonCopy(intro, side, 'en', 'touch').body, fleet ? /scatter on their own.*Save more/ : /hunts on its own.*faster/);
   for (let i = 0; i < trainingStep(side, 0).total; i++) {
     const step = trainingStep(side, i);
     for (const lang of ['zh', 'en']) {

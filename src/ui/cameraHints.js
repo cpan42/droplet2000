@@ -103,6 +103,9 @@ export function showCameraHint(el, key, input, en, world, camera, renderer, ui) 
   for (const ratio of zoom ? [.4, .32, .65, .76] : [.6, .68, .76, .34]) {
     const y = Math.round(height * ratio - h / 2);
     if (y < top || y + h > bottom) continue;
+    // A narrow window can put the side tip over the clock and its caption.
+    if (ui.fleetOpening?.guided && y < height * .36 &&
+        x < width / 2 + 200 && x + w > width / 2 - 200) continue;
     const overlaps = ship => {
       if (ship.state === ShipState.DESTROYED || ship.state === ShipState.ESCAPED) return false;
       const p = camera.worldToScreen(ship.x, ship.y);

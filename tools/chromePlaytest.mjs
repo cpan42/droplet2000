@@ -225,12 +225,28 @@ async function runOrderGuidePlaytest() {
     await cdp.init();
     for (const side of ['droplet', 'fleet']) {
       await cdp.navigate(DIST_URL + '?seed=DF-2201');
+      if (side === 'fleet') {
+        await cdp.evalJS(`(() => {
+          const ctx = document.querySelector('#game-canvas').getContext('2d');
+          const draw = ctx.fillText;
+          ctx.fillText = function (text, ...args) {
+            if (/自行疏散|scatter on their own/.test(text)) {
+              window.sawFleetHint = !!document.querySelector('#act-fleet-pin.blocked');
+              delete ctx.fillText;
+            }
+            return draw.call(this, text, ...args);
+          };
+        })()`);
+      }
       await cdp.clickSelector('#btn-start-' + side);
       await cdp.waitForVisible('#btn-skip-intro');
       await cdp.clickSelector('#btn-skip-intro');
       await cdp.waitForVisible('#first-guide-demo');
       const text = await cdp.evalJS("document.getElementById('first-guide-text').textContent");
       if (!/左键单击.*左键拉框|Left-click.*Left-drag/.test(text)) throw new Error('Order guide: ' + text);
+      if (side === 'fleet' ? !await cdp.evalJS('window.sawFleetHint') : !/自动猎杀.*提速|Auto-hunt.*speed/.test(text)) {
+        throw new Error('Missing automatic battle hint for ' + side);
+      }
       await cdp.screenshot('00-order-' + side + '.png');
       await cdp.drag(730, 440, 752, 480, 'right', 4);
       await cdp.drag(752, 480, 730, 440, 'right', 4);
@@ -511,6 +527,10 @@ async function runDesktopPlaytest() {
     await sleep(250);
     const s1b = await cdp.screenshot('01b-tutorial-overview.png');
     console.log('Shot:', s1b);
+    const overview = await cdp.evalJS("document.querySelector('.tut-sides').innerText");
+    if (!overview.includes('0.78×') || !overview.includes('1.30×') || !/自行疏散|on their own/.test(overview)) {
+      throw new Error('Missing automatic vs manual tactics in the field manual');
+    }
     await cdp.clickSelector('.tut-tab-btn[data-tab="controls"]');
     await cdp.clickSelector('[data-input="touch"]');
     if (!await cdp.evalJS(`document.querySelector('.tut-controls') && !document.querySelector('.tut-controls kbd')`)) {

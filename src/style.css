@@ -1316,6 +1316,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   padding: 8px 0;
   font-size: clamp(14px, 1.25vw, 16px);
   font-weight: 600;
+  white-space: pre-line;
   text-wrap: balance;
 }
 #btn-guide-skip {
@@ -1506,6 +1507,15 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 @media (max-width: 779px) {
   #hud.guiding #pip-controls:has(#btn-pip-mode.hidden) { transform: translateY(78px); }
+}
+@media (max-width: 520px) {
+  /* Keep the folded scope level with the minimap while the opening text is up. */
+  #hud.fleet-watch #pip-controls:has(#btn-pip-mode.hidden),
+  #hud.guiding[data-side="droplet"] #pip-controls:has(#btn-pip-mode.hidden) {
+    top: auto !important;
+    bottom: 106px;
+    transform: none;
+  }
 }
 @media (max-height: 480px), (max-width: 760px) {
   #first-guide { top: calc(70px + var(--safe-top)); }

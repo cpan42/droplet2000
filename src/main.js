@@ -582,10 +582,11 @@ function playLessonOrder(coords, demonstrate = false) {
 function setFirstGuide(guide) {
   if (guide && !guide.mark) cameraHints.start(false);
   app.guide = guide;
+  if (app.uiState.fleetOpening) app.uiState.fleetOpening.guided = !!guide?.mark;
   if (guide) $('guide-end').textContent = t.t(guide.side === 'fleet' ? 'trainRelease' : 'guideRelease');
   $('first-guide').classList.add('hidden');
   $('first-guide-demo').classList.add('hidden');
-  $('hud').classList.remove('guiding');
+  $('hud').classList.remove('guiding', 'fleet-watch');
   app.uiState.guideCountdown = false;
 }
 
@@ -595,6 +596,7 @@ function updateFirstGuide() {
   const tip = playing ? guide.message(world) : null;
   if (playing && guide.mark && guide.stage && !tip) return setFirstGuide(null);
   const locked = playing && guide.side === 'fleet' && !world.fleetState.phase;
+  $('hud').classList.toggle('fleet-watch', locked && !!guide.mark);
   // Only the manual guide supplies its own countdown during the command lock.
   app.uiState.guideCountdown = locked && !!tip;
   $('hud').classList.toggle('guiding', Boolean(tip));
