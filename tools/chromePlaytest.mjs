@@ -231,6 +231,8 @@ async function runOrderGuidePlaytest() {
       await cdp.waitForVisible('#first-guide-demo');
       const text = await cdp.evalJS("document.getElementById('first-guide-text').textContent");
       if (!/左键单击.*左键拉框|Left-click.*Left-drag/.test(text)) throw new Error('Order guide: ' + text);
+      const benefit = side === 'fleet' ? /自行疏散.*分组突围|scatter on their own.*groups/ : /自动猎杀.*提速|Auto-hunt.*speed/;
+      if (!benefit.test(text)) throw new Error('Missing automatic battle hint for ' + side);
       await cdp.screenshot('00-order-' + side + '.png');
       await cdp.drag(730, 440, 752, 480, 'right', 4);
       await cdp.drag(752, 480, 730, 440, 'right', 4);
@@ -511,6 +513,10 @@ async function runDesktopPlaytest() {
     await sleep(250);
     const s1b = await cdp.screenshot('01b-tutorial-overview.png');
     console.log('Shot:', s1b);
+    const overview = await cdp.evalJS("document.querySelector('.tut-sides').innerText");
+    if (!overview.includes('0.78×') || !overview.includes('1.30×') || !/自行疏散|on their own/.test(overview)) {
+      throw new Error('Missing automatic vs manual tactics in the field manual');
+    }
     await cdp.clickSelector('.tut-tab-btn[data-tab="controls"]');
     await cdp.clickSelector('[data-input="touch"]');
     if (!await cdp.evalJS(`document.querySelector('.tut-controls') && !document.querySelector('.tut-controls kbd')`)) {
@@ -990,8 +996,9 @@ async function runMobilePlaytest() {
       if (await cdp.evalJS("document.querySelector('#camera-hint').offsetWidth")) {
         throw new Error('Camera hint overlaps drag guide');
       }
-      if (!await cdp.evalJS("document.querySelector('#first-guide-text').textContent.includes('finger')")) {
-        throw new Error('Missing touch instruction');
+      const tipText = await cdp.evalJS("document.querySelector('#first-guide-text').textContent");
+      if (!tipText.includes('finger') || (side === 'fleet' && !tipText.includes('scatter on their own'))) {
+        throw new Error('Missing touch instruction or breakout tip: ' + tipText);
       }
       await cdp.screenshot('05-guide-' + side + '.png');
       // A third match must still offer the example if no drag has succeeded.

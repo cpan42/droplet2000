@@ -22,10 +22,12 @@ export function lessonCopy(step, side, lang, input, skipped = 0) {
   const scenes = {
     intro: fleet ? {
       title: pick('调虎离山 · 双线突围', 'Draw the Droplet away'),
-      body: pick('先用大队引开水滴，再掩护另一翼的 5 艘载人舰突围。', 'Draw pursuit with a large group. Get five ships out on the far flank.'),
+      body: pick('实战中，舰队会自行疏散。试试分组指挥，用大队引开水滴，掩护另一翼的 5 艘载人舰突围。',
+        'In battle, ships scatter on their own. Save more by drawing the Droplet away so five ships can escape on the far flank.'),
     } : {
       title: pick('驾驭水滴猎杀', 'Command the Droplet'),
-      body: pick('切入舰阵，拦截两翼准备突围的 5 艘战舰。', 'Pierce the formation. Intercept five ships on two flanks.'),
+      body: pick('实战中，水滴会自动猎杀。框住一排战舰加速切入，再拦截两翼突围的 5 艘战舰。',
+        'In battle, the Droplet hunts on its own. Box a row to move faster, then intercept five ships on the flanks.'),
     },
     arrival: {
       title: pick('盲视入场 · 等待识破', 'First contact · Blind window'),
