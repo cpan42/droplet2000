@@ -297,23 +297,34 @@ body.is-title #game-canvas {
 .menu-settings { display: flex; align-items: center; margin-left: auto; gap: 5px; }
 .icon-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; line-height: 1; }
 .icon-link svg { display: block; }
-.menu-links { display: grid; grid-template-columns: repeat(5, auto); align-items: center; justify-content: space-between; gap: 3px; margin-top: 16px; }
+.menu-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr 144px 1fr 1fr;
+  align-items: center;
+  max-width: 610px;
+  margin: 16px auto 0;
+}
 .title-bar .pill-btn, .menu-links .pill-btn { color: #b5b8b9; border: 0; padding: 6px 10px; }
 .title-bar .pill-btn:hover, .menu-links .pill-btn:hover { color: #fff; background: #202426; }
 .menu-links .pill-btn { min-width: 44px; min-height: 44px; padding-inline: 5px; font-size: 13px; }
 .menu-links .training-link {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding-inline: 14px;
+  gap: 8px;
   color: var(--droplet-ink);
-  border: 1px solid #87aaba73;
-  background: linear-gradient(100deg, #94c7e51e, #94c7e505);
+  background: radial-gradient(ellipse at center, #94c7e515, transparent 73%);
 }
-.training-link strong { font-size: 14px; font-weight: 500; color: #daeaf3; }
-.training-link span { padding-left: 11px; border-left: 1px solid #88aabb4f; font-size: 12px; color: #b3c5d0; }
-.menu-links .training-link:is(:hover, :focus-visible) { border-color: var(--frost); background: #16232c; }
+.training-link strong { font-size: 14px; font-weight: 500; }
+.training-link span { display: none; }
+.training-link::before, .training-link::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #99b6c980);
+}
+.training-link::after { transform: scaleX(-1); }
+.menu-links .training-link:is(:hover, :focus-visible) { background: radial-gradient(ellipse at center, #94c7e535, transparent 73%); }
 .title-brand { display: flex; align-items: center; gap: 12px; }
 .site-like { position: relative; }
 #btn-site-like {
@@ -398,8 +409,9 @@ html[lang="en"] :is(.arena-side span, .tut-body h3, .tut-tip-grid h4, .medal str
   .title-bar .pill-btn { padding-inline: 6px; }
   #title-art { margin-bottom: 13px; }
   .hero-quote { font-size: 14px; }
-  .menu-links { grid-template-columns: repeat(4, auto); margin-top: 10px; }
-  .menu-links .training-link { grid-column: 1 / -1; }
+  .menu-links { grid-template-columns: repeat(4, auto); max-width: 510px; margin-top: 8px; }
+  .menu-links .training-link { grid-column: 1 / -1; grid-row: 1; }
+  .training-link span { display: inline; padding-left: 10px; border-left: 1px solid #88aabb4f; font-size: 12px; color: #b3c5d0; }
   .side-grid { grid-template-columns: 1fr; margin-top: clamp(20px,4vh,36px); }
   .side-btn { padding: 12px 34px 12px 16px; }
   .side-btn.fleet { border-left: 0; border-top: 1px solid var(--hair); }
