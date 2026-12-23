@@ -65,6 +65,30 @@ flushMetrics();
 assert.equal(sent.length, 0);
 console.log('PASS timeline: regional activation, UUID rotation, 107 events in 5 requests, withdrawal and privacy');
 
+// Real orders use committed grades and selected ship counts, excluding auto groups.
+window.__DROPLET_BUILD__ = '1234abcd';
+timeline.enable(visit, 'returning');
+timeline.start('droplet','custom');
+const world = { tick:10, droplet:{activeBox:{grade:'A',remainingCount:4},queuedBox:{grade:'S',count:9}},
+  fleetState:{breakoutBoxes:[{isAuto:true},{shipIds:[1]},{shipIds:[2,3],grade:'T'}]} };
+timeline.selection(world,'drag','B');
+timeline.selection(world,'drag','N');
+timeline.record('quit',10);
+timeline.start('fleet','custom');
+timeline.selection(world,'drag','O');
+timeline.selection(world,'tap','O');
+timeline.record('fps',100,1);
+timeline.record('downscale',200,1,3);
+timeline.record('hidden');
+timeline.record('visible');
+flushMetrics();
+const extended=(await sent.pop()).trace.rows;
+assert.deepEqual(extended[0].slice(4),['returning','1234abcd']);
+assert.deepEqual(extended.filter(r=>['drag','tap'].includes(r[2])).map(r=>r.slice(4)),
+  [['A',4,0],['S',9,0],['T',2,2],['T',2,2]]);
+assert.ok(extended.slice(-4).every(r=>r[1]===extended[5][1]));
+timeline.stop();
+
 // Normal page load, including a hidden tab, with and without the edge marker.
 const { createAcquisition } = await import('../src/core/acquisition.js');
 window.location = { href: 'https://droplet2000.com/' };

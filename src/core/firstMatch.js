@@ -31,6 +31,7 @@ export function createFirstMatch(store, current) {
       const played = store.getStorage(key, false) === true;
       cohort = played ? 'returning' : store.setStorage(key, false) ? 'new' : 'unknown';
       mark('home');
+      return cohort;
     },
     start(faction) {
       if (!current() || !cohort) return;

@@ -38,9 +38,22 @@ function validRow(row, ui) {
     (a === 'droplet' || a === 'fleet') && modes.has(b);
   if (kind === 'finish') return match && row.length === 8 && ranks.has(a) &&
     bounded(b, 200000) && bounded(c, 2000) && bounded(d, 2000);
+  // The original four-field visits and selections are still readable.
+  if (kind === 'visit' && row.length === 6) return !match && !tick &&
+    ['new','returning','unknown'].includes(a) && (b === '' || (typeof b === 'string' && /^[a-f0-9]{8}$/.test(b)));
+  if (kind === 'hidden' || kind === 'visible') return !tick && row.length === 4;
+  if (kind === 'fault') return !tick && row.length === 5 && ['script','promise','replay'].includes(a);
+  if (!match) return row.length === 4 && tick === 0 && (kind === 'visit' || kind === 'replay' || ui.has(kind));
+  if ((kind === 'drag' || kind === 'tap') && row.length === 7) return ['S','A','B','C','T'].includes(a) &&
+    bounded(c,4) && (c || (kind === 'drag' && a !== 'T')) && bounded(b,c ? 24 : 2000) && b > 0;
+  if (kind === 'drag_failed') return row.length === 5 && ['empty','busy','locked'].includes(a);
+  if (kind === 'skill_failed') return row.length === 6 && ['S','F','D','H','R','Z'].includes(a) &&
+    ['guideCooldown','guideLocked','guideActive','guideEnergy','guideNoBox','guideNoTarget'].includes(b);
+  if (kind === 'guide') return row.length === 5 && ['shown','skip','pan','under10','under30','later'].includes(a);
+  if (kind === 'fps') return row.length === 5 && bounded(a,4);
+  if (kind === 'downscale') return row.length === 6 && bounded(a,3) && bounded(b,4);
   if (row.length !== 4) return false;
-  if (orders.has(kind)) return !!match;
-  return tick === 0 && (kind === 'visit' || kind === 'report' || kind === 'replay' || ui.has(kind));
+  return orders.has(kind) || (tick === 0 && (kind === 'report' || kind === 'replay' || ui.has(kind)));
 }
 
 // Do not copy unvalidated client fields into storage or print IDs in logs.

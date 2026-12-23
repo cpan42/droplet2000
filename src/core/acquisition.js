@@ -36,9 +36,9 @@ export function createAcquisition(store) {
         return;
       }
       visit = { source, minute: Math.floor(Date.now() / 60000), lang, mobile };
-      if (document.documentElement?.hasAttribute('data-timeline')) timeline.enable(visit);
       sendGameplayMetric({ event: 'title_view', visit });
-      first?.open();
+      const cohort = first?.open();
+      if (document.documentElement?.hasAttribute('data-timeline')) timeline.enable(visit, cohort);
     },
     current,
     start(side) {

@@ -14,6 +14,7 @@ export function bindBattlePointer({
   guideFeedback,
   tapSelection,
   dragBox,
+  lockedDrag,
 }) {
   let pinchStart;
   const isTrackpad = () => Boolean(settings?.trackpadMode);
@@ -279,7 +280,7 @@ export function bindBattlePointer({
           dragBox('O', ws, we);
         }
       }
-    }
+    } else if (isOrderBtn && screenDrag >= 18 && !app.world.fleetState.phase) lockedDrag?.();
   }
 
   canvas.addEventListener('pointerup', handlePointerEnd);

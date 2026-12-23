@@ -21,14 +21,27 @@ export function createTimeline(allowed, flush) {
   }
   return {
     stop, record,
-    enable(visit) {
+    // Read committed selections only. Never run the route solver for telemetry.
+    selection(world, kind, code) {
+      if (!mid || !enabled()) return;
+      const { droplet: d, fleetState: f, tick } = world;
+      if (code === 'O') {
+        const boxes = f.breakoutBoxes.filter(b => !b.isAuto);
+        const box = boxes.at(-1);
+        if (box) record(kind, tick, box.grade, box.shipIds.length, boxes.length);
+      } else if (kind === 'drag') {
+        const box = code === 'N' && d.queuedBox || d.activeBox;
+        if (box) record(kind, tick, box.grade, box.count ?? box.remainingCount, 0);
+      } else record(kind, tick);
+    },
+    enable(visit, cohort = 'unknown') {
       stop();
       if (!allowed() || !visit) return false;
       try { sid = crypto.randomUUID(); } catch { return false; }
       origin = performance.now();
       seq = 1;
       meta = { source: visit.source, client: (visit.lang === 'zh' ? 'z' : 'e') + (visit.mobile ? 'm' : 'd') };
-      record('visit');
+      record('visit', 0, cohort, window.__DROPLET_BUILD__ || '');
       return true;
     },
     start(side, mode) {

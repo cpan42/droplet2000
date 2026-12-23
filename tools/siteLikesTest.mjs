@@ -224,6 +224,14 @@ for (const bad of [{sid:'name'}, {seq:0}, {client:'raw'}, {rows:[]}, {rows:Array
     {rows:[[1,mid,'tap',1,123,456]]}, {rows:[[1,mid,'finish',10,'S',12,2001,0]]}]) {
   assert.equal((await timelinePost(detail({...trace,...bad}))).status, 400);
 }
+for (const fields of [
+  ['visit',0,'new','email'], ['visit',0,'typed text','11223344'], ['drag',5,'A',25,1],
+  ['drag',5,'S',0,0],['drag',10,'S',1,5],['guide',5,'raw'],['drag_failed',45,'secret'],
+  ['skill_failed',5,'S','raw'],['fps',60,5],['downscale',80,1,-1],['fault',0,'stack'],['hidden',0,'url'],
+]) {
+  const rows = [[0,fields[0] === 'visit' ? null : mid,...fields]];
+  assert.equal((await timelinePost(detail({...trace,rows}))).status,400);
+}
 const traces = () => sql.prepare('SELECT * FROM visit_timeline ORDER BY seq').all();
 assert.equal(traces().length, 0);
 const now = Date.now();
@@ -238,6 +246,13 @@ assert.equal(new Set(traces().map(b=>b.sid)).size,2);
 worker.scheduled({scheduledTime:now+8*86400000},{DB},ctx);
 await Promise.all(pending);
 assert.equal(traces().length,0);
+const extended = [[0,null,'visit',0,'new','11223344'], ...[
+  ['guide',1,'shown'], ['drag_failed',12,'empty'], ['guide',14,'pan'], ['drag',20,'S',132,0],
+  ['tap',21,'T',2,2], ['guide',21,'under10'], ['skill_failed',22,'Z','guideEnergy'],
+  ['fps',90,1], ['downscale',180,1,4], ['hidden',0], ['visible',0], ['fault',0,'script']
+].map((entry,i)=>[i+1,mid,...entry])];
+assert.equal((await timelinePost(detail({...trace,rows:extended}))).status,204);
+assert.deepEqual(JSON.parse(traces()[0].events),extended);
 assert.ok(sql.prepare('SELECT count(*) n FROM metrics_daily').get().n>0);
 console.log('PASS timeline validation, privacy, duplicates, order and scheduled purge');
 sql.close();
