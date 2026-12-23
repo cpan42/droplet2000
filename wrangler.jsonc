@@ -30,8 +30,8 @@
     "run_worker_first": true
   },
   "vars": {
-    // Empty until a regional rollout is reviewed. Comma-separated country codes.
-    "TIMELINE_COUNTRIES": "",
+    // Explicit country codes for page-local timelines. Clear to disable detail collection.
+    "TIMELINE_COUNTRIES": "US,JP,AU,SG,MY,TW,VN,ID,CN,AT,BE,BG,HR,CY,CZ,DK,EE,FI,FR,DE,GR,HU,IE,IT,LV,LT,LU,MT,NL,PL,PT,RO,SK,SI,ES,SE",
     "TURNSTILE_HOSTNAMES": "droplet2000.com,www.droplet2000.com",
     "GITHUB_REPO": "cpan42/droplet2000"
   },
