@@ -2,6 +2,7 @@
 // The void is near-black; the Droplet is the only pure mirror-white; destruction is the only warmth.
 // Escape signals keep their blue -> brass -> white progression, desaturated so they read as instruments.
 
+import { availableBreakoutSlots } from '../ui/breakoutSlots.js';
 import { drawFleetOpening } from './fleetOpening.js';
 import { ShipState } from '../core/world.js';
 
@@ -39,12 +40,12 @@ function setSpacing(ctx, px) {
 }
 
 // A soft halo for world labels, with optional backing over dense formations.
-function drawWorldLabel(ctx, text, x, y, zoom, portrait, color, size = 11, weight = 500, backing = false) {
+function drawWorldLabel(ctx, text, x, y, zoom, portrait, color, size = 11, weight = 500, backing = false, spacing = 1.4) {
   ctx.save();
   ctx.translate(x, y);
   if (portrait) ctx.rotate(-Math.PI * 0.5);
   ctx.font = `${weight} ${Math.round(size / zoom)}px ${MONO}`;
-  setSpacing(ctx, 1.4 / zoom);
+  setSpacing(ctx, spacing / zoom);
   ctx.textAlign = 'center';
   if (backing) {
     const width = ctx.measureText(text).width + 10 / zoom;
@@ -58,26 +59,28 @@ function drawWorldLabel(ctx, text, x, y, zoom, portrait, color, size = 11, weigh
   ctx.restore();
 }
 
-// Anchor box labels in screen space after the portrait camera rotation.
-function drawBoxLabel(ctx, label, box, camera, color, size, preview = false) {
-  if (!camera.portraitRotated) {
+// Keep portrait labels and the live slot warning within the visible battlefield.
+function drawBoxLabel(ctx, label, box, camera, color, size, preview = false, prefix = '') {
+  if (!camera.portraitRotated && !prefix) {
     return drawWorldLabel(ctx, label, box.cx, box.minY - 12 / camera.zoom, camera.zoom, false, color, size);
   }
-  const { x } = camera.worldToScreen(box.cx, box.cy);
-  const { y } = camera.worldToScreen(box.minX, box.cy);
+  const { x, y } = camera.portraitRotated
+    ? camera.worldToScreen(box.minX, box.cy) : camera.worldToScreen(box.cx, box.minY);
   if (preview && box.count) label = `${box.grade}  ·  ${preview}  ·  ${box.speedMult.toFixed(2)}×`;
+  if (prefix) label = prefix + ' · ' + label.replaceAll('  ·  ', ' · ');
+  const spacing = prefix ? 0.4 : 1.4;
   ctx.save();
   const scale = ctx.canvas.width / camera.width;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.font = `500 11px ${MONO}`;
-  setSpacing(ctx, 1.4);
+  setSpacing(ctx, spacing);
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const width = ctx.measureText(label).width;
   const fit = Math.min(1, (camera.width - 16) / width);
   const margin = width * fit / 2 + 8;
   ctx.scale(fit, 1);
   drawWorldLabel(ctx, label, clamp(x, margin, camera.width - margin) / fit,
-    clamp(y - 8, camera.hudTopPad + 16, camera.height - camera.hudBottomPad - 6), 1, false, color, 11, 500, true);
+    clamp(y - 8, camera.hudTopPad + 16, camera.height - camera.hudBottomPad - 6), 1, false, color, 11, 500, true, spacing);
   ctx.restore();
 }
 
@@ -976,8 +979,18 @@ export class BattleRenderer {
       for (let i = 0; i < activeBoxes.length; i++) {
         this._drawBreakoutBox(ctx, activeBoxes[i], camera, timeSec, t, false, uiState?.trainingTargets && camera.portraitRotated);
       }
-      if (uiState && uiState.fleetBreakoutPreview) {
-        this._drawBreakoutBox(ctx, uiState.fleetBreakoutPreview, camera, timeSec, t, true);
+      // Read live capacity even if the pointer has not moved. Keep the first
+      // explanation in the selection label, never in a modal or timed toast.
+      const preview = uiState?.fleetBreakoutPreview;
+      const full = preview && availableBreakoutSlots(world) <= 0;
+      if (!full) this.explainFull = false;
+      else if (this.fullFleet !== fleetState) {
+        this.fullFleet = fleetState;
+        this.explainFull = true;
+      }
+      if (preview) {
+        const status = full && t.t(this.explainFull ? 'slotsRelease' : 'slotsFull');
+        this._drawBreakoutBox(ctx, preview, camera, timeSec, t, true, false, status);
       }
     }
 
@@ -1644,9 +1657,9 @@ export class BattleRenderer {
     ctx.restore();
   }
 
-  _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview, hideLabel = false) {
+  _drawBreakoutBox(ctx, box, camera, timeSec, t, isPreview, hideLabel = false, slotStatus = '') {
     const z = camera.zoom;
-    const color = box.isAuto
+    const color = slotStatus ? ALERT_LABEL : box.isAuto
       ? `rgba(${INK}, 0.42)`
       : (GRADE_COLORS[box.grade] || GRADE_COLORS['-']);
 
@@ -1656,7 +1669,7 @@ export class BattleRenderer {
       : box.readyCount > 0 ? `rgba(${READY}, 0.05)` : `rgba(${PREP}, 0.04)`;
     ctx.fillRect(box.minX, box.minY, box.w, box.h);
 
-    if (box.isAuto) {
+    if (box.isAuto || slotStatus) {
       ctx.strokeStyle = color;
       ctx.lineWidth = 1 / z;
       ctx.setLineDash([6 / z, 8 / z]);
@@ -1701,7 +1714,7 @@ export class BattleRenderer {
         : `${camera.portraitRotated ? '' : t.t('breakoutBoxActive') + '  '}${box.grade}  ·  ${t.t('boxShips', { n: box.aliveCount })}  ·  ${statusTxt}${heatTag}`;
     }
     drawBoxLabel(ctx, label, box, camera, !isPreview && box.readyCount > 0 ? `rgb(${BRASS})` : color, 10.5,
-      isPreview && t.t('boxShips', { n: box.count }));
+      isPreview && t.t('boxShips', { n: box.count }), slotStatus);
   }
 
   getPipRect(camera) {

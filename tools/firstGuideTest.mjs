@@ -227,10 +227,13 @@ for (const playerSide of ['droplet', 'fleet']) {
 {
   const manual = { isAuto: false };
   const auto = { isAuto: true };
-  assert.equal(availableBreakoutSlots([], 3), 3);
-  assert.equal(availableBreakoutSlots([manual, auto, manual], 3), 1);
-  assert.equal(availableBreakoutSlots([manual, manual, manual], 3), 0);
-  assert.equal(availableBreakoutSlots([manual, manual, manual], 4), 1);
+  const w = createWorld({ playerSide: 'fleet', seed: 'PREVIEW0' });
+  assert.equal(availableBreakoutSlots(w), 3);
+  assert.equal(availableBreakoutSlots(w, [manual, auto, manual]), 1);
+  assert.equal(availableBreakoutSlots(w, [manual, manual, manual]), 0);
+  w.fleetState.endgameClimaxTriggered = true;
+  assert.equal(availableBreakoutSlots(w, [manual, manual, manual]), 1);
+  assert.equal(availableBreakoutSlots(w, [manual, manual, manual, manual]), 0);
 }
 
 for (const side of ['droplet', 'fleet']) {
@@ -360,6 +363,21 @@ for (const [width, height] of sizes) {
   }
   assert.equal(guide.message(w), null);
   assert.equal(w.fleetState.maxManualBoxes, 3);
+  // A held selection must not reserve a slot or require another pointer move.
+  const target = w.ships.find(s => s.state === ShipState.ARRAY_IDLE || s.state === ShipState.MANEUVER);
+  const coords = [target.x - 60, target.y - 60, target.x + 60, target.y + 60];
+  const snapshot = structuredClone(w.fleetState.breakoutBoxes);
+  assert.equal(availableBreakoutSlots(w), 0);
+  assert.equal(dispatchPlayerAction(w, null, 'O', ...coords), false);
+  assert.equal(availableBreakoutSlots(w), 0);
+  assert.deepEqual(w.fleetState.breakoutBoxes, snapshot);
+  for (const state of [ShipState.DESTROYED, ShipState.AHEAD_FOUR]) {
+    for (const id of snapshot[0].shipIds) w.ships[id].state = state;
+    assert.equal(availableBreakoutSlots(w), 1);
+  }
+  assert.deepEqual(w.fleetState.breakoutBoxes, snapshot);
+  assert.ok(dispatchPlayerAction(w, null, 'O', ...coords));
+  assert.equal(availableBreakoutSlots(w), 0);
   assert.deepEqual(events, ['box:f:shown', 'box:f:under10']);
 }
 {

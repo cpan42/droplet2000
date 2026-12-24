@@ -815,9 +815,10 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   white-space: nowrap;
 }
 #hud[data-side="fleet"] #breakout-slots.idle { color: #afaba4; }
-#breakout-slots b { font-size: 12px; }
+#hud[data-side="fleet"] #breakout-slots.full { color: #ffad91; }
+#breakout-slots b { font-size: 13px; }
 #breakout-slots i { display: flex; gap: 3px; }
-#breakout-slots em { width: 12px; height: 5px; background: #595751; transform: skewX(-15deg); }
+#breakout-slots em { width: 14px; height: 7px; background: #595751; transform: skewX(-15deg); }
 #breakout-slots .lit { background: var(--fleet-ink); box-shadow: 0 0 6px #dbab4d50; }
 #hud[data-side="fleet"] #energy-bar-val { font-size: 11px; letter-spacing: .03em; white-space: nowrap; }
 @media (max-width: 389px) {
@@ -3887,6 +3888,7 @@ html[lang="en"] .settle-quote { letter-spacing: 0.015em; }
   .fleet-chip-txt { top: 6px; font-size: 10px; }
   .fleet-chip-txt .f-dot { display: none; }
   .hud-telemetry { width: 62vw; top: calc(66px + var(--safe-top)); }
+  .hud-telemetry.selecting { opacity: .15; }
   .tele-item { font-size: 10px; }
 }
 
