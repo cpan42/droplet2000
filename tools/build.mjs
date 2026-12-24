@@ -117,6 +117,9 @@ const privateProperties = new RegExp('^(?:' + [
   'orderMode|worldStart|worldCurr|nextScan|coachOrigin|coachState|coachSaved|fleetMobileMode|fromLesson',
   'anchorTopSy|anchorSx|usedSkill|reminded|groupBounds|signalTick|firstAction|skipTour|unlockedAt',
   'coachTipKey|lastActionAge|lastActionText|unsavedReplay',
+  'selection|shareAttempt|shareOrDownloadImage|createAudioContext|applyTransform',
+  'obView|tutTab|tutSide|syncAudio|hudBottomPad|fullFleet|lastDropletAngle|pipPitch|isTouch|panning',
+  'lockedDrag|noiseBuffer|lastX|lastY|returnScreen|reqSeq|errorMsg|serverOffsetMs|toastTimer|explainFull|skillFailed',
   '_draw(?:BreakoutBox|BreakoutSpacing|KillBox|MacroMirrorDroplet|Minimap|OpticalPiP|PipRealWorld|QueuedKillBox|ThreatPointers)',
   '_getShipSprite|_initShipSprites|_initStars|_recomputeBounds|_prevSkillReady',
   // Private callbacks passed directly between the UI factories and main.

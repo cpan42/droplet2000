@@ -28,7 +28,7 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
       b.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         audio.unlock();
-        trySkill(code);
+        trySkill(code, 'pointer');
       });
       dock.appendChild(b);
     };

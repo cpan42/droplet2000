@@ -227,6 +227,10 @@ for (const bad of [{sid:'name'}, {seq:0}, {client:'raw'}, {rows:[]}, {rows:Array
 for (const fields of [
   ['visit',0,'new','email'], ['visit',0,'typed text','11223344'], ['drag',5,'A',25,1],
   ['drag',5,'S',0,0],['drag',10,'S',1,5],['guide',5,'raw'],['drag_failed',45,'secret'],
+  ['H',5,'text'], ['tap',5,'keyboard'], ['R',5,'repeat',4],
+  ['skill_failed',5,'H','guideEnergy','foo',[1,1]],
+  ...[null,[],[0,1],[2,0],[2,2],[1,3],[256,1],[2,1025],[2,1,1],[1,'1']].map(
+    group => ['skill_failed',5,'Z','guideEnergy','keyboard',group]),
   ['skill_failed',5,'S','raw'],['fps',60,5],['downscale',80,1,-1],['fault',0,'stack'],['hidden',0,'url'],
 ]) {
   const rows = [[0,fields[0] === 'visit' ? null : mid,...fields]];
@@ -247,6 +251,8 @@ worker.scheduled({scheduledTime:now+8*86400000},{DB},ctx);
 await Promise.all(pending);
 assert.equal(traces().length,0);
 const extended = [[0,null,'visit',0,'new','11223344'], ...[
+  ['H',1,'keyboard'], ['R',1,'repeat'], ['Z',1,'pointer'],
+  ['skill_failed',1,'H','guideCooldown','repeat',[12,33]],
   ['guide',1,'shown'], ['drag_failed',12,'empty'], ['guide',14,'pan'], ['drag',20,'S',132,0],
   ['tap',21,'T',2,2], ['guide',21,'under10'], ['skill_failed',22,'Z','guideEnergy'],
   ['fps',90,1], ['downscale',180,1,4], ['hidden',0], ['visible',0], ['fault',0,'script']

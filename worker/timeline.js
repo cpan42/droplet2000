@@ -27,6 +27,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const uuid = id => typeof id === 'string' && UUID.test(id);
 const bounded = (n, max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
 const orders = new Set(['tap','drag','S','D','F','H','R','Z','restart','quit']);
+const skills = new Set(['S','F','D','H','R','Z']);
+const inputs = new Set(['keyboard','repeat','pointer']);
+const reasons = new Set(['guideCooldown','guideLocked','guideActive','guideEnergy','guideNoBox','guideNoTarget']);
+
+function validFailures(time, group) {
+  if (!Array.isArray(group) || group.length !== 2) return false;
+  const [count, mask] = group;
+  // Bit zero is the first attempt. A group cannot straddle a page second.
+  if (!bounded(count, 255) || !bounded(mask, (1 << (10 - time % 10)) - 1) || !(mask & 1)) return false;
+  let occupied = 0;
+  for (let bits = mask; bits; bits &= bits - 1) occupied++;
+  return occupied <= count;
+}
+
 const modes = new Set(['custom','daily','practice','challenge']);
 const ranks = new Set(['SSS','S','A','B','C','D']);
 
@@ -47,8 +61,10 @@ function validRow(row, ui) {
   if ((kind === 'drag' || kind === 'tap') && row.length === 7) return ['S','A','B','C','T'].includes(a) &&
     bounded(c,4) && (c || (kind === 'drag' && a !== 'T')) && bounded(b,c ? 24 : 2000) && b > 0;
   if (kind === 'drag_failed') return row.length === 5 && ['empty','busy','locked'].includes(a);
-  if (kind === 'skill_failed') return row.length === 6 && ['S','F','D','H','R','Z'].includes(a) &&
-    ['guideCooldown','guideLocked','guideActive','guideEnergy','guideNoBox','guideNoTarget'].includes(b);
+  // Older clients omit the input source and send one row per failure.
+  if (skills.has(kind) && row.length === 5) return inputs.has(a);
+  if (kind === 'skill_failed') return skills.has(a) && reasons.has(b) &&
+    (row.length === 6 || (row.length === 8 && inputs.has(c) && validFailures(time, d)));
   if (kind === 'guide') return row.length === 5 && ['shown','skip','pan','under10','under30','later'].includes(a);
   if (kind === 'fps') return row.length === 5 && bounded(a,4);
   if (kind === 'downscale') return row.length === 6 && bounded(a,3) && bounded(b,4);
