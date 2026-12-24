@@ -111,6 +111,14 @@ await Promise.all(pending);
 const fullDim = 'fnfm:bilibili:US:zm';
 assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(fullDim).cnt, 1);
 assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + fullDim).cnt, 1);
+for (const [stage, suffix] of Object.entries({late:'l',span:'g',multi:'j',overlap:'z'})) {
+  assert.equal((await metric({ ...first, stage }, { 'CF-IPCountry': 'US' })).status, 204);
+  await Promise.all(pending);
+  const dim = 'fnf' + suffix + ':bilibili:US:zm';
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(dim).cnt, 1);
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
+}
+
 const youtube = { ...visit, source: 'youtube' };
 for (const data of [
   { event: 'title_view', visit: youtube },

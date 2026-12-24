@@ -93,6 +93,10 @@ While a daily replay is pending, `updated_at` tracks when that replay entered th
 
 [Telemetry](../worker/telemetry.js) accepts individual events and envelopes of up to eight items within 4096 bytes. Both use existing minute and UTC day tables. Only the online build enables client telemetry. DNT and GPC disable it. For QA, set `window.__DROPLET_NO_METRICS__ = true` before initialization.
 
+Visit depth uses anonymous milestones anchored to the homepage load and its first faction. A first valid order in a later match after a passive start is counted separately (`late`). Orders spanning 30 simulation seconds in one match or commands in two matches qualify for `span` unless an active first finish already qualified the visit. `overlap` marks a first active finish after `span`. Count deep visits as active first finishes plus spans minus overlaps. `multi` is the subset with commands in at least two matches. Each milestone fires once per page, including across retries. Training, auto-play and viewing replays do not issue qualifying orders.
+
+For each quality sample with a valid eight-character build tag, the Worker also groups opening and later FPS bands, frame totals and intervals over 34 ms by build, viewport class and actual canvas pixel band. These counters reuse the quality envelope and the existing journey tables. Untagged clients contribute only to the original performance series.
+
 ### Daily Arena verification switch
 
 After installing dependencies and signing in to Wrangler, use `make turnstile-status`, `make turnstile-off` or `make turnstile-on` for the configured **production D1** database. These commands only read or set `runtime_settings.turnstile_enabled`. The widget and secret stay provisioned. No rebuild or deployment is needed after the initial rollout. For a development database, use `node tools/turnstile.mjs off --local` after migration if no local widget is configured. The local Worker test uses this setting.

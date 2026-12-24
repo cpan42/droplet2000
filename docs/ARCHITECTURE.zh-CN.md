@@ -93,6 +93,10 @@ flowchart TD
 
 [采集端](../worker/telemetry.js)接受单事件，也接受最多 8 项、共 4096 字节的批次。分钟表和 UTC 日表复用现有结构。仅线上包启用，尊重 DNT、GPC，验收可在初始化前设置 `window.__DROPLET_NO_METRICS__ = true` 关闭客户端指标。
 
+访问深度按可见首页加载时间和首个阵营归组，跨重开记录一次性里程碑。首局无操作、后续局首次有效下令记为 `late`。同局两次有效指令相隔至少 30 模拟秒，或在两局分别有效下令时，若尚未主动完成首局则记为 `span`。先有 `span` 再主动完成首局记为 `overlap`。深度访问数等于主动完成首局数加上 `span` 再减 `overlap`。其中至少两局都有指令的访问记为 `multi`。自动战斗、教学和回放不会产生有效指令。
+
+有合法 8 位构建标记的性能采样还按构建、视口和实际画布像素档联合统计开局及后续帧率档、总帧间隔和超过 34 毫秒的慢帧。复用原有上报和分钟、日汇总表，缺少标记的旧客户端只计入原有性能统计。
+
 ### 每日竞技场验证开关
 
 安装依赖并登录 Wrangler 后，用 `make turnstile-status` 查询、`make turnstile-off` 关闭、`make turnstile-on` 开启。三个命令直接操作配置中的**生产 D1**，仅读写 `runtime_settings` 表的 `turnstile_enabled` 项。保留现有组件与密钥。首次发布后切换无需构建或部署。本地开发未配置组件时，可在迁移后运行 `node tools/turnstile.mjs off --local`。本地 Worker 测试使用该设置。

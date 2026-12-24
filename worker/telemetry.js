@@ -399,6 +399,7 @@ function isAllowedMetricsOrigin(request, env) {
 // f + browser cohort + side (x before choice) + stage. Keep in sync with stats.
 const FIRST_COHORT = new Map([['new', 'n'], ['returning', 'r'], ['unknown', 'u']]);
 const FIRST_STAGES = new Map(Object.entries({
+  late: 'l', span: 'g', multi: 'j', overlap: 'z',
   active: 'v', engaged: 'e', report: 'o', home: 'h', start: 's', box: 'b', tap: 'i', skill: 'k', watch: 'w', thirty: 't', minute: 'm',
   finish: 'f', again: 'a', restart: 'r', quit: 'q', share: 'p', copied: 'c',
   under10: '1', under30: '2', under60: '3', later: '4',
@@ -577,6 +578,14 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
       { ...row(prefix + 'frames'), cnt: b.frames }];
     if (b.slow) rows.push({ ...row(prefix + 'slow'), cnt: b.slow });
     if (b.minute !== undefined) rows.push(row(prefix + 'base:' + b.fps));
+    // Preserve the original rollups. A second series keeps build, initial
+    // viewport class and actual backing pixels together for matched comparisons.
+    if (build) {
+      const key = 'render:' + build + ':' + (b.mobile ? 'm' : 'd') + ':' + b.mp + ':';
+      rows.push(row(key + (b.minute === undefined ? 'play' : 'open') + b.fps),
+        { ...row(key + 'frames'), cnt: b.frames });
+      if (b.slow) rows.push({ ...row(key + 'slow'), cnt: b.slow });
+    }
     enqueueMetricsRollup(env, ctx, rows, at(b.minute));
     return true;
   }
