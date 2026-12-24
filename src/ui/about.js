@@ -1,5 +1,5 @@
 import { quoteSource } from '../config/quotes.js';
-import { CREDITS } from '../config/credits.js';
+import { CREDITS, CREATOR } from '../config/credits.js';
 import { Afterglow } from '../audio/afterglow.js';
 import { WreckageScene } from '../render/wreckage.js';
 
@@ -19,6 +19,25 @@ export function createAboutPage(t, renderer, audio, motion, online) {
   let elapsed = 0;
   let lastFrame = 0;
   let dirty = true;
+
+  // The offline build keeps GitHub references as plain text.
+  const repoUrl = window.__DROPLET_REPO_URL__;
+  function githubLink(url, text) {
+    const link = document.createElement('a');
+    link.href = url;
+    link.textContent = text;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+  if (repoUrl) {
+    const repo = el('about-repo-val');
+    const link = githubLink(repoUrl, repo.textContent + ' ↗');
+    link.className = 'about-link';
+    repo.replaceChildren(link);
+    el('btn-github').href = repoUrl;
+    el('btn-github').classList.remove('hidden');
+  }
 
   function select(index) {
     panels.forEach((p, i) => {
@@ -68,7 +87,15 @@ export function createAboutPage(t, renderer, audio, motion, online) {
       const group = document.createElement('section');
       group.className = 'credit-block';
       group.append(element('h3', role));
-      for (const name of names) group.append(element('p', name));
+      for (const name of names) {
+        const line = element('p', name);
+        if (repoUrl && name === CREATOR) {
+          const link = githubLink(new URL('/' + name, repoUrl), name);
+          link.onfocus = pauseMotion;
+          line.replaceChildren(link);
+        }
+        group.append(line);
+      }
       if (detail) group.append(element('small', detail));
       roll.append(group);
     }

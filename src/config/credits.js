@@ -2,6 +2,8 @@
 // 两种语言相同的名字直接写字符串。需要翻译的内容用 { zh, en }。
 // 每个名字单独一行。detail 是该组下方可选的小字，dedication 是片尾寄语。
 // 修改后运行 make build 更新离线版，make build-site 更新站点构建产物。
+export const CREATOR = 'cpan42';
+
 export const CREDITS = {
   groups: [
     {
@@ -11,11 +13,11 @@ export const CREDITS = {
     },
     {
       role: { zh: '出品人', en: 'Producer' },
-      names: ['pchuan42'],
+      names: [CREATOR],
     },
     {
       role: { zh: '创意与游戏设计', en: 'Creative & game design' },
-      names: ['pchuan42', 'Gemini Neon', 'Claude Opus', 'GLM', 'Kimi', 'DeepSeek', 'GPT Astra'],
+      names: [CREATOR, 'Gemini Neon', 'Claude Opus', 'GLM', 'Kimi', 'DeepSeek', 'GPT Astra'],
     },
     {
       role: { zh: '美术与视觉特效', en: 'Art & visual effects' },
@@ -31,7 +33,7 @@ export const CREDITS = {
     },
     {
       role: { zh: '游戏测试', en: 'Quality assurance' },
-      names: ['pchuan42', 'Gemini Neon', 'GPT Astra'],
+      names: [CREATOR, 'Gemini Neon', 'GPT Astra'],
     },
     {
       role: { zh: '法律资料研究辅助', en: 'Legal research assistance' },

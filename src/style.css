@@ -4822,6 +4822,8 @@ html[lang="en"] #about-epilogue { letter-spacing: .045em; }
 .credit-block h3 { margin: 0 0 13px; font-family: var(--sans); }
 html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 .credit-block p { margin: 0; font: clamp(21px, 1.8vw, 34px)/1.52 var(--serif); letter-spacing: .04em; }
+.credit-block a { color: inherit; text-decoration: none; }
+.credit-block a:is(:hover, :focus-visible) { text-decoration: underline; }
 .credit-block small { display: block; margin-top: 6px; color: #afaaa5; font: 13px/1.55 var(--serif); letter-spacing: .08em; }
 .credit-dedication { font: 18px/2 var(--serif); letter-spacing: .16em; }
 .credit-dedication::before { content: "✧"; display: block; margin: 2em auto 1em; color: var(--gold); }

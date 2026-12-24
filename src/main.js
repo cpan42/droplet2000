@@ -963,18 +963,6 @@ function applyI18n() {
     $('t-turnstile-notice').textContent = t.t('turnstileNotice');
     privacyLink.textContent = t.t('turnstilePrivacy');
   }
-  const repoEl = $('about-repo-val');
-  const ghBtn = $('btn-github');
-  const repoUrl = typeof window !== 'undefined' && typeof window.__DROPLET_REPO_URL__ === 'string' ? window.__DROPLET_REPO_URL__ : '';
-  if (repoUrl) {
-    repoEl.innerHTML = `<a class="about-link" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">github.com/cpan42/droplet2000 ↗</a>`;
-    ghBtn.href = repoUrl;
-    ghBtn.classList.remove('hidden');
-  } else {
-    repoEl.textContent = 'github.com/cpan42/droplet2000';
-    ghBtn.classList.add('hidden');
-  }
-
   $('t-paused').textContent = t.t('paused');
   $('btn-resume').textContent = t.t('resume');
   $('btn-pause-restart').textContent = t.t('restart');

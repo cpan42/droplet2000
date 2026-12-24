@@ -304,6 +304,8 @@ async function runDesktopPlaytest() {
     await sleep(800);
     const aboutReady = await cdp.evalJS(`document.getElementById('about-scene').width >= 1000 &&
       document.querySelectorAll('.credit-block').length === ${CREDITS.groups.length} &&
+      [...document.querySelectorAll('.credit-block p')].filter(p => p.textContent === 'cpan42').length === 3 &&
+      !document.querySelector('.credit-block a, #about-repo-val a') &&
       document.getElementById('title-overlay').inert &&
       !document.getElementById('about-feedback-btn').offsetWidth`);
     if (!aboutReady) throw new Error('Incomplete offline About scene');
@@ -1109,6 +1111,7 @@ async function runSharePlaytest() {
     await cdp.init();
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `
       window.__DROPLET_ONLINE__ = window.__DROPLET_NO_METRICS__ = true;
+      window.__DROPLET_REPO_URL__ = 'https://github.com/cpan42/droplet2000';
       window.fetch = url => String(url).startsWith('/api/replays/') ? new Promise((resolve, reject) => {
         window.reply = ok => ok ? resolve(Response.json({
           nickname: 'Probe', seed: ${JSON.stringify(FEATURED_REPLAYS[0].seed)}, replayDdr1: ${JSON.stringify(encodeReplayToShareCode(FEATURED_REPLAYS[0]))}
@@ -1123,6 +1126,18 @@ async function runSharePlaytest() {
       await sleep(250);
       if (!await cdp.evalJS(condition)) throw new Error(message);
     };
+    await cdp.navigate(origin);
+    await cdp.clickSelector('#btn-about');
+    for (let i = 0; i < 2; i++) {
+      await check(`(() => {
+        const links = [...document.querySelectorAll('.credit-block a')];
+        return links.length === 3 && links.every(a => a.textContent === 'cpan42' &&
+          a.href === 'https://github.com/cpan42' && a.target === '_blank' && a.relList.contains('noopener')) &&
+          document.querySelector('#about-repo-val a').href === window.__DROPLET_REPO_URL__ &&
+          document.querySelector('#about-email-link').href === 'mailto:pchuan42@gmail.com';
+      })()`, 'Incorrect creator, repository or contact link');
+      await cdp.clickSelector('#btn-about-lang');
+    }
     await open();
     await cdp.evalJS('reply(true)');
     await cdp.waitForVisible('#btn-rep-exit');
