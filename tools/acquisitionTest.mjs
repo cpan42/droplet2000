@@ -1,6 +1,6 @@
 import { flushMetrics } from '../src/core/dailyApi.js';
 import assert from 'node:assert/strict';
-import { referralSource } from '../src/core/attribution.js';
+import { externalSite, referralSource } from '../src/core/attribution.js';
 import { createAcquisition } from '../src/core/acquisition.js';
 
 const origin = 'https://droplet2000.com/';
@@ -108,6 +108,25 @@ flushMetrics();
 assert.equal(untagged.current().source, 'direct');
 assert.equal(window.location.href, origin);
 
+for (const host of ['localhost','private.lan','printer.local','example.internal','::1','127.0.0.1',
+  'github.com','news.ycombinator.com','www.x.com','stats.droplet2000.com','foo.org/path','a.co.uk:80',
+  'sub.-site.com','co.uk','secret@a.org','x'.repeat(40)+'.com']) assert.equal(externalSite(host), undefined, host);
+assert.equal(externalSite('www.abc.com.au'), 'abc.com.au');
+assert.equal(externalSite('x'.repeat(39)+'.com').length, 43);
+document.referrer = 'https://tenant.private.SCI-FI.co.uk:8888/secret?token=secret';
+const other = createAcquisition({ getStorage:()=>false, setStorage:()=>true });
+other.open('en', false);
+other.start('fleet');
+other.first.action();
+other.finish();
+other.start('droplet');
+flushMetrics();
+assert.equal(other.current().source, 'external');
+assert.equal(other.current().site, undefined);
+const packet = await sent.at(-1).text();
+assert.doesNotMatch(packet, /tenant|private|8888|secret/);
+assert.deepEqual(JSON.parse(packet).items.filter(i=>i.site).map(i=>[i.stage,i.site]),
+  ['home','start','engaged'].map(stage=>[stage,'sci-fi.co.uk']));
 const before = sent.length;
 for (const flag of ['doNotTrack', 'globalPrivacyControl']) {
   navigator[flag] = flag === 'doNotTrack' ? '1' : true;

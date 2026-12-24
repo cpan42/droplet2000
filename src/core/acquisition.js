@@ -1,5 +1,5 @@
 import { createFirstMatch } from './firstMatch.js';
-import { referralSource } from './attribution.js';
+import { externalSite, referralSource } from './attribution.js';
 import { timeline, isDailyOnlineEnabled, isPrivacyOptOutEnabled, sendGameplayMetric } from './dailyApi.js';
 
 // One in-memory funnel per interactive homepage load. No persisted visitor identifier.
@@ -8,11 +8,15 @@ export function createAcquisition(store) {
   let starts = 0;
   let finished = false;
   let shared = false;
-  let source;
+  let source, site;
   if (isDailyOnlineEnabled()) {
     try {
       const url = new URL(window.location.href);
-      if (!isPrivacyOptOutEnabled()) source = referralSource(url.hostname, document.referrer);
+      if (!isPrivacyOptOutEnabled()) {
+        const ref = document.referrer;
+        source = referralSource(url.hostname, ref);
+        if (source === 'external') site = externalSite(new URL(ref).hostname.replace(/\.$/, ''));
+      }
       // Clean legacy links without using their tags for attribution.
       const tags = [...url.searchParams.keys()].filter(key => /^(source$|utm_)/i.test(key));
       if (tags.length) {
@@ -26,7 +30,7 @@ export function createAcquisition(store) {
     return isPrivacyOptOutEnabled() ? undefined : visit;
   }
 
-  const first = store && createFirstMatch(store, current);
+  const first = store && createFirstMatch(store, current, site);
   return {
     first,
     open(lang, mobile) {

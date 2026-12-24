@@ -20,15 +20,31 @@ export function normalizeSource({ source, method }) {
     ? source : 'direct';
 }
 
+function classifyHost(host) {
+  const matches = name => host === name || host.endsWith('.' + name);
+  if (matches('droplet2000.com')) return 'direct';
+  return Object.keys(SOURCE_HOSTS).find(key => SOURCE_HOSTS[key].some(matches)) || 'external';
+}
+
 export function referralSource(hostname, referrer) {
   try {
     const ref = new URL(referrer);
     const host = ref.hostname.replace(/\.$/, '');
-    const matches = name => host === name || host.endsWith('.' + name);
-    if (/^https?:$/.test(ref.protocol) && host !== hostname && !matches('droplet2000.com')) {
-      const source = Object.keys(SOURCE_HOSTS).find(key => SOURCE_HOSTS[key].some(matches));
-      return source || 'external';
-    }
+    if (/^https?:$/.test(ref.protocol) && host !== hostname) return classifyHost(host);
   } catch { /* A missing or opaque referrer is still a visit. */ }
   return 'direct';
+}
+
+// Coarse site grouping, not a public suffix lookup. Drop tenant/user labels,
+// keeping one more label for common country-code suffixes. Never truncate a key.
+export function externalSite(host) {
+  if (typeof host !== 'string' || host.length > 253 ||
+      !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(host)) return;
+  const parts = host.split('.');
+  const tld = parts.at(-1);
+  if (/^(local|localhost|localdomain|internal|intranet|private|corp|lan|home|test|invalid|example|onion|arpa|alt|localnet)$/.test(tld)) return;
+  const n = tld.length === 2 && /^(co|com|net|org|ac|edu|gov|ne|or|go|id|asn|gen|firm)$/.test(parts.at(-2)) ? 3 : 2;
+  const site = parts.slice(-n).join('.');
+  if (parts.length >= n && site.length <= 43 && classifyHost(host) === 'external' &&
+      (site === host || classifyHost(site) === 'external')) return site;
 }
