@@ -394,6 +394,20 @@ for (const lang of ['en', 'zh']) {
       const ctx = { save() {}, restore() {}, translate() {}, fillRect() {}, fillText(text) { label = text; } };
       BattleRenderer.prototype._drawBreakoutBox.call({ strokeBracketFrame() {} }, ctx, box, { zoom: 1 }, 0, t, true);
       if (!label.includes(box.speedMult.toFixed(2) + '×')) fail('Wrong breakout speed ' + label);
+      Object.assign(ctx, {
+        canvas: { width: 320 }, setTransform() {}, scale() {}, setLineDash() {}, strokeRect() {},
+        measureText(text) { return { width: text.length * 7 }; },
+      });
+      for (const portraitRotated of [false, true]) {
+        const camera = { width: 320, height: 568, hudTopPad: 60, hudBottomPad: 80, zoom: 1,
+          portraitRotated, worldToScreen: () => ({ x: 8, y: 120 }) };
+        for (const key of ['slotsRelease', 'slotsFull']) {
+          label = '';
+          BattleRenderer.prototype._drawBreakoutBox.call({}, ctx, box, camera, 0, t, true, false, t.t(key));
+          if (!label.startsWith(t.t(key) + ' · ' + box.grade) || !label.includes(t.t('boxShips', { n: box.count }))
+              || !label.includes(box.speedMult.toFixed(2) + '×')) fail('Incomplete full-slot preview ' + label);
+        }
+      }
     }
   }
 }

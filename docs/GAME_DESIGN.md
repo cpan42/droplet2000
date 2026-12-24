@@ -85,6 +85,8 @@ You start with three breakout slots. Up to 24 eligible targets nearest the cente
 
 The counter beside Command Power shows available breakout slots over total capacity. Each gold segment represents a free slot. Manual boxes each use one slot until the whole group launches or is lost. Automatic orders can be replaced and count as available. The two-box drill demonstrates the counter going from 3/3 to 2/3 to 1/3. Read individual ship progress from battlefield rings.
 
+You can keep dragging while all slots are full. An orange dashed outline returns to normal as soon as a slot opens. The game checks slots and eligible ships when you release. Failed orders do not queue.
+
 Command power starts at 50/100 and regenerates at 2.85 per second after command unlocks. A manual box refunds 6 once, when its first ship launches. Each crewed escape adds 2.
 
 Two separate thresholds count destroyed ships and all exits, including empty hulls.

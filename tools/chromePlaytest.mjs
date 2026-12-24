@@ -878,7 +878,8 @@ async function runDesktopPlaytest() {
         scrubber.value = ${position};
         scrubber.dispatchEvent(new Event('change'));
         const bar = document.getElementById('breakout-slots');
-        return bar.offsetWidth > 0 && bar.querySelectorAll('em').length === ${slots}
+        return bar.offsetWidth > 0 && bar.classList.contains('full') === (${free} === 0)
+          && bar.querySelectorAll('em').length === ${slots}
           && bar.querySelector('b').textContent === '${free}/${slots}' && bar.querySelectorAll('.lit').length === ${free};
       })()`)) throw new Error('Incorrect fleet breakout slots at ' + position);
     }
@@ -1057,7 +1058,7 @@ async function runMobilePlaytest() {
           await touch('touchEnd', []);
           await sleep(200);
         }
-        if (!await cdp.evalJS("document.querySelector('#breakout-slots b').textContent === '0/3'")) {
+        if (!await cdp.evalJS("document.querySelector('#breakout-slots.full b')?.textContent === '0/3'")) {
           throw new Error('Expected three simultaneous breakout groups');
         }
       }

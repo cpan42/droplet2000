@@ -13,7 +13,6 @@ import {
   computeMatchSummary,
   evaluateKillBox,
   evaluateBreakoutBox,
-  getActiveBreakoutBoxes,
 } from './core/world.js';
 import { updateDropletAI } from './ai/dropletAI.js';
 import { updateFleetAI } from './ai/fleetAI.js';
@@ -85,6 +84,7 @@ import { initSiteLike } from './ui/siteLike.js';
 import { paintArenaScene } from './render/arena.js';
 import { drawVaultBackdrop } from './render/vaultBackdrop.js';
 import { $, escapeHtml } from './ui/dom.js';
+import { availableBreakoutSlots } from './ui/breakoutSlots.js';
 import { createBattleHud } from './ui/battleHud.js';
 import { bindBattlePointer } from './ui/battlePointer.js';
 import { createDailyArena } from './ui/dailyArena.js';
@@ -692,10 +692,8 @@ function dragBox(code, start, end) {
     acquisition.first.box(app.world.tick);
     if (match) rememberBox(app.playerSide, platform);
   } else if (match) {
-    const { fleetState: f, cfg, tick } = app.world;
-    const full = code === 'O' && getActiveBreakoutBoxes(app.world).filter(b => !b.isAuto).length >=
-      cfg.deepSeaSlots + (f.endgameClimaxTriggered ? 1 : 0);
-    timeline.record('drag_failed', tick, full ? 'busy' : 'empty');
+    const full = code === 'O' && availableBreakoutSlots(app.world) <= 0;
+    timeline.record('drag_failed', app.world.tick, full ? 'busy' : 'empty');
   }
   if (!app.guide || app.guide.boxed) return;
   if (hit) {

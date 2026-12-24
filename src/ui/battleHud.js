@@ -245,6 +245,7 @@ export function createBattleHud({ app, t, camera, audio, settings, updateArrival
 
     // Telemetry feed
     const teleEl = $('hud-telemetry');
+    teleEl.classList.toggle('selecting', !!app.uiState.fleetBreakoutPreview);
     const recent = w.telemetryLog.slice(0, 4);
     teleEl.innerHTML = recent.map((item) => {
       return `<div class="tele-item ${item.tone}">${escapeHtml(formatTelemetryText(item))}</div>`;
