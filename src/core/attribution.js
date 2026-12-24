@@ -1,6 +1,7 @@
 // Shared allowlist for the page and Worker. Never transmit a raw URL or arbitrary query value.
 const SOURCE_HOSTS = {
   bilibili: ['bilibili.com', 'b23.tv'],
+  x: ['x.com', 'twitter.com', 't.co'],
   xhs: ['xiaohongshu.com', 'xhslink.com'],
   reddit: ['reddit.com', 'redd.it'],
   youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],

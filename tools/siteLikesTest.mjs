@@ -119,18 +119,22 @@ for (const [stage, suffix] of Object.entries({late:'l',span:'g',multi:'j',overla
   assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
 }
 
-const youtube = { ...visit, source: 'youtube' };
-for (const data of [
-  { event: 'title_view', visit: youtube },
-  { ...first, visit: youtube, stage: 'active' },
-]) assert.equal((await metric(data, { 'CF-IPCountry': 'GB' })).status, 204);
-await Promise.all(pending);
-for (const dim of ['visit:youtube:GB:zm', 'fnfv:youtube:GB:zm']) {
-  assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(dim).cnt, 1);
-  assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
+for (const source of ['youtube', 'x']) {
+  const referral = { ...visit, source };
+  for (const data of [
+    { event: 'title_view', visit: referral },
+    { ...first, visit: referral, stage: 'active' },
+  ]) assert.equal((await metric(data, { 'CF-IPCountry': 'GB' })).status, 204);
+  await Promise.all(pending);
+  for (const stage of ['visit', 'fnfv']) {
+    const dim = [stage, source, 'GB', 'zm'].join(':');
+    assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim=?").get(dim).cnt, 1);
+    assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
+  }
 }
-console.log('PASS Worker acquisition: both tiers, YouTube visits and commands, cohort day, direct counts, confirmed likes and opt-outs');
+console.log('PASS Worker acquisition: both tiers, X and YouTube visits and commands, cohort day, direct counts, confirmed likes and opt-outs');
 
+const youtube = { ...visit, source: 'youtube' };
 // New first-game counters use the arrival minute in both tiers.
 const depth = { event: 'depth', cohort: 'new', side: 'fleet', visit: youtube,
   delta: 2, flags: ['drag2', 'pair'], sample: { end: 60, orders: 3, gap: 4, minute: 8 } };
@@ -250,10 +254,11 @@ const now = Date.now();
 for (const block of [trace, trace, {...trace,seq:1,rows:[[0,null,'visit',0],[1,mid,'start',0,'fleet','custom']]}]) {
   assert.equal((await timelinePost(detail(block))).status, 204);
 }
-const other = {...trace, sid:crypto.randomUUID(), rows:[[500,mid,'finish',3000,'B',12000,78,1922]]};
+const other = {...trace, source:'x', sid:crypto.randomUUID(), rows:[[500,mid,'finish',3000,'B',12000,78,1922]]};
 assert.equal((await timelinePost({event:'journey',key:'visible',trace:other})).status,204);
 await Promise.all(pending);
 assert.deepEqual(traces().map(b=>b.seq), [1,3,3]);
+assert.equal(traces().find(b => b.sid === other.sid).source, 'x');
 assert.equal(new Set(traces().map(b=>b.sid)).size,2);
 worker.scheduled({scheduledTime:now+8*86400000},{DB},ctx);
 await Promise.all(pending);

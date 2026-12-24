@@ -25,6 +25,16 @@ for (const host of ['notyoutube.com', 'youtube.com.example.org', 'youtu.be.examp
   assert.equal(resolve('https://' + host + '/'), 'external');
 }
 
+for (const host of ['x.com','www.x.com','twitter.com','mobile.twitter.com','t.co','sub.t.co','X.COM.']) {
+  assert.equal(resolve('https://' + host + '/status/123?private=value'), 'x');
+}
+for (const host of ['notx.com','x.com.example.org','fxtwitter.com','twitter.com.example.org','not.co','t.co.example.org']) {
+  assert.equal(resolve('https://' + host + '/'), 'external');
+}
+assert.equal(resolve('https://xhslink.com/path'), 'xhs');
+assert.equal(resolve('https://b23.tv/video'), 'bilibili');
+assert.equal(resolve('https://www.bilibili.com/'), 'bilibili');
+
 const sent = [];
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
   sendBeacon(url, blob) { assert.equal(url, '/api/metrics'); sent.push(blob); return true; },
@@ -82,6 +92,21 @@ referred.share();
 flushMetrics();
 assert.equal(sent.length, 4);
 assert.equal(JSON.parse(await sent.at(-1).text()).event, 'share_success');
+
+document.referrer = 'https://t.co/private';
+window.location.href = origin + '?source=reddit&utm_source=reddit';
+const fromX = createAcquisition();
+fromX.open('en', false);
+flushMetrics();
+assert.deepEqual(JSON.parse(await sent.at(-1).text()).visit,
+  { source:'x', minute:fromX.current().minute, lang:'en', mobile:false });
+document.referrer = '';
+window.location.href = origin + '?source=x&utm_source=x';
+const untagged = createAcquisition();
+untagged.open('en', false);
+flushMetrics();
+assert.equal(untagged.current().source, 'direct');
+assert.equal(window.location.href, origin);
 
 const before = sent.length;
 for (const flag of ['doNotTrack', 'globalPrivacyControl']) {
