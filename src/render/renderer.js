@@ -84,9 +84,45 @@ function drawBoxLabel(ctx, label, box, camera, color, size, preview = false, pre
   ctx.restore();
 }
 
+// Cache only soft gradients. Two 384px screen tiles and at most ten 128px
+// debris tiles stay below 1.8 MiB of RGBA pixels regardless of screen DPR.
+function glowTile(radius, inner, stops) {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = radius * 2;
+  const g = tile.getContext('2d');
+  const grad = g.createRadialGradient(radius, radius, inner * radius, radius, radius, radius);
+  for (const [offset, color] of stops) grad.addColorStop(offset, color);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, tile.width, tile.height);
+  return tile;
+}
+
+function drawGlow(ctx, tile, x, y, r, alpha, smooth = false) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = smooth;
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(tile, x - r, y - r, 2 * r, 2 * r);
+  ctx.restore();
+}
+
+// Only the cooling tint is quantized. Opacity, ignition and expansion
+// still follow the live cloud on every frame.
+const COOL_STEPS = 8;
+const BURNING = COOL_STEPS + 1;
+function cloudTile(index) {
+  const hot = index / COOL_STEPS;
+  return glowTile(64, 0.08, index === BURNING ? [
+    [0, 'rgba(255,246,228,.66)'], [0.45, 'rgba(232,150,84,.48)'],
+    [0.8, `rgba(${EMBER},.26)`], [1, 'rgba(70,20,14,0)'],
+  ] : [
+    [0, `rgba(${96 + 64 * hot},${Math.round(72 + 14 * hot)},${Math.round(62 - 4 * hot)},.28)`],
+    [0.6, 'rgba(70,64,60,.14)'], [1, 'rgba(30,28,28,0)'],
+  ]);
+}
+
 export class BattleRenderer {
   constructor() {
-    this.stars = [];
+    this.cloudTiles = [];
     this.pipCamX = 0;
     this.pipCamY = 0;
     this.pipInit = false;
@@ -94,32 +130,12 @@ export class BattleRenderer {
     this.lastDropletAngle = 0;
     this.shipSprites = null;
     this.minimapPings = [];
-    this._initStars();
     this._initShipSprites();
   }
 
   addMinimapPing(wx, wy, color = '#e8e5de') {
     this.minimapPings.push({ x: wx, y: wy, color, age: 0, maxAge: 0.75 });
     if (this.minimapPings.length > 8) this.minimapPings.shift();
-  }
-
-  _initStars() {
-    let s = 2051337;
-    const rand = () => {
-      s = (s * 16807) % 2147483647;
-      return (s - 1) / 2147483646;
-    };
-    // Subtle deep-space background stars (dimmer & finer so Star Destroyer warships NEVER blend into star dots!)
-    for (let i = 0; i < 420; i++) {
-      this.stars.push({
-        rx: rand(),
-        ry: rand(),
-        size: rand() < 0.08 ? 1.5 : 0.75 + rand() * 0.65,
-        alpha: 0.08 + rand() * 0.34,
-        hue: rand() < 0.30 ? '#8ec4f0' : rand() < 0.55 ? '#ead4b0' : '#d6e4f2',
-        twinklePhase: rand() * Math.PI * 2,
-      });
-    }
   }
 
   // Pre-render 3 distinct sleek hard-sci-fi Fleet Warship architectures × 9 visual states (160x68 supersampled, zero external assets!)
@@ -458,11 +474,15 @@ export class BattleRenderer {
     ctx.fillRect(0, 0, W, H);
 
     // A barely-there cold falloff around the battlefield: the void, not a nebula.
-    const voidGlow = ctx.createRadialGradient(W * 0.5, camera.centerY, 10, W * 0.5, camera.centerY, Math.max(W, H) * 0.62);
-    voidGlow.addColorStop(0, `rgba(150, 158, 170, ${(0.05 * hdrDim).toFixed(3)})`);
-    voidGlow.addColorStop(1, 'rgba(5, 5, 6, 0)');
-    ctx.fillStyle = voidGlow;
-    ctx.fillRect(0, 0, W, H);
+    const skyRadius = Math.max(W, H) * 0.62;
+    const edgeRadius = Math.hypot(W, H) * 0.62;
+    if (this.skyRadius !== skyRadius || this.edgeRadius !== edgeRadius) {
+      this.skyTile = glowTile(192, 10 / skyRadius, [[0, 'rgb(150,158,170)'], [1, 'rgba(5,5,6,0)']]);
+      this.edgeTile = glowTile(192, Math.min(W, H) * 0.42 / edgeRadius, [[0, 'transparent'], [1, 'rgba(0,0,0,.5)']]);
+      this.skyRadius = skyRadius;
+      this.edgeRadius = edgeRadius;
+    }
+    drawGlow(ctx, this.skyTile, W / 2, camera.centerY, skyRadius, 0.05 * hdrDim);
 
     // 2. Enter World Space Transform (with auto Portrait 90° rotation!)
     ctx.save();
@@ -519,23 +539,12 @@ export class BattleRenderer {
     const clouds = world.debrisClouds;
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
-      const hot = Math.max(0, 1 - c.age / 14);
-      const ig = c.ignitedTimer > 0 ? Math.min(1, c.ignitedTimer / 1.0) : 0;
-      const grad = ctx.createRadialGradient(c.x, c.y, c.r * 0.08, c.x, c.y, c.r * (1 + ig * 0.2));
-      if (ig > 0.05) {
-        grad.addColorStop(0, `rgba(255, 246, 228, ${(0.66 * ig).toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(232, 150, 84, ${(0.48 * ig).toFixed(3)})`);
-        grad.addColorStop(0.8, `rgba(${EMBER}, ${(0.26 * ig).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(70, 20, 14, 0)');
-      } else {
-        grad.addColorStop(0, `rgba(${Math.round(96 + 64 * hot)}, ${Math.round(72 + 14 * hot)}, ${Math.round(62 - 4 * hot)}, ${(c.alpha * 0.28).toFixed(3)})`);
-        grad.addColorStop(0.6, `rgba(70, 64, 60, ${(c.alpha * 0.14).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(30, 28, 28, 0)');
-      }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, c.r * (1 + ig * 0.2), 0, Math.PI * 2);
-      ctx.fill();
+      const ig = c.ignitedTimer > 0 ? Math.min(1, c.ignitedTimer) : 0;
+      const r = c.r * (1 + ig * 0.2);
+      const index = ig > 0.05 ? BURNING : Math.round(COOL_STEPS * Math.max(0, 1 - c.age / 14));
+      const tile = this.cloudTiles[index] ??= cloudTile(index);
+      // Use filtered sampling for close-ups when a cloud grows beyond twice its tile size.
+      drawGlow(ctx, tile, c.x, c.y, r, index === BURNING ? ig : c.alpha, r * z > 128);
     }
 
     // Layer 2: Fleet Tactical Overlays (Droplet invisible during Canon 15s Hubris Phase 0!)
@@ -1203,11 +1212,7 @@ export class BattleRenderer {
     ctx.restore(); // end world transform
 
     // Screen-space edge falloff: the battlefield sinks into the dark at its borders.
-    const vig = ctx.createRadialGradient(W * 0.5, camera.centerY, Math.min(W, H) * 0.42, W * 0.5, camera.centerY, Math.hypot(W, H) * 0.62);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(1, 'rgba(0, 0, 0, 0.5)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, W, H);
+    drawGlow(ctx, this.edgeTile, W / 2, camera.centerY, edgeRadius, 1);
 
     // Replays retain the compact fleet banner. Live matches use the opening clock.
     const compactBanner = W < 680;
