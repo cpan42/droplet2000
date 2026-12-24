@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { createWorld } from '../src/core/world.js';
+import { BattleRenderer } from '../src/render/renderer.js';
+import { Camera2D } from '../src/render/camera.js';
+import { FXSystem } from '../src/render/fx.js';
 import { createFrameQuality } from '../src/render/frameQuality.js';
 
 function run(native = 2) {
@@ -66,3 +70,59 @@ assert.equal(interrupted.reports[0].slow, 0);
 assert.deepEqual(interrupted.changes, []);
 assert.equal(run().finish(), undefined);
 console.log('Adaptive resolution and performance samples passed');
+
+// Check work per frame without relying on wall-clock timings on CI machines.
+// Construct before installing the canvas stub to skip ship sprite generation.
+const renderer = new BattleRenderer();
+const world = createWorld({ seed: 'REG-GLOW', playerSide: 'droplet' });
+const camera = new Camera2D();
+const fx = new FXSystem();
+const stack = [], tiles = [], draws = [];
+const ctx = new Proxy({
+  globalAlpha: 1, imageSmoothingEnabled: true,
+  save() { stack.push([this.globalAlpha, this.imageSmoothingEnabled]); },
+  restore() { [this.globalAlpha, this.imageSmoothingEnabled] = stack.pop(); },
+  createRadialGradient() { return { addColorStop() {} }; },
+  createLinearGradient() { return { addColorStop() {} }; },
+  measureText() { return { width: 10 }; },
+  drawImage(tile, x, y, width) { draws.push([tile, this.globalAlpha, width]); },
+}, { get: (obj, key) => obj[key] ?? (() => {}) });
+function renderFrame() {
+  draws.length = 0;
+  renderer.render(ctx, world, camera, fx, {}, { t: key => key });
+  assert.equal(stack.length, 0);
+  assert.equal(ctx.imageSmoothingEnabled, true);
+  assert.equal(ctx.globalAlpha, 1);
+}
+globalThis.document = { createElement() {
+  const tile = { getContext: () => ctx };
+  tiles.push(tile);
+  return tile;
+} };
+try {
+  camera.resize(1200, 750);
+  camera.resetForWorld(world);
+  world.debrisClouds = Array.from({ length: 160 }, (_, i) => Object.freeze({
+    x: i, y: i, r: 100, age: i / 4, alpha: 0.7, ignitedTimer: i === 0 ? 0.5 : 0,
+  }));
+  renderFrame();
+  assert.equal(draws.length, 162);
+  assert.equal(tiles.length, 12);
+  assert.ok(tiles.reduce((area, c) => area + c.width * c.height, 0) <= 458752);
+  assert.notEqual(draws[1][0], draws[2][0]);
+  assert.equal(draws[1][1], 0.5);
+  assert.ok(Math.abs(draws[1][2] - 220) < 1e-6);
+  assert.deepEqual(draws[2].slice(1), [0.7, 200]);
+  const cloud = draws[1][0];
+  renderFrame();
+  assert.equal(tiles.length, 12);
+  camera.resize(390, 844);
+  renderFrame();
+  assert.equal(tiles.length, 14);
+  assert.equal(draws[1][0], cloud);
+  renderFrame();
+  assert.equal(tiles.length, 14);
+} finally {
+  delete globalThis.document;
+}
+console.log('Bounded gradient cache, ignition and resize passed');

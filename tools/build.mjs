@@ -121,7 +121,7 @@ const privateProperties = new RegExp('^(?:' + [
   'obView|tutTab|tutSide|syncAudio|hudBottomPad|fullFleet|lastDropletAngle|pipPitch|isTouch|panning',
   'lockedDrag|noiseBuffer|lastX|lastY|returnScreen|reqSeq|errorMsg|serverOffsetMs|toastTimer|explainFull|skillFailed',
   '_draw(?:BreakoutBox|BreakoutSpacing|KillBox|MacroMirrorDroplet|Minimap|OpticalPiP|PipRealWorld|QueuedKillBox|ThreatPointers)',
-  '_getShipSprite|_initShipSprites|_initStars|_recomputeBounds|_prevSkillReady',
+  '_getShipSprite|_initShipSprites|skyTile|edgeTile|skyRadius|edgeRadius|cloudTiles|_recomputeBounds|_prevSkillReady',
   // Private callbacks passed directly between the UI factories and main.
   'onLessonCameraMove|learnCamera|guideFeedback|tapSelection|dragBox|updateArrivalClock|trySkill',
   'buildActionDock|updateHudDom|formatTelemetryText|copyShareShortUrl|shareReplayRecord|exportReplayFile',
