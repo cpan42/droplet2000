@@ -59,11 +59,26 @@ for (const file of fs.readdirSync(srcDir, { recursive: true })) {
 const messages = path.join(srcDir, 'core/i18n.js');
 const references = orderedFiles.filter(file => file !== messages)
   .map(file => fs.readFileSync(file, 'utf8')).join('\n') + fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8');
+// Match literal keys, including either branch of a simple conditional.
+// Leave conditions, argument lists and every non-translation use untouched.
 const literalKey = /\.t\((['"])(\w+)\1(?=[,)])/g;
-const otherWords = new Set(references.replace(literalKey, '').match(/\w+/g));
+const choice = /(\.t\([\w.]+(?:\(\w+\)| (?:===|!==|<|>) (?:'\w+'|\d+))? \? )'(\w+)' : '(\w+)'(?=[,)])/g;
+function mapLiteralKeys(code, map) {
+  return code.replace(choice, (_, prefix, yes, no) => prefix + map(yes, "'") + ' : ' + map(no, "'"))
+    .replace(literalKey, (_, quote, key) => '.t(' + map(key, quote));
+}
+assert.equal(mapLiteralKeys("t.t(side === 'fleet' ? 'leftKey' : 'rightKey', { n })", key => key === 'leftKey' ? '0' : '1'),
+  "t.t(side === 'fleet' ? 0 : 1, { n })");
+const dynamic = "t.t(prefix + side), t.t(flag ? 'leftKey' : variable), use('rightKey')";
+assert.equal(mapLiteralKeys(dynamic, () => '0'), dynamic);
+const literals = new Set();
+const otherWords = new Set(mapLiteralKeys(references, key => {
+  literals.add(key);
+  return '';
+}).match(/\w+/g));
 const keys = new Map();
-for (const [, , key] of references.matchAll(literalKey)) {
-  if (key.length < 6 || keys.has(key) || otherWords.has(key) || /^(?:phase|breakoutGrade)|Short$/.test(key)) continue;
+for (const key of literals) {
+  if (key.length < 6 || otherWords.has(key) || /^(?:phase|breakoutGrade)|Short$/.test(key)) continue;
   const alias = String(keys.size);
   assert.ok(Object.hasOwn(I18N.zh, key) && !Object.hasOwn(I18N.zh, alias));
   keys.set(key, alias);
@@ -142,7 +157,7 @@ const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);
   let code = fs.readFileSync(abs, 'utf8');
   if (abs === messages) code = packMessages(code);
-  else code = code.replace(literalKey, (call, quote, key) => keys.has(key) ? `.t(${keys.get(key)}` : call);
+  else code = mapLiteralKeys(code, (key, quote) => keys.get(key) ?? quote + key + quote);
   // In the flat bundle, ship states are integer constants everywhere.
   code = code.replace(/\bShipState\.(\w+)/g, (_, name) => {
     assert.ok(Number.isInteger(ShipState[name]));

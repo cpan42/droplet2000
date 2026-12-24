@@ -18,7 +18,7 @@
 
 import { ENGINE_VER, readBoundedJson, isValidSide, utcDateKey } from './validate.js';
 import { timelineCountry, timelineStatement } from './timeline.js';
-import { normalizeSource } from '../src/core/attribution.js';
+import { externalSite, normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
@@ -207,6 +207,25 @@ function buildMinuteUpsertStmt(db, bucketMin, metric, cnt = 1) {
     .bind(bucketMin, cleanStr(metric, 48), Math.max(0, Math.round(cleanNum(cnt))));
 }
 
+// Admit a domain in the same write that counts it. Any stage can arrive
+// first. The following minute write in the D1 batch requires admission.
+function siteRollup(db, day, bucket, r) {
+  const { dim, stage } = r;
+  return [
+    db.prepare(`INSERT INTO metrics_daily (day, metric, dim, cnt, sum1, sum2)
+      SELECT ?, 'ref_domain', ?, ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM metrics_daily WHERE day=? AND metric='ref_domain' AND dim=?)
+         OR (SELECT COUNT(*) FROM metrics_daily WHERE day=? AND metric='ref_domain') < 32
+      ON CONFLICT(day, metric, dim) DO UPDATE SET
+        cnt=cnt+excluded.cnt, sum1=sum1+excluded.sum1, sum2=sum2+excluded.sum2`)
+      .bind(day, dim, +(stage === 'h'), +(stage === 's'), +(stage === 'e'), day, dim, day),
+    db.prepare(`INSERT INTO metrics_minute (bucket_min, metric, cnt)
+      SELECT ?, ?, 1 WHERE EXISTS (SELECT 1 FROM metrics_daily WHERE day=? AND metric='ref_domain' AND dim=?)
+      ON CONFLICT(bucket_min, metric) DO UPDATE SET cnt=cnt+1`)
+      .bind(bucket, 'rd:' + stage + ':' + dim, day, dim),
+  ];
+}
+
 let nextRollupWarning = 0;
 
 export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
@@ -223,7 +242,7 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
   const bucketMin = Math.floor(nowMs / 60_000);
   const run = async () => {
     try {
-      const stmts = rows.map((r) =>
+      const stmts = rows.flatMap((r) => r.metric === 'ref_domain' ? siteRollup(db, day, bucketMin, r) :
         buildMetricUpsertStmt(db, day, r.metric, r.dim, r.cnt ?? 1, r.sum1 ?? 0, r.sum2 ?? 0, r.sum3 ?? 0)
       );
       const hotSeen = new Map();
@@ -410,7 +429,7 @@ const isMetricsBot = request => /(bot|crawler|spider|preview|facebookexternalhit
 
 // Activity stays in its event window. Group acquisition outcomes by landing minute
 // so a game ending after midnight counts toward the visit that started it.
-export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now(), cnt = 1) {
+export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now(), cnt = 1, site) {
   if (!visit || typeof visit !== 'object' || !stage) return;
   if (isMetricsBot(request)) return;
   const source = normalizeSource(visit);
@@ -419,7 +438,11 @@ export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.
   const dim = [stage, source, country, client].join(':');
   const landed = Number.isSafeInteger(visit.minute) ? visit.minute * 60_000 : nowMs;
   const at = landed <= nowMs && landed > nowMs - 86_400_000 ? landed : nowMs;
-  enqueueMetricsRollup(env, ctx, [{ metric: 'acquisition', dim, cnt }], at);
+  const rows = [{ metric: 'acquisition', dim, cnt }];
+  if (source === 'external' && site && /^(?:f[nru]xh|f[nru][df][se])$/.test(stage) && externalSite(site) === site) {
+    rows.push({ metric: 'ref_domain', dim: site, stage: stage[3] });
+  }
+  enqueueMetricsRollup(env, ctx, rows, at);
 }
 
 // POST /api/metrics — anonymous gameplay lifecycle beacon (online droplet2000.com only)
@@ -623,7 +646,7 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
       return false;
     }
     const faction = b.stage === 'home' ? 'x' : side[0];
-    recordAcquisition(request, env, ctx, 'f' + cohort + faction + stage, b.visit, nowMs);
+    recordAcquisition(request, env, ctx, 'f' + cohort + faction + stage, b.visit, nowMs, 1, b.site);
     if (build && b.stage === 'start') recordAcquisition(request, env, ctx, 'f' + cohort + faction + 'y', b.visit, nowMs);
     if (build && ['start','engaged'].includes(b.stage)) {
       record(['build:' + build + ':' + b.stage], at(b.visit.minute));

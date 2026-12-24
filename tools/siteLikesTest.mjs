@@ -132,6 +132,33 @@ for (const source of ['youtube', 'x']) {
     assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute, 'aq:' + dim).cnt, 1);
   }
 }
+// Keep the category even when a site is invalid, missing or over quota.
+const fromSite = (site,stage='home',source='external') =>
+  ({ ...first, visit:{...visit,source}, stage, site });
+for (const site of [undefined,'foo.com/?q','local','127.0.0.1','droplet2000.com','t.co','tenant.some.org','a'.repeat(40)+'.org']) {
+  await metric(fromSite(site));
+}
+for (const headers of [{DNT:'1'},{'Sec-GPC':'1'},{'User-Agent':'redditbot'}]) await metric(fromSite('hidden.org'), headers);
+await metric(fromSite('hidden.org','home','reddit'));
+await metric(fromSite('hidden.org','finish'));
+await metric({ event:'batch',items:[fromSite('hidden.org'), {event:'bad'}] });
+await Promise.all(pending);
+const sites = () => sql.prepare("SELECT dim,cnt,sum1,sum2 FROM metrics_daily WHERE metric='ref_domain' ORDER BY dim").all();
+assert.equal(sites().length,0);
+const homeCount = () => sql.prepare("SELECT SUM(cnt) AS n FROM metrics_daily WHERE metric='acquisition' AND dim LIKE 'fnxh:external:%'").get().n;
+const base = homeCount();
+for (let i=0; i<33; i+=6) {
+  await metric({ event:'batch',items:Array.from({length:Math.min(6,33-i)},(_,k)=>fromSite('blog'+(k+i)+'.org')) });
+}
+await metric({ event:'batch', items:['engaged','start','home'].map(stage=>fromSite('blog0.org',stage)) });
+await Promise.all(pending);
+assert.equal(homeCount(),base+34);
+assert.equal(sites().length,32);
+assert.deepEqual({...sites()[0]},{dim:'blog0.org',cnt:2,sum1:1,sum2:1});
+const domainRows = sql.prepare("SELECT metric,cnt FROM metrics_minute WHERE bucket_min=? AND metric GLOB 'rd:*'").all(visit.minute);
+assert.equal(domainRows.length,34);
+assert.ok(!domainRows.some(r=>r.metric.endsWith('blog32.org')));
+for (const key of ['h','s','e']) assert.equal(domainRows.find(r=>r.metric==='rd:'+key+':blog0.org').cnt,key==='h'?2:1);
 console.log('PASS Worker acquisition: both tiers, X and YouTube visits and commands, cohort day, direct counts, confirmed likes and opt-outs');
 
 const youtube = { ...visit, source: 'youtube' };
