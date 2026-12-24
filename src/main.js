@@ -636,7 +636,7 @@ function guideFeedback({ key, vars }) {
   } else showToast(t.t(key, vars));
 }
 
-function trySkill(code) {
+function trySkill(code, source) {
   if (app.screen !== 'playing' || app.replayPlayer.active) return;
   if (app.obActive) {
     if (app.obMode !== 'practice') return;
@@ -645,7 +645,7 @@ function trySkill(code) {
     return;
   }
   if (dispatchPlayerAction(app.world, app.recorder, code)) {
-    orderMetric('skill', code);
+    orderMetric('skill', code, source);
     acquisition.first.skill();
     if (app.guide?.mark) app.guide.usedSkill = true;
     if (app.guide?.skillError) {
@@ -655,7 +655,7 @@ function trySkill(code) {
   } else {
     audio.rejected();
     const error = skillFailure(app.world, code);
-    if (match) timeline.record('skill_failed', app.world.tick, code, error.key);
+    if (match) timeline.skillFailed(app.world.tick, code, error.key, source);
     guideFeedback(error);
     if (app.guide) app.guide.skillError = true;
   }
@@ -1576,11 +1576,13 @@ window.addEventListener('keydown', (e) => {
   }
 
   const human = app.playerSide === 'fleet';
-  if (e.code === 'KeyQ') trySkill(human ? 'H' : 'S');
-  else if (e.code === 'KeyE') trySkill(human ? 'R' : 'F');
+  // Keep repeat dispatch intact. Only the optional timeline distinguishes its origin.
+  const source = e.repeat ? 'repeat' : 'keyboard';
+  if (e.code === 'KeyQ') trySkill(human ? 'H' : 'S', source);
+  else if (e.code === 'KeyE') trySkill(human ? 'R' : 'F', source);
   else if (e.code === 'Space') {
     e.preventDefault();
-    trySkill(human ? 'Z' : 'D');
+    trySkill(human ? 'Z' : 'D', source);
   }
 });
 
@@ -2819,9 +2821,9 @@ function sampleMatch(data) {
     timeline.record('downscale', tick, +from, +to);
   }
 }
-function orderMetric(kind, code) {
+function orderMetric(kind, code, source) {
   if (!match) return;
-  if (kind === 'skill') timeline.record(code, app.world.tick);
+  if (kind === 'skill') timeline.record(code, app.world.tick, source);
   else timeline.selection(app.world, kind, code);
   acquisition.first.command(app.world, kind, code);
   if (kind === 'skill') match.skills.add(code);

@@ -112,3 +112,55 @@ assert.equal(page.trace.rows[0][2], 'visit');
 assert.equal(page.event, 'title_view');
 timeline.stop();
 console.log('PASS edge marker, delayed first visibility and aggregate fallback');
+
+// A mixed one-second burst is compact, even when different keys alternate.
+const clock = globalThis.performance;
+let ms = 0;
+globalThis.performance = { now: () => ms };
+try {
+  timeline.enable(visit);
+  timeline.start('fleet', 'custom');
+  const fail = (code, source, reason = 'guideCooldown') =>
+    timeline.skillFailed(Math.floor(ms * .06), code, reason, source);
+  for (ms = 0; ms < 1000; ms += 100) {
+    fail('H', 'keyboard');
+    fail('Z', 'repeat');
+    fail('R', 'pointer', 'guideEnergy');
+  }
+  fail('H', 'keyboard');
+  fail('H', 'repeat');
+  fail('H', 'repeat', 'guideEnergy');
+  timeline.record('H', 60, 'repeat');
+  fail('H', 'repeat');
+  flushMetrics();
+  const first = (await sent.pop()).trace;
+  assert.deepEqual(first.rows.slice(2,5).map(r => r.slice(4)), [
+    ['H','guideCooldown','keyboard',[10,1023]],
+    ['Z','guideCooldown','repeat',[10,1023]],
+    ['R','guideEnergy','pointer',[10,1023]],
+  ]);
+  assert.equal(first.rows.length, 10);
+  assert.deepEqual(first.rows[8].slice(2), ['H',60,'repeat']);
+  assert.deepEqual(first.rows[9].slice(6), ['repeat',[1,1]]);
+  fail('H', 'repeat');
+  ms += 300;
+  fail('H', 'repeat');
+  timeline.record('restart', 78);
+  timeline.start('fleet', 'custom');
+  for (let i = 0; i < 256; i++) fail('H', 'repeat');
+  flushMetrics();
+  const second = (await sent.pop()).trace;
+  assert.equal(second.seq, 11);
+  assert.deepEqual(second.rows[0][7], [2,9]);
+  assert.notEqual(second.rows[0][1], second.rows[3][1]);
+  assert.deepEqual(second.rows.slice(3).map(r => r[7]), [[255,1],[1,1]]);
+  fail('H', 'repeat');
+  navigator.doNotTrack = '1';
+  flushMetrics();
+  assert.equal(sent.length,0);
+  delete navigator.doNotTrack;
+} finally {
+  timeline.stop();
+  globalThis.performance = clock;
+}
+console.log('PASS skill input sources, failure grouping, boundaries, counts and privacy');

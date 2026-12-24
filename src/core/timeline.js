@@ -12,15 +12,36 @@ export function createTimeline(allowed, flush) {
     if (sid && !allowed()) stop();
     return !!sid;
   }
+  const elapsed = () => Math.floor((performance.now() - origin) / 100);
   function record(kind, tick = 0, ...fields) {
-    if (!enabled()) return;
-    rows.push([Math.floor((performance.now() - origin) / 100), mid, kind, tick, ...fields]);
+    if (enabled()) append(elapsed(), kind, tick, ...fields);
+  }
+  function append(time, kind, tick, ...fields) {
+    rows.push([time, mid, kind, tick, ...fields]);
     if (kind === 'quit' || kind === 'restart' || kind === 'report') mid = null;
     if (rows.length === 1) timer = setTimeout(flush, 10000);
     if (rows.length >= 24) flush();
   }
   return {
     stop, record,
+    // Combine even interleaved keys in the same page second. Any other
+    // event (especially a cast), batch or match boundary ends the group.
+    // [attempts, occupied tenths relative to the first failure] keeps
+    // coarse overlaps and the last failure time without a per-key log.
+    skillFailed(tick, code, reason, source) {
+      if (!mid || !enabled()) return;
+      const now = elapsed();
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const [time, id, kind, , key, why, input, group] = rows[i];
+        if (kind !== 'skill_failed' || id !== mid || Math.floor(time / 10) !== Math.floor(now / 10)) break;
+        if (key !== code || why !== reason || input !== source) continue;
+        if (group[0] >= 255) break;
+        group[0]++;
+        group[1] |= 1 << (now - time);
+        return;
+      }
+      append(now, 'skill_failed', tick, code, reason, source, [1, 1]);
+    },
     // Read committed selections only. Never run the route solver for telemetry.
     selection(world, kind, code) {
       if (!mid || !enabled()) return;
