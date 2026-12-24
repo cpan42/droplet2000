@@ -176,6 +176,43 @@ assert.deepEqual(quit.map(e => e.stage), ['home','start','quit']);
 assert(quit.every(e => e.cohort === 'unknown'));
 console.log('PASS first-match lifecycle: progress, retry, quit, return, one-off copies, privacy and blocked storage');
 
+// A visible page can keep playing after an idle first match or early restart.
+// Successful orders count once per level, and never span a restart.
+const issue = (page, tick) => {
+  page.first.command({ tick }, 'skill', 'Q');
+  page.first.action();
+};
+const page = firstVisit();
+page.start('fleet');
+issue(page, 1500);
+issue(page, 3299);
+assert.deepEqual((await stages()).map(e => e.stage), ['home','start','active']);
+issue(page, 3300);
+issue(page, 3600);
+page.finish();
+page.start('droplet');
+issue(page, 0);
+page.start('droplet');
+issue(page, 60);
+const qualified = await stages();
+assert.deepEqual(qualified.map(e => e.stage), ['span','finish','engaged','overlap','again','multi']);
+assert(qualified.every(e => e.side === 'fleet'));
+const switched = firstVisit();
+switched.start('droplet');
+switched.start('fleet');
+issue(switched, 3000);
+switched.start('fleet');
+issue(switched, 1);
+assert.deepEqual((await stages()).map(e => e.stage), ['home','start','restart','late','span','multi']);
+const short = firstVisit();
+short.start('droplet');
+issue(short, 30);
+short.finish();
+short.start('fleet');
+issue(short, 150);
+assert.deepEqual((await stages()).map(e => e.stage), ['home','start','active','finish','engaged','again','multi']);
+console.log('PASS page engagement: sustained orders, active finish overlap and multiple commanded matches');
+
 // Visibility and resume must move one visit, even if both mobile lifecycle events fire.
 const { observeVisit } = await import('../src/core/journey.js');
 let ms = 0;

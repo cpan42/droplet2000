@@ -1550,6 +1550,24 @@ async function runTests() {
     }
     assert.ok(!perfHot.some(r => /^j:perf:m:(base|slow)/.test(r.metric)));
 
+    assert.ok(!perfHot.some(r => r.metric.startsWith('j:render:')));
+    for (const build of ['bad-build', '6591cfea']) {
+      assert.equal((await submit({ event: 'batch', build, items: [quality,
+        { ...quality, minute: undefined, mobile: true, fps: 4, mp: 0, slow: 0 },
+      ] })).status, 204);
+    }
+    await Promise.all(perfWrites);
+    const tagged = [...perfDB._metricsMinute.values()].filter(r => r.metric.startsWith('j:render:'));
+    assert.equal(tagged.length, 5);
+    for (const [key, cnt] of Object.entries({ 'd:3:open1': 1, 'd:3:frames': 80, 'd:3:slow': 30,
+      'm:0:play4': 1, 'm:0:frames': 80 })) {
+      const dim = 'render:6591cfea:' + key;
+      const sample = tagged.find(r => r.metric === 'j:' + dim);
+      assert.equal(sample?.cnt, cnt, key);
+      if (key.startsWith('d:')) assert.equal(sample.bucket_min, baseline.minute);
+      assert.ok([...perfDB._metricsDaily.values()].some(r => r.dim === dim && r.cnt === cnt));
+    }
+
     for (const key of ['box:d:shown','box:f:pan','box:f:under10','perf:d:drop:2:3']) {
       assert.equal((await submit({event:'journey', key, minute:baseline.minute})).status,204);
       await Promise.all(perfWrites);

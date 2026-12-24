@@ -120,6 +120,7 @@ const privateProperties = new RegExp('^(?:' + [
   'selection|shareAttempt|shareOrDownloadImage|createAudioContext|applyTransform',
   'obView|tutTab|tutSide|syncAudio|hudBottomPad|fullFleet|lastDropletAngle|pipPitch|isTouch|panning',
   'lockedDrag|noiseBuffer|lastX|lastY|returnScreen|reqSeq|errorMsg|serverOffsetMs|toastTimer|explainFull|skillFailed',
+  'lastActionText|reducedFx|refreshFates|showSignal|acquisition|setLang|startX|startY|nextBox|dragKey|zoomBy|copyText|centerY|shakeX|shakeY|tracers|embers',
   '_draw(?:BreakoutBox|BreakoutSpacing|KillBox|MacroMirrorDroplet|Minimap|OpticalPiP|PipRealWorld|QueuedKillBox|ThreatPointers)',
   '_getShipSprite|_initShipSprites|skyTile|edgeTile|skyRadius|edgeRadius|cloudTiles|_recomputeBounds|_prevSkillReady',
   // Private callbacks passed directly between the UI factories and main.
@@ -131,6 +132,11 @@ const privateProperties = new RegExp('^(?:' + [
   'openDailyModal|closeDailyModal|trackUiAction|startNewMatch|syncArenaHonor',
   'hitTestMinimap|minimapScreenToWorld|getActiveFireballCount|spawnHaloRing|risingArpeggio|updateZoom',
 ].join('|') + ')$');
+
+// HTML data attributes keep their public names after JavaScript minification.
+for (const [, key] of references.matchAll(/\.dataset\??\.(\w+)/g)) {
+  assert.ok(!privateProperties.test(key), 'Cannot rename dataset.' + key);
+}
 
 const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);

@@ -7,6 +7,9 @@ export function createFirstMatch(store, current) {
   const key = 'dd_started_v1';
   let depth, cohort, side, state = 'idle';
   const seen = new Set();
+  // Only this timestamp resets on a restart. The page keeps the first faction
+  // and reports each threshold once, including across side changes.
+  let firstOrder;
 
   function emit(payload) {
     const visit = current();
@@ -25,7 +28,19 @@ export function createFirstMatch(store, current) {
   }
 
   return {
-    command(world, kind, code) { depth?.command(world, kind, code); },
+    command(world, kind, code) {
+      depth?.command(world, kind, code);
+      if (!side || seen.has('multi')) return;
+      if (firstOrder === undefined) {
+        firstOrder = world.tick;
+        if (state === 'later') {
+          if (seen.has('active') || seen.has('late')) {
+            if (!seen.has('engaged')) mark('span');
+            mark('multi');
+          } else mark('late');
+        }
+      } else if (world.tick - firstOrder >= 1800 && !seen.has('engaged')) mark('span');
+    },
     open() {
       if (!current() || cohort) return;
       const played = store.getStorage(key, false) === true;
@@ -35,6 +50,7 @@ export function createFirstMatch(store, current) {
     },
     start(faction) {
       if (!current() || !cohort) return;
+      firstOrder = undefined;
       if (state !== 'idle') {
         if (state === 'playing') { close(); mark('restart'); }
         if (state === 'finished') mark('again');
@@ -76,7 +92,10 @@ export function createFirstMatch(store, current) {
       close();
       state = 'finished';
       mark('finish');
-      if (seen.has('active')) mark('engaged');
+      if (seen.has('active')) {
+        mark('engaged');
+        if (seen.has('span')) mark('overlap');
+      }
     },
     // Capture eligibility on click, before awaiting the clipboard or Worker.
     shareAttempt() {
