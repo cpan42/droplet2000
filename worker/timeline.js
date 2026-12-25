@@ -1,22 +1,35 @@
 import { normalizeSource } from '../src/core/attribution.js';
 
-// Only the trusted edge country can enable a page. Empty configuration,
-// missing geolocation, bots and privacy signals always fail closed.
+// Only trusted edge signals can identify EU visits. Unknown locations use
+// the same learning default as non-EU visits, independently of timelines.
+const euCountries = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '));
+
+function privacyBlocked(request) {
+  return request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1' ||
+    /bot|crawler|spider|preview/i.test(request.headers.get('User-Agent') || '');
+}
+
 export function timelineCountry(request, env) {
   const country = request.cf?.country;
   if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country) || country === 'XX' ||
-      request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1' ||
-      /bot|crawler|spider|preview/i.test(request.headers.get('User-Agent') || '')) return '';
+      privacyBlocked(request)) return '';
   return String(env.TIMELINE_COUNTRIES || '').split(',').some(c => c.trim() === country) ? country : '';
 }
 
-export function timelinePage(request, env, response) {
+export function timelinePage(request, env, response, includeTimeline = true) {
   if (request.method !== 'GET' || response.status !== 200 ||
-      !response.headers.get('Content-Type')?.startsWith('text/html') ||
-      !timelineCountry(request, env)) return response;
-  // Stream the flag into this response only, leaving the CSP-hashed script intact.
+      !response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+  const timeline = includeTimeline && timelineCountry(request, env);
+  const { country, isEUCountry } = request.cf || {};
+  const ask = euCountries.has(country) ||
+    isEUCountry === '1' || isEUCountry === true || isEUCountry === 1;
+  const policy = privacyBlocked(request) ? 'off' : ask ? 'ask' : 'auto';
+  // Only expose the policy, never the country. Do not cache a regional decision.
   const page = new HTMLRewriter().on('html', {
-    element(node) { node.setAttribute('data-timeline', ''); },
+    element(node) {
+      if (timeline) node.setAttribute('data-timeline', '');
+      node.setAttribute('data-learning', policy);
+    },
   }).transform(response);
   page.headers.set('Cache-Control', 'private, no-store');
   page.headers.delete('ETag');

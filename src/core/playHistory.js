@@ -1,15 +1,28 @@
-// The presence of a valid local counter is the opt-in. Never import career,
+// Only v1 counters indicate explicit consent. Never import career,
 // arena, training or first-guide records, or send a counter, date or ID.
 export const playHistoryKey = 'dd_play_history_v1';
+// Keep automatic counters separate so an ask-only page never reads them.
+const autoKey = 'dd_play_auto_v1';
+const emptyHistory = () => ({ starts:0, days:0, last:0, streak:0, sides:0, flags:0 });
 const historyBand = (n, cuts) => cuts.filter(c => n >= c).length;
 const experienceBand = n => historyBand(n, [1, 3, 10, 30]);
 const firstGoals = ['drag','skill','trio','triple','finish','high','sss','both'];
 
-export function createPlayHistory(store, allowed, send, discard, now = Date.now) {
+export function createPlayHistory(store, allowed, send, discard, now = Date.now,
+    policy = globalThis.document?.documentElement?.dataset?.learning) {
   let page, game, reportedDays = false;
+  let key = playHistoryKey, disabled = false;
+  const blocked = () => policy === 'off' || !allowed();
+  const automatic = policy === 'auto';
+  const undecided = () => !blocked() && !disabled && store.getStorage(playHistoryKey) == null;
+  const firstAuto = automatic && undecided() && store.getStorage(autoKey) == null;
+  if (firstAuto) store.setStorage(autoKey, emptyHistory());
+
   function read() {
-    if (!allowed()) return;
-    const h = store.getStorage(playHistoryKey);
+    if (blocked() || disabled) return;
+    const choice = store.getStorage(playHistoryKey);
+    key = choice == null && automatic ? autoKey : playHistoryKey;
+    const h = key === autoKey ? store.getStorage(autoKey) : choice;
     if (h && [h.starts,h.days,h.last,h.streak,h.sides,h.flags].every(n => Number.isSafeInteger(n) && n >= 0) &&
         h.streak <= h.days && h.days <= h.starts && h.sides <= 3 && h.flags < 256) return h;
   }
@@ -28,20 +41,29 @@ export function createPlayHistory(store, allowed, send, discard, now = Date.now)
     const bit = 1 << firstGoals.indexOf(goal);
     if (!(h.flags & bit)) {
       h.flags |= bit;
-      if (!store.setStorage(playHistoryKey, h)) return stop();
+      if (!store.setStorage(key, h)) return stop();
       report('first:' + goal + ':' + game.band, game.minute);
     }
     if (goal !== 'both') report(game.prefix + goal, game.minute);
   }
   return {
+    blocked,
+    notice() {
+      if (undecided()) return automatic ? firstAuto && read() && 'auto' : 'ask';
+    },
     enabled: () => !!read(),
     sync() { if (!read()) stop(); },
     set(on) {
       if (!on) {
         stop();
-        store.removeStorage(playHistoryKey);
-      } else if (allowed() && !read()) {
-        store.setStorage(playHistoryKey, { starts:0, days:0, last:0, streak:0, sides:0, flags:0 });
+        // Persist a refusal across reloads and region changes. Even when
+        // storage becomes unavailable, suppress this document immediately.
+        disabled = !store.setStorage(playHistoryKey, false);
+        if (disabled) store.removeStorage(playHistoryKey);
+        store.removeStorage(autoKey);
+      } else if (!blocked() && !read() && store.setStorage(playHistoryKey, emptyHistory())) {
+        disabled = false;
+        store.removeStorage(autoKey);
       }
     },
     // Capture only at an actual arrival. Enabling during play is not a new visit.
@@ -73,7 +95,7 @@ export function createPlayHistory(store, allowed, send, discard, now = Date.now)
         h.streak = gap === 1 ? h.streak + 1 : 1;
       }
       h.sides |= side === 'droplet' ? 1 : 2;
-      if (!store.setStorage(playHistoryKey, h)) return stop();
+      if (!store.setStorage(key, h)) return stop();
       game = { minute, band, prefix:'m:' + side[0] + ':' + band + ':', seen:new Set(), active:false };
       report(game.prefix + 'start', minute);
       if (!reportedDays) {
@@ -110,16 +132,43 @@ export function createPlayHistory(store, allowed, send, discard, now = Date.now)
   };
 }
 
-export function bindPlayHistory(playHistory, $, blocked) {
-  const opt = $('history-opt');
+export function bindPlayHistory(playHistory, $) {
+  const opt = $('history-opt'), notice = $('history-choice');
+  const yes = $('history-yes'), no = $('history-no');
+  const auto = playHistory.notice() === 'auto';
+  let dismissed = false;
   function syncHistory() {
     playHistory.sync();
     opt.checked = playHistory.enabled();
-    opt.disabled = blocked();
+    opt.disabled = playHistory.blocked();
+    notice.hidden = dismissed || !playHistory.notice();
+  }
+  function choose(on) {
+    playHistory.set(on);
+    syncHistory();
   }
   $('history-pref').hidden = false;
-  opt.addEventListener('change', () => { playHistory.set(opt.checked); syncHistory(); });
-  window.addEventListener('storage', e => { if (!e.key || e.key === playHistoryKey) syncHistory(); });
+  opt.addEventListener('change', () => choose(opt.checked));
+  no.addEventListener('click', () => choose(false));
+  yes.addEventListener('click', () => {
+    if (auto) {
+      dismissed = true; // Dismissing a notice is never explicit consent.
+      syncHistory();
+    } else choose(true);
+  });
+  $('history-details').addEventListener('click', () => $('btn-mix').click());
+  window.addEventListener('storage', e => {
+    if (!e.key || e.key === playHistoryKey || e.key === autoKey) syncHistory();
+  });
   window.addEventListener('pageshow', syncHistory);
   syncHistory();
+  return lang => {
+    const en = lang === 'en';
+    $('history-prompt').textContent = auto
+      ? (en ? 'Learning stats are on to help improve training.' : '已开启成长统计，用于改进教学。')
+      : (en ? 'Store play stats locally and share grouped results to improve training?' : '允许本机记录游玩数据并分享分组统计，改进教学吗？');
+    $('history-details').textContent = en ? 'Settings' : '设置';
+    no.textContent = auto ? (en ? 'Turn off' : '关闭') : (en ? 'Decline' : '不同意');
+    yes.textContent = auto ? (en ? 'Dismiss' : '知道了') : (en ? 'Allow' : '同意');
+  };
 }

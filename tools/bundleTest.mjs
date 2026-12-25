@@ -17,7 +17,10 @@ for (const key of ['--safe-top', '--droplet-ink', '--fleet-ink', '--bar', '--met
 
 // Match each static class to the same element before and after packing.
 // Scripted classes and IDs must retain their public names.
-const template = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8');
+// Both standalone targets omit the website-only learning notice and storage.
+assert.doesNotMatch(page, /history-choice|dd_play_(?:auto|history)_v1/);
+const template = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+  .replace(/<aside id="history-choice"[\s\S]*?<\/aside>/, '');
 const markup = page.split('<body>')[1].split('<script>')[0];
 const tokens = html => [...html.matchAll(/ class="([^"]+)"/g)].flatMap(m => m[1].split(' '));
 const original = tokens(template);
