@@ -1256,7 +1256,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 
 /* Cold Stillness obsidian guidance panels (harmonized with main HUD & 5-state skill dock). */
-#first-guide, .live-guide-bar, .ob-live-card {
+#hunt-notice, #first-guide, .live-guide-bar, .ob-live-card {
   --guide-accent: var(--side-ink);
   --guide-accent-soft: color-mix(in srgb, var(--side-ink) 12%, transparent);
   --guide-accent-line: color-mix(in srgb, var(--side-ink) 42%, transparent);
@@ -1296,7 +1296,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   border-color: rgba(232, 229, 222, 0.42);
 }
 /* Keep the gesture visible through the guide. Only Skip receives input. */
-#first-guide {
+#hunt-notice, #first-guide {
   position: fixed;
   top: calc(50px + var(--safe-top));
   left: 50%;
@@ -1329,6 +1329,27 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   padding: 0 12px;
 }
 #btn-guide-skip:hover { color: var(--mirror); }
+/* Lock confirmation occupies the space vacated by the opening guide. */
+#hunt-notice {
+  padding: 7px 13px;
+  font: 600 clamp(13px, 1.2vw, 16px)/1.4 var(--sans);
+  pointer-events: none;
+}
+#hunt-notice[data-grade="S"] { --guide-accent: #ffdb88; }
+#hunt-notice b {
+  color: var(--guide-accent);
+  font: bold 20px var(--mono);
+  padding: 1px 6px;
+  border: 1px solid;
+  text-shadow: 0 0 10px currentColor;
+}
+#hunt-notice strong { color: var(--guide-accent); }
+#hunt-notice strong:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) #hunt-notice b { animation: lock-on .32s ease-out; }
+}
+@keyframes lock-on { from { transform: scale(1.4); opacity: .4; } }
+
 #camera-hint {
   position: absolute;
   right: 16px;
@@ -1504,21 +1525,21 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
 }
 :root.reduce-motion #first-guide-demo i { animation: none; }
 @media (max-width: 1100px) {
-  #hud.guiding .hud-telemetry { top: calc(150px + var(--safe-top)); }
+  #hud.guiding .hud-telemetry, #hunt-notice:not(.hidden) ~ .hud-telemetry { top: calc(150px + var(--safe-top)); }
 }
 @media (max-width: 779px) {
-  #hud.guiding #pip-controls:has(#btn-pip-mode.hidden) { transform: translateY(78px); }
+  #hud:is(.guiding,:has(> #hunt-notice:not(.hidden))) #pip-controls:has(#btn-pip-mode.hidden) { transform: translateY(78px); }
 }
 @media (max-width: 520px) {
   /* Keep the folded scope level with the minimap while the opening text is up. */
-  #hud.guiding #pip-controls:has(#btn-pip-mode.hidden) {
+  #hud:is(.guiding,:has(> #hunt-notice:not(.hidden))) #pip-controls:has(#btn-pip-mode.hidden) {
     top: auto !important;
     bottom: 106px;
     transform: none;
   }
 }
 @media (max-width: 760px) {
-  #first-guide { top: calc(70px + var(--safe-top)); }
+  #hunt-notice, #first-guide { top: calc(70px + var(--safe-top)); }
 }
 @media (max-width: 340px) {
   #first-guide-text { letter-spacing: normal; }

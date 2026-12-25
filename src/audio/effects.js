@@ -31,12 +31,14 @@ export class BattleEffects {
     this.impacts.jade(523.25 * 2 ** (step / 12));
   }
 
-  lock(grade) {
+  lock(grade, accent = false) {
+    // Bring the existing confirmation forward without layering extra voices.
+    const gain = accent ? 1.65 : 1;
     if (grade === 'S') {
-      this.cues.note(659.25, .09, .01, .16, .18);
-      this.cues.note(987.77, .09, .01, .16, .18, .045);
-    } else if ((grade === 'A' || grade === 'B' || grade === 'C') && this.allow('lock', .08)) {
-      this.cues.note(659.25, .052, .004, .075, .085);
+      this.cues.note(659.25, .09 * gain, .01, .16, .18);
+      this.cues.note(987.77, .09 * gain, .01, .16, .18, .045);
+    } else if ((grade === 'A' || grade === 'B' || grade === 'C') && (this.allow('lock', .08) || accent)) {
+      this.cues.note(659.25, .052 * gain, .004, .075, .085);
     }
   }
 
@@ -164,13 +166,13 @@ export class BattleEffects {
       i * .045, .0008, i === 2 ? 'triangle' : 'sine', 1.06));
   }
 
-  consume(world) {
+  consume(world, accentBox) {
     const fleet = world.playerSide === 'fleet';
     const b = this.cues;
     for (const ev of world.events) {
       switch (ev.type) {
         case 'box_assigned':
-          if (!fleet && !ev.isAuto) this.lock(ev.box.grade);
+          if (!fleet && !ev.isAuto) this.lock(ev.box.grade, ev.box === accentBox);
           break;
         case 'deep_sea_start':
           // AI wing orders have no box metadata and may arrive in waves.

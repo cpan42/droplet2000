@@ -198,7 +198,8 @@ export class FXSystem {
           this.spawnTracer(ev.x, ev.y, ev.x + Math.cos(a) * ev.r * 1.1, ev.y + Math.sin(a) * ev.r * 1.1, k % 2 === 0 ? '#d6b874' : '#d4573c', 3.0);
         }
       } else if (ev.type === 'energy_gain') {
-        this.spawnCallout(ev.x, ev.y - 30, `+${ev.amount} ϟ`, '#c9d0d4', 20);
+        const gain = ev.restored === undefined ? ev.amount : Math.round(ev.restored * 10) / 10;
+        if (gain > 0) this.spawnCallout(ev.x, ev.y - 30, `+${gain} ϟ`, '#c9d0d4', 20);
       } else if (ev.type === 'railgun_salvo') {
         for (let k = 0; k < 7; k++) {
           this.spawnTracer(

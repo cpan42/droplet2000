@@ -2676,12 +2676,12 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       } else {
         // Current Kill Box is completely cleared! Reward Propulsion Energy for high-grade player boxes!
         if (box && !box.isAuto && box.initialCount >= 8) {
-          if (box.grade === 'S') {
-            droplet.energy = Math.min(cfg.energyMax, droplet.energy + cfg.energyRewardSBox);
-            pushEvent(world, 'energy_gain', { x: droplet.x, y: droplet.y, amount: cfg.energyRewardSBox });
-          } else if (box.grade === 'A') {
-            droplet.energy = Math.min(cfg.energyMax, droplet.energy + cfg.energyRewardABox);
-            pushEvent(world, 'energy_gain', { x: droplet.x, y: droplet.y, amount: cfg.energyRewardABox });
+          if (box.grade === 'S' || box.grade === 'A') {
+            const amount = box.grade === 'S' ? cfg.energyRewardSBox : cfg.energyRewardABox;
+            const before = droplet.energy;
+            droplet.energy = Math.min(cfg.energyMax, before + amount);
+            pushEvent(world, 'energy_gain', { x: droplet.x, y: droplet.y, amount,
+              clearedBox: box, restored: droplet.energy - before });
           }
           // V2.12 Crit Surge ①: Sweep Resonance Overdrive (+50% speed for 3.0s on manual box clear!)
           if (world.playerSide === 'droplet' && droplet.critCd <= 0) {

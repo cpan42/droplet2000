@@ -71,6 +71,7 @@ import {
   snapTrainingDrag,
 } from './ui/training.js';
 import { createCameraHints, showCameraHint } from './ui/cameraHints.js';
+import { HuntFeedback, showHuntNotice } from './ui/huntFeedback.js';
 import { FirstGuide, guideRect, skillFailure, openingGuide, rememberBox } from './ui/firstGuide.js';
 import { closingQuotes, quoteSource } from './config/quotes.js';
 import { createQuotePicker } from './ui/openingQuote.js';
@@ -580,7 +581,10 @@ function playLessonOrder(coords, demonstrate = false) {
 }
 
 function setFirstGuide(guide) {
-  if (guide && !guide.mark) cameraHints.start(false);
+  if (guide && !guide.mark) {
+    cameraHints.start(false);
+    if (match) match.hunt = null;
+  }
   app.guide = guide;
   if (guide) $('guide-end').textContent = t.t(guide.side === 'fleet' ? 'trainRelease' : 'guideRelease');
   $('first-guide').classList.add('hidden');
@@ -673,7 +677,10 @@ function issueSelection(code, ...coords) {
 }
 
 function tapSelection(code, ...coords) {
-  if (issueSelection(code, ...coords)) { orderMetric('tap', code); acquisition.first.tap(); }
+  if (!issueSelection(code, ...coords)) return;
+  orderMetric('tap', code);
+  acquisition.first.tap();
+  if (app.guide?.mark && app.playerSide === 'droplet') app.guide.taps++;
 }
 
 function dragBox(code, start, end) {
@@ -690,6 +697,7 @@ function dragBox(code, start, end) {
   if (hit) {
     orderMetric('drag', code);
     acquisition.first.box(app.world.tick);
+    match?.hunt?.drag(app.world, code === 'N' && app.world.droplet.queuedBox);
     if (match) rememberBox(app.playerSide, platform);
   } else if (match) {
     const full = code === 'O' && availableBreakoutSlots(app.world) <= 0;
@@ -707,11 +715,21 @@ function dragBox(code, start, end) {
   }
 }
 
+const huntNotice = $('hunt-notice');
+let shownNotice;
 function updateGuides() {
   if (app.guide) updateFirstGuide();
+  const current = match?.hunt?.notice;
+  const notice = current && app.screen === 'playing' && !app.guide && app.world.tick < current.until
+    ? current : undefined;
+  if (shownNotice !== notice) {
+    shownNotice = notice;
+    huntNotice.classList.toggle('hidden', !notice);
+    if (notice) showHuntNotice(huntNotice, notice, t.lang === 'en');
+  }
   if (match?.mode === 'custom') {
     const busy = app.screen !== 'playing' || document.hidden || app.pointer.down || app.activeTouches.size ||
-      $('hud').classList.contains('guiding');
+      notice || $('hud').classList.contains('guiding');
     cameraHints.update(app.world, busy, key =>
       showCameraHint(cameraHint, key, lessonInput(), t.lang === 'en', app.world, camera, renderer, app.uiState));
   }
@@ -1129,6 +1147,7 @@ function enterPlayingState(replayChallenge = false) {
     match = { side, mode, skills: new Set(), active: false, fromLesson: fromLesson === side };
     cameraHints.start(mode === 'custom');
     if (mode === 'custom' && !trained.has(side)) setFirstGuide(openingGuide(side, platform, sampleMatch));
+    if (side === 'droplet' && app.guide?.mark) match.hunt = new HuntFeedback();
     match.quality = createFrameQuality(window.innerWidth <= 680, sampleMatch, sizeBattleCanvas);
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
     timeline.start(side, mode);
@@ -1667,6 +1686,7 @@ $('btn-pause-tips').addEventListener('click', () => openPausedManual('tips'));
 $('btn-guide-skip').addEventListener('click', () => {
   cameraHints.start(false);
   app.guide?.mark?.('skip');
+  if (match) match.hunt = null;
   rememberBox(app.playerSide, platform);
   setFirstGuide(null);
 });
@@ -2724,7 +2744,14 @@ function frame(now) {
         if (app.world.tick === 1800) journey.signal('fps:' + (fx.lowPerfMode ? 'low' : 'ok'), false);
         acquisition.first.advance(app.world.tick);
         fx.consumeWorldEvents(app.world, camera, app.world.rng.fx, settings, t);
-        audio.consumeWorldEvents(app.world);
+        const hunt = match?.hunt;
+        if (hunt) {
+          for (const event of app.world.events) {
+            if (event.type === 'energy_gain') hunt.clear(event, app.world.tick);
+          }
+        }
+        audio.consumeWorldEvents(app.world, hunt?.accent);
+        if (hunt) hunt.accent = null;
         app.world.events.length = 0;
         accumulator -= DT;
         steps++;

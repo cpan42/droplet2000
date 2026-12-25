@@ -1568,7 +1568,7 @@ async function runTests() {
       assert.ok([...perfDB._metricsDaily.values()].some(r => r.dim === dim && r.cnt === cnt));
     }
 
-    for (const key of ['box:d:shown','box:f:pan','box:f:under10','perf:d:drop:2:3']) {
+    for (const key of ['box:d:shown','box:d:tapHint','box:d:tapBox','box:f:pan','box:f:under10','perf:d:drop:2:3']) {
       assert.equal((await submit({event:'journey', key, minute:baseline.minute})).status,204);
       await Promise.all(perfWrites);
       const hot = [...perfDB._metricsMinute.values()].find(r => r.metric === 'j:' + key);
@@ -1576,7 +1576,7 @@ async function runTests() {
       if (key.startsWith('box:')) assert.equal(hot.bucket_min,baseline.minute);
       assert.ok([...perfDB._metricsDaily.values()].some(r => r.dim === key && r.cnt === 1));
     }
-    for (const key of ['box:x:shown','box:d:coords','perf:d:drop:4:4','perf:m:drop:1:5']) {
+    for (const key of ['box:x:shown','box:f:tapHint','box:f:tapBox','box:d:coords','perf:d:drop:4:4','perf:m:drop:1:5']) {
       assert.equal((await submit({event:'journey', key})).status,400);
     }
     const isolated = createMockD1();
