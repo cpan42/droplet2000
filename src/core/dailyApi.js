@@ -277,7 +277,8 @@ export function isPrivacyOptOutEnabled() {
 const pendingMetrics = [];
 let metricsTimer;
 const allowedMetrics = () => isDailyOnlineEnabled() && !isPrivacyOptOutEnabled();
-export const timeline = createTimeline(allowedMetrics, flushMetrics);
+export const timeline = createTimeline(allowedMetrics, flushMetrics,
+  () => sendGameplayMetric({ event:'journey', key:'session:match_id' }));
 
 export function discardExperience() {
   timeline.discardExperience();
@@ -289,7 +290,18 @@ export function discardExperience() {
 export function flushMetrics() {
   clearTimeout(metricsTimer);
   metricsTimer = undefined;
-  const trace = timeline.take();
+  let trace = timeline.take();
+  // Keep the opening row and its denominator in one beacon, even when a
+  // burst of input before the first flush would split the envelope.
+  if (trace?.seq === 1 && JSON.stringify([pendingMetrics, trace]).length > 3900) {
+    const i = pendingMetrics.findIndex(item => item.event === 'title_view');
+    if (i >= 0) {
+      const [title] = pendingMetrics.splice(i, 1);
+      transmitMetric({ ...title, trace:{ ...trace, rows:[trace.rows.shift()] } });
+      trace.seq++;
+      if (!trace.rows.length) trace = undefined;
+    }
+  }
   // Payloads are bounded ASCII enums, numbers and UUIDs. Split before 4 KiB.
   while (pendingMetrics.length) {
     let n = Math.min(pendingMetrics.length, 8);

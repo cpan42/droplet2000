@@ -40,10 +40,11 @@ export function createAcquisition(store, history) {
         return;
       }
       visit = { source, minute: Math.floor(Date.now() / 60000), lang, mobile };
-      sendGameplayMetric({ event: 'title_view', visit });
       const experience = history?.open(visit.minute);
       const cohort = first?.open();
-      if (document.documentElement?.hasAttribute('data-timeline')) timeline.enable(visit, cohort, experience);
+      const marked = document.documentElement?.hasAttribute('data-timeline');
+      if (marked) timeline.enable(visit, cohort, experience);
+      sendGameplayMetric({ event: 'title_view', visit, detail: marked ? timeline.method : 'unmarked' });
     },
     current,
     start(side) {
