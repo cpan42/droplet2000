@@ -13,6 +13,16 @@ const SOURCE_HOSTS = {
   search: ['google.com', 'google.com.hk', 'bing.com', 'baidu.com', 'duckduckgo.com', 'sogou.com', 'search.yahoo.com'],
 };
 
+// A public link label is independent of the browser's referrer. Never retain free text.
+const PROMOTIONS = new Set(['youtube', 'bilibili', 'x', 'reddit', 'github', 'itch',
+  'xhs', 'v2ex', 'zhihu', 'wechat', 'hn']);
+export function promotionChannel(value) {
+  if (typeof value !== 'string' || value.length > 12) return;
+  const key = value.toLowerCase();
+  if (key === 'itch.io') return 'itch';
+  return PROMOTIONS.has(key) ? key : undefined;
+}
+
 export function normalizeSource({ source, method }) {
   // Older clients also sent a method. Only their referrer values are reliable here.
   if (method !== undefined && method !== 'ref') return 'direct';

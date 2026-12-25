@@ -18,7 +18,7 @@
 
 import { ENGINE_VER, readBoundedJson, isValidSide, utcDateKey } from './validate.js';
 import { timelineCountry, timelineStatement } from './timeline.js';
-import { externalSite, normalizeSource } from '../src/core/attribution.js';
+import { externalSite, normalizeSource, promotionChannel } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
@@ -179,6 +179,7 @@ function mapToHotMinuteMetrics(r) {
       return [dim.endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human'];
     case 'ui_action':
       return dim ? [`ui:${cleanStr(dim, 28)}`] : [];
+    case 'promotion': return ['pm:' + dim];
     case 'acquisition':
       return ['aq:' + dim];
     case 'site_like_country':
@@ -429,7 +430,7 @@ const isMetricsBot = request => /(bot|crawler|spider|preview|facebookexternalhit
 
 // Activity stays in its event window. Group acquisition outcomes by landing minute
 // so a game ending after midnight counts toward the visit that started it.
-export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now(), cnt = 1, site) {
+export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now(), cnt = 1, site, promotion) {
   if (!visit || typeof visit !== 'object' || !stage) return;
   if (isMetricsBot(request)) return;
   const source = normalizeSource(visit);
@@ -439,6 +440,11 @@ export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.
   const landed = Number.isSafeInteger(visit.minute) ? visit.minute * 60_000 : nowMs;
   const at = landed <= nowMs && landed > nowMs - 86_400_000 ? landed : nowMs;
   const rows = [{ metric: 'acquisition', dim, cnt }];
+  // Separate rollups preserve the original acquisition rows and all denominators.
+  const channel = promotionChannel(promotion);
+  if (channel && /^f[nru](xh|[df]([svfea]|xdrag[25]))$/.test(stage)) {
+    rows.push({ metric: 'promotion', dim: channel + ':' + dim, cnt });
+  }
   if (source === 'external' && site && /^(?:f[nru]xh|f[nru][df][se])$/.test(stage) && externalSite(site) === site) {
     rows.push({ metric: 'ref_domain', dim: site, stage: stage[3] });
   }
@@ -595,7 +601,7 @@ function ingestDepth(request, env, ctx, nowMs, b) {
       !Array.isArray(flags) || flags.length > 8 || new Set(flags).size !== flags.length ||
       !flags.every(key => DEPTH_FLAGS[side].has(key)) || !bounded(delta)) return false;
   const add = (key, count = 1) => {
-    if (count) recordAcquisition(request, env, ctx, 'f' + cohort + side[0] + 'x' + key, visit, nowMs, count);
+    if (count) recordAcquisition(request, env, ctx, 'f' + cohort + side[0] + 'x' + key, visit, nowMs, count, undefined, b.promotion);
   };
   if (sample !== undefined) {
     if (!sample || ![15,30,60,120,180].includes(sample.end)) return false;
@@ -689,7 +695,7 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
       return false;
     }
     const faction = b.stage === 'home' ? 'x' : side[0];
-    recordAcquisition(request, env, ctx, 'f' + cohort + faction + stage, b.visit, nowMs, 1, b.site);
+    recordAcquisition(request, env, ctx, 'f' + cohort + faction + stage, b.visit, nowMs, 1, b.site, b.promotion);
     if (build && b.stage === 'start') recordAcquisition(request, env, ctx, 'f' + cohort + faction + 'y', b.visit, nowMs);
     if (build && ['start','engaged'].includes(b.stage)) {
       record(['build:' + build + ':' + b.stage], at(b.visit.minute));

@@ -186,6 +186,27 @@ for (const [key,n] of Object.entries({ drag2:1, pair:1, orders:2, '60n':1, '60or
 }
 console.log('PASS first-game depth: bounded checkpoint fields, privacy, arrival minute and UTC daily parity');
 
+// The same homepage contributes once to Source, with an optional separate promotion row.
+const promoPost = (items, headers={}) => metric({ event:'batch', items },
+  { 'CF-Connecting-IP':'192.0.2.8', 'CF-IPCountry':'CA', ...headers });
+const promo = { ...first, visit:{...visit,source:'direct'}, promotion:'youtube', stage:'home' };
+assert.equal(sql.prepare("SELECT count(*) AS n FROM metrics_daily WHERE metric='promotion'").get().n,0);
+for (const headers of [{}, {DNT:'1'}, {'Sec-GPC':'1'}, {'User-Agent':'redditbot'}]) {
+  assert.equal((await promoPost([promo, {...promo,stage:'start'},
+    {...depth,promotion:'itch', flags:['drag2','drag5','pair']}],headers)).status,204);
+}
+await promoPost(['secret.url','constructor',{},['x'],'direct',null].map(promotion=>({...promo,promotion})));
+await Promise.all(pending);
+const expectedPromo = ['youtube:fnxh:direct:CA:zm','youtube:fnfs:direct:CA:zm',
+  'itch:fnfxdrag2:youtube:CA:zm','itch:fnfxdrag5:youtube:CA:zm'].sort();
+const promoDay = new Date(visit.minute * 60000).toISOString().slice(0,10);
+assert.deepEqual(sql.prepare("SELECT dim,day,cnt FROM metrics_daily WHERE metric='promotion' ORDER BY dim").all()
+  .map(r=>[r.dim,r.day,r.cnt]), expectedPromo.map(d=>[d,promoDay,1]));
+assert.deepEqual(sql.prepare("SELECT metric,bucket_min,cnt FROM metrics_minute WHERE metric LIKE 'pm:%' ORDER BY metric").all()
+  .map(r=>[r.metric,r.bucket_min,r.cnt]), expectedPromo.map(d=>['pm:'+d,visit.minute,1]));
+assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='acquisition' AND dim='fnxh:direct:CA:zm'").get().cnt,7);
+console.log('PASS optional promotion rollups, privacy, invalid tags and unchanged direct counts');
+
 const xpPost = (data,headers) => metric(data, {'CF-Connecting-IP':'192.0.2.5',...headers});
 const xp = { event:'experience', minute:visit.minute };
 for (const key of ['v:5:0','v:0:6','m:d:1:triple','first:name:2','days:7','gap:6','streak:5','private']) {

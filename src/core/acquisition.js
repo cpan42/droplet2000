@@ -1,5 +1,5 @@
 import { createFirstMatch } from './firstMatch.js';
-import { externalSite, referralSource } from './attribution.js';
+import { externalSite, promotionChannel, referralSource } from './attribution.js';
 import { timeline, isDailyOnlineEnabled, isPrivacyOptOutEnabled, sendGameplayMetric } from './dailyApi.js';
 
 // One in-memory funnel per interactive homepage load. No persisted visitor identifier.
@@ -8,17 +8,19 @@ export function createAcquisition(store, history) {
   let starts = 0;
   let finished = false;
   let shared = false;
-  let source, site;
+  let source, site, promotion;
   if (isDailyOnlineEnabled()) {
     try {
       const url = new URL(window.location.href);
+      const tags = [...url.searchParams.keys()].filter(key => /^(source$|utm_)/i.test(key));
       if (!isPrivacyOptOutEnabled()) {
+        const keys = tags.filter(key => key.toLowerCase() === 'source');
+        if (keys.length === 1) promotion = promotionChannel(url.searchParams.get(keys[0]));
         const ref = document.referrer;
         source = referralSource(url.hostname, ref);
         if (source === 'external') site = externalSite(new URL(ref).hostname.replace(/\.$/, ''));
       }
-      // Clean legacy links without using their tags for attribution.
-      const tags = [...url.searchParams.keys()].filter(key => /^(source$|utm_)/i.test(key));
+      // Also strip ambiguous labels and legacy UTM fields, even on opted-out pages.
       if (tags.length) {
         for (const key of tags) url.searchParams.delete(key);
         window.history.replaceState(window.history.state, '', url.href);
@@ -30,7 +32,7 @@ export function createAcquisition(store, history) {
     return isPrivacyOptOutEnabled() ? undefined : visit;
   }
 
-  const first = store && createFirstMatch(store, current, site, history);
+  const first = store && createFirstMatch(store, current, site, history, promotion);
   return {
     first,
     open(lang, mobile) {
