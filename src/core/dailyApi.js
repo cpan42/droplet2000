@@ -279,6 +279,13 @@ let metricsTimer;
 const allowedMetrics = () => isDailyOnlineEnabled() && !isPrivacyOptOutEnabled();
 export const timeline = createTimeline(allowedMetrics, flushMetrics);
 
+export function discardExperience() {
+  timeline.discardExperience();
+  for (let i = pendingMetrics.length - 1; i >= 0; i--) {
+    if (pendingMetrics[i].event === 'experience') pendingMetrics.splice(i, 1);
+  }
+}
+
 export function flushMetrics() {
   clearTimeout(metricsTimer);
   metricsTimer = undefined;

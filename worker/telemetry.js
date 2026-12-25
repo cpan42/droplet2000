@@ -22,7 +22,7 @@ import { externalSite, normalizeSource } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
 
 const MAX_METRICS_BYTES = 4096;
-const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match', 'journey', 'retention', 'dwell', 'quality', 'depth']);
+const ALLOWED_CLIENT_EVENTS = new Set(['match_start', 'match_end', 'replay_watch', 'ui_action', 'title_view', 'share_success', 'first_match', 'journey', 'retention', 'dwell', 'quality', 'depth', 'experience']);
 const ALLOWED_UI_ACTIONS = new Set([
   'manual_open',
   'onboarding_start',
@@ -590,6 +590,12 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
   const minute = Math.floor(nowMs / 60000);
   const at = m => Number.isSafeInteger(m) && m <= minute && m >= minute - 1440 ? m * 60000 : nowMs;
   const record = (keys, when = nowMs) => enqueueMetricsRollup(env, ctx, keys.map(row), when);
+  if (event === 'experience') {
+    if (typeof b.key !== 'string' || b.key.length > 24 || !Number.isSafeInteger(b.minute) ||
+        !/^(?:v:[0-4]:[0-4]|(?:days|streak):[0-4]|gap:[0-5]|m:[df]:[0-4]:(?:start|order|drag|skill|trio|finish|active|high|sss)|m:f:[0-4]:triple|first:(?:drag|skill|trio|triple|finish|high|sss|both):[0-4])$/.test(b.key)) return false;
+    record(['xp:' + b.key], at(b.minute));
+    return true;
+  }
   if (event === 'depth') return ingestDepth(request, env, ctx, nowMs, b);
   if (event === 'quality') {
     const prefix = qualityPrefix(b);

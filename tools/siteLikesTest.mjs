@@ -183,6 +183,18 @@ for (const [key,n] of Object.entries({ drag2:1, pair:1, orders:2, '60n':1, '60or
 }
 console.log('PASS first-game depth: bounded checkpoint fields, privacy, arrival minute and UTC daily parity');
 
+const xpPost = (data,headers) => metric(data, {'CF-Connecting-IP':'192.0.2.5',...headers});
+const xp = { event:'experience', minute:visit.minute };
+for (const key of ['v:5:0','v:0:6','m:d:1:triple','first:name:2','days:7','gap:6','streak:5','private']) {
+  assert.equal((await xpPost({...xp,key})).status,400);
+}
+for (const key of ['m:d:2:order','m:f:2:triple','first:both:4','v:0:0','days:4','gap:5','streak:0']) {
+  for (const headers of [{},{DNT:'1'},{'Sec-GPC':'1'}]) assert.equal((await xpPost({...xp,key},headers)).status,204);
+  await Promise.all(pending);
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_daily WHERE metric='journey' AND dim=?").get('xp:'+key).cnt,1);
+  assert.equal(sql.prepare("SELECT cnt FROM metrics_minute WHERE bucket_min=? AND metric=?").get(visit.minute,'j:xp:'+key).cnt,1);
+}
+
 // The public feedback route accepts a single private message, never a read.
 const submit = (message, id = token, headers = {}) =>
   post({ submissionId: id, message }, headers, '/api/feedback');
@@ -290,7 +302,10 @@ assert.equal(new Set(traces().map(b=>b.sid)).size,2);
 worker.scheduled({scheduledTime:now+8*86400000},{DB},ctx);
 await Promise.all(pending);
 assert.equal(traces().length,0);
-const extended = [[0,null,'visit',0,'new','11223344'], ...[
+for (const bad of [5,-1,'E2',null]) {
+  assert.equal((await timelinePost(detail({...trace,rows:[[0,null,'visit',0,'new','11223344',bad]]}))).status,400);
+}
+const extended = [[0,null,'visit',0,'new','11223344',0], ...[
   ['H',1,'keyboard'], ['R',1,'repeat'], ['Z',1,'pointer'],
   ['skill_failed',1,'H','guideCooldown','repeat',[12,33]],
   ['guide',1,'shown'], ['drag_failed',12,'empty'], ['guide',14,'pan'], ['guide',15,'tapHint'], ['guide',20,'tapBox'], ['drag',20,'S',132,0],

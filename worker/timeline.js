@@ -53,7 +53,7 @@ function validRow(row, ui) {
   if (kind === 'finish') return match && row.length === 8 && ranks.has(a) &&
     bounded(b, 200000) && bounded(c, 2000) && bounded(d, 2000);
   // The original four-field visits and selections are still readable.
-  if (kind === 'visit' && row.length === 6) return !match && !tick &&
+  if (kind === 'visit' && (row.length === 6 || (row.length === 7 && bounded(c, 4)))) return !match && !tick &&
     ['new','returning','unknown'].includes(a) && (b === '' || (typeof b === 'string' && /^[a-f0-9]{8}$/.test(b)));
   if (kind === 'hidden' || kind === 'visible') return !tick && row.length === 4;
   if (kind === 'fault') return !tick && row.length === 5 && ['script','promise','replay'].includes(a);

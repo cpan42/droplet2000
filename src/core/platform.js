@@ -37,6 +37,10 @@ export const platform = {
     }
   },
 
+  removeStorage(key) {
+    try { window.localStorage.removeItem(key); } catch { /* unavailable */ }
+  },
+
   detectLanguage() {
     const saved = this.getStorage('dd_lang', null);
     if (saved === 'zh' || saved === 'en') return saved;

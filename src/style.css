@@ -5015,6 +5015,10 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   background: linear-gradient(135deg,#191b1e,#0a0c0f); color: var(--ink);
   box-shadow: 0 22px 80px #000a; font: 14px var(--sans); touch-action: pan-y;
 }
+#history-pref { margin-top: 10px; padding: 14px 0 4px; border-top: 1px solid var(--hair); }
+#history-pref label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+#history-opt { accent-color: var(--brass); width: 17px; height: 17px; flex-shrink: 0; }
+#history-help { display: block; margin: 6px 0 0 4px; font: 13px/1.5 var(--sans); color: var(--ink-2); }
 #mix-dialog::backdrop { background: #020306ab; backdrop-filter: blur(6px); }
 #mix-dialog header, #mix-dialog footer, .mix-track {
   display: flex; align-items: center; justify-content: space-between;

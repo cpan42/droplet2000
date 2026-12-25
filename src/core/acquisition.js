@@ -3,7 +3,7 @@ import { externalSite, referralSource } from './attribution.js';
 import { timeline, isDailyOnlineEnabled, isPrivacyOptOutEnabled, sendGameplayMetric } from './dailyApi.js';
 
 // One in-memory funnel per interactive homepage load. No persisted visitor identifier.
-export function createAcquisition(store) {
+export function createAcquisition(store, history) {
   let visit;
   let starts = 0;
   let finished = false;
@@ -30,7 +30,7 @@ export function createAcquisition(store) {
     return isPrivacyOptOutEnabled() ? undefined : visit;
   }
 
-  const first = store && createFirstMatch(store, current, site);
+  const first = store && createFirstMatch(store, current, site, history);
   return {
     first,
     open(lang, mobile) {
@@ -41,8 +41,9 @@ export function createAcquisition(store) {
       }
       visit = { source, minute: Math.floor(Date.now() / 60000), lang, mobile };
       sendGameplayMetric({ event: 'title_view', visit });
+      const experience = history?.open(visit.minute);
       const cohort = first?.open();
-      if (document.documentElement?.hasAttribute('data-timeline')) timeline.enable(visit, cohort);
+      if (document.documentElement?.hasAttribute('data-timeline')) timeline.enable(visit, cohort, experience);
     },
     current,
     start(side) {
