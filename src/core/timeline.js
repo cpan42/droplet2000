@@ -55,14 +55,17 @@ export function createTimeline(allowed, flush) {
         if (box) record(kind, tick, box.grade, box.count ?? box.remainingCount, 0);
       } else record(kind, tick);
     },
-    enable(visit, cohort = 'unknown') {
+    discardExperience() {
+      for (const row of rows) if (row[2] === 'visit') row.length = Math.min(row.length, 6);
+    },
+    enable(visit, cohort = 'unknown', experience) {
       stop();
       if (!allowed() || !visit) return false;
       try { sid = crypto.randomUUID(); } catch { return false; }
       origin = performance.now();
       seq = 1;
       meta = { source: visit.source, client: (visit.lang === 'zh' ? 'z' : 'e') + (visit.mobile ? 'm' : 'd') };
-      record('visit', 0, cohort, window.__DROPLET_BUILD__ || '');
+      record('visit', 0, cohort, window.__DROPLET_BUILD__ || '', ...(experience == null ? [] : [experience]));
       return true;
     },
     start(side, mode) {

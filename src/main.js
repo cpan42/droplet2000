@@ -50,7 +50,7 @@ import { loadBattleReport, queueReports, warmNextReport, forgetQueuedReport } fr
 import { ClipCheckpoints, captureClipPoint, restoreClipPoint } from './core/clipCheckpoints.js';
 import { FEATURED_REPLAYS } from './core/featuredReplays.js';
 import {
-  isDailyOnlineEnabled, timeline, flushMetrics,
+  isDailyOnlineEnabled, isPrivacyOptOutEnabled, timeline, flushMetrics, discardExperience,
   getOrCreateDailyNickname,
   fetchArenaHonor,
   fetchSharedReplayByCode,
@@ -80,6 +80,7 @@ import { createFlightLog } from './ui/flightLog.js';
 import { createAboutPage } from './ui/about.js';
 import { initFeedback } from './ui/feedback.js';
 import { observeVisit } from './core/journey.js';
+import { createPlayHistory, bindPlayHistory } from './core/playHistory.js';
 import { createAcquisition } from './core/acquisition.js';
 import { initSiteLike } from './ui/siteLike.js';
 import { paintArenaScene } from './render/arena.js';
@@ -974,7 +975,9 @@ function applyI18n() {
   $('t-about-copy-title').textContent = t.t('aboutCopyrightTitle');
   $('t-about-copy-body').textContent = t.t('aboutCopyrightBody');
   $('t-about-priv-title').textContent = t.t('aboutPrivacyTitle');
-  $('t-about-priv-body').textContent = t.t('aboutPrivacyBody');
+  $('t-about-priv-body').textContent = t.t('aboutPrivacyBody') + (playHistory ? ' ' + t.t('historyHelp') : '');
+  $('history-label').textContent = t.t('historyLabel');
+  $('history-help').textContent = t.t('historyHelp');
   const privacyLink = $('t-turnstile-privacy');
   if (privacyLink.href) {
     privacyLink.parentElement.classList.remove('hidden');
@@ -1152,6 +1155,7 @@ function enterPlayingState(replayChallenge = false) {
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
     timeline.start(side, mode);
     journey.play();
+    playHistory?.start(side);
     if (sharedLanding) journey.signal('shared:start');
     if (match.fromLesson) lessonMetric('play');
     fromLesson = '';
@@ -1212,6 +1216,7 @@ function finishMatch() {
       renderBestLines(platform, t);
       if (mode === 'daily') journey.signal('arena:finish');
       const baseline = match?.quality.flush(canvas.width * canvas.height);
+      if (match) playHistory?.finish(app.summary.rank);
       timeline.record('finish', app.world.tick, app.summary.rank, app.summary.score, app.summary.escaped, app.summary.destroyed);
       sendGameplayMetric({
         event: 'match_end',
@@ -2816,7 +2821,11 @@ function frame(now) {
   if (app.screen === 'settlement') updateHuntChart?.(rawDt);
 }
 
-const acquisition = createAcquisition(platform);
+const playHistory = isDailyOnlineEnabled()
+  ? createPlayHistory(platform, () => !isPrivacyOptOutEnabled(), sendGameplayMetric, discardExperience)
+  : null;
+const acquisition = createAcquisition(platform, playHistory);
+if (playHistory) bindPlayHistory(playHistory, $, isPrivacyOptOutEnabled);
 if (isDailyOnlineEnabled()) {
   // First-match deltas can be queued by other listeners during the same event.
   window.addEventListener('pagehide', () => { flushMetrics(); queueMicrotask(flushMetrics); });
@@ -2854,6 +2863,7 @@ function orderMetric(kind, code, source) {
   else timeline.selection(app.world, kind, code);
   acquisition.first.command(app.world, kind, code);
   if (kind === 'skill') match.skills.add(code);
+  playHistory?.command(app.world, kind, code, match.skills);
   if (code === 'Z' && match.brake) match.brake.clouds++;
   if (code === 'H' && match.brake && app.world.fleetState.lastBrake?.tick === app.world.tick) match.brake.interrupts++;
   if (match.active) return;
