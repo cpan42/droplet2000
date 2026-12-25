@@ -257,6 +257,30 @@ issue(short, 150);
 assert.deepEqual((await stages()).map(e => e.stage), ['home','start','active','finish','engaged','again','multi']);
 console.log('PASS page engagement: sustained orders, active finish overlap and multiple commanded matches');
 
+// Tagged links preserve the original referral and never attach a label to the session.
+for (const [query, label] of [
+  ['source=YouTube&utm_source=x', 'youtube'], ['Source=itch.io', 'itch'], ['source=x','x'],
+  ['source=bilibili','bilibili'], ['source=reddit','reddit'], ['source=github','github'],
+  ['utm_source=youtube'], ['source=constructor'], ['source=x&SOURCE=reddit'], ['source=private%2Fid'],
+]) {
+  document.referrer = label === 'youtube' ? 'https://github.com/test' : '';
+  window.location.href = origin + '?' + query + '&seed=FOO#daily';
+  const tagged = firstVisit();
+  assert.equal(window.location.href, origin + '?seed=FOO#daily');
+  assert.equal(tagged.current().source, document.referrer ? 'github' : 'direct');
+  assert.equal(tagged.current().promotion, undefined);
+  tagged.start('fleet');
+  tagged.first.action();
+  tagged.finish();
+  tagged.start('droplet');
+  const milestones = await stages();
+  assert.deepEqual(milestones.map(e => e.stage), ['home','start','active','finish','engaged','again']);
+  assert.ok(milestones.every(e => e.promotion === label));
+  firstVisit();
+  assert.equal((await stages())[0].promotion, undefined);
+}
+console.log('PASS promotion allowlist, ambiguous keys, independent referrals, reload and seed links');
+
 // Visibility and resume must move one visit, even if both mobile lifecycle events fire.
 const { observeVisit } = await import('../src/core/journey.js');
 let ms = 0;

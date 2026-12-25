@@ -3,7 +3,7 @@ import { sendGameplayMetric } from './dailyApi.js';
 
 // Per visible homepage load, anchored to its original acquisition minute.
 // The flag says only whether this browser has started a formal game before.
-export function createFirstMatch(store, current, site, history) {
+export function createFirstMatch(store, current, site, history, promotion) {
   const key = 'dd_started_v1';
   let depth, cohort, side, state = 'idle';
   const seen = new Set();
@@ -13,7 +13,10 @@ export function createFirstMatch(store, current, site, history) {
 
   function emit(payload) {
     const visit = current();
-    if (visit) sendGameplayMetric({ cohort, side, visit, ...payload });
+    if (!visit) return;
+    if (promotion && (['home', 'start', 'active', 'finish', 'engaged', 'again'].includes(payload.stage) ||
+        payload.flags?.some(key => key === 'drag2' || key === 'drag5'))) payload.promotion = promotion;
+    sendGameplayMetric({ cohort, side, visit, ...payload });
   }
   function mark(stage) {
     if (!cohort || seen.has(stage)) return;
