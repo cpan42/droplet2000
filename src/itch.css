@@ -1,0 +1,10 @@
+/* Daily seeds work locally. Accounts and rankings belong to the website. */
+#btn-daily-day-alltime, #daily-callsign-val, #btn-daily-roll-modal, #arena-rules {
+  display: none;
+}
+
+#daily-board-wrap a {
+  color: var(--accent);
+  white-space: nowrap;
+  text-underline-offset: 3px;
+}

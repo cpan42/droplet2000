@@ -1,8 +1,9 @@
 // Flatten the game and its offline worker into one self-contained page.
 // --site additionally emits the production metadata and static assets.
+// --itch uses the standalone runtime with local practice and public share URLs.
 import assert from 'node:assert/strict';
 import { ShipState } from '../src/core/world.js';
-import { I18N } from '../src/core/i18n.js';
+import { I18N as baseMessages } from '../src/core/i18n.js';
 import { transformSync } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -13,15 +14,29 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const srcDir = path.join(root, 'src');
-const distDir = path.join(root, 'dist');
+const isItchMode = process.argv.includes('--itch');
+const distDir = path.join(root, isItchMode ? 'itch-dist' : 'dist');
 const siteSrcDir = path.join(root, 'site');
 const siteDistDir = path.join(root, 'site-dist');
 const isSiteMode = process.argv.includes('--site');
+assert.ok(!(isSiteMode && isItchMode), 'Choose either --site or --itch');
 const siteOrigin = (process.env.SITE_ORIGIN || 'https://droplet2000.com').replace(/\/+$/, '');
 const turnstileSitekey = (process.env.TURNSTILE_SITEKEY ?? '0x4AAAAAAGmKehJy5YpiJPFQ').trim();
 
 const visited = new Set();
 const orderedFiles = [];
+
+const I18N = isItchMode ? structuredClone(baseMessages) : baseMessages;
+if (isItchMode) {
+  const practice = JSON.parse(fs.readFileSync(path.join(srcDir, 'itch.json'), 'utf8'));
+  for (const [key, translations] of Object.entries(practice)) {
+    for (const lang of ['zh', 'en']) {
+      assert.equal(typeof I18N[lang][key], 'string', 'Unknown itch.io override: ' + key);
+      assert.equal(typeof translations[lang], 'string', 'Missing ' + lang + ' for ' + key);
+      I18N[lang][key] = translations[lang];
+    }
+  }
+}
 
 function collectDeps(filePath) {
   const abs = path.resolve(filePath);
@@ -177,6 +192,10 @@ const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.jo
 // hoist helpers outside it, leaving the worker without those definitions.
 function compact(code, loader, treeShaking = false) {
   return transformSync(code, {
+    define: loader === 'js' ? {
+      __ITCH__: String(isItchMode),
+      ...(isItchMode && { 'window.__DROPLET_ONLINE__': 'false' }),
+    } : undefined,
     mangleProps: loader === 'js' ? privateProperties : undefined,
     loader, treeShaking, target: 'esnext', minify: true, charset: 'utf8', legalComments: 'inline',
   }).code.trim();
@@ -186,7 +205,7 @@ function reportSize(page) {
   const bytes = Buffer.byteLength(page);
   const gzip = gzipSync(page, { level: 9 }).length;
   const kib = n => (n / 1024).toFixed(1);
-  const label = isSiteMode ? 'Site' : 'Offline';
+  const label = isSiteMode ? 'Site' : isItchMode ? 'itch.io' : 'Offline';
   const line = label + ': ' + kib(bytes) + ' KiB raw, ' + kib(gzip) + ' KiB gzip (' + orderedFiles.length + ' modules)';
   console.log(line);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ' + line + '\n');
@@ -244,7 +263,8 @@ function reportSize(page) {
 new Function(source);
 const jsBundle = compact(source, 'js', true);
 new Function(jsBundle);
-const stylesheet = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8');
+const stylesheet = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8') +
+  (isItchMode ? '\n' + fs.readFileSync(path.join(srcDir, 'itch.css'), 'utf8') : '');
 const gameScript = '\n' + jsBundle + '\n';
 // Drop standalone section labels and indentation, preserving inline spacing.
 let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8')
@@ -302,14 +322,13 @@ html = html.replace(
 if (!isSiteMode) {
   fs.mkdirSync(distDir, { recursive: true });
   const outPath = path.join(distDir, 'index.html');
-  fs.writeFileSync(outPath, html, 'utf8');
-
   // Self-contained hygiene check
   if (/<script[^>]+src=|<link[^>]+href=|https?:\/\//i.test(html)) {
-    console.error('ERROR: External asset/link reference detected in dist/index.html!');
+    console.error('ERROR: External asset/link reference detected in ' + outPath);
     process.exit(1);
   }
   reportSize(html);
+  fs.writeFileSync(outPath, html, 'utf8');
   console.log('Self-contained zero-external-asset verification PASSED!');
 } else {
   const buildTag = createHash('sha256').update(gameScript).digest('hex').slice(0, 8);

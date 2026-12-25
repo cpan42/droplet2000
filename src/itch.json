@@ -1,0 +1,16 @@
+{
+  "btnDailyBattle": { "zh": "每日练习", "en": "Daily Practice" },
+  "dailyModalTitle": { "zh": "每日练习", "en": "Daily Practice" },
+  "dailyBadgePrefix": { "zh": "每日练习", "en": "DAILY PRACTICE" },
+  "arenaKicker": { "zh": "DAILY PRACTICE", "en": "ITCH.IO" },
+  "dailyTabToday": { "zh": "今日", "en": "Today" },
+  "dailyTabYesterday": { "zh": "昨日", "en": "Yesterday" },
+  "dailyOfflineNote": {
+    "zh": "与官网同一战局，练习成绩不上榜。想参加全球排名，请到",
+    "en": "Practice here on the same daily seed. For a ranked run, play on"
+  },
+  "aboutPrivacyBody": {
+    "zh": "itch.io 版不向游戏官网发送游戏数据。设置和录像保存在当前浏览器中，与官网分开。清除浏览器数据前，请导出要保留的录像。",
+    "en": "This itch.io edition sends no gameplay data to the game website. Settings and replays stay in this browser, separate from the website. Export any replays you want to keep before clearing browser data."
+  }
+}

@@ -102,7 +102,7 @@ class PipeCDP {
   }
 
   async evalJS(expression) {
-    const res = await this.send('Runtime.evaluate', { expression, returnByValue: true });
+    const res = await this.send('Runtime.evaluate', { expression, contextId: this.contextId, returnByValue: true });
     return res?.result?.value;
   }
 
@@ -1218,6 +1218,70 @@ async function runSharePlaytest() {
   }
 }
 
+// Different loopback ports give the game its own origin. A non-default host and
+// versioned path catch share links that accidentally point at the embedded file.
+async function runItchPlaytest() {
+  const page = fs.readFileSync('itch-dist/index.html');
+  const game = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(page);
+  });
+  const parent = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{display:block;border:0;width:100vw;height:100vh}</style>
+      <iframe sandbox="allow-scripts allow-same-origin allow-popups" allowfullscreen
+        src="http://itch.localhost:${game.address().port}/uploads/42/index.html"></iframe>`);
+  });
+  try {
+    for (const server of [game, parent]) await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    for (const [width, height, mobile] of [[1280, 720, false], [390, 844, true]]) {
+      const cdp = new PipeCDP(width, height);
+      try {
+        await cdp.init(width, height, mobile);
+        if (mobile) await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+        await cdp.navigate('http://itch.localhost:' + parent.address().port + '/');
+        const { frameTree } = await cdp.send('Page.getFrameTree');
+        const { executionContextId } = await cdp.send('Page.createIsolatedWorld', {
+          frameId: frameTree.childFrames[0].frame.id,
+        });
+        cdp.contextId = executionContextId;
+        await cdp.waitForVisible('#btn-daily-battle');
+        if (await cdp.evalJS('innerWidth') !== width) throw new Error('Incorrect iframe viewport');
+        const title = mobile ? '每日练习' : 'Daily Practice';
+        const label = () => cdp.evalJS("document.querySelector('#btn-daily-battle').textContent");
+        if (await label() !== title) await cdp.clickSelector('#btn-lang');
+        if (await label() !== title) throw new Error('Expected ' + title);
+        await cdp.clickSelector('#btn-daily-battle');
+        await cdp.waitForVisible('#daily-board-wrap a');
+        if (!await cdp.evalJS(`document.querySelector('#daily-board-wrap a').href === 'https://droplet2000.com/#daily' &&
+          ['btn-daily-day-alltime', 'daily-callsign-val', 'btn-daily-roll-modal', 'arena-rules']
+            .every(id => !document.getElementById(id).offsetWidth)`)) throw new Error('Incorrect itch.io practice controls');
+        await sleep(450);
+        await cdp.screenshot('itch-practice-' + width + '.png');
+        await cdp.clickSelector(mobile ? '#btn-daily-tab-fleet' : '#btn-daily-tab-droplet');
+        await cdp.clickSelector('#btn-daily-play');
+        const side = mobile ? 'fleet' : 'droplet';
+        await cdp.waitForVisible('#intro-overlay[data-side="' + side + '"] #btn-skip-intro');
+        await cdp.clickSelector('#btn-skip-intro');
+        await cdp.waitForVisible('#hud');
+        await sleep(500);
+        await cdp.screenshot('itch-start-' + width + '.png');
+        if (!await cdp.evalJS("!performance.getEntriesByType('resource').some(e => /^https?:/.test(e.name))")) {
+          throw new Error('Unexpected request in the itch.io game');
+        }
+        if (cdp.errors.length) throw new Error(cdp.errors.join('\n'));
+      } finally {
+        cdp.close();
+      }
+    }
+    console.log('PASS itch.io embedded desktop and mobile practice without network requests');
+  } finally {
+    parent.close();
+    game.close();
+  }
+}
+
+await runItchPlaytest();
 await runOrderGuidePlaytest();
 await runSharePlaytest();
 await runDesktopPlaytest();
