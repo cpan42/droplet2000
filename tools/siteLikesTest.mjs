@@ -293,7 +293,7 @@ assert.equal(traces().length,0);
 const extended = [[0,null,'visit',0,'new','11223344'], ...[
   ['H',1,'keyboard'], ['R',1,'repeat'], ['Z',1,'pointer'],
   ['skill_failed',1,'H','guideCooldown','repeat',[12,33]],
-  ['guide',1,'shown'], ['drag_failed',12,'empty'], ['guide',14,'pan'], ['drag',20,'S',132,0],
+  ['guide',1,'shown'], ['drag_failed',12,'empty'], ['guide',14,'pan'], ['guide',15,'tapHint'], ['guide',20,'tapBox'], ['drag',20,'S',132,0],
   ['tap',21,'T',2,2], ['guide',21,'under10'], ['skill_failed',22,'Z','guideEnergy'],
   ['fps',90,1], ['downscale',180,1,4], ['hidden',0], ['visible',0], ['fault',0,'script']
 ].map((entry,i)=>[i+1,mid,...entry])];

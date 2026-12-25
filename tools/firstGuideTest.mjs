@@ -1,3 +1,4 @@
+import { HuntFeedback } from '../src/ui/huntFeedback.js';
 import {
   LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, createTrainingBattle, issueTrainingOrder, advanceTraining,
   trainingBoxSelection, frameTrainingOverview, frameTrainingBattle, trainingGroupRect, trainingResult, snapTrainingDrag,
@@ -395,6 +396,87 @@ for (const [width, height] of sizes) {
     assert.equal(guide.message(w), null, 'no group left to coordinate with');
   }
 }
+// Target the first guided hunt only. A tap follow-up and skill follow-up share
+// one slot. Neither the reminder nor missed drags shift the time denominator.
+{
+  const events = [];
+  const guide = () => openingGuide('droplet', { getStorage() {} }, e => events.push(e.key));
+  const g = guide();
+  assert.equal(g.message({tick:1}).key, 'guideDrag');
+  g.taps = 4;
+  assert.equal(g.message({tick:481}), null);
+  g.hint('guideEmpty', 490);
+  g.taps++;
+  assert.equal(g.message({tick:639}).key, 'guideEmpty');
+  assert.equal(g.message({tick:640}).key, 'guideTapRow');
+  g.usedSkill = true;
+  assert.equal(g.message({tick:939}).key, 'guideTapRow');
+  assert.equal(g.message({tick:940}), null);
+  g.taps++;
+  assert.equal(g.message({tick:1200}), null);
+  assert.equal(g.nextBox(1210), false);
+  assert.deepEqual(events, ['box:d:shown','box:d:tapHint','box:d:tapBox','box:d:under30']);
+  const early = guide();
+  early.taps = 5;
+  early.message({tick:4});
+  assert.equal(early.message({tick:483}).key, 'guideDrag');
+  assert.equal(early.message({tick:484}).key, 'guideTapRow');
+  const skill = guide();
+  skill.message({tick:1});
+  skill.usedSkill = true;
+  assert.equal(skill.message({tick:601}).key, 'guideDrag');
+  skill.taps = 8;
+  assert.equal(skill.message({tick:841}), null);
+  const manual = new FirstGuide('droplet');
+  manual.taps = 5;
+  assert.equal(manual.message({tick:1000}).key, 'guideDrag');
+}
+
+{
+  const hunt = new HuntFeedback();
+  const w = {tick:10, droplet:{}};
+  const drag = (grade, speedMult) => {
+    w.droplet.activeBox = {grade, speedMult, initialCount:20};
+    hunt.drag(w);
+    return hunt.notice;
+  };
+  const first = drag('C', .9);
+  assert.equal(first.speed, 0);
+  assert.equal(drag('B', 1), first);
+  const fast = drag('A', 1.12);
+  assert.equal(fast.speed, 12);
+  assert.equal(drag('S', 1.24), fast);
+  hunt.clear({amount:6}, 20);
+  hunt.clear({clearedBox: {...w.droplet.activeBox}, restored:14}, 21);
+  assert.equal(hunt.notice, fast, 'only the actual drag can earn this notice');
+  const next = new HuntFeedback();
+  next.drag(w, {grade:'S', count:18});
+  assert.equal(next.notice.queued, true);
+  assert.equal(next.notice.speed, 0);
+  next.drag(w);
+  assert.equal(next.notice.speed, 24);
+}
+
+// Real rewards, including energy capped by the tank. No fake full refunds.
+for (const energy of [0, 95, 100]) {
+  const w = createWorld({ seed:'DF-2201', playerSide:'droplet' });
+  const h = new HuntFeedback();
+  assert.ok(dispatchPlayerAction(w, null, 'B', -350,-35,350,35));
+  h.drag(w);
+  assert.equal(h.notice.speed, 30);
+  for (let i=0; i<600 && !h.rewarded; i++) {
+    w.droplet.energy = energy;
+    stepWorld(w);
+    for (const e of w.events) if (e.type === 'energy_gain') h.clear(e, w.tick);
+    w.events.length = 0;
+  }
+  assert.ok(h.rewarded);
+  assert.equal(h.notice.gain, energy === 0 ? 14 : energy === 95 ? 4.9 : 0);
+  const end = h.notice;
+  h.clear({clearedBox:h.active, restored:14}, w.tick+1);
+  assert.equal(end, h.notice);
+}
+console.log('PASS tap reminders, first hunt, queue, speed and capped clear feedback');
 {
   const saved = new Map([['dd_onboarding_done_droplet', true]]);
   const store = { getStorage: key => saved.get(key), setStorage: (key, val) => saved.set(key,val),

@@ -144,13 +144,13 @@ export class ProceduralAudio {
     if (!this.muted && this.battle?.allow('rejected', .3)) this.battle.rejected();
   }
 
-  consumeWorldEvents(world) {
+  consumeWorldEvents(world, accentBox) {
     if (!this.ctx || this.muted) return;
     if (world.finished) {
       this.update('silence');
       return;
     }
     if (this.source !== world) this.update('playing', world);
-    if (this.levels.effects) this.battle.consume(world);
+    if (this.levels.effects) this.battle.consume(world, accentBox);
   }
 }

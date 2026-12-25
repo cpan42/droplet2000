@@ -132,6 +132,7 @@ const privateProperties = new RegExp('^(?:' + [
   'orderMode|worldStart|worldCurr|nextScan|coachOrigin|coachState|coachSaved|fleetMobileMode|fromLesson',
   'anchorTopSy|anchorSx|usedSkill|reminded|groupBounds|signalTick|firstAction|skipTour|unlockedAt',
   'coachTipKey|lastActionAge|lastActionText|unsavedReplay',
+  'impacts|cues|lastPrep|recorder|rewarded|tapHint|notice',
   'selection|shareAttempt|shareOrDownloadImage|createAudioContext|applyTransform',
   'obView|tutTab|tutSide|syncAudio|hudBottomPad|fullFleet|lastDropletAngle|pipPitch|isTouch|panning',
   'lockedDrag|noiseBuffer|lastX|lastY|returnScreen|reqSeq|errorMsg|serverOffsetMs|toastTimer|explainFull|skillFailed',
@@ -248,7 +249,8 @@ const gameScript = '\n' + jsBundle + '\n';
 // Drop standalone section labels and indentation, preserving inline spacing.
 let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8')
   .replace(/^ +<!-- [^<>\n]+ -->\n/gm, '')
-  .replace(/^ +(?=<)/gm, '');
+  .replace(/^ +(?=<)/gm, '')
+  .replace(/\n+(?=<\/div>)/g, '');
 
 // Shorten only private CSS variables. Keep the names used by JS or inline
 // style attributes, and never reuse a name that occurs in the source.

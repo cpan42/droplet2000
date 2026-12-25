@@ -65,7 +65,7 @@ function validRow(row, ui) {
   if (skills.has(kind) && row.length === 5) return inputs.has(a);
   if (kind === 'skill_failed') return skills.has(a) && reasons.has(b) &&
     (row.length === 6 || (row.length === 8 && inputs.has(c) && validFailures(time, d)));
-  if (kind === 'guide') return row.length === 5 && ['shown','skip','pan','under10','under30','later'].includes(a);
+  if (kind === 'guide') return row.length === 5 && ['shown','skip','pan','tapHint','tapBox','under10','under30','later'].includes(a);
   if (kind === 'fps') return row.length === 5 && bounded(a,4);
   if (kind === 'downscale') return row.length === 6 && bounded(a,3) && bounded(b,4);
   if (row.length !== 4) return false;

@@ -99,6 +99,7 @@ export class FirstGuide {
   constructor(side) {
     this.side = side;
     this.pans = 0;
+    this.taps = 0;
     this.boxed = false;
     this.stage = 0;
     this.nextScan = 0;
@@ -126,6 +127,7 @@ export class FirstGuide {
 
   // Only the first valid drag contributes to the first-drag funnel.
   nextBox(tick) {
+    if (this.tapHint) this.mark('tapBox');
     const dt = tick - this.since;
     this.mark(dt < 600 ? 'under10' : dt < 1800 ? 'under30' : 'later');
     if (this.side !== 'fleet' || ++this.stage >= 3) return false;
@@ -157,6 +159,12 @@ export class FirstGuide {
       }
       if (fleet && !f.phase) return null;
       if (this.since == null) this.mark('shown', tick);
+      // One follow-up per opening. Don't replace an error or reset the first-box clock.
+      if (!fleet && !this.reminded && this.taps >= 5 && tick >= this.since + 480 && tick >= this.until) {
+        this.reminded = this.tapHint = true;
+        this.hint('guideTapRow', tick, null, 300);
+        this.mark('tapHint');
+      }
       if (this.usedSkill && tick >= this.until) this.remind(tick);
       if (tick >= this.since + 480 && tick >= this.until) return null;
     }

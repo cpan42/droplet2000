@@ -226,3 +226,28 @@ assert.ok(about.voices.size > 0);
 about.stop();
 for (const voice of about.voices) assert.ok(voice.stopTime <= ctx.currentTime + 1);
 console.log('Audio scheduling, mixing and scene tests passed.');
+
+// Emphasize only the confirmed manual order, using the same effects bus.
+{
+  const target = { grade: 'S' };
+  const w = { ...world, playerSide:'droplet', events: [
+    { type:'box_assigned', box:target },
+    { type:'box_assigned', box:{grade:'S'} },
+    { type:'box_assigned', box:target, isAuto:true },
+  ] };
+  audio.setMuted(false);
+  audio.setLevel('effects', 80);
+  audio.update('playing', w);
+  const peaks = [];
+  audio.battle.cues.note = (_, peak) => peaks.push(peak);
+  audio.consumeWorldEvents(w, target);
+  assert.equal(peaks.length, 4);
+  assert.ok(peaks[0] > peaks[2] && peaks[1] > peaks[3]);
+  audio.setLevel('effects', 0);
+  audio.consumeWorldEvents(w, target);
+  audio.setLevel('effects', 80);
+  audio.setMuted(true);
+  audio.consumeWorldEvents(w, target);
+  assert.equal(peaks.length, 4);
+}
+console.log('PASS first lock accent, existing voice count, mute and effects level');

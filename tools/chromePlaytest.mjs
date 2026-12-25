@@ -219,6 +219,23 @@ async function checkCoachReport(cdp) {
     throw new Error('Stale replay vault or lost focus after coach');
 }
 
+async function assertHuntNotice(cdp, device) {
+  await cdp.waitForVisible('#hunt-notice');
+  await sleep(320);
+  const result = await cdp.evalJS(`(() => {
+    const el = document.getElementById('hunt-notice'), r = el.getBoundingClientRect();
+    const pip = document.getElementById('pip-controls').getBoundingClientRect();
+    return { grade: el.dataset.grade, text: el.innerText, clear: r.left >= 0 && r.right <= innerWidth &&
+      (pip.bottom <= r.top || pip.top >= r.bottom || pip.right <= r.left || pip.left >= r.right) &&
+      getComputedStyle(el).pointerEvents === 'none' && !document.getElementById('camera-hint').offsetWidth };
+  })()`);
+  if (!result.clear || !/^[SABC]$/.test(result.grade) || !/锁定|Locked|清空|cleared/.test(result.text)) {
+    throw new Error('First drag confirmation: ' + JSON.stringify(result));
+  }
+  await assertNoBattleGuide(cdp);
+  await cdp.screenshot('00-first-drag-' + device + '.png');
+}
+
 async function runOrderGuidePlaytest() {
   const cdp = new PipeCDP(1440, 900);
   try {
@@ -239,8 +256,19 @@ async function runOrderGuidePlaytest() {
       await sleep(120);
       const correction = await cdp.evalJS("document.getElementById('first-guide-text').textContent");
       if (!/右键.*左键|Right-drag.*Left-drag/.test(correction)) throw new Error('Pan hint: ' + correction);
+      if (side === 'droplet') {
+        const target = await cdp.evalJS("document.getElementById('first-guide-demo').getBoundingClientRect().toJSON()");
+        for (let i = 0; i < 5; i++) await cdp.clickAt(target.left + target.width / 2, target.top + target.height / 2);
+        for (let n = 0; n < 180 && !await cdp.evalJS("document.getElementById('first-guide-text').innerText.includes('30%')"); n++) await sleep(100);
+        if (!await cdp.evalJS(`document.getElementById('first-guide-text').innerText.includes('30%') &&
+          !document.getElementById('camera-hint').offsetWidth && !document.getElementById('hunt-notice').offsetWidth`)) {
+          throw new Error('Expected exclusive tap follow-up');
+        }
+        await cdp.screenshot('00-tap-followup.png');
+      }
       const r = await cdp.evalJS("document.getElementById('first-guide-demo').getBoundingClientRect().toJSON()");
       await cdp.drag(r.left, r.top, r.right, r.bottom, 'left');
+      if (side === 'droplet') await assertHuntNotice(cdp, 'desktop');
       if (!await cdp.evalJS("localStorage.getItem('dd_box_" + side + "')?.includes('done')")) {
         throw new Error('Left drag did not complete ' + side + ' guide');
       }
@@ -1043,6 +1071,7 @@ async function runMobilePlaytest() {
       }
       await touch('touchEnd', []);
       await sleep(250);
+      if (side === 'droplet') await assertHuntNotice(cdp, 'phone');
       const { order, label } = await cdp.evalJS('restoreProbes(); ({order, label})');
       if (order !== (side === 'fleet' ? 'O' : 'B') || !label || label.left < 0 || label.right > 390) {
         throw new Error('Touch order or label bounds: ' + JSON.stringify({ side, order, label }));
