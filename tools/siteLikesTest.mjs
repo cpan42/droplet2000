@@ -15,7 +15,10 @@ const DB = {
       args: [],
       bind(...args) { this.args = args; return this; },
       async first() { return stmt.get(...this.args); },
-      async run() { return { results: stmt.all(...this.args) }; },
+      async run() {
+        const results = stmt.all(...this.args);
+        return { results, meta:{ changes:sql.prepare('SELECT changes() AS n').get().n } };
+      },
     };
   },
   async batch(stmts) { return Promise.all(stmts.map(s => s.run())); },
@@ -316,4 +319,44 @@ assert.equal((await timelinePost(detail({...trace,rows:extended}))).status,204);
 assert.deepEqual(JSON.parse(traces()[0].events),extended);
 assert.ok(sql.prepare('SELECT count(*) n FROM metrics_daily').get().n>0);
 console.log('PASS timeline validation, privacy, duplicates, order and scheduled purge');
+// Count one observed opening per eligible new page. Suppression, legacy
+// clients, duplicate inserts and later batches must not inflate coverage.
+Date.now = () => now + 120000;
+const health = name => sql.prepare("SELECT COALESCE(SUM(cnt),0) AS n FROM metrics_minute WHERE metric=?").get('j:session:'+name).n;
+const head = () => ({...trace, sid:crypto.randomUUID(), seq:1, rows:[[0,null,'visit',0,'new','11223344']]});
+const title = (detail, trace) => ({event:'title_view',visit:{source:'direct'},detail,trace});
+const fresh = head();
+const filtered = health('filtered');
+for (const headers of [{DNT:'1'}, {'Sec-GPC':'1'}, {'User-Agent':'redditbot'}])
+  await timelinePost(title('native',head()),headers);
+await timelinePost(title('native',head()),{'CF-IPCountry':'US'},'XX');
+await timelinePost(title('unmarked'),{},'XX');
+await timelinePost(title(undefined,head()));
+await timelinePost(title('private',head()));
+await timelinePost(title('native',fresh));
+await timelinePost(title('native',fresh));
+await timelinePost({event:'batch',items:[title('fallback'),{event:'journey',key:'visible'}], trace:head()});
+await timelinePost(title('unavailable'));
+await timelinePost(title('unmarked'));
+await timelinePost(title('native'));
+await timelinePost(title('native',{...head(),sid:'bad'}));
+await timelinePost({event:'journey',key:'session:match_id'});
+assert.equal((await timelinePost({event:'journey',key:'session:stored'})).status,400);
+await Promise.all(pending);
+const saved = DB.prepare;
+DB.prepare = query => query.includes('INSERT INTO visit_timeline')
+  ? {bind(){return this;},async run(){throw Error('simulated detail failure');}} : saved(query);
+assert.equal((await timelinePost(title('native',head()))).status,204);
+assert.equal((await timelinePost(detail(trace))).status,204);
+await Promise.all(pending);
+DB.prepare = saved;
+assert.equal(health('filtered'),filtered+1);
+assert.ok(health('batch_invalid')>0);
+for (const key of ['stored','fallback','no_id','unmarked','missing','invalid','write','duplicate','batch_write','match_id']) {
+  assert.equal(health(key),1,key);
+  assert.equal(sql.prepare("SELECT SUM(cnt) n FROM metrics_daily WHERE metric='journey' AND dim=?").get('session:'+key).n,1,key);
+}
+assert.equal(health('private'),0);
+console.log('PASS session outcomes, duplicate suppression, privacy, failed writes and both tiers');
+Date.now = realNow;
 sql.close();

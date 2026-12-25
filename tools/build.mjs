@@ -173,7 +173,16 @@ const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);
   // No history storage or reporting in standalone and itch.io bundles.
   if (!isSiteMode && rel === 'core/playHistory.js') return 'const createPlayHistory = () => null, bindPlayHistory = () => {};';
+  if (!isSiteMode && rel === 'core/timeline.js') return `
+    function createTimeline() {
+      const noop = () => {};
+      return { record:noop, start:noop, selection:noop, skillFailed:noop, enable:noop,
+        take:noop, stop:noop, discardExperience:noop };
+    }`;
   let code = fs.readFileSync(abs, 'utf8');
+  // Share the same DOM lookup across the flattened UI modules. Keep the
+  // receiver and defer document access until the UI actually runs.
+  if (rel.startsWith('ui/')) code = code.replaceAll('document.getElementById(', 'lookupUiNode(');
   if (abs === messages) code = packMessages(code);
   else code = mapLiteralKeys(code, (key, quote) => keys.get(key) ?? quote + key + quote);
   // In the flat bundle, ship states are integer constants everywhere.
@@ -188,7 +197,8 @@ const bundledChunks = orderedFiles.map((abs) => {
   return `// === ${rel} ===\n${code.trim()}`;
 });
 
-bundledChunks.splice(workerEnd, 0, "if (typeof document === 'undefined') return;");
+bundledChunks.splice(workerEnd, 0, "if (typeof document === 'undefined') return;",
+  'const lookupUiNode = id => document.getElementById(id);');
 const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;
 // reportLoader serializes this function into a Blob. Lowering class fields can
 // hoist helpers outside it, leaving the worker without those definitions.

@@ -292,7 +292,7 @@ export function enqueueMetricsRollup(env, ctx, rows, nowMs = Date.now()) {
   if (ctx && typeof ctx.waitUntil === 'function') {
     ctx.waitUntil(run());
   } else {
-    run();
+    return run();
   }
 }
 
@@ -503,18 +503,51 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
     if (!ALLOWED_CLIENT_EVENTS.has(item?.event) ||
         !ingest(request, env, { metricRows }, nowMs, item, country, build)) return invalid();
   }
-  // Optional detail must never invalidate valid counters from the same request.
-  if (body.trace || onlyTrace) {
+  // Older pages have no detail status. Only new, eligible homepage
+  // envelopes contribute one outcome each, at server receipt time.
+  const opening = items.find(item => item.event === 'title_view' && item.visit &&
+    ['native','fallback','unavailable','unmarked'].includes(item.detail));
+  let invalidDetail = false;
+  if (opening || body.trace || onlyTrace) {
     const region = timelineCountry(request, env);
-    if (!region && onlyTrace) return new Response(null, { status: 204 });
-    const stmt = region && timelineStatement(env.DB, body.trace, region, nowMs, ALLOWED_UI_ACTIONS);
-    if (stmt) {
-      const write = stmt.run().catch(() => console.warn('timeline_write_failed'));
-      if (ctx?.waitUntil) ctx.waitUntil(write);
-      else await write;
-    } else if (onlyTrace) return invalid();
+    const count = key => enqueueMetricsRollup(env, { metricRows }, [row('session:' + key)], nowMs);
+    const trace = body.trace;
+    if (!region) {
+      // A page with a trace lost eligibility. Never store its rows or IDs.
+      if (trace) count('filtered');
+    } else if (!trace && !onlyTrace) {
+      count(opening.detail === 'unmarked' ? 'unmarked' :
+        opening.detail === 'unavailable' ? 'no_id' : 'missing');
+    } else {
+      const stmt = timelineStatement(env.DB, trace, region, nowMs, ALLOWED_UI_ACTIONS);
+      const header = opening && trace?.seq === 1 && trace.rows?.[0]?.[2] === 'visit';
+      if (!stmt) {
+        count(opening ? 'invalid' : 'batch_invalid');
+        invalidDetail = onlyTrace;
+      } else {
+        if (opening && !header) count('missing');
+        // A successful HTTP response alone gives no indication of D1 success.
+        // Keep outcome writes independent of the normal aggregate batch.
+        const write = async () => {
+          let outcome;
+          try {
+            const result = await stmt.run();
+            if (result?.success === false) throw new Error();
+            if (header) outcome = result?.meta?.changes === 0 ? 'duplicate' :
+              opening.detail === 'fallback' ? 'fallback' : 'stored';
+          } catch {
+            console.warn('timeline_write_failed');
+            outcome = header ? 'write' : 'batch_write';
+          }
+          if (outcome) await enqueueMetricsRollup(env, null, [row('session:' + outcome)], nowMs);
+        };
+        if (ctx?.waitUntil) ctx.waitUntil(write());
+        else await write();
+      }
+    }
   }
   for (const [at, rows] of metricRows) enqueueMetricsRollup(env, ctx, rows, at);
+  if (invalidDetail) return invalid();
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }
 
@@ -619,6 +652,10 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
     return true;
   }
   if (event === 'journey') {
+    if (b.key === 'session:match_id') {
+      if (timelineCountry(request, env)) record([b.key]);
+      return true;
+    }
     if (typeof b.key !== 'string' || !JOURNEY_KEYS.test(b.key)) return false;
     record([b.key], /^(arena|shared|box):/.test(b.key) ? at(b.minute) : nowMs);
     return true;

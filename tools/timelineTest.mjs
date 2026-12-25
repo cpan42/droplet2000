@@ -164,3 +164,53 @@ try {
   globalThis.performance = clock;
 }
 console.log('PASS skill input sources, failure grouping, boundaries, counts and privacy');
+
+// The compatibility path must rotate both IDs without weakening randomness.
+const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+const getRandomValues = crypto.getRandomValues.bind(crypto);
+const useCrypto = value => Object.defineProperty(globalThis, 'crypto', { value, configurable:true });
+const v4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+try {
+  for (const randomUUID of [undefined, () => { throw Error(); }, () => 'invalid']) {
+    useCrypto({ randomUUID, getRandomValues });
+    createAcquisition().open('en',false);
+    timeline.start('droplet','custom');
+    timeline.start('fleet','daily');
+    flushMetrics();
+    const first = await sent.pop();
+    assert.equal(first.detail,'fallback');
+    const ids = [first.trace.sid, ...first.trace.rows.slice(1).map(r => r[1])];
+    assert.equal(new Set(ids).size,3);
+    assert.ok(ids.every(id => v4.test(id)));
+  }
+  useCrypto({});
+  timeline.start('fleet','daily');
+  flushMetrics();
+  assert.equal((await sent.pop()).key,'session:match_id');
+  createAcquisition().open('en',false);
+  flushMetrics();
+  const failed = await sent.pop();
+  assert.equal(failed.detail,'unavailable');
+  assert.ok(!failed.trace);
+  document.documentElement = null;
+  createAcquisition().open('en',false);
+  flushMetrics();
+  assert.equal((await sent.pop()).detail,'unmarked');
+} finally {
+  Object.defineProperty(globalThis,'crypto',originalCrypto);
+}
+// An oversized burst keeps the first row with its title and conserves sequence.
+document.documentElement = { hasAttribute: () => true };
+createAcquisition().open('en',false);
+timeline.start('fleet','custom');
+for (let i=0; i<20; i++) timeline.record('drag',i,'A',20,1);
+for (let i=0; i<7; i++) sendGameplayMetric({event:'journey',key:'visible',padding:'x'.repeat(370)});
+flushMetrics();
+const burst = await Promise.all(sent.splice(0));
+assert.equal(burst[0].event,'title_view');
+assert.equal(burst[0].detail,'native');
+assert.equal(burst[0].trace.rows.length,1);
+assert.equal(burst.at(-1).trace.seq,2);
+assert.equal(burst.at(-1).trace.rows.length,21);
+assert.equal(burst.filter(b => b.trace).length,2);
+console.log('PASS secure UUID compatibility, fail closed, opening coverage and split envelopes');
