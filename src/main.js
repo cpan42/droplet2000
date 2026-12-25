@@ -977,6 +977,7 @@ function applyI18n() {
   $('t-about-priv-title').textContent = t.t('aboutPrivacyTitle');
   $('t-about-priv-body').textContent = t.t('aboutPrivacyBody') + (playHistory ? ' ' + t.t('historyHelp') : '');
   $('history-label').textContent = t.t('historyLabel');
+  historyText?.(t.lang);
   $('history-help').textContent = t.t('historyHelp');
   const privacyLink = $('t-turnstile-privacy');
   if (privacyLink.href) {
@@ -2825,7 +2826,7 @@ const playHistory = isDailyOnlineEnabled()
   ? createPlayHistory(platform, () => !isPrivacyOptOutEnabled(), sendGameplayMetric, discardExperience)
   : null;
 const acquisition = createAcquisition(platform, playHistory);
-if (playHistory) bindPlayHistory(playHistory, $, isPrivacyOptOutEnabled);
+const historyText = playHistory && bindPlayHistory(playHistory, $);
 if (isDailyOnlineEnabled()) {
   // First-match deltas can be queued by other listeners during the same event.
   window.addEventListener('pagehide', () => { flushMetrics(); queueMicrotask(flushMetrics); });

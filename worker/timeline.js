@@ -1,23 +1,46 @@
 import { normalizeSource } from '../src/core/attribution.js';
 
-// Only the trusted edge country can enable a page. Empty configuration,
-// missing geolocation, bots and privacy signals always fail closed.
+// Use only edge geolocation. Unassigned codes, Tor and unknown locations
+// never enable automatic learning statistics.
+const knownCountries = new Set(`AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ
+BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM
+DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS
+GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN
+KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ
+MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM
+PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV
+SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI
+VN VU WF WS YE YT ZA ZM ZW`.split(/\s+/));
+const euCountries = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '));
+
+function privacyBlocked(request) {
+  return request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1' ||
+    /bot|crawler|spider|preview/i.test(request.headers.get('User-Agent') || '');
+}
+
 export function timelineCountry(request, env) {
   const country = request.cf?.country;
-  if (typeof country !== 'string' || !/^[A-Z]{2}$/.test(country) || country === 'XX' ||
-      request.headers.get('DNT') === '1' || request.headers.get('Sec-GPC') === '1' ||
-      /bot|crawler|spider|preview/i.test(request.headers.get('User-Agent') || '')) return '';
+  if (!knownCountries.has(country) || privacyBlocked(request)) return '';
   return String(env.TIMELINE_COUNTRIES || '').split(',').some(c => c.trim() === country) ? country : '';
 }
 
-export function timelinePage(request, env, response) {
+export function timelinePage(request, env, response, includeTimeline = true) {
   if (request.method !== 'GET' || response.status !== 200 ||
-      !response.headers.get('Content-Type')?.startsWith('text/html') ||
-      !timelineCountry(request, env)) return response;
-  // Stream the flag into this response only, leaving the CSP-hashed script intact.
-  const page = new HTMLRewriter().on('html', {
-    element(node) { node.setAttribute('data-timeline', ''); },
-  }).transform(response);
+      !response.headers.get('Content-Type')?.startsWith('text/html')) return response;
+  const timeline = includeTimeline && timelineCountry(request, env);
+  const { country, isEUCountry } = request.cf || {};
+  const ask = !knownCountries.has(country) || euCountries.has(country) ||
+    isEUCountry === '1' || isEUCountry === true || isEUCountry === 1;
+  const policy = privacyBlocked(request) ? 'off' : ask ? 'ask' : 'auto';
+  // Missing attributes also mean ask. Never cache a regional decision or
+  // expose the country to the page. Replay URLs retain their own timeline scope.
+  const page = !timeline && policy === 'ask' ? new Response(response.body, response)
+    : new HTMLRewriter().on('html', {
+      element(node) {
+        if (timeline) node.setAttribute('data-timeline', '');
+        node.setAttribute('data-learning', policy);
+      },
+    }).transform(response);
   page.headers.set('Cache-Control', 'private, no-store');
   page.headers.delete('ETag');
   return page;

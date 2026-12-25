@@ -251,10 +251,10 @@ function reportSize(page) {
   if (cueBytes > 4 * 1024 || cueGzip > 2 * 1024) {
     throw new Error('Brake cue exceeds 4 KiB raw / 2 KiB gzip.');
   }
-  // Website only: at most 4 KiB raw / 1.5 KiB gzip for the optional history
+  // Website only: at most 6 KiB raw / 2.5 KiB gzip for the optional history
   // module, its controls and disclosure. Standalone budgets stay unchanged.
-  const extra = isSiteMode ? 4096 : 0;
-  const compressed = isSiteMode ? 1536 : 0;
+  const extra = isSiteMode ? 6144 : 0;
+  const compressed = isSiteMode ? 2560 : 0;
   if (bytes - filmBytes - reportBytes - signalBytes - cueBytes > 675 * 1024 + extra ||
       gzip - filmGzip - reportGzip - signalGzip - cueGzip > 250 * 1024 + compressed) {
     throw new Error('Base page exceeds its build size budget.');
@@ -268,6 +268,7 @@ new Function(source);
 const jsBundle = compact(source, 'js', true);
 new Function(jsBundle);
 const stylesheet = fs.readFileSync(path.join(srcDir, 'style.css'), 'utf8') +
+  (isSiteMode ? '\n' + fs.readFileSync(path.join(srcDir, 'site.css'), 'utf8') : '') +
   (isItchMode ? '\n' + fs.readFileSync(path.join(srcDir, 'itch.css'), 'utf8') : '');
 const gameScript = '\n' + jsBundle + '\n';
 // Drop standalone section labels and indentation, preserving inline spacing.
@@ -275,6 +276,8 @@ let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8')
   .replace(/^ +<!-- [^<>\n]+ -->\n/gm, '')
   .replace(/^ +(?=<)/gm, '')
   .replace(/\n+(?=<\/div>)/g, '');
+
+if (!isSiteMode) html = html.replace(/<aside id="history-choice"[\s\S]*?<\/aside>\n/, '');
 
 // Shorten only private CSS variables. Keep the names used by JS or inline
 // style attributes, and never reuse a name that occurs in the source.

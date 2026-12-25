@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import worker from '../worker/index.js';
+import { timelinePage } from '../worker/timeline.js';
 import {
   ENGINE_VER,
   MAX_SUBMIT_BYTES,
@@ -30,6 +31,44 @@ import { MATCH_TICKS, createWorld, stepWorld, computeMatchSummary } from '../src
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { runVerifierBatchLoop, verifySingleDailyItem } from './verifyDailyReplays.mjs';
+
+// Minimal stand-in for the Worker's streaming HTMLRewriter in Node.
+globalThis.HTMLRewriter = class {
+  on(tag, handler) { assert.equal(tag, 'html'); this.handler = handler; return this; }
+  transform(response) {
+    const attrs = [];
+    this.handler.element({ setAttribute(name, value) { attrs.push(name + '=' + value); } });
+    const page = new Response(response.body, response);
+    page.headers.set('Test-Attributes',attrs.join(' '));
+    return page;
+  }
+};
+
+function regionalPage(country, headers = {}, isEUCountry, includeTimeline = true) {
+  const req = new Request('https://droplet2000.com/', { headers });
+  req.cf = { country, isEUCountry };
+  const res = timelinePage(req, { TIMELINE_COUNTRIES:'US,FR' }, new Response('<html></html>',
+    { headers:{ 'Content-Type':'text/html', 'ETag':'shared' } }), includeTimeline);
+  assert.equal(res.headers.get('Cache-Control'), 'private, no-store');
+  assert.equal(res.headers.has('ETag'),false);
+  return res.headers.get('Test-Attributes') || '';
+}
+for (const country of 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ')) {
+  assert.equal(regionalPage(country), country === 'FR' ? 'data-timeline= data-learning=ask' : '');
+}
+for (const country of [undefined, 'xx', 'XX', 'T1', 'ZZ', 'AA', null]) {
+  assert.equal(regionalPage(country, { 'CF-IPCountry':'US' }), '');
+}
+for (const country of ['GB','CA','JP','SG','CN','TW','AU','BR','IN','CH','NO']) {
+  assert.equal(regionalPage(country), 'data-learning=auto');
+}
+assert.equal(regionalPage('US', {}, '1'), 'data-timeline= data-learning=ask');
+assert.equal(regionalPage('US'), 'data-timeline= data-learning=auto');
+assert.equal(regionalPage('US', {}, undefined, false), 'data-learning=auto');
+for (const headers of [{DNT:'1'},{'Sec-GPC':'1'},{'User-Agent':'preview bot'}]) {
+  assert.equal(regionalPage('US',headers), 'data-learning=off');
+}
+
 
 function makeDdr1({
   seed = 'D-20261208',

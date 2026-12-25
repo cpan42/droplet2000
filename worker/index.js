@@ -43,7 +43,8 @@ export default {
     const sharePageMatch = /^\/r\/([A-Za-z0-9_-]{6,32})\/?$/.exec(pathname);
     if (sharePageMatch && (request.method === 'GET' || request.method === 'HEAD')) {
       try {
-        return await handleSharePageRoute(request, env, url, sharePageMatch[1], ctx);
+        const page = await handleSharePageRoute(request, env, url, sharePageMatch[1], ctx);
+        return timelinePage(request, env, page, false);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         recordErrorEvent(env, {
