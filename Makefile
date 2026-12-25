@@ -1,4 +1,4 @@
-.PHONY: build build-site play dev test test-update check playtest help turnstile-on turnstile-off turnstile-status
+.PHONY: build build-site build-itch itch play dev test test-update check playtest help turnstile-on turnstile-off turnstile-status
 
 PORT ?= 8080
 
@@ -9,6 +9,12 @@ build:
 ## Build Cloudflare Workers production site directory (site-dist/)
 build-site:
 	node tools/build.mjs --site
+
+## Package the standalone itch.io browser game with index.html at the ZIP root
+itch: build-itch
+build-itch:
+	node tools/build.mjs --itch
+	python3 tools/packageItch.py
 
 ## Build and open dist/index.html in browser
 play: build
@@ -65,11 +71,12 @@ test-update:
 	UPDATE_BASELINE=1 node tools/regressionTest.mjs
 
 ## Build bundle and run full regression test suite
-check: build test
+check: build build-itch test
 	node tools/bundleTest.mjs
+	node tools/bundleTest.mjs --itch
 
 ## Run headless Chrome playtest & visual verification
-playtest: build
+playtest: build build-itch
 	node tools/chromePlaytest.mjs
 
 ## Show available targets
@@ -77,6 +84,7 @@ help:
 	@echo "Available targets:"
 	@echo "  make build        Build single-file dist/index.html"
 	@echo "  make build-site   Build Cloudflare Workers production site (site-dist/)"
+	@echo "  make build-itch   Build itch-dist/index.html and droplet2000-itch.zip (alias: make itch)"
 	@echo "  make play         Build and open dist/index.html in browser"
 	@echo "  make dev          Serve src/ via HTTP (PORT=$(PORT))"
 	@echo "  make test         Run smoke + balance/replay/UI regression guard"

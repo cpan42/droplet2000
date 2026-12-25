@@ -107,8 +107,11 @@ npm ci
 make dev            # http://localhost:8080
 make check          # 构建并检查模拟、内容和打包后的录像
 make build-site     # 生成 Cloudflare Workers 站点目录 site-dist/
+make build-itch     # 生成 itch.io 独立网页版上传包
 make playtest       # 用 Chrome 试玩双阵营
 ```
+
+在 itch.io 选择 HTML 类型，上传 `itch-dist/droplet2000-itch.zip` 并启用浏览器内运行。可在本地预览 `itch-dist/index.html`，或在未发布的 itch.io 项目中试运行 ZIP。游戏将录像保存在当前浏览器中，不上报游戏遥测。「每日练习」使用与官网相同的种子，参加排名和打开分享链接请前往 [droplet2000.com](https://droplet2000.com/)。版本更新时需要重新打包并替换 ZIP。
 
 [工程架构](docs/ARCHITECTURE.zh-CN.md) · [玩法与计分](docs/GAME_DESIGN.zh-CN.md) · [录像系统](docs/REPLAY_SYSTEM.zh-CN.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [MIT 协议](LICENSE) · [同人作品声明](NOTICE.md)
 

@@ -107,8 +107,11 @@ npm ci
 make dev            # http://localhost:8080
 make check          # Build and test simulation, content and packaged replays
 make build-site     # Generate site-dist/ for Cloudflare Workers
+make build-itch     # Package the standalone itch.io browser game
 make playtest       # Exercise both sides in Chrome
 ```
+
+For itch.io, upload `itch-dist/droplet2000-itch.zip` as an HTML browser game. Preview `itch-dist/index.html` locally or test the ZIP in an unpublished itch.io project. The game keeps replays in the browser and sends no gameplay telemetry. Daily Practice uses the same seeds as the website. Ranked runs and shared links open on [droplet2000.com](https://droplet2000.com/). Rebuild and replace the ZIP when the game changes.
 
 [Architecture](docs/ARCHITECTURE.md) · [Game rules and scoring](docs/GAME_DESIGN.md) · [Replay format](docs/REPLAY_SYSTEM.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · [Fan tribute notice](NOTICE.md)
 

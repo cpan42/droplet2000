@@ -99,7 +99,8 @@ export const platform = {
 
   // Only construct a link. Offline exports never request the public site.
   gameShareBase() {
-    const loc = isBrowser && window.location;
+    // The embedded itch.io upload URL can change with every release.
+    const loc = (typeof __ITCH__ === 'undefined' || !__ITCH__) && isBrowser && window.location;
     if (!loc || loc.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(loc.hostname)) {
       // Avoid folding the share-only URL into an apparent offline asset.
       return ['https:', '//droplet2000.com/'].join('');

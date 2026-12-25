@@ -1,4 +1,5 @@
 import { CALLSIGN_PROFILES } from '../core/dailyApi.js';
+import { platform } from '../core/platform.js';
 import { $, escapeHtml } from './dom.js';
 
 export function formatUtcCountdown(nextResetMs, nowMs = Date.now()) {
@@ -301,6 +302,14 @@ export function renderDailyBoardModal({
               ? ['arenaEmptyYesterday', 'arenaYesterdayHint']
               : ['arenaEmptyToday', 'dailyStatsEmpty'];
     rows.innerHTML = `<div class="empty">${seal}${heading ? `<h2>${escapeHtml(t.t(heading))}</h2>` : ''}<p>${escapeHtml(t.t(hint))}</p>${failed ? `<button>${escapeHtml(t.t('arenaRetry'))}</button>` : ''}</div>`;
+    if (typeof __ITCH__ !== 'undefined' && __ITCH__ && offline) {
+      const link = document.createElement('a');
+      link.href = platform.gameShareBase() + '#daily';
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'droplet2000.com ↗';
+      rows.querySelector('p').append(' ', link);
+    }
     if (failed) rows.querySelector('button').onclick = onRetry;
     return;
   }

@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
 
-const page = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+const itch = process.argv.includes('--itch');
+const page = readFileSync(new URL(itch ? '../itch-dist/index.html' : '../dist/index.html', import.meta.url), 'utf8');
+assert.equal(page.includes('Daily Practice'), itch);
+assert.equal(page.includes('每日练习'), itch);
+if (itch) assert.ok(!page.includes('__DROPLET_ONLINE__'), 'Online services must be disabled');
 // Runtime styles and the canvas renderer access these properties by name.
 const css = page.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1];
 for (const key of ['--safe-top', '--droplet-ink', '--fleet-ink', '--bar', '--meter', '--cue', '--progress']) {
@@ -46,7 +50,7 @@ archive.engineVer = 'V5.0';
 archive.featured = false;
 archive.summary.score = 19465;
 delete archive.summary.scoreVersion;
-for (const replay of [...FEATURED_REPLAYS, ...v55, ...v54, ...v53, v52, v51, archive]) {
+for (const replay of itch ? FEATURED_REPLAYS : [...FEATURED_REPLAYS, ...v55, ...v54, ...v53, v52, v51, archive]) {
   let report;
   const self = {
     postMessage(message) {
