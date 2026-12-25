@@ -54,10 +54,13 @@ function regionalPage(country, headers = {}, isEUCountry, includeTimeline = true
   return res.headers.get('Test-Attributes') || '';
 }
 for (const country of 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ')) {
-  assert.equal(regionalPage(country), country === 'FR' ? 'data-timeline= data-learning=ask' : '');
+  assert.equal(regionalPage(country), country === 'FR' ? 'data-timeline= data-learning=ask' : 'data-learning=ask');
 }
 for (const country of [undefined, 'xx', 'XX', 'T1', 'ZZ', 'AA', null]) {
-  assert.equal(regionalPage(country, { 'CF-IPCountry':'US' }), '');
+  assert.equal(regionalPage(country, { 'CF-IPCountry':'US' }), 'data-learning=auto');
+  assert.equal(regionalPage(country, {}, '1'), 'data-learning=ask');
+  assert.equal(regionalPage(country, { DNT:'1' }), 'data-learning=off');
+  assert.equal(regionalPage(country, { 'Sec-GPC':'1' }), 'data-learning=off');
 }
 for (const country of ['GB','CA','JP','SG','CN','TW','AU','BR','IN','CH','NO']) {
   assert.equal(regionalPage(country), 'data-learning=auto');
