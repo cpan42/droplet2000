@@ -11,7 +11,14 @@ export function createPlayerHistory(store, policy, allowed, send, now = Date.now
   let page, current, ordinal, game, linked = false, disabled = false;
   const blocked = () => !policy || disabled || !allowed();
   const choice = () => store.getStorage(playerChoice);
-  const enabled = () => !blocked() && choice() === true;
+  // A default is not a saved choice. A later EU visit still needs consent.
+  function mode() {
+    if (blocked()) return;
+    const saved = choice();
+    if (saved === true) return 'explicit';
+    if (saved == null && policy === 'auto') return 'auto';
+  }
+  const enabled = () => !!mode();
   function reset() {
     // Once a session has a link, later rows would still be reachable through
     // that link even without another player beacon. Stop the linked trace too.
@@ -32,7 +39,10 @@ export function createPlayerHistory(store, policy, allowed, send, now = Date.now
   }
   function emit(fields) {
     sync();
-    if (page) send({ event:'player', player_id:current.id, born:current.born, consent:true, page, ordinal, ...fields });
+    if (!page) return;
+    const basis = mode();
+    if (basis) send({ event:'player', player_id:current.id, born:current.born,
+      ...(basis === 'auto' ? { automatic:true } : { consent:true }), page, ordinal, ...fields });
   }
   function open(sid) {
     sync();
@@ -82,7 +92,7 @@ export function createPlayerHistory(store, policy, allowed, send, now = Date.now
 
 export function bindPlayerHistory(store, $) {
   const policy = document.documentElement.dataset.player;
-  if (!['ask','settings'].includes(policy)) return null;
+  if (!['ask','auto'].includes(policy)) return null;
   const history = createPlayerHistory(store, policy, () => !isPrivacyOptOutEnabled(), transmitMetric, Date.now, timeline.stop);
   $('player-pref').hidden = false;
   const dialog = $('player-choice');
@@ -119,9 +129,10 @@ export function bindPlayerHistory(store, $) {
     get promptOpen() { return dialog.open; },
     localize(lang) {
       const en = lang === 'en';
-      const help = en
+      const intro = policy === 'auto' ? (en ? 'On by default. ' : '默认开启，可随时关闭。') : '';
+      const help = intro + (en
         ? 'A random ID on this browser links visits, match times, results and available 7-day session logs to study how players learn. The ID renews after 90 days and old summaries expire. Optional. Turn off in Settings to stop linking and clear the local ID.'
-        : '在本浏览器保存随机编号，关联访问、对局时长、战绩和可用的 7 天会话明细，用于了解玩家如何学习。编号每 90 天更新，旧摘要到期清除。拒绝不影响游戏，可在设置中关闭并清除本机编号。';
+        : '在本浏览器保存随机编号，关联访问、对局时长、战绩和可用的 7 天会话明细，用于了解玩家如何学习。编号每 90 天更新，旧摘要到期清除。关闭不影响游戏，并会清除本机编号。');
       $('player-label').querySelector('span').textContent = en ? 'Link visits on this browser' : '关联本浏览器的多次访问';
       $('player-help').textContent = $('player-note').textContent = help;
       $('t-about-priv-body').textContent += ' ' + help;

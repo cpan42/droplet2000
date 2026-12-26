@@ -23,7 +23,7 @@ assert.equal(sent.length,0);
 assert.equal(map.size,0);
 one.set(false);
 assert.equal(page('ask').ask(),false);
-const two = page('settings');
+const two = page('auto');
 assert.equal(two.ask(),false);
 two.open(); assert.equal(sent.length,0);
 two.set(true);
@@ -32,7 +32,7 @@ now += 30000;
 two.sample();
 two.end('finish',{rank:'A',score:2345,escaped:14});
 assert.deepEqual(sent.map(x=>x.ordinal),[0,1,1,1]);
-const other = page('settings');
+const other = page('auto');
 other.open(crypto.randomUUID());
 assert.equal(sent[0].player_id,sent[4].player_id);
 assert.notEqual(sent[0].page,sent[4].page);
@@ -57,6 +57,42 @@ page('ask').set(true);
 assert.equal(sent.length,8);
 writable = true;
 
+// First non-EU visit, reload, EU transition and a refusal in another tab.
+map.clear();
+now = Date.now();
+const auto = page('auto');
+assert.equal(auto.ask(),false);
+auto.open(crypto.randomUUID());
+auto.start('fleet','custom');
+page('auto').open(crypto.randomUUID());
+const firstAuto = sent[8];
+assert.equal(sent.length,11);
+for (const row of sent.slice(8)) {
+  assert.equal(row.automatic,true);
+  assert.equal(row.consent,undefined);
+  assert.equal(row.player_id,firstAuto.player_id);
+}
+assert.equal(map.has('dd_link_choice_v1'),false);
+const eu = page('ask');
+assert.equal(eu.ask(),true);
+eu.open(); eu.start('droplet','custom');
+assert.equal(sent.length,11);
+eu.set(false);
+auto.end('quit');
+page('auto').open();
+assert.equal(sent.length,11);
+assert.equal(map.has('dd_link_id_v1'),false);
+map.clear();
+allow=false;
+page('auto').open();
+allow=true;
+writable=false;
+page('auto').open();
+writable=true;
+assert.equal(sent.length,11);
+assert.equal(map.size,0);
+assert.equal(sent[0].consent,true);
+
 const sql = new DatabaseSync(':memory:');
 for (const file of readdirSync('migrations').filter(f=>f.endsWith('.sql')).sort()) sql.exec(readFileSync('migrations/'+file,'utf8'));
 const DB = {
@@ -71,17 +107,17 @@ const origin='https://droplet2000.com';
 for (const country of 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE US CN CA XX'.split(' ')) {
   const request = new Request(origin);
   request.cf = {country};
-  assert.equal(playerPolicy(request,env),['US','CN','CA','XX'].includes(country)?'settings':'ask');
+  assert.equal(playerPolicy(request,env),['US','CN','CA','XX'].includes(country)?'auto':'ask');
 }
 const flagged = new Request(origin);
 flagged.cf = {isEUCountry:'1'};
 assert.equal(playerPolicy(flagged,env),'ask');
 assert.equal(playerPolicy(flagged,{PLAYER_ID_KEY:'short'}),'');
-assert.equal(playerPolicy(new Request(origin),env),'settings');
-const send = async (data,headers={},cfg=env) => {
+assert.equal(playerPolicy(new Request(origin),env),'auto');
+const send = async (data,headers={},cfg=env,country='FR') => {
   const req = new Request(origin+'/api/metrics',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...headers},
     body:JSON.stringify({...data,build:'abc12345'})});
-  req.cf={country:'FR'};
+  req.cf={country};
   const jobs=[];
   const res=await worker.fetch(req,cfg,{waitUntil(p){jobs.push(p)}});
   await Promise.all(jobs);
@@ -109,4 +145,16 @@ await purgePlayers(DB,Date.now()+8*86400000);
 assert.equal(rows().filter(r=>r.sid).length,0);
 await purgePlayers(DB,Date.now()+91*86400000);
 assert.equal(rows().length,0);
+await send(firstAuto);
+await send({...firstAuto,consent:true});
+await send(firstAuto,{DNT:'1'},env,'CN');
+await send(firstAuto,{'Sec-GPC':'1'},env,'CN');
+await send({...firstAuto,consent:false},{},env,'CN');
+assert.equal(rows().length,0);
+await send(firstAuto,{},env,'CN');
+await send(sent[9],{},env,'CN');
+await send(sent[10],{},env,'XX');
+assert.equal(rows().length,3);
+assert.equal(new Set(rows().map(r=>r.player_key)).size,1);
+console.log('PASS automatic linking, EU recheck and saved refusal');
 console.log('PASS browser choice, cross-tab opt-out, rotation, HMAC, snapshots, expiry');

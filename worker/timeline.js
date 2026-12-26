@@ -23,7 +23,7 @@ function isEU(request) {
 
 export function playerPolicy(request, env) {
   if (privacyBlocked(request) || typeof env.PLAYER_ID_KEY !== 'string' || env.PLAYER_ID_KEY.length < 32) return '';
-  return isEU(request) ? 'ask' : 'settings';
+  return isEU(request) ? 'ask' : 'auto';
 }
 
 export function timelinePage(request, env, response, includeTimeline = true) {
