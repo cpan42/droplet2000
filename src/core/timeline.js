@@ -1,6 +1,6 @@
 // Older WebViews may expose only getRandomValues. Never substitute a clock,
 // persistent identifier or gameplay RNG if secure randomness is unavailable.
-function newId() {
+export function newId() {
   try {
     const id = crypto.randomUUID();
     if (typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))
@@ -42,6 +42,7 @@ export function createTimeline(allowed, flush, matchIdFailed) {
   }
   return {
     stop, record,
+    get pageId() { return sid; },
     get method() { return method; },
     // Combine even interleaved keys in the same page second. Any other
     // event (especially a cast), batch or match boundary ends the group.

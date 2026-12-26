@@ -12,3 +12,13 @@
 }
 #history-choice button { padding: 7px 12px; min-height: 36px; }
 #history-details { border-color: transparent; color: var(--droplet-ink); }
+#player-label { margin-top:14px; }
+#player-opt { accent-color:var(--brass); width:17px; height:17px; flex-shrink:0; }
+#player-help { display:block; margin:6px 0 0 4px; font:13px/1.5 var(--sans); color:var(--ink-2); }
+#player-choice { margin:auto; width:min(430px,92vw); max-height:90dvh; padding:24px; background:#0c1014; color:#e6e2d8; border:1px solid #667381; }
+#player-choice::backdrop { background:#020306c9; }
+#player-choice h2 { font:22px var(--serif); margin:0; }
+#player-choice p { color:#c0cbd4; font:15px/1.65 var(--sans); margin:14px 0 22px; }
+#player-choice footer { display:flex; gap:12px; }
+#player-choice button { flex:1; min-height:44px; font:15px var(--sans); color:var(--brass); border:1px solid #827352; background:#191a19; cursor:pointer; }
+#player-choice button:is(:hover,:focus-visible) { outline:1px solid var(--brass); }

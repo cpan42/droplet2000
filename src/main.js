@@ -81,6 +81,7 @@ import { createFlightLog } from './ui/flightLog.js';
 import { createAboutPage } from './ui/about.js';
 import { initFeedback } from './ui/feedback.js';
 import { observeVisit } from './core/journey.js';
+import { bindPlayerHistory } from './core/playerHistory.js';
 import { createPlayHistory, bindPlayHistory } from './core/playHistory.js';
 import { createAcquisition } from './core/acquisition.js';
 import { initSiteLike } from './ui/siteLike.js';
@@ -986,6 +987,7 @@ function applyI18n() {
   $('t-about-priv-body').textContent = t.t('aboutPrivacyBody') + (playHistory ? ' ' + t.t('historyHelp') : '');
   $('history-label').textContent = t.t('historyLabel');
   historyText?.(t.lang);
+  playerHistory?.localize(t.lang);
   $('history-help').textContent = t.t('historyHelp');
   const privacyLink = $('t-turnstile-privacy');
   if (privacyLink.href) {
@@ -1164,6 +1166,7 @@ function enterPlayingState(replayChallenge = false) {
     match.quality = createFrameQuality(window.innerWidth <= 680, sampleMatch, sizeBattleCanvas);
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
     timeline.start(side, mode);
+    playerHistory?.start(side, mode);
     journey.play();
     playHistory?.start(side);
     if (sharedLanding) journey.signal('shared:start');
@@ -1227,6 +1230,7 @@ function finishMatch() {
       if (mode === 'daily') journey.signal('arena:finish');
       const baseline = match?.quality.flush(canvas.width * canvas.height);
       if (match) playHistory?.finish(app.summary.rank);
+      if (match) playerHistory?.end('finish', app.summary);
       timeline.record('finish', app.world.tick, app.summary.rank, app.summary.score, app.summary.escaped, app.summary.destroyed);
       sendGameplayMetric({
         event: 'match_end',
@@ -1501,7 +1505,7 @@ canvas.addEventListener('wheel', zoomWithWheel, { passive: false });
 $('title-overlay').addEventListener('wheel', zoomWithWheel, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (flightLog.opened || $('mix-dialog').open) return;
+  if (flightLog.opened || $('mix-dialog').open || playerHistory?.promptOpen) return;
   if ($('arena-dialog').open) {
     if (e.code === 'Escape' && !e.isComposing) {
       e.preventDefault();
@@ -2836,6 +2840,7 @@ const playHistory = isDailyOnlineEnabled()
   ? createPlayHistory(platform, () => !isPrivacyOptOutEnabled(), sendGameplayMetric, discardExperience)
   : null;
 const acquisition = createAcquisition(platform, playHistory);
+const playerHistory = playHistory && bindPlayerHistory(platform, $);
 const historyText = playHistory && bindPlayHistory(playHistory, $);
 if (isDailyOnlineEnabled()) {
   // First-match deltas can be queued by other listeners during the same event.
@@ -2859,7 +2864,10 @@ function lessonMetric(stage) {
 function sampleMatch(data) {
   sendGameplayMetric(data);
   const tick = app.world.tick;
-  if (data.event === 'quality') timeline.record('fps', tick, data.fps);
+  if (data.event === 'quality') {
+    timeline.record('fps', tick, data.fps);
+    playerHistory?.sample();
+  }
   else if (data.key.startsWith('box:')) {
     const stage = data.key.split(':')[2];
     if (stage !== 'busy' && stage !== 'empty') timeline.record('guide', tick, stage);
@@ -2895,6 +2903,7 @@ function endAttempt(reason) {
   const seconds = (app.world?.tick || 0) / 60;
   match.quality.flush(canvas.width * canvas.height);
   timeline.record(reason, app.world?.tick || 0);
+  playerHistory?.end(reason);
   journey.signal('exit:' + match.side[0] + ':' + reason + ':' + (seconds < 30 ? 'early' : seconds < 60 ? 'mid' : 'late'), false);
   trackUiAction('match_' + reason);
   if (renderCap !== 2) sizeBattleCanvas(2);
@@ -2946,6 +2955,7 @@ sharedLanding = !!(bootSharedCode || app.pendingSharedReplay || missingReplay ||
 if (sharedLanding) journey.signal('shared:land');
 if (!sharedLanding) {
   acquisition.open(t.lang, window.innerWidth <= 680);
+  playerHistory?.open();
 }
 if (missingReplay) {
   journey.signal('fault:replay');

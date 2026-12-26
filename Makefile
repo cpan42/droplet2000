@@ -45,6 +45,7 @@ test:
 	node tools/acquisitionTest.mjs
 	node tools/commandDepthTest.mjs
 	node tools/playHistoryTest.mjs
+	node tools/playerHistoryTest.mjs
 	node tools/timelineTest.mjs
 	node tools/careerTest.mjs
 	node tools/fleetReportTest.mjs

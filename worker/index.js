@@ -1,5 +1,6 @@
 // Cloudflare Worker entrypoint for droplet2000.com (Daily Battle API + Shareable Battle Links + Static Assets).
 
+import { purgePlayers } from './players.js';
 import { purgeTimeline, timelinePage } from './timeline.js';
 import { ENGINE_VER } from './validate.js';
 import { handleFeedback } from './feedback.js';
@@ -27,6 +28,7 @@ import {
 export default {
   scheduled(controller, env, ctx) {
     ctx.waitUntil(purgeTimeline(env.DB, controller.scheduledTime));
+    ctx.waitUntil(purgePlayers(env.DB, controller.scheduledTime));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);

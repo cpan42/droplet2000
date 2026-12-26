@@ -17,6 +17,7 @@
 //   double5 : avgDistKm (or secondary numeric)
 
 import { ENGINE_VER, readBoundedJson, isValidSide, utcDateKey } from './validate.js';
+import { recordPlayer } from './players.js';
 import { timelineCountry, timelineStatement } from './timeline.js';
 import { externalSite, normalizeSource, promotionChannel } from '../src/core/attribution.js';
 import { checkRateLimit } from './rateLimit.js';
@@ -499,6 +500,13 @@ export async function handleClientMetrics(request, env, ctx, nowMs = Date.now())
   }
 
   const body = parsed.data;
+  if (body.event === 'player') {
+    // Keep IDs out of general metric rows and logs.
+    const write = recordPlayer(request, env, body, nowMs).catch(() => console.warn('player_summary_failed'));
+    if (ctx?.waitUntil) ctx.waitUntil(write);
+    else await write;
+    return new Response(null, { status:204, headers:{'Cache-Control':'no-store'} });
+  }
   const onlyTrace = body.event === 'timeline';
   const items = onlyTrace ? [] : body.event === 'batch' ? body.items : [body];
   const invalid = () => new Response(null, { status: 400, headers: { 'Cache-Control': 'no-store' } });
