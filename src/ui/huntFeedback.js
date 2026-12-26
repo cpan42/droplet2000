@@ -27,7 +27,10 @@ export function showHuntNotice(el, notice, en) {
   el.dataset.grade = grade;
   const [badge, label, benefit] = el.children;
   badge.textContent = grade;
-  if (gain !== undefined) {
+  if (notice.group) {
+    label.textContent = en ? 'Stealth breakout' : '隐蔽突围';
+    benefit.textContent = (en ? 'Prep +' : '注液提速 +') + speed + '%';
+  } else if (gain !== undefined) {
     label.textContent = en ? 'Zone cleared' : '猎杀框清空';
     benefit.textContent = gain ? (en ? 'Energy +' : '能量 +') + gain : (en ? 'Energy full' : '能量已满');
   } else {

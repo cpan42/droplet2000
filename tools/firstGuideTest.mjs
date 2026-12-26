@@ -1,3 +1,4 @@
+import { FleetCoach } from '../src/ui/fleetCoach.js';
 import { HuntFeedback } from '../src/ui/huntFeedback.js';
 import {
   LESSON_PAUSE_SECONDS, LESSON_RESULT_SECONDS, trainingStep, createTrainingBattle, issueTrainingOrder, advanceTraining,
@@ -290,6 +291,63 @@ for (const side of ['droplet', 'fleet']) {
 }
 
 const sizes = [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 760], [1440, 900], [1920, 1080]];
+// Use the actual grade evaluator for every demonstrated gesture, including portrait.
+for (const [width, height] of sizes) {
+  const w = createWorld({ playerSide: 'fleet', seed: 'PREVIEW0' });
+  while (w.tick < 1000) stepWorld(w, updateDropletAI, updateFleetAI);
+  const camera = new Camera2D();
+  camera.resize(width, height);
+  camera.resetForWorld(w);
+  const coach = new FleetCoach();
+  for (let i = 0; i < 2; i++) {
+    assert.ok(dispatchPlayerAction(w, null, 'O', 0, -2400, 3800, 2400));
+    assert.equal(w.fleetState.breakoutBoxes.at(-1).grade, 'C');
+    coach.order(w, true);
+    assert.equal(coach.ready(w), i === 1);
+  }
+  assert.equal(coach.ready(w), false);
+  w.droplet.currentTargetId = -1;
+  assert.equal(coach.message(w).key, 'guideDivert');
+  w.droplet.currentTargetId = w.fleetState.breakoutBoxes[0].shipIds[0];
+  assert.equal(coach.message(w).key, 'guideDecoy');
+  const before = structuredClone(w.fleetState.breakoutBoxes);
+  const rect = coach.example(w, camera);
+  assert.ok(rect, 'Missing valid S example at ' + width);
+  assert.deepEqual(w.fleetState.breakoutBoxes, before);
+  const {left,top,width:dx,height:dy} = rect;
+  assert.ok(Math.hypot(dx,dy) >= 18);
+  const a = camera.screenToWorld(left,top);
+  const b = camera.screenToWorld(left+dx,top+dy);
+  assert.ok(dispatchPlayerAction(w, null, 'O', ...[a.x,a.y,b.x,b.y].map(Math.round)));
+  coach.order(w, true);
+  assert.equal(coach.notice?.speed, 24);
+  assert.equal(coach.accent.type, 'deep_sea_start');
+  assert.equal(coach.message(w), null);
+  const c = new FleetCoach();
+  const boxes = w.fleetState.breakoutBoxes;
+  boxes[2].grade = 'C';
+  c.order(w,true);
+  c.order(w,true);
+  assert.equal(c.ready(w), false, 'wait for a free slot');
+  boxes.pop();
+  assert.ok(c.ready(w));
+  w.tick += 300;
+  assert.equal(c.message(w), null);
+  c.order(w,true);
+  assert.equal(c.ready(w),false, 'only once per game');
+  const d = new FleetCoach();
+  d.order(w,true);
+  d.order(w,false);
+  d.order(w,true);
+  assert.equal(d.ready(w),false, 'a tap breaks the sequence');
+  w.fleetState.endgameClimaxTriggered = true;
+  d.order(w,true);
+  boxes[1].grade = 'S';
+  d.order(w,true);
+  assert.ok(!d.ready(w) && !d.notice);
+}
+console.log('PASS fleet coaching on seven layouts, decoy, real S selections, cooldown and last stand');
+
 // At the widest zoom the escape ring must clear both HUD bands, even on a short landscape phone.
 for (const [width, height] of [...sizes, [680, 320]]) {
   const camera = new Camera2D();

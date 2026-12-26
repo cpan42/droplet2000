@@ -986,7 +986,15 @@ export class BattleRenderer {
       this._drawBreakoutSpacing(ctx, activeBoxes, uiState?.fleetBreakoutPreview, world.tick, camera, ships);
 
       for (let i = 0; i < activeBoxes.length; i++) {
-        this._drawBreakoutBox(ctx, activeBoxes[i], camera, timeSec, t, false, uiState?.trainingTargets && camera.portraitRotated);
+        const box = activeBoxes[i];
+        this._drawBreakoutBox(ctx, box, camera, timeSec, t, false, uiState?.trainingTargets && camera.portraitRotated);
+        if (box === uiState?.fleetAccent) {
+          ctx.save();
+          ctx.strokeStyle = '#8ceaff';
+          ctx.lineWidth = 2 / camera.zoom;
+          ctx.strokeRect(box.minX, box.minY, box.w, box.h);
+          ctx.restore();
+        }
       }
       // Read live capacity even if the pointer has not moved. Keep the first
       // explanation in the selection label, never in a modal or timed toast.

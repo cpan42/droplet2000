@@ -147,7 +147,7 @@ const privateProperties = new RegExp('^(?:' + [
   'orderMode|worldStart|worldCurr|nextScan|coachOrigin|coachState|coachSaved|fleetMobileMode|fromLesson',
   'anchorTopSy|anchorSx|usedSkill|reminded|groupBounds|signalTick|firstAction|skipTour|unlockedAt',
   'coachTipKey|lastActionAge|lastActionText|unsavedReplay',
-  'impacts|cues|lastPrep|recorder|rewarded|tapHint|notice',
+  'impacts|cues|lastPrep|recorder|rewarded|tapHint|notice|fleetCoach|fleetAccent',
   'selection|shareAttempt|shareOrDownloadImage|createAudioContext|applyTransform',
   'obView|tutTab|tutSide|syncAudio|hudBottomPad|fullFleet|lastDropletAngle|pipPitch|isTouch|panning',
   'lockedDrag|noiseBuffer|lastX|lastY|returnScreen|reqSeq|errorMsg|serverOffsetMs|toastTimer|explainFull|skillFailed',
@@ -261,10 +261,17 @@ function reportSize(page) {
   if (cueBytes > 4 * 1024 || cueGzip > 2 * 1024) {
     throw new Error('Brake cue exceeds 4 KiB raw / 2 KiB gzip.');
   }
+  // Isolate the fleet coach. Cap its code at 2.5 KiB and allow 1.5 KiB for
+  // the bilingual hints and HUD hooks without relaxing the other module caps.
+  const coach = compact(bundledChunks.find(chunk => chunk.startsWith('// === ui/fleetCoach.js ===')), 'js');
+  const coachBytes = Buffer.byteLength(coach);
+  const coachGzip = gzipSync(coach, { level: 9 }).length;
+  console.log('Fleet coach: ' + kib(coachBytes) + ' KiB raw, ' + kib(coachGzip) + ' KiB gzip');
+  if (coachBytes > 2560 || coachGzip > 1280) throw new Error('Fleet coach exceeds its build size budget.');
   // Website only: at most 6 KiB raw / 2.5 KiB gzip for the optional history
   // module, its controls and disclosure. Standalone budgets stay unchanged.
-  const extra = isSiteMode ? 6144 : 0;
-  const compressed = isSiteMode ? 2560 : 0;
+  const extra = coachBytes + 1536 + (isSiteMode ? 6144 : 0);
+  const compressed = coachGzip + 512 + (isSiteMode ? 2560 : 0);
   if (bytes - filmBytes - reportBytes - signalBytes - cueBytes > 675 * 1024 + extra ||
       gzip - filmGzip - reportGzip - signalGzip - cueGzip > 250 * 1024 + compressed) {
     throw new Error('Base page exceeds its build size budget.');

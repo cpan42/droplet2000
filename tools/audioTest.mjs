@@ -251,3 +251,12 @@ console.log('Audio scheduling, mixing and scene tests passed.');
   assert.equal(peaks.length, 4);
 }
 console.log('PASS first lock accent, existing voice count, mute and effects level');
+
+// Only the committed S order is accented, even with several events in one step.
+{
+  const feedback = effects(), calls = [];
+  feedback.lock = (grade, accent) => calls.push([grade, accent]);
+  const order = { type:'deep_sea_start', isAuto:false, grade:'S' };
+  feedback.consume({ ...world, playerSide:'fleet', events:[order, {...order}, {...order, isAuto:true}] }, order);
+  assert.deepEqual(calls, [['S',true],['S',false]]);
+}

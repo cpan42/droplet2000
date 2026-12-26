@@ -71,6 +71,7 @@ import {
   snapTrainingDrag,
 } from './ui/training.js';
 import { createCameraHints, showCameraHint } from './ui/cameraHints.js';
+import { FleetCoach } from './ui/fleetCoach.js';
 import { HuntFeedback, showHuntNotice } from './ui/huntFeedback.js';
 import { FirstGuide, guideRect, skillFailure, openingGuide, rememberBox } from './ui/firstGuide.js';
 import { closingQuotes, quoteSource } from './config/quotes.js';
@@ -582,11 +583,13 @@ function playLessonOrder(coords, demonstrate = false) {
 }
 
 function setFirstGuide(guide) {
-  if (guide && !guide.mark) {
+  if (guide && !guide.mark && guide !== match?.fleetCoach) {
+    if (match) match.fleetCoach = null;
     cameraHints.start(false);
     if (match) match.hunt = null;
   }
   app.guide = guide;
+  $('hud').classList.toggle('stealth', !!guide && guide === match?.fleetCoach);
   if (guide) $('guide-end').textContent = t.t(guide.side === 'fleet' ? 'trainRelease' : 'guideRelease');
   $('first-guide').classList.add('hidden');
   $('first-guide-demo').classList.add('hidden');
@@ -598,7 +601,7 @@ function updateFirstGuide() {
   const { guide, world } = app;
   const playing = app.screen === 'playing' && !app.replayPlayer.active;
   const tip = playing ? guide.message(world) : null;
-  if (playing && guide.mark && guide.stage && !tip) return setFirstGuide(null);
+  if (playing && !tip && ((guide.mark && guide.stage) || guide === match?.fleetCoach)) return setFirstGuide(null);
   const locked = playing && guide.side === 'fleet' && !world.fleetState.phase;
   // Only the manual guide supplies its own countdown during the command lock.
   app.uiState.guideCountdown = locked && !!tip;
@@ -606,14 +609,16 @@ function updateFirstGuide() {
   $('first-guide').classList.toggle('hidden', !tip);
   if (tip) {
     const clock = locked ? Math.ceil(fleetLockSeconds(world, app.uiState.fleetOpening)) + 's' : '';
-    const message = t.t(tip.key, tip.vars || orderHint);
+    const reward = app.uiState.fleetAccent && tip.key === 'guideSplit';
+    const message = (reward ? t.t('guideStealth') + '\n' : '') + t.t(tip.key, tip.vars || orderHint);
     if ($('first-guide-clock').textContent !== clock) $('first-guide-clock').textContent = clock;
     if ($('first-guide-text').textContent !== message) $('first-guide-text').textContent = message;
   }
 
   const aiming = app.pointer.down && app.pointer.orderMode;
-  const rect = tip && !locked && !guide.boxed && !aiming && guideRect(world, camera, guide.anchor, false, guide.groups);
-  if (rect) guide.anchor = rect.anchor;
+  const rect = tip && !locked && !guide.boxed && !aiming && (guide === match?.fleetCoach
+    ? guide.example(world, camera) : guideRect(world, camera, guide.anchor, false, guide.groups));
+  if (rect?.anchor) guide.anchor = rect.anchor;
   drawGuideDemo(rect, false);
 }
 
@@ -719,8 +724,11 @@ function dragBox(code, start, end) {
 const huntNotice = $('hunt-notice');
 let shownNotice;
 function updateGuides() {
+  const coach = match?.fleetCoach;
+  if (coach && app.screen === 'playing' && coach.ready(app.world)) setFirstGuide(coach);
+  const current = coach?.notice || match?.hunt?.notice;
+  app.uiState.fleetAccent = current?.group && app.world.tick < current.until ? current.group : null;
   if (app.guide) updateFirstGuide();
-  const current = match?.hunt?.notice;
   const notice = current && app.screen === 'playing' && !app.guide && app.world.tick < current.until
     ? current : undefined;
   if (shownNotice !== notice) {
@@ -1151,6 +1159,7 @@ function enterPlayingState(replayChallenge = false) {
     match = { side, mode, skills: new Set(), active: false, fromLesson: fromLesson === side };
     cameraHints.start(mode === 'custom');
     if (mode === 'custom' && !trained.has(side)) setFirstGuide(openingGuide(side, platform, sampleMatch));
+    if (side === 'fleet' && mode === 'custom') match.fleetCoach = new FleetCoach();
     if (side === 'droplet' && app.guide?.mark) match.hunt = new HuntFeedback();
     match.quality = createFrameQuality(window.innerWidth <= 680, sampleMatch, sizeBattleCanvas);
     if (side === 'fleet') match.brake = { warnings: 0, interrupts: 0, clouds: 0 };
@@ -1692,7 +1701,7 @@ $('btn-pause-tips').addEventListener('click', () => openPausedManual('tips'));
 $('btn-guide-skip').addEventListener('click', () => {
   cameraHints.start(false);
   app.guide?.mark?.('skip');
-  if (match) match.hunt = null;
+  if (match) match.hunt = match.fleetCoach = null;
   rememberBox(app.playerSide, platform);
   setFirstGuide(null);
 });
@@ -2756,7 +2765,8 @@ function frame(now) {
             if (event.type === 'energy_gain') hunt.clear(event, app.world.tick);
           }
         }
-        audio.consumeWorldEvents(app.world, hunt?.accent);
+        audio.consumeWorldEvents(app.world, hunt?.accent || match?.fleetCoach?.accent);
+        if (match?.fleetCoach) match.fleetCoach.accent = null;
         if (hunt) hunt.accent = null;
         app.world.events.length = 0;
         accumulator -= DT;
@@ -2861,7 +2871,13 @@ function sampleMatch(data) {
 function orderMetric(kind, code, source) {
   if (!match) return;
   if (kind === 'skill') timeline.record(code, app.world.tick, source);
-  else timeline.selection(app.world, kind, code);
+  else {
+    timeline.selection(app.world, kind, code);
+    if (code === 'O' && match.fleetCoach) {
+      match.fleetCoach.order(app.world, kind === 'drag');
+      if (app.guide === match.fleetCoach) setFirstGuide(null);
+    }
+  }
   acquisition.first.command(app.world, kind, code);
   if (kind === 'skill') match.skills.add(code);
   playHistory?.command(app.world, kind, code, match.skills);
