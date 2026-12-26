@@ -15,7 +15,11 @@ async function playerKey(secret, token, born) {
 // Independent of visit_timeline. Never log the payload or feed IDs into rollups.
 export async function recordPlayer(request, env, b, now) {
   const policy = playerPolicy(request, env);
-  if (!policy || b.consent !== true) return;
+  // Re-evaluate at receipt. Never treat the automatic default as EU consent.
+  if (!policy) return;
+  if (b.automatic === true) {
+    if (policy !== 'auto' || b.consent !== undefined) return;
+  } else if (b.consent !== true) return;
   const { player_id, born, page, ordinal, seconds, side, mode, outcome, rank, score, escaped, sid } = b;
   if (!uuid(player_id) || !uuid(page) || page === player_id || !bounded(ordinal,10000) ||
       !bounded(born, now + 300000) || born + 90 * 86400000 <= now ||
