@@ -90,9 +90,11 @@ export function updateFleetAI(world) {
   const minPrepSec = isHard ? 24 : isEasy ? 60 : 34;
   const lastStand = alive.length <= 5;
   const wantsPrep = lastStand || desperateEndgame || (world.tick > minPrepSec * 60 && (fleetState.phase >= 2 || (isHard && fleetState.phase >= 1)));
-  const prepRoll = desperateEndgame ? (world.staggeredBreakouts ? 0.60 : 0.68) : (isHard ? 0.50 : isEasy ? 0.14 : 0.34);
+  const endgameRoll = world.staggeredBreakouts && world.engineVer === 'V5.6' ? 0.60 : 0.68;
+  const prepRoll = desperateEndgame ? endgameRoll : (isHard ? 0.50 : isEasy ? 0.14 : 0.34);
   if (wantsPrep && L.chance(prepRoll)) {
-    const earlyThird = coordinated && resolvedRatio >= 0.65 && !desperateEndgame;
+    const thirdSlotAt = world.staggeredBreakouts && world.engineVer === 'V5.7' ? 0.60 : 0.65;
+    const earlyThird = coordinated && resolvedRatio >= thirdSlotAt && !desperateEndgame;
     const maxSlots = desperateEndgame || earlyThird
       ? (isEasy ? 2 : 3)
       : (isHard ? (fleetState.phase >= 2 ? 3 : 2) : isEasy ? 1 : (fleetState.phase >= 2 ? 2 : 1));

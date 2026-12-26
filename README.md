@@ -72,7 +72,7 @@ You start with **three breakout slots** and gain a **fourth** late in the battle
 | [![The hunt chart draws the path and marks the named ships](docs/gameplay/chart-en.gif)](docs/gameplay/chart-en.gif) | [![The breakout chart highlights Asian, North American and European escape routes in turn](docs/gameplay/routes-en.gif)](docs/gameplay/routes-en.gif) |
 
 - **Compare your tactics with the AI.** Choose **Watch AI play this battle** on the results screen. The AI plays your side on the same seed. See where it switched targets or when it opened a second breakout.
-- **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 203 ships in the other.
+- **Follow a single ship.** In **My battles**, trace the Droplet’s path, look up a survivor by name or jump to a highlight. In the two built-in master replays, the Droplet destroys all 2,000 ships in one battle and the fleet saves 210 ships in the other.
 - **Challenge a friend.** Keep up to 24 replays locally, watch at 1× to 8× speed and import or export recordings. Share a replay link online so a friend can watch and try the same opening.
 - **Daily Arena.** Everyone gets the same seed at midnight UTC. Each side has daily and all-time standings. Scores appear immediately on the daily board. The server replays the daily top 10 and potential all-time top 20 runs. Only verified runs enter the all-time standings. Yesterday’s battle stays open for practice.
 - **Achievements and secrets.** Chase personal bests and unlock 24 achievements. Look for *Bronze Age* and *Quantum* in the same row near a corner of the formation. Can you get both crews out alive?
@@ -81,18 +81,18 @@ You start with **three breakout slots** and gain a **fourth** late in the battle
 
 ## How play style affects escapes
 
-We simulated **1,056 battles** in V5.6. We tested four play styles on each side, using scripts to play the same 132 openings against the standard AI. Both columns show **average crewed escapes per battle**.
+We simulated **1,056 battles** in V5.7. We tested four play styles on each side, using scripts to play the same 132 openings against the standard AI. Both columns show **average crewed escapes per battle**.
 
 | Play style | As Droplet ↓ | As Fleet ↑ |
 | --- | ---: | ---: |
-| No orders | 252.68 | 0.31 |
-| Casual | 167.67 | 8.74 |
-| Skilled | 41.05 | 21.50 |
-| Master | 5.52 | 100.75 |
+| No orders | 259.64 | 0.29 |
+| Casual | 172.86 | 8.31 |
+| Skilled | 41.13 | 20.20 |
+| Master | 5.15 | 102.70 |
 
-The fleet saved at least three ships in **6 of 132** battles on its own and **105 of 132** with casual orders. On the other side, the master Droplet held escapes to two or fewer in **56 of 132** battles.
+The fleet saved at least three ships in **7 of 132** battles on its own and **100 of 132** with casual orders. On the other side, the master Droplet held escapes to two or fewer in **47 of 132** battles.
 
-[How the scripts play, medians and full results](docs/GAME_DESIGN.md#v56-balance-benchmark)
+[How the scripts play, medians and full results](docs/GAME_DESIGN.md#v57-balance-benchmark)
 
 ## Play offline or build from source
 

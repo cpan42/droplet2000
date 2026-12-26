@@ -16,6 +16,12 @@ const DIFF = {
   hard: { evalTicks: 20, lockHold: 78, decoyIgnore: 0.78, chaseDist: 3500, useSnap: true, useFlare: true, dragonChance: 1.0, huntDeepSea: 0.95 },
 };
 
+// Coordinated waves still get a quicker response, but improved close-range
+// interception lets the Normal AI commit longer to its current target.
+const normalPursuit = { ...DIFF.normal, huntDeepSea: 0.52 };
+const waveResponse = { evalTicks: 32, lockHold: 80, huntDeepSea: 0.68 };
+const fastResponse = { evalTicks: 20, lockHold: 36, huntDeepSea: 0.96 };
+
 function boxStillHasState(world, box, states) {
   if (!box || box.isAuto || !box.routeQueue) return false;
   for (let i = box.routeIdx; i < box.routeQueue.length; i++) {
@@ -27,7 +33,8 @@ function boxStillHasState(world, box, states) {
 
 export function updateDropletAI(world) {
   const { droplet, ships, squads, dropletAIMemory: mem, rng, cfg, fleetState } = world;
-  const diffCfg = DIFF[world.difficulty] || DIFF.normal;
+  const normal57 = world.engineVer === 'V5.7' && world.difficulty === 'normal';
+  const diffCfg = normal57 ? normalPursuit : DIFF[world.difficulty] || DIFF.normal;
 
   if (mem.lockHoldTicks > 0) mem.lockHoldTicks--;
   if (mem.reEvalCooldown > 0) {
@@ -40,7 +47,8 @@ export function updateDropletAI(world) {
     fleetState.breakoutBoxes.some((b, i, boxes) => !b.isAuto && b.aliveCount >= 6 &&
       boxes.some((other, j) => j < i && !other.isAuto && other.aliveCount >= 6 &&
         b.createdTick - other.createdTick <= 3 * 60));
-  mem.reEvalCooldown = surge ? 20 : diffCfg.evalTicks;
+  const response = normal57 ? waveResponse : fastResponse;
+  mem.reEvalCooldown = surge ? response.evalTicks : diffCfg.evalTicks;
 
   // V4.4: Molten Cloud Sensor Blackout (Space 舍身铸云) shatters Droplet's external lock & forces blind zig-zag wander inside the cloud!
   if (world.playerSide === 'fleet' && fleetState.cloudCage) {
@@ -107,7 +115,7 @@ export function updateDropletAI(world) {
       if (diffCfg.useSnap && bestDist > (world.difficulty === 'hard' ? 280 : 340) && droplet.energy >= cfg.skillCostSnap + (world.difficulty === 'normal' ? 6 : 0)) {
         commandDropletSnapSkill(world);
       }
-      mem.lockHoldTicks = surge ? 36 : diffCfg.lockHold;
+      mem.lockHoldTicks = surge ? response.lockHold : diffCfg.lockHold;
       return;
     }
 
@@ -137,13 +145,13 @@ export function updateDropletAI(world) {
         }
       }
       const huntProb = bestAggro >= 1.8 ? Math.min(0.96, diffCfg.huntDeepSea + 0.32) : bestAggro <= 0.3 ? diffCfg.huntDeepSea * 0.35 : diffCfg.huntDeepSea;
-      if (bestDs && rng.logic.chance(surge ? 0.96 : huntProb)) {
+      if (bestDs && rng.logic.chance(surge ? response.huntDeepSea : huntProb)) {
         const d = detHypot(bestDs.x - droplet.x, bestDs.y - droplet.y);
         setDropletKillBox(world, bestDs.x - 175, bestDs.y - 145, bestDs.x + 175, bestDs.y + 145, false);
         if (diffCfg.useSnap && d > 520 && droplet.energy >= cfg.skillCostSnap + (surge || bestAggro >= 1.8 ? 4 : 14)) {
           commandDropletSnapSkill(world);
         }
-        mem.lockHoldTicks = surge ? 36 : diffCfg.lockHold;
+        mem.lockHoldTicks = surge ? response.lockHold : diffCfg.lockHold;
         return;
       }
     }
