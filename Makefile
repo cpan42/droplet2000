@@ -37,6 +37,7 @@ test:
 	node tools/regressionTest.mjs
 	node tools/frameQualityTest.mjs
 	node tools/firstGuideTest.mjs
+	node tools/opticalActionTest.mjs
 	node tools/brakeTest.mjs
 	node tools/fleetTacticsTest.mjs
 	node tools/workerTest.mjs

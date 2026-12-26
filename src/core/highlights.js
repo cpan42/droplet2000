@@ -9,11 +9,11 @@ export function collectMoments(m, world) {
     if (e.type === 'dragon_overheat') m.dragonBlast = true;
     if (e.type !== 'nuke_kill' && e.type !== 'graze_kill') continue;
     if (!e.isChain) {
-      if (!m.first) m.first = { tick: e.tick };
+      if (!m.first) m.first = { tick: e.tick, x: e.x, y: e.y };
       const ship = world.ships[e.shipId];
       if (!ship.overGDead) {
-        m.lastHit = { tick: e.tick };
-        if (ship.heroId) m.flagship = { tick: e.tick, shipId: e.shipId, nameZh: ship.nameZh, nameEn: ship.nameEn };
+        m.lastHit = { tick: e.tick, x: e.x, y: e.y };
+        if (ship.heroId) m.flagship = { tick: e.tick, x: e.x, y: e.y, shipId: e.shipId, nameZh: ship.nameZh, nameEn: ship.nameEn };
       }
       const box = world.droplet.activeBox;
       if (box && !box.isAuto && e.type === 'nuke_kill') {
@@ -25,13 +25,13 @@ export function collectMoments(m, world) {
     }
     if (e.isSpearCut && !world.ships[e.shipId].overGDead) {
       const distance = Math.hypot(e.x, e.y);
-      if (!m.intercept || distance > m.intercept.distance) m.intercept = { tick: e.tick, distance };
+      if (!m.intercept || distance > m.intercept.distance) m.intercept = { tick: e.tick, x: e.x, y: e.y, distance };
     }
     if (world.droplet.dragonTimer > 0) {
       const burst = m.recent ??= [];
       burst.push(e.tick);
       while (burst[0] <= e.tick - 60) burst.shift();
-      if (!m.dragon || burst.length > m.dragon.count) m.dragon = { tick: e.tick, count: burst.length };
+      if (!m.dragon || burst.length > m.dragon.count) m.dragon = { tick: e.tick, x: e.x, y: e.y, count: burst.length };
     }
   }
 }
@@ -92,7 +92,7 @@ export function battleClips(m, summary, duration) {
   const candidates = [
     ['flagship', m.flagship],
     ['dragon', m.dragon?.count >= 5 && m.dragon],
-    ['chain', peak && { tick: peak.tick, count: summary.maxChain }],
+    ['chain', peak && { tick: peak.tick, x: peak.dropletX, y: peak.dropletY, count: summary.maxChain }],
     ['cut', m.intercept],
     ['finalHit', m.lastHit && m.lastHit.tick !== m.first?.tick && m.lastHit],
     ['first', m.first],

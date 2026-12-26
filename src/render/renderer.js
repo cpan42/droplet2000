@@ -2,6 +2,7 @@
 // The void is near-black; the Droplet is the only pure mirror-white; destruction is the only warmth.
 // Escape signals keep their blue -> brass -> white progression, desaturated so they read as instruments.
 
+import { drawFirstRow, drawGlints, drawMetalStorm, drawSeveredHulls } from './opticalAction.js';
 import { availableBreakoutSlots } from '../ui/breakoutSlots.js';
 import { drawFleetOpening } from './fleetOpening.js';
 import { ShipState } from '../core/world.js';
@@ -461,6 +462,8 @@ export class BattleRenderer {
   render(ctx, world, camera, fx, uiState, t, isHighlight = false, lights = null) {
     const W = camera.width;
     const H = camera.height;
+    // Share one presentation pose across the field, optics and minimap.
+    world = fx.optics.view(world);
     const { cfg, playerSide, droplet, fleetState, ships, squads } = world;
     const timeSec = world.tick / 60;
 
@@ -1199,6 +1202,10 @@ export class BattleRenderer {
       ctx.restore();
     }
 
+    if (uiState && playerSide === 'droplet' && fx.optics.used) {
+      drawFirstRow(ctx, fx.optics, camera.zoom, uiState.reducedFx);
+    }
+
     if (uiState) {
       for (let i = 0; i < fx.callouts.length; i++) {
         const co = fx.callouts[i];
@@ -1614,6 +1621,15 @@ export class BattleRenderer {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
+      if (!isQueuePreview) {
+        const [a, b] = box.previewPath;
+        const part = Math.min(1, 18 / (z * Math.max(1, Math.hypot(b.x - a.x, b.y - a.y))));
+        ctx.lineWidth = 2 / z;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(a.x + part * (b.x - a.x), a.y + part * (b.y - a.y));
+        ctx.stroke();
+      }
     }
     ctx.restore();
 
@@ -1778,7 +1794,12 @@ export class BattleRenderer {
       ctx.fillStyle = `rgba(${INK}, 0.4)`;
       ctx.fillText(en ? 'NO OPTICAL LOCK' : '光学未锁定', x + w * 0.5, y + h * 0.5);
     } else {
-      this._drawPipRealWorld(ctx, world, fx, rect, pipZoom, timeSec);
+      const clip = uiState.scopeClip;
+      const offset = clip && world.tick - clip.tick;
+      const anchored = clip && world.playerSide === 'droplet' && Number.isFinite(clip.x) && Number.isFinite(clip.y) && offset >= -7 && offset <= 12;
+      const simple = uiState.reducedFx || fx.lowPerfMode;
+      this._drawPipRealWorld(ctx, world, fx, rect, pipZoom, timeSec, simple, anchored ? clip : null);
+      if (world.fleetState.cloudCage) drawMetalStorm(ctx, rect, world.fleetState.cloudCage, simple);
     }
     ctx.restore();
 
@@ -1792,14 +1813,17 @@ export class BattleRenderer {
     ctx.fillStyle = isMacro ? `rgba(${BRASS}, 0.85)` : `rgba(${INK}, 0.55)`;
     ctx.fillText(isMacro ? (en ? `MACRO ${magStr}` : `微距 ${magStr}`) : (en ? `OPTICAL ${magStr}` : `光学 ${magStr}`), x + 9, y + 15);
 
-    const underFire = droplet.deflectTimer > 0;
+    const underFire = canSeeDroplet && droplet.deflectTimer > 0;
     const inDragon = droplet.dragonTimer > 0;
     const isSnapping = Boolean(droplet.snapDash && droplet.snapDash.active);
     let statusTxt = !canSeeDroplet
       ? (en ? 'SEARCHING' : '搜索中')
       : (en ? '2.7 K · DAMAGE 0.000%' : '表温 2.7 K · 损伤 0.000%');
     let statusColor = `rgba(${INK}, 0.42)`;
-    if (canSeeDroplet && underFire) {
+    if (canSeeDroplet && world.fleetState.cloudCage) {
+      statusTxt = en ? 'METAL CLOUD' : '金属云遮蔽';
+      statusColor = '#ffd3a6';
+    } else if (underFire) {
       statusTxt = en ? 'DEFLECTED · 0.000%' : '弹幕弹开 · 0.000%';
       statusColor = `rgba(${BRASS}, 0.9)`;
     } else if (canSeeDroplet && isSnapping) {
@@ -1813,7 +1837,7 @@ export class BattleRenderer {
       statusColor = 'rgba(245, 248, 251, 0.85)';
     }
     ctx.fillStyle = statusColor;
-    ctx.fillText(statusTxt, x + 9, y + h - 9);
+    ctx.fillText(statusTxt, x + 9, y + h - 9, w - 18);
     ctx.shadowBlur = 0;
 
     ctx.strokeStyle = underFire ? `rgba(${BRASS}, 0.55)` : `rgba(${INK}, 0.16)`;
@@ -1833,7 +1857,7 @@ export class BattleRenderer {
   }
 
   // Unified Continuous Zoom-Synced Real-World Optical Scope (always mirrors live attacks, kills & mirror hull detail!)
-  _drawPipRealWorld(ctx, world, fx, rect, pipZoom, timeSec) {
+  _drawPipRealWorld(ctx, world, fx, rect, pipZoom, timeSec, simple, anchor) {
     const { x, y, w, h } = rect;
     const { droplet, ships, debrisClouds } = world;
     const cx = x + w * 0.5;
@@ -1845,7 +1869,12 @@ export class BattleRenderer {
     const leadDist = Math.max(14, 28 / Math.max(1, pipZoom * 0.7));
     const leadX = droplet.x + Math.cos(droplet.angle) * leadDist;
     const leadY = droplet.y + Math.sin(droplet.angle) * leadDist;
-    if (!this.pipInit || Math.hypot(leadX - this.pipCamX, leadY - this.pipCamY) > 360) {
+    if (anchor) {
+      // The main map keeps following. Only the highlight scope holds the real impact site.
+      this.pipCamX = anchor.x;
+      this.pipCamY = anchor.y;
+      this.pipInit = true;
+    } else if (!this.pipInit || Math.hypot(leadX - this.pipCamX, leadY - this.pipCamY) > 360) {
       this.pipCamX = leadX;
       this.pipCamY = leadY;
       this.pipInit = true;
@@ -1943,6 +1972,25 @@ export class BattleRenderer {
 
       ctx.save();
       ctx.translate(s.x, s.y);
+      if (droplet.dragonTimer > 0 && !simple) {
+        // Short, depth-weighted streaks. Keep the probe itself sharp.
+        ctx.save();
+        ctx.rotate(droplet.angle);
+        ctx.fillStyle = 'rgba(195,225,252,.32)';
+        ctx.fillRect(0, -.65, -12 - (s.id % 5) * 4, 1.3);
+        ctx.restore();
+      }
+      if (s.kamikazeTimer > 0 && !simple) {
+        // Charged wakes follow actual converging ships, including glancing misses.
+        ctx.save();
+        ctx.rotate(Math.atan2(s.vy, s.vx));
+        const wake = ctx.createLinearGradient(-120, 0, -10, 0);
+        wake.addColorStop(0, 'transparent');
+        wake.addColorStop(1, '#ffab69');
+        ctx.fillStyle = wake;
+        ctx.fillRect(-120, -1.2, 108, 2.4);
+        ctx.restore();
+      }
       ctx.rotate(s.angle);
 
       // Thruster plume behind recessed stern (powered-down ABANDONED stay dark; Over-G dead glow violet; kamikaze & living Ahead-Four burn fiery crimson-gold!)
@@ -2003,6 +2051,8 @@ export class BattleRenderer {
       }
     }
 
+    drawSeveredHulls(ctx, fx.optics, this.shipSprites, simple);
+
     // Additive FX inside real-world PiP (embers, tracers, shockwaves, nuclear fireballs, trail, halos)
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -2042,6 +2092,7 @@ export class BattleRenderer {
     }
     ctx.globalAlpha = 1;
 
+    ctx.globalAlpha = simple ? .34 : .58;
     for (let i = 0; i < fx.fireballs.length; i++) {
       const fb = fx.fireballs[i];
       if (Math.abs(fb.x - this.pipCamX) > halfSpan + fb.maxR || Math.abs(fb.y - this.pipCamY) > halfSpan + fb.maxR) continue;
@@ -2058,6 +2109,7 @@ export class BattleRenderer {
       ctx.fill();
     }
 
+    ctx.globalAlpha = 1;
     // Recent embroidery polyline trail
     const trail = droplet.trail;
     const startIdx = Math.max(0, trail.length - 55);
@@ -2072,6 +2124,21 @@ export class BattleRenderer {
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.0 / Math.sqrt(pipZoom);
       ctx.stroke();
+    }
+
+    if (!simple) for (const turn of fx.optics.turns) {
+      ctx.save();
+      ctx.translate(turn.x, turn.y);
+      ctx.rotate(turn.angle);
+      ctx.globalAlpha = 1 - turn.age / .24;
+      ctx.strokeStyle = '#badefa';
+      ctx.lineWidth = 1.3 / pipZoom;
+      ctx.beginPath();
+      ctx.moveTo(-5, -6);
+      ctx.lineTo(1, 0);
+      ctx.lineTo(-5, 6);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Blue -> Yellow -> Red tail propulsion halos in real world space
@@ -2094,7 +2161,7 @@ export class BattleRenderer {
     ctx.restore(); // end lighter
 
     // Draw the REAL Strong-Interaction Mirror Droplet at (droplet.x, droplet.y) with macro chrome reflections & human attack deflections!
-    this._drawMacroMirrorDroplet(ctx, world, pipZoom, timeSec);
+    this._drawMacroMirrorDroplet(ctx, world, pipZoom, timeSec, nearIds, fx, simple);
 
     ctx.restore(); // end world transform
 
@@ -2110,11 +2177,11 @@ export class BattleRenderer {
   }
 
   // High-detail real-world Mirror Teardrop (scales seamlessly from tactical to macro super-closeup!)
-  _drawMacroMirrorDroplet(ctx, world, pipZoom, timeSec) {
+  _drawMacroMirrorDroplet(ctx, world, pipZoom, timeSec, near, fx, simple) {
     const { droplet } = world;
     const isMacro = pipZoom >= 1.5;
     const cloudHeat = Math.min(1, droplet.inCloudDensity * 1.15 + (droplet.dragonTimer > 0 ? 0.65 : 0));
-    const impact = Math.min(1, droplet.impactFlashTimer / 0.24);
+    const impact = Math.min(1, droplet.impactFlashTimer / 0.24) * (simple ? .16 : .50);
     const deflect = Math.min(1, droplet.deflectTimer / 1.4);
     const glare = Math.min(1, droplet.laserGlareTimer / 1.0 + (droplet.flareTimer > 0 ? 0.45 : 0));
     const isDragon = droplet.dragonTimer > 0;
@@ -2125,7 +2192,7 @@ export class BattleRenderer {
     ctx.rotate(droplet.angle);
 
     // Sleek mirror teardrop proportionate to the towering Star Destroyers (still showcases mirror reflections & sparks!)
-    const dScale = isMacro ? 0.72 : 0.62;
+    const dScale = isMacro ? 0.80 : 0.72;
     ctx.scale(dScale, dScale);
 
     const traceHull = () => {
@@ -2184,6 +2251,8 @@ export class BattleRenderer {
       ctx.fillStyle = ig;
       ctx.fillRect(-17, -8, 30, 16);
     }
+
+    drawGlints(ctx, droplet, world.ships, near, fx, simple);
 
     // Specular upper-dome highlight ribbon
     const hi = ctx.createRadialGradient(6, -3.5, 0.3, 5, -2.8, 7);

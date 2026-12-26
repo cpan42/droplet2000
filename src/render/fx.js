@@ -1,8 +1,11 @@
+import { OpticalAction } from './opticalAction.js';
+
 // High-Impact Procedural FX Pool: Blue->Yellow->Red propulsion rings, blazing nuclear suns,
 // dark crimson blood river embers, Solar Flare waves, Spear-Cut blazes & floating callouts.
 
 export class FXSystem {
   constructor() {
+    this.optics = new OpticalAction();
     this.halos = [];
     this.fireballs = [];
     this.embers = [];
@@ -15,6 +18,7 @@ export class FXSystem {
   }
 
   clear() {
+    this.optics = new OpticalAction();
     this.halos.length = 0;
     this.fireballs.length = 0;
     this.embers.length = 0;
@@ -90,10 +94,12 @@ export class FXSystem {
   }
 
   consumeWorldEvents(world, camera, fxRng, settings, t) {
+    if (world.playerSide !== 'spectator') this.optics.observe(world);
     for (let i = 0; i < world.events.length; i++) {
       const ev = world.events[i];
       if (ev.type === 'halo_pulse') {
-        this.spawnHaloRing(ev.x, ev.y, ev.angle, ev.tier);
+        const pose = this.optics.pose || ev;
+        this.spawnHaloRing(pose.x, pose.y, pose.angle, ev.tier);
       } else if (ev.type === 'nuke_kill') {
         this.spawnFireball(ev.x, ev.y, ev.isSpearCut, fxRng);
         camera.addShake(ev.isSpearCut ? 9 : 2.2, settings.reduceShake);
@@ -404,6 +410,7 @@ export class FXSystem {
   }
 
   update(dt) {
+    this.optics.update(dt);
     for (let i = this.halos.length - 1; i >= 0; i--) {
       this.halos[i].age += dt;
       if (this.halos[i].age >= this.halos[i].maxAge) this.halos.splice(i, 1);

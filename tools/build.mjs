@@ -269,11 +269,18 @@ function reportSize(page) {
   const coachGzip = gzipSync(coach, { level: 9 }).length;
   console.log('Fleet coach: ' + kib(coachBytes) + ' KiB raw, ' + kib(coachGzip) + ' KiB gzip');
   if (coachBytes > 2560 || coachGzip > 1280) throw new Error('Fleet coach exceeds its build size budget.');
+  // Account for optical effects independently, including up to 3 KiB of
+  // renderer, highlight, audio and control integration. Keep existing caps.
+  const optical = compact(bundledChunks.find(chunk => chunk.startsWith('// === render/opticalAction.js ===')), 'js');
+  const opticalBytes = Buffer.byteLength(optical);
+  const opticalGzip = gzipSync(optical, { level: 9 }).length;
+  console.log('Optical action: ' + kib(opticalBytes) + ' KiB raw, ' + kib(opticalGzip) + ' KiB gzip');
+  if (opticalBytes > 6144 || opticalGzip > 3072) throw new Error('Optical action exceeds its build size budget.');
   // Website only: at most 6 KiB raw / 2.5 KiB gzip for the optional history
   // module, its controls and disclosure. Standalone budgets stay unchanged.
   // Website-only cross-visit settings, localized notice and lifecycle hooks.
-  const extra = coachBytes + 1536 + (isSiteMode ? 6144 + 6144 : 0);
-  const compressed = coachGzip + 512 + (isSiteMode ? 2560 + 3072 : 0);
+  const extra = opticalBytes + 3072 + coachBytes + 1536 + (isSiteMode ? 6144 + 6144 : 0);
+  const compressed = opticalGzip + 1280 + coachGzip + 512 + (isSiteMode ? 2560 + 3072 : 0);
   if (bytes - filmBytes - reportBytes - signalBytes - cueBytes > 675 * 1024 + extra ||
       gzip - filmGzip - reportGzip - signalGzip - cueGzip > 250 * 1024 + compressed) {
     throw new Error('Base page exceeds its build size budget.');
