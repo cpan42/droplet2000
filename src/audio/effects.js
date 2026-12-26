@@ -177,7 +177,7 @@ export class BattleEffects {
         case 'deep_sea_start':
           // AI wing orders have no box metadata and may arrive in waves.
           if (fleet && ev.isAuto !== false) break;
-          if (fleet) this.lock(ev.grade);
+          if (fleet) this.lock(ev.grade, ev === accentBox);
           if (this.allow('dive', fleet ? 1.2 : 3)) {
             b.wash(1650, 196, .26, .81, 0, -.31, .047);
             b.wash(392, 130.81, .36, 1.32, .08, .23, .12);

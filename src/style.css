@@ -1336,6 +1336,7 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   pointer-events: none;
 }
 #hunt-notice[data-grade="S"] { --guide-accent: #ffdb88; }
+#hud[data-side="fleet"] #hunt-notice { --guide-accent: #8ceaff; }
 #hunt-notice b {
   color: var(--guide-accent);
   font: bold 20px var(--mono);
@@ -1395,6 +1396,14 @@ html[lang="en"] .intro-sub { letter-spacing: .08em; }
   border-color: rgba(224, 193, 130, 0.88);
   background: rgba(224, 193, 130, 0.08);
   box-shadow: 0 0 0 1px rgba(4, 6, 9, 0.72), 0 0 16px rgba(224, 193, 130, 0.22);
+}
+#hud.stealth #first-guide-demo {
+  border: 2px dashed #9ceaff;
+  background: #47caff26;
+  box-shadow: 0 0 0 2px #030e16, 0 0 15px #54ccff88;
+}
+@media (max-width: 680px) {
+  #hud.stealth .hud-telemetry, #hud[data-side="fleet"] #hunt-notice:not(.hidden) ~ .hud-telemetry { opacity: .2; }
 }
 #first-guide-demo::before, #first-guide-demo::after, #first-guide-demo i::after {
   content: "";
