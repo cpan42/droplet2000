@@ -379,5 +379,35 @@ for (const key of ['stored','fallback','no_id','unmarked','missing','invalid','w
 }
 assert.equal(health('private'),0);
 console.log('PASS session outcomes, duplicate suppression, privacy, failed writes and both tiers');
+// Only a homepage arrival can contribute to the independent regional histogram.
+const regionMinute = Math.floor(Date.now() / 60000) - 2;
+async function regionPost(cf, headers = {}, event = 'title_view') {
+  const req = new Request(origin + '/api/metrics', {
+    method:'POST', headers:{Origin:origin,'Content-Type':'application/json',...headers},
+    body:JSON.stringify({event,visit:{minute:regionMinute,region:'Injected',regionCode:'ZZ'},side:'fleet'}),
+  });
+  req.cf = cf;
+  assert.equal((await worker.fetch(req,{DB},ctx)).status,204);
+  await Promise.all(pending);
+}
+const ca = {country:'US',regionCode:'CA',region:'California',city:'Berkeley'};
+await regionPost(ca);
+await regionPost(ca);
+await regionPost({country:'CN',regionCode:'44',region:'Guangdong'});
+await regionPost({country:'BR',regionCode:'SP',region:'São Paulo'});
+await regionPost({country:'US',regionCode:'NY',region:'<script>'});
+await regionPost({country:'US',regionCode:'xx:ca'});
+await regionPost(undefined,{'CF-IPCountry':'US','cf-region-code':'CA'});
+await regionPost(ca,{'CF-IPCountry':'CN'});
+await regionPost(ca,{DNT:'1'});
+await regionPost(ca,{'Sec-GPC':'1'});
+await regionPost(ca,{'User-Agent':'crawler'});
+await regionPost(ca,{},'match_start');
+const regions = [['BR:SP:São Paulo',1],['CN:44:Guangdong',1],['US:CA:California',2],['US:NY:',1]];
+assert.deepEqual(sql.prepare("SELECT dim,cnt FROM metrics_daily WHERE metric='visit_region' ORDER BY dim").all()
+  .map(r=>[r.dim,r.cnt]),regions);
+assert.deepEqual(sql.prepare("SELECT metric,cnt,bucket_min FROM metrics_minute WHERE metric LIKE 'vr:%' ORDER BY metric").all()
+  .map(r=>[r.metric,r.cnt,r.bucket_min]),regions.map(([dim,n])=>['vr:'+dim,n,regionMinute]));
+console.log('PASS edge-only subdivision counts, both tiers, no double-counting and privacy exclusions');
 Date.now = realNow;
 sql.close();

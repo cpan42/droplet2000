@@ -180,6 +180,7 @@ function mapToHotMinuteMetrics(r) {
       return [dim.endsWith(':bot') ? 'share_page_open_bot' : 'share_page_open_human'];
     case 'ui_action':
       return dim ? [`ui:${cleanStr(dim, 28)}`] : [];
+    case 'visit_region': return ['vr:' + dim];
     case 'promotion': return ['pm:' + dim];
     case 'acquisition':
       return ['aq:' + dim];
@@ -429,6 +430,17 @@ const FIRST_STAGES = new Map(Object.entries({
 // Do not classify actual WeChat app sessions as link previews.
 const isMetricsBot = request => /(bot|crawler|spider|preview|facebookexternalhit|slurp|embedly)/i.test(request.headers.get('User-Agent') || '');
 
+// Only the edge supplies the first-level subdivision. Keep the rollup separate
+// from acquisition dimensions, page traces and browser IDs. Hot keys fit 48 chars.
+function visitRegion(cf, country) {
+  if (country === 'XX' || cf?.country !== country || typeof cf.regionCode !== 'string') return '';
+  const code = cf.regionCode.toUpperCase();
+  if (!/^[A-Z0-9]{1,3}$/.test(code)) return '';
+  const name = typeof cf.region === 'string' ? cf.region.trim().normalize('NFC') : '';
+  const label = name.length <= 38 && /^[\p{L}][\p{L}\p{M}0-9 .,’'()-]*$/u.test(name) ? name : '';
+  return [country, code, label].join(':');
+}
+
 // Activity stays in its event window. Group acquisition outcomes by landing minute
 // so a game ending after midnight counts toward the visit that started it.
 export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.now(), cnt = 1, site, promotion) {
@@ -441,6 +453,10 @@ export function recordAcquisition(request, env, ctx, stage, visit, nowMs = Date.
   const landed = Number.isSafeInteger(visit.minute) ? visit.minute * 60_000 : nowMs;
   const at = landed <= nowMs && landed > nowMs - 86_400_000 ? landed : nowMs;
   const rows = [{ metric: 'acquisition', dim, cnt }];
+  if (stage === 'visit') {
+    const region = visitRegion(request.cf, country);
+    if (region) rows.push({ metric: 'visit_region', dim: region, cnt });
+  }
   // Separate rollups preserve the original acquisition rows and all denominators.
   const channel = promotionChannel(promotion);
   if (channel && /^f[nru](xh|[df]([svfea]|xdrag[25]))$/.test(stage)) {
