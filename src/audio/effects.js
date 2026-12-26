@@ -166,7 +166,7 @@ export class BattleEffects {
       i * .045, .0008, i === 2 ? 'triangle' : 'sine', 1.06));
   }
 
-  consume(world, accentBox) {
+  consume(world, accentBox, firstImpact) {
     const fleet = world.playerSide === 'fleet';
     const b = this.cues;
     for (const ev of world.events) {
@@ -221,6 +221,11 @@ export class BattleEffects {
           this.jade(10);
           break;
         case 'nuke_kill':
+          // One dry metal transient at contact. A spear cut has its own cue.
+          if (ev === firstImpact && !ev.isSpearCut) {
+            b.wash(7200, 3100, .095, .085, 0, [-.12, .12], .001, 2);
+            b.tone(2780, 2330, .085, .145, 0, 0, .001);
+          }
           if (ev.isSpearCut && this.allow('cut', .2)) {
             b.wash(5800, 2400, .3, .22, 0, [-.3, .3], .0015, 3.6);
             b.tone(2093, 1567.98, .105, .2, 0, -.18, .0015);

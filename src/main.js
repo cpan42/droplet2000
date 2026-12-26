@@ -702,6 +702,7 @@ function dragBox(code, start, end) {
   }
   const hit = issueSelection(code, ...coords);
   if (hit) {
+    if (code === 'B' && match?.mode === 'custom') fx.optics.commit(app.world.droplet.activeBox);
     orderMetric('drag', code);
     acquisition.first.box(app.world.tick);
     match?.hunt?.drag(app.world, code === 'N' && app.world.droplet.queuedBox);
@@ -2769,7 +2770,7 @@ function frame(now) {
             if (event.type === 'energy_gain') hunt.clear(event, app.world.tick);
           }
         }
-        audio.consumeWorldEvents(app.world, hunt?.accent || match?.fleetCoach?.accent);
+        audio.consumeWorldEvents(app.world, hunt?.accent || match?.fleetCoach?.accent, fx.optics.firstImpact);
         if (match?.fleetCoach) match.fleetCoach.accent = null;
         if (hunt) hunt.accent = null;
         app.world.events.length = 0;
@@ -2816,6 +2817,8 @@ function frame(now) {
 
     camera.update(app.world, rawDt, app.world.rng.fx);
     fx.update(rawDt);
+    app.uiState.scopeClip = app.replayPlayer.active && !settings.reduceShake && !settings.reduceFlash
+      ? app.replayPlayer.clip : null;
     updateGuides();
     const lights = app.screen === 'playing' && !app.obActive && !app.replayPlayer.active && app.uiState.fiveLights;
     renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip, lights || null);
