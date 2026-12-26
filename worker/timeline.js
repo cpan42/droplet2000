@@ -16,19 +16,29 @@ export function timelineCountry(request, env) {
   return String(env.TIMELINE_COUNTRIES || '').split(',').some(c => c.trim() === country) ? country : '';
 }
 
+function isEU(request) {
+  const { country, isEUCountry } = request.cf || {};
+  return euCountries.has(country) || ['1',1,true].includes(isEUCountry);
+}
+
+export function playerPolicy(request, env) {
+  if (privacyBlocked(request) || typeof env.PLAYER_ID_KEY !== 'string' || env.PLAYER_ID_KEY.length < 32) return '';
+  return isEU(request) ? 'ask' : 'settings';
+}
+
 export function timelinePage(request, env, response, includeTimeline = true) {
   if (request.method !== 'GET' || response.status !== 200 ||
       !response.headers.get('Content-Type')?.startsWith('text/html')) return response;
   const timeline = includeTimeline && timelineCountry(request, env);
-  const { country, isEUCountry } = request.cf || {};
-  const ask = euCountries.has(country) ||
-    isEUCountry === '1' || isEUCountry === true || isEUCountry === 1;
+  const ask = isEU(request);
   const policy = privacyBlocked(request) ? 'off' : ask ? 'ask' : 'auto';
   // Only expose the policy, never the country. Do not cache a regional decision.
   const page = new HTMLRewriter().on('html', {
     element(node) {
       if (timeline) node.setAttribute('data-timeline', '');
       node.setAttribute('data-learning', policy);
+      const player = includeTimeline && playerPolicy(request, env);
+      if (player) node.setAttribute('data-player', player);
     },
   }).transform(response);
   page.headers.set('Cache-Control', 'private, no-store');

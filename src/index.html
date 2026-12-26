@@ -728,7 +728,17 @@
     <section id="history-pref" hidden>
       <label><input type="checkbox" id="history-opt" aria-describedby="history-help" /> <span id="history-label"></span></label>
       <small id="history-help"></small>
+      <section id="player-pref" hidden>
+        <label id="player-label"><input type="checkbox" id="player-opt" aria-describedby="player-help" /><span></span></label>
+        <small id="player-help"></small>
+      </section>
     </section>
+  </dialog>
+
+  <dialog id="player-choice" aria-labelledby="player-title" aria-describedby="player-note">
+    <h2 id="player-title"></h2>
+    <p id="player-note"></p>
+    <footer><button type="button" id="player-no" autofocus></button><button type="button" id="player-yes"></button></footer>
   </dialog>
 
   <dialog id="flight-log" aria-labelledby="flight-title">

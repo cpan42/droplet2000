@@ -326,7 +326,7 @@ export function sendGameplayMetric(payload) {
   }
 }
 
-function transmitMetric(payload) {
+export function transmitMetric(payload) {
   if (!isDailyOnlineEnabled() || isPrivacyOptOutEnabled() || !payload || typeof payload !== 'object') return;
   try {
     const body = JSON.stringify({ ...payload, build: window.__DROPLET_BUILD__ });

@@ -172,6 +172,7 @@ for (const [, key] of references.matchAll(/\.dataset\??\.(\w+)/g)) {
 const bundledChunks = orderedFiles.map((abs) => {
   const rel = path.relative(srcDir, abs);
   // No history storage or reporting in standalone and itch.io bundles.
+  if (!isSiteMode && rel === 'core/playerHistory.js') return 'const bindPlayerHistory = () => null;';
   if (!isSiteMode && rel === 'core/playHistory.js') return 'const createPlayHistory = () => null, bindPlayHistory = () => {};';
   if (!isSiteMode && rel === 'core/timeline.js') return `
     function createTimeline() {
@@ -270,8 +271,9 @@ function reportSize(page) {
   if (coachBytes > 2560 || coachGzip > 1280) throw new Error('Fleet coach exceeds its build size budget.');
   // Website only: at most 6 KiB raw / 2.5 KiB gzip for the optional history
   // module, its controls and disclosure. Standalone budgets stay unchanged.
-  const extra = coachBytes + 1536 + (isSiteMode ? 6144 : 0);
-  const compressed = coachGzip + 512 + (isSiteMode ? 2560 : 0);
+  // Website-only cross-visit settings, localized notice and lifecycle hooks.
+  const extra = coachBytes + 1536 + (isSiteMode ? 6144 + 6144 : 0);
+  const compressed = coachGzip + 512 + (isSiteMode ? 2560 + 3072 : 0);
   if (bytes - filmBytes - reportBytes - signalBytes - cueBytes > 675 * 1024 + extra ||
       gzip - filmGzip - reportGzip - signalGzip - cueGzip > 250 * 1024 + compressed) {
     throw new Error('Base page exceeds its build size budget.');
@@ -294,7 +296,10 @@ let html = fs.readFileSync(path.join(srcDir, 'index.html'), 'utf8')
   .replace(/^ +(?=<)/gm, '')
   .replace(/\n+(?=<\/div>)/g, '');
 
-if (!isSiteMode) html = html.replace(/<aside id="history-choice"[\s\S]*?<\/aside>\n/, '');
+if (!isSiteMode) html = html
+  .replace(/<section id="player-pref"[\s\S]*?<\/section>\n/, '')
+  .replace(/<dialog id="player-choice"[\s\S]*?<\/dialog>\n/, '')
+  .replace(/<aside id="history-choice"[\s\S]*?<\/aside>\n/, '');
 
 // Shorten only private CSS variables. Keep the names used by JS or inline
 // style attributes, and never reuse a name that occurs in the source.
