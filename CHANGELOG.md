@@ -1,6 +1,6 @@
 # Changelog
 
-## V5.7 (unreleased)
+## V5.7
 
 - Shorten the Droplet’s lead near an Ahead Four target so it can intercept the hull without repeatedly crossing the predicted point. The fixed scope shows the actual path.
 - On Normal, the Fleet AI can prepare a third group earlier and attempts more late breakouts. The Droplet AI switches targets less often during coordinated waves. Speeds, skills, scoring and controls stay the same.
