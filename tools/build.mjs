@@ -169,7 +169,7 @@ for (const [, key] of references.matchAll(/\.dataset\??\.(\w+)/g)) {
   assert.ok(!privateProperties.test(key), 'Cannot rename dataset.' + key);
 }
 
-const bundledChunks = orderedFiles.map((abs) => {
+const bundledChunks = orderedFiles.map((abs, index) => {
   const rel = path.relative(srcDir, abs);
   // No history storage or reporting in standalone and itch.io bundles.
   if (!isSiteMode && rel === 'core/playerHistory.js') return 'const bindPlayerHistory = () => null;';
@@ -184,6 +184,10 @@ const bundledChunks = orderedFiles.map((abs) => {
   // Share the same DOM lookup across the flattened UI modules. Keep the
   // receiver and defer document access until the UI actually runs.
   if (rel.startsWith('ui/')) code = code.replaceAll('document.getElementById(', 'lookupUiNode(');
+  if (index >= workerEnd) code = code.replaceAll('document.createElement(', 'createUiNode(');
+  // Factor the repeated literal-ID click bindings without moving the handlers
+  // or their listener options out of the original scope.
+  if (rel === 'main.js') code = code.replace(/\$\(('[\w-]+')\)\.addEventListener\('click',/g, 'onUiClick($1,');
   if (abs === messages) code = packMessages(code);
   else code = mapLiteralKeys(code, (key, quote) => keys.get(key) ?? quote + key + quote);
   // In the flat bundle, ship states are integer constants everywhere.
@@ -199,7 +203,9 @@ const bundledChunks = orderedFiles.map((abs) => {
 });
 
 bundledChunks.splice(workerEnd, 0, "if (typeof document === 'undefined') return;",
-  'const lookupUiNode = id => document.getElementById(id);');
+  'const lookupUiNode = id => document.getElementById(id);',
+  'const createUiNode = tag => document.createElement(tag);',
+  "const onUiClick = (id, handler, options) => $(id).addEventListener('click', handler, options);");
 const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;
 // reportLoader serializes this function into a Blob. Lowering class fields can
 // hoist helpers outside it, leaving the worker without those definitions.
