@@ -2,7 +2,7 @@ import { createBrakeCue } from './ui/brakeCue.js';
 import { createFiveLights } from './render/fiveLights.js';
 import { playFleetSignal } from './audio/fiveLights.js';
 import { advanceFleetOpening, fleetOpeningRate, fleetLockSeconds } from './render/fleetOpening.js';
-import { createFrameQuality } from './render/frameQuality.js';
+import { createFrameQuality, liveDelta } from './render/frameQuality.js';
 import { platform } from './core/platform.js';
 import { createTranslator } from './core/i18n.js';
 import { randomSeedCode, dailySeedCode, utcDateKey, prevUtcDateKey } from './core/rng.js';
@@ -246,6 +246,8 @@ function trackUiAction(action) {
 }
 
 function openPauseMenu(manual = true) {
+  if (match) match.quality.sample();
+  liveLastFrame = false;
   app.screen = 'paused';
   $('pause-overlay').dataset.side = app.playerSide;
   pauseTips.open(app.playerSide, t.lang, platform.getViewport().isTouch);
@@ -1154,6 +1156,7 @@ function startNewMatch(side = app.playerSide, skipIntro = false, rollFreshSeed =
 }
 
 function enterPlayingState(replayChallenge = false) {
+  liveLastFrame = false;
   app.screen = 'playing';
   if (!app.obOpen && app.seed !== 'TUT-01') {
     const mode = app.dailyMatchKey ? 'daily' : (replayChallenge || app.challengeInfo) ? 'challenge'
@@ -2493,7 +2496,7 @@ $('btn-rep-exit').addEventListener('click', exitReplayPlayback);
 // =========================================================================
 // Main 60Hz Loop
 // =========================================================================
-let lastTime = performance.now();
+let lastTime = performance.now(), liveLastFrame = false;
 let accumulator = 0;
 let hudCounter = 0;
 
@@ -2560,12 +2563,15 @@ document.addEventListener('visibilitychange', () => {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+  const elapsed = Math.max(.001, (now - lastTime) / 1000);
+  const rawDt = Math.min(.05, elapsed);
   lastTime = now;
-  if (match) {
-    match.quality.sample(app.screen === 'playing' && !document.hidden && !app.replayPlayer.active && !app.obActive
-      ? now : undefined, canvas.width * canvas.height, viewport.dpr);
-  } else if (renderCap !== 2 && app.screen !== 'ending') sizeBattleCanvas(2);
+  const live = match && app.screen === 'playing' && !document.hidden && !app.replayPlayer.active && !app.obActive;
+  const seconds = live && liveLastFrame ? liveDelta(elapsed) : 0;
+  liveLastFrame = !!live;
+  if (match && !live) match.quality.sample();
+  if (!match && renderCap !== 2 && app.screen !== 'ending') sizeBattleCanvas(2);
+  let logicMs = 0, tickBefore = 0, lostMs = 0, dragMs = 0;
   audio.update(soundScene(), app.world);
   if (flightLog.opened) return flightLog.frame(now);
   const isTitle = app.screen === 'title';
@@ -2755,10 +2761,23 @@ function frame(now) {
       if (Math.abs(app.simTimeScale - targetScale) < 0.01) app.simTimeScale = targetScale;
       app.uiState.slowMoAlpha = Math.max(0, (1 - app.simTimeScale) / 0.72);
 
-      // Present the 900 locked ticks in 10 seconds. A 50 ms frame can advance up to five ticks.
-      accumulator += rawDt * (locked ? openingRate : app.simTimeScale);
+      // Spend only this foreground interval. Never queue a backlog across orders.
+      const start = performance.now();
+      tickBefore = app.world.tick;
+      const dt = match ? seconds : rawDt;
+      const rate = locked ? openingRate : app.simTimeScale;
+      accumulator += dt * rate;
+      lostMs = (elapsed - dt) * 1000;
+      if (!locked) dragMs = dt * (1 - rate) * 1000;
       let steps = 0;
-      while (accumulator >= DT && steps < 5) {
+      while (accumulator >= DT) {
+        // Preserve the old step budget, then allow extra ticks only with CPU headroom.
+        if (steps >= (locked ? 5 : 3) && performance.now() - start >= 12) {
+          const remainder = accumulator % DT;
+          lostMs += (accumulator - remainder) * 1000 / rate;
+          accumulator = remainder;
+          break;
+        }
         stepWorld(app.world, updateDropletAI, updateFleetAI);
         collectMoments(app.moments, app.world);
         app.clipRecorder.observe(app.world, app.moments, app.recorder.actions.length);
@@ -2788,6 +2807,7 @@ function frame(now) {
           break;
         }
       }
+      logicMs = performance.now() - start;
     }
 
     // Keyboard Arrow-key smooth map panning
@@ -2822,11 +2842,18 @@ function frame(now) {
       ? app.replayPlayer.clip : null;
     updateGuides();
     const lights = app.screen === 'playing' && !app.obActive && !app.replayPlayer.active && app.uiState.fiveLights;
+    // Resize before painting, otherwise changing canvas.width erases this frame.
+    // Attribute the previous draw submission to its following frame interval.
+    if (live && match) match.quality.sample(now, canvas.width * canvas.height, viewport.dpr,
+      logicMs, match.paintMs, app.world.tick - tickBefore, lostMs, dragMs);
+    app.uiState.distantHulls = live && match?.quality.light;
+    const paintStart = performance.now();
     renderer.render(ctx, app.world, camera, fx, app.uiState, t, app.replayPlayer.active && !!app.replayPlayer.clip, lights || null);
 
     if (app.screen === 'playing' && (!app.obActive || app.obStep.id === 'rescue')) {
       drawBrakeCue(ctx, camera, app.world, audio, t.lang, app.replayPlayer.active);
     }
+    if (live && match) match.paintMs = performance.now() - paintStart;
     hudCounter++;
     if (app.screen === 'playing' && hudCounter % 4 === 0) {
       updateHudDom();

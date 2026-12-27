@@ -1619,6 +1619,20 @@ async function runTests() {
       assert.ok([...perfDB._metricsDaily.values()].some(r => r.dim === dim && r.cnt === cnt));
     }
 
+    const detailed = { ...quality, fps:0, fine:1, timing:[19, 50, 125, 10, 0] };
+    for (const bad of [{fine:4}, {fine:-1}, {timing:'invalid'}, {timing:[99]}, {timing:[1,2,3,101,0]}]) {
+      assert.equal((await submit({ ...detailed, ...bad })).status,400);
+    }
+    assert.equal((await submit({ event:'batch', items:[detailed,
+      {event:'match_end',side:'droplet',baseline:{ ...baseline, fps:0, fine:1 }}] })).status,204);
+    await Promise.all(perfWrites);
+    for (const field of ['fine:1','opening:1','completed:1','logic:0','paint:2','pace:4','lost:2','tactical:0']) {
+      const dim = 'perf:d:' + field;
+      assert.ok([...perfDB._metricsMinute.values()].some(r => r.metric === 'j:' + dim &&
+        r.bucket_min === baseline.minute && r.cnt === 1),dim);
+      assert.ok([...perfDB._metricsDaily.values()].some(r => r.dim === dim && r.cnt === 1),dim);
+    }
+
     for (const key of ['box:d:shown','box:d:tapHint','box:d:tapBox','box:f:pan','box:f:under10','perf:d:drop:2:3']) {
       assert.equal((await submit({event:'journey', key, minute:baseline.minute})).status,204);
       await Promise.all(perfWrites);

@@ -8,6 +8,7 @@ const itch = process.argv.includes('--itch');
 const page = readFileSync(new URL(itch ? '../itch-dist/index.html' : '../dist/index.html', import.meta.url), 'utf8');
 assert.equal(page.includes('Daily Practice'), itch);
 assert.equal(page.includes('每日练习'), itch);
+assert.ok(!page.includes('/api/metrics'), 'Standalone builds must omit the metrics transport');
 if (itch) assert.ok(!page.includes('__DROPLET_ONLINE__'), 'Online services must be disabled');
 // Runtime styles and the canvas renderer access these properties by name.
 const css = page.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1];

@@ -181,6 +181,15 @@ const bundledChunks = orderedFiles.map((abs, index) => {
         take:noop, stop:noop, discardExperience:noop };
     }`;
   let code = fs.readFileSync(abs, 'utf8');
+  if (!isSiteMode && rel === 'core/dailyApi.js') {
+    code = code.replace(/\/\/ BEGIN site metrics transport[\s\S]*?\/\/ END site metrics transport/,
+      'const timeline = createTimeline(), discardExperience = () => {}, flushMetrics = () => {}, sendGameplayMetric = () => {};');
+    assert.ok(!code.includes('/api/metrics'));
+  }
+  // Keep gradient receivers bound and evaluate each stop in the original order.
+  if (index >= workerEnd && rel.startsWith('render/')) {
+    code = code.replace(/^(\s*)(\w+)\.addColorStop\(/gm, '$1addGradientStop($2,');
+  }
   // Share the same DOM lookup across the flattened UI modules. Keep the
   // receiver and defer document access until the UI actually runs.
   if (rel.startsWith('ui/')) code = code.replaceAll('document.getElementById(', 'lookupUiNode(');
@@ -204,6 +213,7 @@ const bundledChunks = orderedFiles.map((abs, index) => {
 
 bundledChunks.splice(workerEnd, 0, "if (typeof document === 'undefined') return;",
   'const lookupUiNode = id => document.getElementById(id);',
+  'const addGradientStop = (gradient, offset, color) => gradient.addColorStop(offset, color);',
   'const createUiNode = tag => document.createElement(tag);',
   "const onUiClick = (id, handler, options) => $(id).addEventListener('click', handler, options);");
 const source = `(function dropletBundle() {\n'use strict';\n\n${bundledChunks.join('\n\n')}\n\n})();`;

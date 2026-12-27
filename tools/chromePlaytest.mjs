@@ -1317,9 +1317,94 @@ async function runItchPlaytest() {
   }
 }
 
-await runItchPlaytest();
-await runOrderGuidePlaytest();
-await runSharePlaytest();
-await runDesktopPlaytest();
-await runMobilePlaytest();
-console.log('ALL CHROME INTERACTIVE WEB PLAYTESTS PASSED!');
+// Drive the real packaged loop at 10 Hz. Hold RAF callbacks during a pause.
+// No synthetic input enters the simulator directly.
+async function checkSlowClock() {
+  const cdp = new PipeCDP(1200, 750);
+  try {
+    await cdp.init(1200, 750);
+    await cdp.navigate(DIST_URL + '?seed=AUD-015');
+    await cdp.clickSelector('#btn-start-droplet');
+    await cdp.waitForVisible('#btn-skip-intro');
+    await cdp.clickSelector('#btn-skip-intro');
+    await cdp.waitForVisible('#hud');
+    await cdp.evalJS(`{
+      let now = performance.now(), queue = [];
+      window.requestAnimationFrame = fn => queue.push(fn);
+      window.framesAt = (n, ms) => {
+        while (n--) {
+          now += ms;
+          const pending = queue;
+          queue = [];
+          for (const fn of pending) fn(now);
+        }
+        const [m,s] = document.querySelector('#h-time-val').textContent.split(':');
+        return m * 60 + Number(s);
+      };
+    }`);
+    await sleep(200);
+    const start = await cdp.evalJS('framesAt(8, 100)');
+    const end = await cdp.evalJS('framesAt(80, 100)');
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end-start < 7 || end-start > 8)
+      throw new Error('Slow clock drift: ' + JSON.stringify({ start, end, errors: cdp.errors }));
+    await cdp.evalJS("document.querySelector('#btn-hud-pause').click()");
+    await cdp.waitForVisible('#pause-overlay');
+    await cdp.evalJS("document.querySelector('#btn-resume').click()");
+    const resumed = await cdp.evalJS('framesAt(1, 60000); framesAt(12, 100)');
+    if (!Number.isFinite(resumed) || resumed-end < 0 || resumed-end > 2 || cdp.errors.length)
+      throw new Error('Resume jumped: ' + JSON.stringify({ end, resumed, errors: cdp.errors }));
+    console.log('PASS packaged foreground clock at 10 FPS and pause recovery', { start, end, resumed });
+  } finally { cdp.close(); }
+}
+
+// Use the packaged page and real animation frames, including HUD, input and browser paint.
+// BENCH_HTML=/path/to/index.html BENCH_CPU=6 node tools/chromePlaytest.mjs
+async function benchmarkBattle() {
+  const width = 1200, height = 750;
+  const cpu = Number(process.env.BENCH_CPU || 1);
+  const cdp = new PipeCDP(width, height);
+  try {
+    await cdp.init(width, height);
+    for (const side of ['droplet', 'fleet']) {
+      await cdp.navigate('file://' + path.resolve(process.env.BENCH_HTML) + '?seed=AUD-015');
+      await cdp.clickSelector('#btn-start-' + side);
+      await cdp.waitForVisible('#btn-skip-intro');
+      await cdp.clickSelector('#btn-skip-intro');
+      await cdp.waitForVisible('#hud');
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+      const result = await cdp.send('Runtime.evaluate', { awaitPromise: true, returnByValue: true,
+        expression: `new Promise(resolve => {
+          const samples = [];
+          const clock = () => document.getElementById('h-time-val').textContent;
+          const start = performance.now(), before = clock();
+          let last = start;
+          function measure() {
+            const now = performance.now();
+            samples.push(now - last);
+            last = now;
+            if (now - start < 12000) return requestAnimationFrame(measure);
+            const end = samples.slice(Math.floor(samples.length / 2)).sort((a,b) => a-b);
+            resolve({before, after: clock(), frames: samples.length, fps: +(samples.length*1000/(now-start)).toFixed(1),
+              p95LastHalfMs: Math.round(end[Math.floor(end.length*.95)])});
+          }
+          requestAnimationFrame(measure);
+        })` });
+      if (!result.result.value || cdp.errors.length) throw new Error(JSON.stringify([result,cdp.errors]));
+      console.log(JSON.stringify({side, cpu, ...result.result.value}));
+      await cdp.screenshot('bench-' + side + '.png');
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    }
+  } finally { cdp.close(); }
+}
+
+if (process.env.BENCH_HTML) {
+  await benchmarkBattle();
+} else {
+  await checkSlowClock();
+  await runItchPlaytest();
+  await runOrderGuidePlaytest();
+  await runSharePlaytest();
+  await runDesktopPlaytest();
+  await runMobilePlaytest();
+  console.log('ALL CHROME INTERACTIVE WEB PLAYTESTS PASSED!');
+}

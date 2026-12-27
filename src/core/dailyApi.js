@@ -272,6 +272,7 @@ export function isPrivacyOptOutEnabled() {
   return false;
 }
 
+// BEGIN site metrics transport
 // One transport for existing counters and optional sequence blocks. Never retry
 // counters. A missing block leaves a visible gap in the session sequence.
 const pendingMetrics = [];
@@ -346,3 +347,4 @@ export function transmitMetric(payload) {
     // Telemetry is strictly fire-and-forget and never affects gameplay
   }
 }
+// END site metrics transport
