@@ -14,6 +14,7 @@ import {
   stepWorld,
   computeMatchSummary,
 } from '../src/core/world.js';
+import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
 import { createReplayWorldInstance } from '../src/core/battleReport.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
@@ -119,8 +120,10 @@ export function verifySingleDailyItem(item, { rejectBuiltinCoach = true } = {}) 
   }
 
   if (rejectBuiltinCoach) {
-    const coachActions = getBuiltinCoachActions(rec.seed, rec.playerSide);
-    if (matchesBuiltinCoach(rec.actions, coachActions)) {
+    // Featured recordings can have curated pauses that diverge from live coaching.
+    const featured = FEATURED_REPLAYS.find(r => r.seed === rec.seed && r.playerSide === rec.playerSide);
+    if (matchesBuiltinCoach(rec.actions, featured?.actions) ||
+        matchesBuiltinCoach(rec.actions, getBuiltinCoachActions(rec.seed, rec.playerSide))) {
       return { id, status: 'rejected', error: 'Matches built-in AI Coach replay' };
     }
   }

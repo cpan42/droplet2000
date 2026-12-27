@@ -44,6 +44,7 @@ assert.match(script, /^\(function [a-zA-Z_$][\w$]*\(\)\{[\s\S]*\}\)\(\);$/, 'Wor
 
 // Load only what reportLoader sends to the worker, without the browser DOM.
 const bootstrap = new Function('self', script);
+const v56 = JSON.parse(readFileSync(new URL('./fixtures/masters-v56.json', import.meta.url), 'utf8'));
 const v55 = JSON.parse(readFileSync(new URL('./fixtures/masters-v55.json', import.meta.url), 'utf8'));
 // V5.3 and V5.4 shipped identical inputs and results for these two seeds.
 const v54 = JSON.parse(readFileSync(new URL('./fixtures/masters-v54.json', import.meta.url), 'utf8'));
@@ -55,7 +56,7 @@ archive.engineVer = 'V5.0';
 archive.featured = false;
 archive.summary.score = 19465;
 delete archive.summary.scoreVersion;
-for (const replay of itch ? FEATURED_REPLAYS : [...FEATURED_REPLAYS, ...v55, ...v54, ...v53, v52, v51, archive]) {
+for (const replay of itch ? FEATURED_REPLAYS : [...FEATURED_REPLAYS, ...v56, ...v55, ...v54, ...v53, v52, v51, archive]) {
   let report;
   const self = {
     postMessage(message) {

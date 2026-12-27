@@ -22,6 +22,10 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
+// Let selected volleys develop for one extra coach interval. These pauses
+// only curate the recorded commands. Replay and live AI have no seed checks.
+const fleetPauses = new Set([3420, 4140, 5130, 5760, 6255, 8100, 8775, 9180, 9945, 10575, 11385, 12060]);
+
 function playAndRecord(seed, side) {
   const world = createReplayWorldInstance({ seed, playerSide: side, difficulty: 'normal' });
   const recorder = createReplayRecorder({ seed, playerSide: side, difficulty: 'normal' });
@@ -31,7 +35,7 @@ function playAndRecord(seed, side) {
 
   while (!world.finished) {
     if (side === 'droplet') stepDropletMasterCoach(world, coachState, dispatch);
-    else stepFleetMasterCoach(world, coachState, dispatch);
+    else if (!fleetPauses.has(world.tick)) stepFleetMasterCoach(world, coachState, dispatch);
     stepWorld(world, updateDropletAI, updateFleetAI);
     world.events.length = 0;
   }
@@ -85,8 +89,8 @@ function verifyReplayDeterminism(record) {
 
 // Pin the selected openings. If the tactics stop working, choose new seeds
 // and verify both examples before replacing either recording.
-const droplet = playAndRecord('AI-M161', 'droplet');
-const fleet = playAndRecord('AI-F24234', 'fleet');
+const droplet = playAndRecord('AI-M013', 'droplet');
+const fleet = playAndRecord('AUD-218', 'fleet');
 for (const record of [droplet, fleet]) verifyReplayDeterminism(record);
 
 const outFile = path.join(root, 'src', 'core', 'featuredReplays.js');

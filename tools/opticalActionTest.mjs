@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { BattleRenderer } from '../src/render/renderer.js';
-import { FEATURED_REPLAYS } from '../src/core/featuredReplays.js';
+import { readFileSync } from 'node:fs';
+import { captureClipPoint, restoreClipPoint } from '../src/core/clipCheckpoints.js';
 import { createReplayWorldInstance } from '../src/core/battleReport.js';
 import { OpticalAction } from '../src/render/opticalAction.js';
 import { Camera2D } from '../src/render/camera.js';
-import { createWorld, stepWorld } from '../src/core/world.js';
+import { createWorld, stepWorld, ShipState } from '../src/core/world.js';
 import { applyReplayAction, sanitizeActionArgs } from '../src/core/replay.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
@@ -84,7 +85,8 @@ assert.equal(fx.cuts.length, 0);
 
 // Replay the pursuit leading into the fleet cloud highlight. Use the actual
 // command stream so we catch changes to guidance, sampling or hitstop.
-const rec = FEATURED_REPLAYS.find(r => r.playerSide === 'fleet');
+const v56 = JSON.parse(readFileSync(new URL('./fixtures/masters-v56.json', import.meta.url), 'utf8'));
+const rec = v56.find(r => r.playerSide === 'fleet');
 const replay = createReplayWorldInstance(rec);
 const optics = new OpticalAction();
 const renderer = new BattleRenderer();
@@ -92,12 +94,14 @@ const camera = new Camera2D();
 camera.resize(1440, 900);
 const rect = renderer.getPipRect(camera);
 assert.equal(rect.w, rect.h);
+let fork;
 let next = 0, rawTurns = 0, turns = 0, last, prev, held = 0;
 while (replay.tick < 2933) {
   while (rec.actions[next]?.[0] <= replay.tick) applyReplayAction(replay, rec.actions[next++]);
   stepWorld(replay, updateDropletAI, updateFleetAI);
   optics.observe(replay);
   replay.events.length = 0;
+  if (replay.tick === 2784 && !fork) fork = captureClipPoint(replay, next);
   const raw = replay.droplet;
   const shown = optics.view(replay).droplet;
   if (replay.tick >= 2784 && replay.tick <= 2932) {
@@ -125,3 +129,25 @@ assert.ok(replay.fleetState.cloudCage);
 assert.equal(optics.pose, null);
 assert.equal(optics.view(replay).droplet.angle, replay.droplet.angle);
 console.log('PASS fixed scope, first manual hits, interruption, highlight anchors and pursuit', rawTurns, '→', turns);
+
+// Fork at the actual lock before either algorithm has steered toward it.
+// Use the current pursuit rule in isolation, keeping V5.6 opponent decisions.
+const fixed = createReplayWorldInstance(rec);
+let cursor = restoreClipPoint(fixed, [fork], 2784);
+fixed.precisePursuit = createWorld({ seed: rec.seed, playerSide: 'fleet', difficulty: 'normal' }).precisePursuit;
+const lens = new OpticalAction();
+const ship = fixed.ships[fixed.droplet.currentTargetId];
+assert.equal(ship.state, ShipState.AHEAD_FOUR);
+let heading = fixed.droplet.angle;
+while (ship.state === ShipState.AHEAD_FOUR && fixed.tick < 2792) {
+  while (rec.actions[cursor]?.[0] <= fixed.tick) applyReplayAction(fixed, rec.actions[cursor++]);
+  stepWorld(fixed, updateDropletAI, updateFleetAI);
+  lens.observe(fixed);
+  assert.equal(lens.view(fixed), fixed);
+  assert.equal(fixed.droplet.currentTargetId, ship.id);
+  assert.ok(Math.cos(fixed.droplet.angle - heading) > 0);
+  heading = fixed.droplet.angle;
+  fixed.events.length = 0;
+}
+assert.equal(ship.state, ShipState.DESTROYED);
+assert.equal(fixed.tick, 2791);

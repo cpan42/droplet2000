@@ -119,7 +119,8 @@ function decisionDelay(gap, aliveCount = 6, isAuto = false, engineVer = ENGINE_V
   updateDropletAI(battle);
   return battle.dropletAIMemory.reEvalCooldown;
 }
-assert.equal(decisionDelay(180), 20);
+assert.equal(decisionDelay(180), 32);
+assert.equal(decisionDelay(180, 6, false, 'V5.6'), 20);
 assert.equal(decisionDelay(180, 6, false, 'V5.5-lab2'), 20);
 assert.equal(decisionDelay(181), 38);
 assert.equal(decisionDelay(90, 5), 38);
@@ -138,13 +139,15 @@ function endgameStarts(engineVer, roll) {
   return w.events.filter(e => e.type === 'deep_sea_start').length;
 }
 assert.equal(endgameStarts(ENGINE_VER, 0.59), 2);
-assert.equal(endgameStarts(ENGINE_VER, 0.60), 0);
+assert.equal(endgameStarts(ENGINE_VER, 0.67), 2);
+assert.equal(endgameStarts(ENGINE_VER, 0.68), 0);
+assert.equal(endgameStarts('V5.6', 0.60), 0);
 assert.equal(endgameStarts('V5.5', 0.60), 2);
 assert.equal(endgameStarts('V5.5', 0.68), 0);
 
 for (const playerSide of ['droplet', 'fleet']) {
-  // AUD-052 opens a second flank in the first minute against the master coach.
-  const options = { ...setup, playerSide, seed: playerSide === 'droplet' ? 'AUD-052' : setup.seed };
+  // AI-M013 opens a second flank in the first minute against the master coach.
+  const options = { ...setup, playerSide, seed: playerSide === 'droplet' ? 'AI-M013' : setup.seed };
   assert.equal(createWorld({ ...options, engineVer: 'V5.5' }).staggeredBreakouts, false);
   const game = createWorld(options);
   const recorder = createReplayRecorder(options);

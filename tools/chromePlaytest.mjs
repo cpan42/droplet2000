@@ -901,8 +901,8 @@ async function runDesktopPlaytest() {
     await cdp.evalJS(`document.getElementById('inp-import-code').value = ${JSON.stringify(code)}`);
     await cdp.clickSelector('#btn-import-code');
     await cdp.waitForVisible('#btn-rep-exit');
-    // AI-F24234 fills all four slots, has one free at 90%, then rewinds to three occupied slots.
-    for (const [position, slots, free] of [[970, 4, 0], [900, 4, 1], [160, 3, 0]]) {
+    // AUD-218 fills all four slots, has one free at 94.5%, then rewinds to three occupied slots.
+    for (const [position, slots, free] of [[965, 4, 0], [945, 4, 1], [160, 3, 0]]) {
       if (!await cdp.evalJS(`(() => {
         const scrubber = document.getElementById('rep-scrubber');
         scrubber.value = ${position};

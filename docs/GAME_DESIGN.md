@@ -104,13 +104,15 @@ When Q is available and a Snap is projected to hit a crewed Ahead Four ship with
 
 ## How opponents respond
 
-**Playing the Droplet.** The Fleet AI normally starts considering breakouts at 45 seconds. If losses exceed 16%, it can start as early as the first decision after 34 seconds. It initially has two slots. From 45 to 60 seconds it can launch at most one flanking group while another group fills. The usual 65% nearby choice stays in place. The other 35% favors a group about 3,400 km from the first and far from the Droplet. At 60 seconds the Fleet starts coordinating distant wings and defensive skills. From then on, the AI can use a third slot at 65% destroyed or escaped with crews. Empty hulls do not count toward these AI thresholds.
+**Intercepting Ahead Four.** During normal pursuit the Droplet looks up to 80 ms ahead. Lead decreases at close range. Within one movement step it aims at the current hull. Snap and cloud blindness use their own movement rules.
 
-At 72% destroyed or escaped with crews, or with 14 or fewer squads left, the AI enters its endgame and can use all three slots regardless of time. Every 0.4 seconds the Fleet has a 60% chance to try opening up to two groups of five ships each.
+**Playing the Droplet.** The Fleet AI normally starts considering breakouts at 45 seconds. If losses exceed 16%, it can start as early as the first decision after 34 seconds. It initially has two slots. From 45 to 60 seconds it can launch at most one flanking group while another group fills. The usual 65% nearby choice stays in place. The other 35% favors a group about 3,400 km from the first and far from the Droplet. At 60 seconds the Fleet starts coordinating distant wings and defensive skills. From then on, the AI can use a third slot at 60% destroyed or escaped with crews. Empty hulls do not count toward these AI thresholds.
+
+At 72% destroyed or escaped with crews, or with 14 or fewer squads left, the AI enters its endgame and can use all three slots regardless of time. Every 0.4 seconds the Fleet has a 68% chance to try opening up to two groups of five ships each.
 
 The Fleet can interrupt Snap with EM Brake, counter a stall with Overpressure or send ships to ram you. Red lines give 0.8 seconds of warning. Attackers commit to a heading for the last 0.32 seconds. Snap toward the other flank to dodge. A hit blinds you for two seconds, once per wave. You can still box targets while blind, but cannot use Snap.
 
-**Commanding the Fleet.** Two manual breakout orders within three seconds draw faster pursuit while each group still has at least six ships preparing. The Droplet prioritizes crewed ships. Stealth thresholds stay the same. Stagger orders by more than three seconds or send a small group on the other flank, as in the drill with 20 decoys and five escaping ships.
+**Commanding the Fleet.** Two manual breakout orders within three seconds draw faster pursuit while each group still has at least six ships preparing. The Droplet prioritizes crewed ships. Stealth thresholds stay the same. On Normal, coordinated orders reduce the decision interval from 39 to 33 ticks and the lock timer from 96 to 80 ticks. The chance to pursue a visible preparation group is 68% during the wave. Otherwise it starts at 52% and varies by box grade. Stagger orders by more than three seconds or send a small group on the other flank, as in the drill with 20 decoys and five escaping ships.
 
 Standard matches, challenges, daily battles and master demonstrations use the same opponent AI for a given engine version. Replays retain the recorded rules. Training uses scripted situations.
 
@@ -133,7 +135,7 @@ Let `K` be destroyed ships, `E` living escapes and `G` over-G hulls that escaped
 
 [Daily Arena](../worker/daily.js) sorts first by living escapes, ascending for the Droplet and descending for the fleet. Ties use higher score, then shorter average travel per kill for the Droplet, then shorter elapsed time. Remaining ties favor the entry created first, then the lower entry ID. Improving a daily best keeps the original entry’s creation time. Rankings and letter grades serve different purposes.
 
-Both daily and all-time standings are scoped to the current engine version (V5.6).
+Both daily and all-time standings are scoped to the current engine version (V5.7).
 
 ## After the battle
 
@@ -143,7 +145,7 @@ The Flagships tab compares each of the six ships with its fate in the novel’s 
 
 The [regression baseline](../tools/balance-baseline.json) locks five scenarios. A separate set of openings measures the effect of player inputs.
 
-## V5.6 balance benchmark
+## V5.7 balance benchmark
 
 The [player scripts](../tools/ceilingBench.mjs) vary how often they assess the battle and which tactics they use. The opposing AI stays on normal difficulty. The intervals below are in simulation time. A check can result in several commands or none.
 
@@ -152,15 +154,15 @@ The [player scripts](../tools/ceilingBench.mjs) vary how often they assess the b
 - **Skilled** checks every 2 seconds as the Droplet and every 1.5 seconds as the fleet. It prioritizes imminent escapes or spreads breakout groups across the available slots.
 - **Master** uses the [in-game AI coach](../src/ai/masterCoach.js). It checks every 0.35 seconds as the Droplet and every 0.75 seconds as the fleet.
 
-Run [the comparison](../tools/balanceCompare.mjs) with `node tools/balanceCompare.mjs 132` and select V5.6. Each row covers AUD-001 through AUD-132. Fewer crewed escapes are better for the Droplet, more for the Fleet. Ranks are counts. The master Droplet allowed at most two crewed escapes in 56 of 132 games.
+Run [the comparison](../tools/balanceCompare.mjs) with `node tools/balanceCompare.mjs 132` and select V5.7. Each row covers AUD-001 through AUD-132. Fewer crewed escapes are better for the Droplet, more for the Fleet. Ranks are counts. The master Droplet allowed at most two crewed escapes in 47 of 132 games.
 
 | Profile | Mean duration | Crewed escapes, mean / median | Mean score | Ranks |
 | --- | ---: | ---: | ---: | --- |
-| `droplet:afk` | 229.0 s | 252.68 / 254 | 9,138 | B 12 · C 120 |
-| `droplet:casual` | 198.2 s | 167.67 / 168 | 11,862 | B 132 |
-| `droplet:skilled` | 264.0 s | 41.05 / 39 | 15,978 | S 15 · A 106 · B 11 |
-| `droplet:master` | 249.4 s | 5.52 / 4 | 19,122 | SSS 56 · S 74 · A 2 |
-| `fleet:afk` | 217.6 s | 0.31 / 0 | 47 | B 5 · C 127 |
-| `fleet:casual` | 224.9 s | 8.74 / 8 | 2,286 | A 49 · B 47 · C 36 |
-| `fleet:skilled` | 254.8 s | 21.50 / 18 | 3,517 | S 30 · A 82 · B 17 · C 3 |
-| `fleet:master` | 236.5 s | 100.75 / 96.5 | 11,081 | SSS 32 · S 100 |
+| `droplet:afk` | 227.9 s | 259.64 / 262.5 | 8,915 | B 11 · C 121 |
+| `droplet:casual` | 197.1 s | 172.86 / 174.5 | 11,697 | B 132 |
+| `droplet:skilled` | 262.8 s | 41.13 / 43 | 16,013 | S 22 · A 100 · B 10 |
+| `droplet:master` | 248.0 s | 5.15 / 4 | 19,116 | SSS 47 · S 83 · A 2 |
+| `fleet:afk` | 216.1 s | 0.29 / 0 | 54 | B 5 · C 127 |
+| `fleet:casual` | 221.6 s | 8.31 / 7 | 2,242 | S 2 · A 46 · B 45 · C 39 |
+| `fleet:skilled` | 247.3 s | 20.20 / 20 | 3,405 | S 26 · A 89 · B 13 · C 4 |
+| `fleet:master` | 226.4 s | 102.70 / 104 | 11,214 | SSS 33 · S 99 |

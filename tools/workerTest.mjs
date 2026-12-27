@@ -30,7 +30,7 @@ import {
 import { MATCH_TICKS, createWorld, stepWorld, computeMatchSummary } from '../src/core/world.js';
 import { updateDropletAI } from '../src/ai/dropletAI.js';
 import { updateFleetAI } from '../src/ai/fleetAI.js';
-import { runVerifierBatchLoop, verifySingleDailyItem } from './verifyDailyReplays.mjs';
+import { getBuiltinCoachActions, runVerifierBatchLoop, verifySingleDailyItem } from './verifyDailyReplays.mjs';
 
 // Minimal stand-in for the Worker's streaming HTMLRewriter in Node.
 globalThis.HTMLRewriter = class {
@@ -1032,6 +1032,15 @@ async function runTests() {
     const aiCloneVerdict = verifySingleDailyItem(baseItem);
     assert.equal(aiCloneVerdict.status, 'rejected', `Expected built-in AI replay ${rec.id} to be rejected`);
     assert.ok(aiCloneVerdict.error.includes('Matches built-in AI Coach'));
+
+    // Compare both the curated example and the unmodified live coach, including
+    // a copy of the example with its first command removed.
+    for (const actions of [rec.actions.slice(1), getBuiltinCoachActions(rec.seed, rec.playerSide)]) {
+      const replayDdr1 = encodeReplayToShareCode({ ...rec, actions });
+      const clone = verifySingleDailyItem({ ...baseItem, replayDdr1 });
+      assert.equal(clone.status, 'rejected');
+      assert.match(clone.error, /Matches built-in AI Coach/);
+    }
 
     // With rejectBuiltinCoach=false, bit-exact replay verification passes & tampered score fails
     const exactVerdict = verifySingleDailyItem(baseItem, { rejectBuiltinCoach: false });

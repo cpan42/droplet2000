@@ -19,7 +19,7 @@ export class OpticalAction {
   observe(world) {
     const d = world.droplet;
     this.firstImpact = null;
-    this.trackPursuit(world);
+    if (!world.precisePursuit) this.trackPursuit(world);
     // Multiple inputs can arrive between simulation steps. Ignore superseded
     // assignments before the committed drag in that batch.
     for (const e of world.events) {
@@ -68,6 +68,7 @@ export class OpticalAction {
   }
 
   view(world) {
+    if (world.precisePursuit) return world;
     const d = world.droplet;
     const pose = this.tick === world.tick && world.ships[d.currentTargetId] === this.target ? this.pose : null;
     let trail = d.trail;

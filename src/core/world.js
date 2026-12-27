@@ -7,9 +7,9 @@ import { SpatialHashGrid, distSqPointToSegment } from './spatial.js';
 import { assignFleetShipNames, HERO_SHIP_DEFS } from './names.js';
 import { detSin, detCos, detAtan2, detHypot } from './detMath.js';
 
-export const ENGINE_VER = 'V5.6';
+export const ENGINE_VER = 'V5.7';
 // The two local previews can still be replayed from saved battles.
-export const COORDINATED_VERSIONS = [ENGINE_VER, 'V5.5', 'V5.5-lab2', 'V5.5-lab'];
+export const COORDINATED_VERSIONS = [ENGINE_VER, 'V5.6', 'V5.5', 'V5.5-lab2', 'V5.5-lab'];
 export const DT = 1 / 60;
 export const MATCH_SECONDS = 900; // Natural finish when all 2,000 ships are purged or escaped (15m safety guard only)
 export const MATCH_TICKS = MATCH_SECONDS * 60;
@@ -956,7 +956,8 @@ export function createWorld({
   const coordinated = COORDINATED_VERSIONS.includes(engineVer);
   const world = {
     engineVer,
-    staggeredBreakouts: engineVer === 'V5.6' && playerSide === 'droplet' && difficulty === 'normal',
+    precisePursuit: engineVer === 'V5.7',
+    staggeredBreakouts: (engineVer === 'V5.6' || engineVer === 'V5.7') && playerSide === 'droplet' && difficulty === 'normal',
     coordinatedFleet: coordinated && playerSide === 'droplet',
     counterWaves: coordinated && engineVer !== 'V5.5-lab',
     precisionBrake: playerSide === 'fleet' && !['V5.0', 'V5.1', 'V5.2', 'V5.3'].includes(engineVer),
@@ -2712,19 +2713,11 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
       }
     }
 
-    // Dynamically track moving target inside box (especially Ahead-Four targets!)
-    if (targetShip && (targetShip.state === ShipState.AHEAD_FOUR || world.tick % 4 === 0)) {
-      const leadX = targetShip.x + targetShip.vx * 0.08;
-      const leadY = targetShip.y + targetShip.vy * 0.08;
-      const desired = detAtan2(leadY - droplet.y, leadX - droplet.x);
-      if (Math.abs(angleDiff(droplet.angle, desired)) > 0.08) {
-        droplet.angle = desired;
-      }
+    if (targetShip?.state === ShipState.AHEAD_FOUR) {
       // V2.12 Crit Surge ②: Clutch Ahead-Four Pursuit (+100% DOUBLE SPEED for 2.2s to pull off impossible intercepts!)
       if (
         world.playerSide === 'droplet' &&
         droplet.clutchCritCd <= 0 &&
-        targetShip.state === ShipState.AHEAD_FOUR &&
         !targetShip.overGDead &&
         targetShip.aheadFourTimer >= 0.45 &&
         droplet.lastCritPursuitId !== targetShip.id
@@ -2850,6 +2843,20 @@ export function stepWorld(world, dropletAIUpdate = null, fleetAIUpdate = null) {
     // V4.4 True Sensor Blackout: inside Molten Cloud, Droplet slashes blindly back & forth at controlled fierce speed!
     if (isBlindedInCloud) {
       effSpeed = Math.min(1120, cfg.baseDropletSpeeds[tier] * 1.18);
+    }
+    // Ships move after the swept hit test. Inside one step, aim at
+    // the current hull. Outside it, bound lead by the time left to close.
+    if (targetShip && (targetShip.state === ShipState.AHEAD_FOUR || world.tick % 4 === 0)) {
+      let lead = 0.08;
+      if (world.precisePursuit && targetShip.state === ShipState.AHEAD_FOUR) {
+        const range = detHypot(targetShip.x - droplet.x, targetShip.y - droplet.y);
+        const closing = effSpeed + detHypot(targetShip.vx, targetShip.vy);
+        lead = Math.min(lead, Math.max(0, range - effSpeed * DT) / Math.max(1, closing));
+      }
+      const leadX = targetShip.x + targetShip.vx * lead;
+      const leadY = targetShip.y + targetShip.vy * lead;
+      const desired = detAtan2(leadY - droplet.y, leadX - droplet.x);
+      if (Math.abs(angleDiff(droplet.angle, desired)) > 0.08) droplet.angle = desired;
     }
     droplet.x += detCos(droplet.angle) * effSpeed * DT;
     droplet.y += detSin(droplet.angle) * effSpeed * DT;
