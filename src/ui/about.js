@@ -4,20 +4,26 @@ import { Afterglow } from '../audio/afterglow.js';
 import { WreckageScene } from '../render/wreckage.js';
 
 const RELEASES = [
-  ['V5.8', null, { zh: '两舰先行', en: 'First breakout' }, {
-    zh: '第 12 秒起，留意两艘准备突围的战舰。蓝圈亮起时，点击即可截击。AI 示范中，水滴更早拦截，舰队会等阵形散开再拉小框。',
-    en: 'Watch for two ships breaking away after 12 seconds. Tap a blue ring to intercept. In live demos, the Droplet reacts sooner and the Fleet waits to draw smaller boxes.',
-  }],
-  ['V5.7', '2026-12-27', { zh: '近距追击', en: 'Close pursuit' }, {
-    zh: '追击「前进四」战舰时，水滴的航迹更平稳。打开光学镜，看看它如何贴近舰体。',
-    en: 'Watch the Droplet close in on an Ahead Four ship through the scope. Its path stays steady near the hull.',
-  }],
-  ['V5.6', '2026-12-19', { zh: '侧翼突围', en: 'Flank breakout' }, {
-    zh: '第 45 到 60 秒，舰队可能从另一侧发起突围。追击时别忘了留意另一翼的蓝圈。',
-    en: 'Between 45 and 60 seconds, the Fleet may start a second breakout. Watch for blue rings on the opposite flank.',
+  ['V5.8', null, {
+    zh: '第 12 秒起，两舰尝试突围。点击蓝圈截击。',
+    en: 'After 12 seconds, watch for two ships preparing to escape. Tap a blue ring to intercept.',
   }, {
-    zh: '12 月 27 日新增穿刺特写。首次拉框命中时会响起金属脆响。光学镜里能看到穿透舰体的银痕、急转的闪光和铸云时飞散的金属碎片。',
-    en: 'Impact close-ups arrived on Dec 27. Listen for the metallic snap of your first hit. The scope reveals silver cuts, glints on sharp turns and flying debris during Cloud Blackout.',
+    zh: 'AI 示范中，水滴更早拦截，舰队等散开再拉小框。',
+    en: 'In live demos, the Droplet reacts sooner and the Fleet waits for ships to spread out before drawing smaller boxes.',
+  }],
+  ['V5.7', '2026-12-27', {
+    zh: '水滴近距离追击「前进四」战舰时，航迹更平稳。',
+    en: 'The Droplet follows a steadier path as it closes in on Ahead Four ships.',
+  }, {
+    zh: '舰队能更早派出第三组战舰，残局突围更频繁。',
+    en: 'The Fleet can prepare a third group sooner and attempts more late breakouts.',
+  }],
+  ['V5.6', '2026-12-19', {
+    zh: '第 45 到 60 秒，舰队可能从另一翼发起突围。',
+    en: 'Between 45 and 60 seconds, a second group may break away on the opposite flank.',
+  }, {
+    zh: '首次拉框命中时响起金属脆响。光学镜里可见穿刺银痕、急转闪光和铸云时飞散的金属碎片。',
+    en: 'Hear a metallic snap as the Droplet strikes your first selected target. The scope reveals silver cuts, glints on sharp turns and flying debris during Cloud Blackout.',
   }],
 ];
 
@@ -102,12 +108,14 @@ export function createAboutPage(t, renderer, audio, motion, online) {
     };
     const updates = el('about-updates');
     updates.replaceChildren();
-    for (const [version, date, title, ...paragraphs] of RELEASES) {
+    for (const [version, date, ...features] of RELEASES) {
       const row = document.createElement('section');
       row.className = 'about-section';
-      const heading = element('h3', version + ' · ' + title[t.lang]);
+      const heading = element('h3', version);
       heading.append(date ? element('time', date) : element('span', { zh: '待发布', en: 'Unreleased' }));
-      row.append(heading, ...paragraphs.map(text => element('p', text)));
+      const list = document.createElement('ul');
+      for (const feature of features) list.append(element('li', feature));
+      row.append(heading, list);
       updates.append(row);
     }
     roll.replaceChildren();

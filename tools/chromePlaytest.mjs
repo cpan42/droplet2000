@@ -287,14 +287,17 @@ async function checkReleaseNotes(cdp) {
     const valid = await cdp.evalJS(`(() => {
       const tab = document.getElementById('about-updates-btn');
       const notes = document.getElementById('about-updates');
-      const titles = notes.querySelectorAll('h3');
+      const titles = [...notes.querySelectorAll('h3')];
+      const versions = titles.map(h => h.firstChild.nodeValue);
       const en = document.documentElement.lang === 'en';
       return tab.getAttribute('aria-pressed') === 'true' &&
         tab.innerText === (en ? 'Updates' : '发布记录') &&
         !document.getElementById('about-credits').offsetWidth &&
-        titles[0]?.textContent.startsWith('${FEATURED_REPLAYS[0].engineVer} · ') &&
-        titles.length >= 3 && new Set([...titles].map(h => h.textContent.split(' · ')[0])).size === titles.length &&
-        [...titles].every((title, i) => {
+        versions[0] === '${FEATURED_REPLAYS[0].engineVer}' &&
+        titles.length >= 3 && new Set(versions).size === titles.length &&
+        titles.every((title, i) => {
+          const items = title.parentElement.querySelectorAll('ul > li');
+          if (!items.length || [...items].some(item => !item.textContent.trim())) return false;
           const stamp = title.querySelector('time');
           if (!stamp) return i === 0 && title.querySelector('span')?.textContent === (en ? 'Unreleased' : '待发布');
           const previous = titles[i - 1]?.querySelector('time');
