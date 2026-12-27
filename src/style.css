@@ -4918,6 +4918,9 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   #feedback-send { margin-left: auto; }
 }
 .about-section h3 { margin: 0 0 6px; font: 400 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
+#about-updates h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+#about-updates h3 > * { color: var(--ink-3); font-size: 11px; letter-spacing: .04em; }
+#about-updates p + p { margin-top: 8px; }
 .about-section p { margin: 0; font-size: 13px; line-height: 1.65; color: #c8cbc9; }
 .about-kv { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 5px 0; font-size: 12.5px; color: #d7d7d4; border-bottom: 1px solid rgba(232,229,222,.07); }
 .about-kv:last-child { border-bottom: 0; }

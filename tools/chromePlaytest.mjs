@@ -293,7 +293,15 @@ async function checkReleaseNotes(cdp) {
         tab.innerText === (en ? 'Updates' : '发布记录') &&
         !document.getElementById('about-credits').offsetWidth &&
         titles[0]?.textContent.startsWith('${FEATURED_REPLAYS[0].engineVer} · ') &&
-        titles.length >= 3 && notes.innerText.includes(en ? 'blue ring' : '蓝圈') &&
+        titles.length >= 3 && new Set([...titles].map(h => h.textContent.split(' · ')[0])).size === titles.length &&
+        [...titles].every((title, i) => {
+          const stamp = title.querySelector('time');
+          if (!stamp) return i === 0 && title.querySelector('span')?.textContent === (en ? 'Unreleased' : '待发布');
+          const previous = titles[i - 1]?.querySelector('time');
+          return Number.isFinite(Date.parse(stamp.textContent)) &&
+            (!previous || stamp.textContent <= previous.textContent);
+        }) &&
+        notes.innerText.includes(en ? 'blue ring' : '蓝圈') &&
         notes.scrollWidth <= notes.clientWidth + 1;
     })()`);
     if (!valid) throw new Error('Release notes missing, stale or overflowing');
