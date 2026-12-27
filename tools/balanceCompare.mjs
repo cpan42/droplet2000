@@ -1,4 +1,4 @@
-// Compare both sides against V5.6. Example: node tools/balanceCompare.mjs 32 101
+// Compare both sides against V5.7. Example: node tools/balanceCompare.mjs 32 101
 import assert from 'node:assert/strict';
 import { runOne } from './ceilingBench.mjs';
 import { ENGINE_VER, ShipState } from '../src/core/world.js';
@@ -9,7 +9,7 @@ for (let i = start; i < start + count; i++) {
   const seed = 'AUD-' + String(i).padStart(3, '0');
   for (const mode of ['master', 'skilled', 'casual', 'afk']) {
     for (const side of ['droplet', 'fleet']) {
-      for (const engineVer of ['V5.6', ENGINE_VER]) {
+      for (const engineVer of ['V5.7', ENGINE_VER]) {
         // Count reversals over 90 degrees on consecutive simulation ticks
         // with the same live Ahead Four target. Exclude Snap and hitstop.
         let tick = -1, previous, heading, reversals = 0;

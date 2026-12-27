@@ -81,18 +81,18 @@ You start with **three breakout slots** and gain a **fourth** late in the battle
 
 ## How play style affects escapes
 
-We simulated **1,056 battles** in V5.7. We tested four play styles on each side, using scripts to play the same 132 openings against the standard AI. Both columns show **average crewed escapes per battle**.
+We simulated **1,056 battles** in V5.8. We tested four play styles on each side, using scripts to play the same 132 openings against the standard AI. Both columns show **average crewed escapes per battle**.
 
 | Play style | As Droplet ↓ | As Fleet ↑ |
 | --- | ---: | ---: |
-| No orders | 259.64 | 0.29 |
-| Casual | 172.86 | 8.31 |
-| Skilled | 41.13 | 20.20 |
-| Master | 5.15 | 102.70 |
+| No orders | 260.56 | 0.29 |
+| Casual | 173.88 | 8.31 |
+| Skilled | 43.15 | 20.20 |
+| Master | 2.03 | 153.17 |
 
-The fleet saved at least three ships in **7 of 132** battles on its own and **100 of 132** with casual orders. On the other side, the master Droplet held escapes to two or fewer in **47 of 132** battles.
+The fleet saved at least three ships in **7 of 132** battles on its own and **100 of 132** with casual orders. On the other side, the master Droplet held escapes to two or fewer in **100 of 132** battles.
 
-[How the scripts play, medians and full results](docs/GAME_DESIGN.md#v57-balance-benchmark)
+[How the scripts play, medians and full results](docs/GAME_DESIGN.md#v58-balance-benchmark)
 
 ## Play offline or build from source
 

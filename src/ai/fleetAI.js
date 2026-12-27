@@ -86,14 +86,29 @@ export function updateFleetAI(world) {
     }
   }
 
-  // Keep the opening legible. Tiny pods and double launches only start in the endgame.
+  // One scouting pair, after panic begins and before the normal waves. Use
+  // the existing slot, prep, ignition and intercept rules. No extra RNG roll.
+  if (fleetState.openingPairPending && world.tick >= 12 * 60) {
+    fleetState.openingPairPending = false;
+    if (world.tick < 34 * 60 && !desperateEndgame) {
+      let pair;
+      for (const candidate of alive) {
+        const { sq, dist } = candidate;
+        if (sq.aliveCount < 6 || sq.deepSeaSyncing || sq.readyCount || sq.prepCount) continue;
+        if (!pair || Math.abs(dist - 1500) < Math.abs(pair.dist - 1500)) pair = candidate;
+      }
+      if (pair) commandFleetDeepSea(world, [pair.sq.id], 2, 'evScoutPair');
+    }
+  }
+
+  // Regular waves stay separate from the opening pair. Only the endgame launches two at once.
   const minPrepSec = isHard ? 24 : isEasy ? 60 : 34;
   const lastStand = alive.length <= 5;
   const wantsPrep = lastStand || desperateEndgame || (world.tick > minPrepSec * 60 && (fleetState.phase >= 2 || (isHard && fleetState.phase >= 1)));
   const endgameRoll = world.staggeredBreakouts && world.engineVer === 'V5.6' ? 0.60 : 0.68;
   const prepRoll = desperateEndgame ? endgameRoll : (isHard ? 0.50 : isEasy ? 0.14 : 0.34);
   if (wantsPrep && L.chance(prepRoll)) {
-    const thirdSlotAt = world.staggeredBreakouts && world.engineVer === 'V5.7' ? 0.60 : 0.65;
+    const thirdSlotAt = world.staggeredBreakouts && world.engineVer !== 'V5.6' ? 0.60 : 0.65;
     const earlyThird = coordinated && resolvedRatio >= thirdSlotAt && !desperateEndgame;
     const maxSlots = desperateEndgame || earlyThird
       ? (isEasy ? 2 : 3)
