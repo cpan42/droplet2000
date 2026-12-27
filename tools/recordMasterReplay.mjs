@@ -10,7 +10,6 @@ import { updateDropletAI } from '../src/ai/dropletAI.js';
 import {
   createCoachState,
   stepDropletMasterCoach,
-  stepFleetMasterCoach,
 } from '../src/ai/masterCoach.js';
 import {
   createReplayRecorder,
@@ -22,11 +21,13 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-// Let selected volleys develop for one extra coach interval. These pauses
-// only curate the recorded commands. Replay and live AI have no seed checks.
-const fleetPauses = new Set([3420, 4140, 5130, 5760, 6255, 8100, 8775, 9180, 9945, 10575, 11385, 12060]);
+// The curated Twin Lights rescue still works under the unchanged Fleet-side
+// rules. Reissue its original player inputs and verify the entire new recording.
+const twinLights = JSON.parse(fs.readFileSync(new URL('./fixtures/masters-v57.json', import.meta.url)))
+  .find(rec => rec.playerSide === 'fleet');
 
-function playAndRecord(seed, side) {
+function playAndRecord(seed, side, inputs = []) {
+  let next = 0;
   const world = createReplayWorldInstance({ seed, playerSide: side, difficulty: 'normal' });
   const recorder = createReplayRecorder({ seed, playerSide: side, difficulty: 'normal' });
   const coachState = createCoachState();
@@ -35,11 +36,12 @@ function playAndRecord(seed, side) {
 
   while (!world.finished) {
     if (side === 'droplet') stepDropletMasterCoach(world, coachState, dispatch);
-    else if (!fleetPauses.has(world.tick)) stepFleetMasterCoach(world, coachState, dispatch);
+    while (inputs[next]?.[0] === world.tick) dispatch(...inputs[next++].slice(1));
     stepWorld(world, updateDropletAI, updateFleetAI);
     world.events.length = 0;
   }
 
+  assert.equal(next, inputs.length);
   const summary = computeMatchSummary(world);
   return finalizeReplayRecord(recorder, summary, {
     id: `featured_ai_${side}_${seed.toLowerCase()}`,
@@ -89,8 +91,8 @@ function verifyReplayDeterminism(record) {
 
 // Pin the selected openings. If the tactics stop working, choose new seeds
 // and verify both examples before replacing either recording.
-const droplet = playAndRecord('AI-M013', 'droplet');
-const fleet = playAndRecord('AUD-218', 'fleet');
+const droplet = playAndRecord('AUD-015', 'droplet');
+const fleet = playAndRecord(twinLights.seed, 'fleet', twinLights.actions);
 for (const record of [droplet, fleet]) verifyReplayDeterminism(record);
 
 const outFile = path.join(root, 'src', 'core', 'featuredReplays.js');

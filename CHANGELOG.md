@@ -1,5 +1,12 @@
 # Changelog
 
+## V5.8
+
+- In normal Droplet matches, look for two ships preparing to escape from the 12-second mark. Click a blue ring to intercept. Regular waves keep their existing timing.
+- The live Fleet coach waits for more separation and sizes orders by ship count. The Droplet coach responds as soon as blue rings become visible.
+- Refresh the two demonstrations, keep V5.7 replay behavior and separate Arena standings by engine version.
+- Browse bilingual release notes in About, with one list of changes per version.
+
 ## V5.7
 
 - Shorten the Droplet’s lead near an Ahead Four target so it can intercept the hull without repeatedly crossing the predicted point. The fixed scope shows the actual path.

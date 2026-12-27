@@ -280,6 +280,38 @@ async function runOrderGuidePlaytest() {
   }
 }
 
+async function checkReleaseNotes(cdp) {
+  await cdp.clickSelector('#about-updates-btn');
+  await cdp.waitForVisible('#about-updates');
+  for (let i = 0; i < 2; i++) {
+    const valid = await cdp.evalJS(`(() => {
+      const tab = document.getElementById('about-updates-btn');
+      const notes = document.getElementById('about-updates');
+      const titles = [...notes.querySelectorAll('h3')];
+      const versions = titles.map(h => h.firstChild.nodeValue);
+      const en = document.documentElement.lang === 'en';
+      return tab.getAttribute('aria-pressed') === 'true' &&
+        tab.innerText === (en ? 'Updates' : '发布记录') &&
+        !document.getElementById('about-credits').offsetWidth &&
+        versions[0] === '${FEATURED_REPLAYS[0].engineVer}' &&
+        titles.length >= 3 && new Set(versions).size === titles.length &&
+        titles.every((title, i) => {
+          const items = title.parentElement.querySelectorAll('ul > li');
+          if (!items.length || [...items].some(item => !item.textContent.trim())) return false;
+          const stamp = title.querySelector('time');
+          if (!stamp) return i === 0 && title.querySelector('span')?.textContent === (en ? 'Unreleased' : '待发布');
+          const previous = titles[i - 1]?.querySelector('time');
+          return Number.isFinite(Date.parse(stamp.textContent)) &&
+            (!previous || stamp.textContent <= previous.textContent);
+        }) &&
+        notes.innerText.includes(en ? 'blue ring' : '蓝圈') &&
+        notes.scrollWidth <= notes.clientWidth + 1;
+    })()`);
+    if (!valid) throw new Error('Release notes missing, stale or overflowing');
+    await cdp.clickSelector('#btn-about-lang');
+  }
+}
+
 async function runDesktopPlaytest() {
   // Compare the packaged UI with the source replay, even when the selected seed changes.
   const [huntDemo, fleetDemo] = FEATURED_REPLAYS;
@@ -352,6 +384,7 @@ async function runDesktopPlaytest() {
       throw new Error('About did not mute game audio');
     }
     await cdp.clickSelector('#btn-about-audio');
+    await checkReleaseNotes(cdp);
     await cdp.clickSelector('#about-info-btn');
     await cdp.waitForVisible('#about-email-link');
     await cdp.pressKey('Escape', 'Escape');
@@ -969,6 +1002,9 @@ async function runMobilePlaytest() {
       source: `localStorage.setItem('dd_lang', JSON.stringify('en'))`,
     });
     await cdp.navigate(DIST_URL + '?seed=DF-2201');
+    await cdp.clickSelector('#btn-about');
+    await checkReleaseNotes(cdp);
+    await cdp.clickSelector('#btn-close-about');
     // Saved matches can precede the demos. Fleet opens on its roster, Droplet on the log.
     await cdp.clickSelector('#btn-my-battles');
     for (const side of ['droplet', 'fleet']) {

@@ -4829,13 +4829,17 @@ html[lang="en"] #t-about-title { letter-spacing: .01em; }
 #about-epilogue { margin: 0; color: #c3c2bf; font: clamp(14px, 1.1vw, 19px)/1.6 var(--serif); letter-spacing: .11em; text-wrap: balance; }
 html[lang="en"] #about-epilogue { letter-spacing: .045em; }
 .about-content {
+  container-type: inline-size;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(37%, 620px); right: calc(var(--safe-right) + var(--edge));
   top: calc(max(12%, 60px) + var(--safe-top)); bottom: calc(6% + var(--safe-bottom));
 }
-.about-nav { display: flex; gap: clamp(20px, 2.6vw, 48px); justify-content: center; border-bottom: 1px solid var(--hair); }
-#about-overlay .about-nav button { padding: 0 2px 10px; }
+.about-nav { display: flex; flex-wrap: wrap; gap: 0 clamp(10px, 1.6vw, 30px); justify-content: center; border-bottom: 1px solid var(--hair); }
+#about-overlay .about-nav button { padding: 0 0 10px; }
 #about-overlay .about-nav button[aria-pressed="true"] { color: var(--ink); box-shadow: 0 1px var(--gold); }
+@container (max-width: 310px) {
+  #about-overlay .about-nav button { font-size: 12px; letter-spacing: .02em; }
+}
 #about-credits { min-height: 0; text-align: center; }
 #credit-window, .about-body, #feedback-form {
   height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
@@ -4864,12 +4868,12 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
 #btn-about-motion svg { width: 14px; stroke-width: 2; }
 .about-body, #feedback-form { padding: 20px 10px; text-align: left; user-select: text; -webkit-user-select: text; }
 #t-about-sub { font-size: 11px; line-height: 1.6; color: var(--ink-3); letter-spacing: .06em; }
-.about-body .about-section { border-top: 1px solid var(--hair); margin-top: 16px; padding-top: 16px; }
+.about-body .about-section:not(:first-child) { border-top: 1px solid var(--hair); margin-top: 16px; padding-top: 16px; }
 @media (max-height: 520px) {
   .about-toolbar, .page-back { top: var(--safe-top); }
   .about-caption { max-width: 44%; }
   .about-content { top: calc(40px + var(--safe-top)); bottom: var(--safe-bottom); width: 43%; }
-  #about-overlay .about-nav { gap: 16px; }
+  #about-overlay .about-nav { gap: 0 10px; }
   #about-overlay .about-nav button { font-size: 11px; padding-bottom: 2px; }
   #credit-roll { padding-top: 30px; }
   html[lang="en"] #t-about-title { font-size: 3.2vw; }
@@ -4914,7 +4918,12 @@ html[lang="en"] .credit-block h3 { font-size: 11px; letter-spacing: .18em; }
   #feedback-send { margin-left: auto; }
 }
 .about-section h3 { margin: 0 0 6px; font: 400 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
-.about-section p { margin: 0; font-size: 13px; line-height: 1.65; color: #c8cbc9; }
+#about-updates h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+#about-updates h3 > * { color: var(--ink-3); font-size: 11px; letter-spacing: .04em; }
+#about-updates ul { padding-left: 1.3em; }
+#about-updates li::marker { color: var(--brass); }
+#about-updates li + li { margin-top: 6px; }
+.about-section p, #about-updates ul { margin: 0; font-size: 13px; line-height: 1.65; color: #c8cbc9; }
 .about-kv { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding: 5px 0; font-size: 12.5px; color: #d7d7d4; border-bottom: 1px solid rgba(232,229,222,.07); }
 .about-kv:last-child { border-bottom: 0; }
 .about-kv > span:first-child { color: #8d9294; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }

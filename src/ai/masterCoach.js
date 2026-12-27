@@ -2,7 +2,7 @@
 // Uses ONLY 100% legitimate player commands (via dispatchFn) with human-like pacing.
 // Powers BOTH: (1) Built-in bit-exact featured replays, and (2) Live Same-Seed "Watch AI Play My Match" coaching!
 
-import { ShipState, getActiveBreakoutBoxes } from '../core/world.js';
+import { ShipState, PREP_RING_THRESHOLD, evaluateBreakoutBox, getActiveBreakoutBoxes } from '../core/world.js';
 import { detHypot } from '../core/detMath.js';
 
 function coachCountShipsNear(world, x, y, r) {
@@ -52,6 +52,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
   if (world.tick % 21 !== 0) return null;
 
   const { droplet, ships, squads, cfg } = world;
+  const readRings = world.engineVer === 'V5.8';
   const ticksSinceBox = world.tick - state.lastBoxTick;
 
   let urgentA4 = null;
@@ -73,7 +74,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
         urgentA4 = s;
       }
     } else if (s.state === ShipState.DEEP_SEA_PREP || s.state === ShipState.DEEP_SEA_READY) {
-      const visible = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress > 0.60;
+      const visible = droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || (readRings ? s.prepProgress >= PREP_RING_THRESHOLD : s.prepProgress > 0.60);
       if (visible) {
         visibleDeepSeaCount++;
         const d = detHypot(s.x - droplet.x, s.y - droplet.y);
@@ -130,7 +131,7 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
 
   // C) Pre-emptive Deep-Sea Snipe before Ahead-Four ever ignites!
 
-  if (bestDeepSea && (bestDeepSea.state === ShipState.DEEP_SEA_READY || bestDeepSea.prepProgress >= 0.45)) {
+  if (bestDeepSea && (bestDeepSea.state === ShipState.DEEP_SEA_READY || bestDeepSea.prepProgress >= (readRings ? PREP_RING_THRESHOLD : 0.45))) {
     const inCurBox =
       curBox &&
       !curBox.isAuto &&
@@ -228,8 +229,28 @@ export function stepDropletMasterCoach(world, state, dispatchFn) {
 // 2. Grandmaster Human Fleet Coach (V4.1 Zero-Overlap Tactical Triangle!)
 //    Pure Breakout Box + Q EM Brake (30⚡) + E Overpressure (35⚡) + Space Cloud Blackout (50⚡)!
 // =========================================================================
+function coachBreakoutBounds(world, fx, fy, near) {
+  const x = Math.round(fx);
+  const y = Math.round(fy);
+  if (world.engineVer !== 'V5.8') {
+    const w = near > 12 ? 125 : 175;
+    const h = near > 12 ? 105 : 145;
+    return [x - w, y - h, x + w, y + h];
+  }
+  // Count adjacent squadrons too. Keep the square below the S area cap (536²).
+  let lo = 20, hi = 268;
+  while (lo < hi) {
+    const half = (lo + hi + 1) >> 1;
+    const box = evaluateBreakoutBox(world, x - half, y - half, x + half, y + half);
+    if (box.count <= 12) lo = half;
+    else hi = half - 1;
+  }
+  return [x - lo, y - lo, x + lo, y + lo];
+}
+
 export function stepFleetMasterCoach(world, state, dispatchFn) {
-  if (world.tick % 45 !== 0) return null; // ~0.75s clean human commander cadence
+  // Give the first squadrons 4.5 seconds to separate after the opening lock.
+  if (world.tick % 45 !== 0 || (world.engineVer === 'V5.8' && world.tick < 19.5 * 60)) return null;
   const { droplet, squads, ships, fleetState, cfg } = world;
   if (fleetState.phase === 0) return null; // Respects Canon 15s Hubris opening!
 
@@ -288,9 +309,7 @@ export function stepFleetMasterCoach(world, state, dispatchFn) {
           fy = s.y;
         }
       }
-      const halfW = bestNear > 12 ? 125 : 175;
-      const halfH = bestNear > 12 ? 105 : 145;
-      if (dispatchFn('O', Math.round(fx - halfW), Math.round(fy - halfH), Math.round(fx + halfW), Math.round(fy + halfH))) {
+      if (dispatchFn('O', ...coachBreakoutBounds(world, fx, fy, bestNear))) {
         tipKey = 'coachTipFleetDeepSea';
       }
     }

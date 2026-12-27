@@ -5,7 +5,7 @@
 import { drawFirstRow, drawGlints, drawMetalStorm, drawSeveredHulls } from './opticalAction.js';
 import { availableBreakoutSlots } from '../ui/breakoutSlots.js';
 import { drawFleetOpening } from './fleetOpening.js';
-import { ShipState } from '../core/world.js';
+import { PREP_RING_THRESHOLD, ShipState } from '../core/world.js';
 
 const MONO = '"SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace';
 
@@ -810,7 +810,7 @@ export class BattleRenderer {
       }
 
       // Stage 1 (Ice-Cyan Prep) & Stage 2 (Amber-Gold 3s Ignition Countdown Ring)!
-      if (uiState && isDeepSea && (highlighted || playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= 0.15)) {
+      if (uiState && isDeepSea && (highlighted || playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= PREP_RING_THRESHOLD)) {
         const stalled = s.deepSeaStallTimer > 0;
         const isReadyYellow = s.state === ShipState.DEEP_SEA_READY;
         // The corner column has 36 units between ships. Keep all five training arcs distinct.

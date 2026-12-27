@@ -1903,6 +1903,7 @@ let activeEventLogFilter = 'key';
 function getEventLogCategory(key) {
   if (key === 'evCollision' || key === 'evShipCollide' || key === 'evShipCollideCloud') return 'collision';
   if (
+    key === 'evScoutPair' ||
     key === 'evDeepSeaAlert' ||
     key === 'evAheadFourAlert' ||
     key === 'evEscaped' ||

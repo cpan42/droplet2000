@@ -25,6 +25,31 @@ function advance(w, tick) {
   assert.equal(w.tick, tick);
 }
 
+// The opening pair must respect phase zero, consume one slot and never repeat.
+for (const [options, expected] of [
+  [{}, 2], [{ engineVer: 'V5.7' }, 0], [{ difficulty: 'easy' }, 0],
+  [{ difficulty: 'hard' }, 0], [{ playerSide: 'fleet' }, 0],
+]) {
+  const battle = createWorld({ ...setup, ...options });
+  const prep = () => battle.ships.filter(s => s.state === ShipState.DEEP_SEA_PREP);
+  battle.tick = 696;
+  battle.fleetState.phase = 1;
+  updateFleetAI(battle);
+  assert.equal(prep().length, 0);
+  battle.tick = 720;
+  battle.fleetState.phase = 0;
+  updateFleetAI(battle);
+  assert.equal(prep().length, 0);
+  battle.tick = 744;
+  battle.fleetState.phase = 1;
+  updateFleetAI(battle);
+  battle.tick += 24;
+  updateFleetAI(battle);
+  assert.equal(prep().length, expected);
+  assert.equal(new Set(prep().map(s => s.squadId)).size, expected ? 1 : 0);
+  assert.equal(battle.telemetryHistory.filter(e => e.key === 'evScoutPair').length, expected ? 1 : 0);
+}
+
 // A HUD refresh between simulation updates used to change the AI's target.
 const fleet = createWorld({ ...setup, playerSide: 'fleet' });
 fleet.fleetState.phase = 1;
@@ -42,8 +67,10 @@ assert.deepEqual(fleet.fleetState.breakoutBoxes, snapshot);
 
 const spectator = createWorld({ ...setup, playerSide: 'spectator' });
 assert.equal(spectator.coordinatedFleet, false);
-const hit = createWorld(setup);
-assert.equal(hit.engineVer, ENGINE_VER);
+// Preserve the exact cloud ambush used by the V5.7 recording.
+const ambush = { ...setup, engineVer: 'V5.7' };
+const hit = createWorld(ambush);
+assert.equal(hit.engineVer, 'V5.7');
 assert.ok(hit.coordinatedFleet && hit.counterWaves);
 const cp = new ClipCheckpoints();
 advance(hit, 4140);
@@ -76,7 +103,7 @@ assert.equal(hit.telemetryHistory.filter(e => e.key === 'evEnemyCloudHit').lengt
 assert.equal(hit.fleetState.cloudCage, null);
 assert.ok(hit.droplet.activeBox, 'Auto-navigation should resume after contact');
 
-const dodge = createWorld(setup);
+const dodge = createWorld(ambush);
 restoreClipPoint(dodge, cp.recent, 4140);
 advance(dodge, 4326);
 setDropletKillBox(dodge, -150, 1950, 150, 2250);
@@ -85,7 +112,7 @@ advance(dodge, 4402);
 assert.equal(dodge.fleetState.cloudCage, null, 'Expired interceptors must not blind a distant target');
 
 // Replay the actual input stream, including enemy decisions and defensive casts.
-const opts = { ...setup, seed: 'AUD-024' };
+const opts = { ...setup, seed: 'AUD-012' };
 const w = createWorld(opts);
 const coach = createCoachState();
 const rec = createReplayRecorder(opts);
@@ -146,24 +173,32 @@ assert.equal(endgameStarts('V5.5', 0.60), 2);
 assert.equal(endgameStarts('V5.5', 0.68), 0);
 
 for (const playerSide of ['droplet', 'fleet']) {
-  // AI-M013 opens a second flank in the first minute against the master coach.
-  const options = { ...setup, playerSide, seed: playerSide === 'droplet' ? 'AI-M013' : setup.seed };
+  const options = { ...setup, playerSide };
   assert.equal(createWorld({ ...options, engineVer: 'V5.5' }).staggeredBreakouts, false);
   const game = createWorld(options);
   const recorder = createReplayRecorder(options);
   const state = createCoachState();
   const play = playerSide === 'fleet' ? stepFleetMasterCoach : stepDropletMasterCoach;
   const send = (...args) => dispatchPlayerAction(game, recorder, ...args);
-  let firstFlank;
+  let firstFlank, firstPrep;
   while (!game.finished) {
     play(game, state, send);
     stepWorld(game, updateDropletAI, updateFleetAI);
+    if (firstPrep === undefined && game.events.some(e => e.type === 'deep_sea_start')) {
+      firstPrep = game.tick;
+      if (playerSide === 'droplet') {
+        assert.equal(game.ships.filter(s => s.state === ShipState.DEEP_SEA_PREP).length, 2);
+      } else {
+        assert.equal(getActiveBreakoutBoxes(game)[0].grade, 'S');
+      }
+    }
     if (game.fleetState.flanked && firstFlank === undefined) {
       firstFlank = game.tick;
       assert.ok(game.events.some(e => e.type === 'deep_sea_start'));
     }
     game.events.length = 0;
   }
+  assert.equal(firstPrep, playerSide === 'droplet' ? 720 : 1171);
   if (playerSide === 'droplet') assert.ok(firstFlank >= 45 * 60 && firstFlank < 60 * 60);
   else assert.equal(firstFlank, undefined);
   const result = computeMatchSummary(game);

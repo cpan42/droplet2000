@@ -1,5 +1,5 @@
 // Presentation only. No commands, simulation timers, RNG or changes to the fleet.
-import { ShipState, BRAKE_COST, getActiveBreakoutBoxes } from '../core/world.js';
+import { PREP_RING_THRESHOLD, ShipState, BRAKE_COST, getActiveBreakoutBoxes } from '../core/world.js';
 
 export function skillFailure(world, code) {
   const { droplet: d, cfg, fleetState: f } = world;
@@ -187,7 +187,7 @@ export class FirstGuide {
     const signals = [ShipState.DEEP_SEA_PREP, ShipState.DEEP_SEA_READY, ShipState.AHEAD_FOUR];
     for (let i = 2; i >= this.stage; i--) {
       if (!ships.some(s => s.state === signals[i] && !s.overGDead &&
-        (i !== 0 || s.prepProgress >= 0.15 || world.droplet.flareTimer > 0))) continue;
+        (i !== 0 || s.prepProgress >= PREP_RING_THRESHOLD || world.droplet.flareTimer > 0))) continue;
       this.stage = i + 1;
       this.hint(['guideBlue', 'guideYellow', 'guideRed'][i], tick, null, 240);
       return this.tip;

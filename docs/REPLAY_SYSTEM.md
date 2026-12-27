@@ -51,7 +51,7 @@ HUD reads and unsuccessful commands leave the simulation unchanged. Recovered V5
 | Derived reports | IndexedDB `dd_battle_reports` → `reports` | Associated with saved recordings and invalidated on identity mismatch |
 | Recent reports | In memory | Up to four per page |
 
-[Report storage](../src/core/reportStore.js) checks the seed, side, difficulty, exact tick count and actions as well as the ID. For V5.2–V5.7, the key also includes the engine version. For score versions above 1, it includes the score version and score. [The loader](../src/core/reportLoader.js) warms recent records and examples during idle time, prioritizes visible rows and shares running jobs with explicit requests. Background reconstruction stops during gameplay or when the page is hidden. Recordings from V5.0 onward support reconstruction. For imports with a missing or unsupported engine version, Details requires an existing cached report. Without Worker support only an explicit request runs the simulation on the main thread.
+[Report storage](../src/core/reportStore.js) checks the seed, side, difficulty, exact tick count and actions as well as the ID. For V5.2–V5.8, the key also includes the engine version. For score versions above 1, it includes the score version and score. [The loader](../src/core/reportLoader.js) warms recent records and examples during idle time, prioritizes visible rows and shares running jobs with explicit requests. Background reconstruction stops during gameplay or when the page is hidden. Recordings from V5.0 onward support reconstruction. For imports with a missing or unsupported engine version, Details requires an existing cached report. Without Worker support only an explicit request runs the simulation on the main thread.
 
 [The report worker](../src/core/reportWorker.js) runs as a module in development. The single-file build uses a Blob created from the serialized bundle function. Keep its dependencies inside that function. The worker can finish without audio, DOM or a live match. Opening Details never awards achievements or resubmits an Arena result.
 
@@ -72,13 +72,13 @@ Clips normally start seven seconds before the event, adjusted to fit an eleven-s
 
 ## Regression fixtures
 
-Both V5.7 demonstrations face the standard AI. The Droplet meets a flank at 52.4 seconds and destroys all 2,000 ships. The Fleet recording skips 12 coach decisions to space out orders. Bronze Age escapes at 00:53 and Quantum at 00:54. Watching a replay grants no achievements. Recordings through V5.6 retain their original pursuit and opponent behavior.
+Both V5.8 examples face the standard AI. In the Droplet replay two ships start preparing at 12 seconds and a flank follows at 50 seconds. The Droplet destroys all 2,000 ships. The Fleet example reuses 99 curated commands on the current engine. Bronze Age escapes at 00:53 and Quantum at 00:54. The live coach makes its own decisions. Watching a replay grants no achievements. Recordings through V5.7 retain their original pursuit and breakout rules.
 
 | Seed | Ticks | Destroyed | Living escapes | Over-G escapes | Score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| AI-M013 | 15,061 | 2,000 | 0 | 0 | 21,039 |
+| AUD-015 | 14,153 | 2,000 | 0 | 0 | 21,042 |
 | AUD-218 | 12,988 | 1,789 | 210 | 1 | 22,249 |
 
 To refresh the examples, check the two seeds in [the recorder](../tools/recordMasterReplay.mjs) first. Running `node tools/recordMasterReplay.mjs` records and verifies both matches, then overwrites `src/core/featuredReplays.js`. Review the actions, outcomes and highlights before committing.
 
-Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep the historical V5.0–V5.6 fixtures when refreshing the two playable examples.
+Run `make check` for source and [packaged replay checks](../tools/bundleTest.mjs). In `make playtest`, verify archived details, the late highlight and return to the list. Keep the historical V5.0–V5.7 fixtures when refreshing the two playable examples.

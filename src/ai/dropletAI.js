@@ -33,8 +33,8 @@ function boxStillHasState(world, box, states) {
 
 export function updateDropletAI(world) {
   const { droplet, ships, squads, dropletAIMemory: mem, rng, cfg, fleetState } = world;
-  const normal57 = world.engineVer === 'V5.7' && world.difficulty === 'normal';
-  const diffCfg = normal57 ? normalPursuit : DIFF[world.difficulty] || DIFF.normal;
+  const normalPursuitEnabled = (world.engineVer === 'V5.7' || world.engineVer === 'V5.8') && world.difficulty === 'normal';
+  const diffCfg = normalPursuitEnabled ? normalPursuit : DIFF[world.difficulty] || DIFF.normal;
 
   if (mem.lockHoldTicks > 0) mem.lockHoldTicks--;
   if (mem.reEvalCooldown > 0) {
@@ -47,7 +47,7 @@ export function updateDropletAI(world) {
     fleetState.breakoutBoxes.some((b, i, boxes) => !b.isAuto && b.aliveCount >= 6 &&
       boxes.some((other, j) => j < i && !other.isAuto && other.aliveCount >= 6 &&
         b.createdTick - other.createdTick <= 3 * 60));
-  const response = normal57 ? waveResponse : fastResponse;
+  const response = normalPursuitEnabled ? waveResponse : fastResponse;
   mem.reEvalCooldown = surge ? response.evalTicks : diffCfg.evalTicks;
 
   // V4.4: Molten Cloud Sensor Blackout (Space 舍身铸云) shatters Droplet's external lock & forces blind zig-zag wander inside the cloud!

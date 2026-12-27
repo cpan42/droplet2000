@@ -3,13 +3,37 @@ import { CREDITS, CREATOR } from '../config/credits.js';
 import { Afterglow } from '../audio/afterglow.js';
 import { WreckageScene } from '../render/wreckage.js';
 
+const RELEASES = [
+  ['V5.8', '2026-12-27', {
+    zh: '第 12 秒起，两舰尝试突围。点击蓝圈截击。',
+    en: 'After 12 seconds, watch for two ships preparing to escape. Tap a blue ring to intercept.',
+  }, {
+    zh: 'AI 示范中，水滴更早拦截，舰队等散开再拉小框。',
+    en: 'In live demos, the Droplet reacts sooner and the Fleet waits for ships to spread out before drawing smaller boxes.',
+  }],
+  ['V5.7', '2026-12-27', {
+    zh: '水滴近距离追击「前进四」战舰时，航迹更平稳。',
+    en: 'The Droplet follows a steadier path as it closes in on Ahead Four ships.',
+  }, {
+    zh: '舰队能更早派出第三组战舰，残局突围更频繁。',
+    en: 'The Fleet can prepare a third group sooner and attempts more late breakouts.',
+  }],
+  ['V5.6', '2026-12-19', {
+    zh: '第 45 到 60 秒，舰队可能从另一翼发起突围。',
+    en: 'Between 45 and 60 seconds, a second group may break away on the opposite flank.',
+  }, {
+    zh: '首次拉框命中时响起金属脆响。光学镜里可见穿刺银痕、急转闪光和铸云时飞散的金属碎片。',
+    en: 'Hear a metallic snap as the Droplet strikes your first selected target. The scope reveals silver cuts, glints on sharp turns and flying debris during Cloud Blackout.',
+  }],
+];
+
 export function createAboutPage(t, renderer, audio, motion, online) {
   const el = id => document.getElementById(id);
   const overlay = el('about-overlay');
   const windowEl = el('credit-window');
   const roll = el('credit-roll');
-  const panels = [el('about-credits'), el('about-info'), el('feedback-form')];
-  const tabs = [el('about-credits-btn'), el('about-info-btn'), el('about-feedback-btn')];
+  const tabs = [...overlay.querySelectorAll('nav button')];
+  const panels = tabs.map(tab => el(tab.getAttribute('aria-controls')));
   const scene = new WreckageScene(el('about-scene'), renderer.shipSprites);
   let opened = false;
   let music = null;
@@ -47,7 +71,7 @@ export function createAboutPage(t, renderer, audio, motion, online) {
     panel = index;
     dirty = true;
   }
-  tabs[2].classList.toggle('hidden', !online);
+  el('about-feedback-btn').classList.toggle('hidden', !online);
   tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
   select(0);
 
@@ -76,12 +100,24 @@ export function createAboutPage(t, renderer, audio, motion, online) {
     el('about-back').textContent = t.t('backTitle');
     el('about-epilogue').textContent = t.t('aboutEpilogue');
     el('about-epilogue').title = quoteSource[t.lang];
-    tabs.forEach((tab, i) => tab.textContent = t.t(['aboutCredits', 'aboutInfo', 'feedbackLabel'][i]));
+    tabs.forEach((tab, i) => tab.textContent = t.t(['aboutCredits', 'aboutUpdates', 'aboutInfo', 'feedbackLabel'][i]));
     const element = (tag, text) => {
       const node = document.createElement(tag);
       node.textContent = typeof text === 'string' ? text : text[t.lang];
       return node;
     };
+    const updates = el('about-updates');
+    updates.replaceChildren();
+    for (const [version, date, ...features] of RELEASES) {
+      const row = document.createElement('section');
+      row.className = 'about-section';
+      const heading = element('h3', version);
+      heading.append(date ? element('time', date) : element('span', { zh: '待发布', en: 'Unreleased' }));
+      const list = document.createElement('ul');
+      for (const feature of features) list.append(element('li', feature));
+      row.append(heading, list);
+      updates.append(row);
+    }
     roll.replaceChildren();
     for (const { role, names, detail } of CREDITS.groups) {
       const group = document.createElement('section');
@@ -115,7 +151,7 @@ export function createAboutPage(t, renderer, audio, motion, online) {
     overlay.classList.remove('hidden');
     el('title-overlay').inert = true;
     el('btn-close-about').focus({ preventScroll: true });
-    panels[1].scrollTop = panels[2].scrollTop = 0;
+    for (const p of panels) p.scrollTop = 0;
     if (!audio.muted) audio.unlock();
     syncAudio();
     syncMotion();
