@@ -583,6 +583,10 @@ export class BattleRenderer {
     const minScreenPx = !isTightArray && camera.zoom < 0.22 ? 5.2 : 4.8;
     const maxLen = isTightArray ? 30 : 46;
     const baseShipLen = Math.min(maxLen, Math.max(24.0, minScreenPx / Math.max(0.08, camera.zoom)));
+    // One path per fleet for distant, ordinary ships. Hidden preparations must
+    // look exactly like their neighbours until the real ring becomes visible.
+    const distant = uiState?.distantHulls && baseShipLen * z < 10
+      ? FLEET_TINTS.map(() => new Path2D()) : null;
     const spriteAspect = 68 / 160; // matches 160x68 sleek offscreen warship canvases
 
     for (let i = 0; i < ships.length; i++) {
@@ -756,6 +760,16 @@ export class BattleRenderer {
 
       // Star Destroyer Warship Silhouette Sprite (unified with Left Optical Scope!)
       const highlighted = (isDeepSea || isAheadFour) && uiState?.trainingTargets?.includes(s);
+      const ring = uiState && isDeepSea && (highlighted || playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= PREP_RING_THRESHOLD);
+      if (distant && !ring && !s.heroId && !isAheadFour && !isAbandoned && !s.kamikazeTimer && s.state !== ShipState.RED_HOT) {
+        const path = distant[s.fleet] || distant[2];
+        const dx = Math.cos(s.angle) * baseShipLen / 2;
+        const dy = Math.sin(s.angle) * baseShipLen / 2;
+        path.moveTo(s.x + dx, s.y + dy);
+        path.lineTo(s.x - dx - dy * .4, s.y - dy + dx * .4);
+        path.lineTo(s.x - dx + dy * .4, s.y - dy - dx * .4);
+        continue;
+      }
       const shipW = highlighted ? Math.max(22, 8 / camera.zoom) : s.heroId ? baseShipLen * 1.32 : baseShipLen;
       const shipH = shipW * spriteAspect;
       const rescue = showRescueHull && s.heroId &&
@@ -810,7 +824,7 @@ export class BattleRenderer {
       }
 
       // Stage 1 (Ice-Cyan Prep) & Stage 2 (Amber-Gold 3s Ignition Countdown Ring)!
-      if (uiState && isDeepSea && (highlighted || playerSide === 'fleet' || droplet.flareTimer > 0 || s.state === ShipState.DEEP_SEA_READY || s.prepProgress >= PREP_RING_THRESHOLD)) {
+      if (ring) {
         const stalled = s.deepSeaStallTimer > 0;
         const isReadyYellow = s.state === ShipState.DEEP_SEA_READY;
         // The corner column has 36 units between ships. Keep all five training arcs distinct.
@@ -891,6 +905,11 @@ export class BattleRenderer {
         }
       }
     }
+
+    distant?.forEach((path, i) => {
+      ctx.fillStyle = 'rgb(' + FLEET_TINTS[i] + ')';
+      ctx.fill(path);
+    });
 
     // Lifeboats remain tracked in simulation/debrief stats, intentionally omitted from main canvas
     // so stray white dots are never confused with active warships.

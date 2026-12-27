@@ -10,6 +10,9 @@ const RELEASES = [
   }, {
     zh: 'AI 示范中，水滴更早拦截，舰队等散开再拉小框。',
     en: 'In live demos, the Droplet reacts sooner and the Fleet waits for ships to spread out before drawing smaller boxes.',
+  }, {
+    zh: '低帧时简化远景舰船，减少战局拖慢。',
+    en: 'At low frame rates, distant ships use simpler shapes to keep battles moving.',
   }],
   ['V5.7', '2026-12-27', {
     zh: '水滴近距离追击「前进四」战舰时，航迹更平稳。',

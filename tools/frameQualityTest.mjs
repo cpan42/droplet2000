@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { createWorld } from '../src/core/world.js';
+import { createWorld, ShipState, PREP_RING_THRESHOLD } from '../src/core/world.js';
 import { BattleRenderer } from '../src/render/renderer.js';
 import { Camera2D } from '../src/render/camera.js';
 import { FXSystem } from '../src/render/fx.js';
-import { createFrameQuality } from '../src/render/frameQuality.js';
+import { createFrameQuality, liveDelta } from '../src/render/frameQuality.js';
 
 function run(native = 2) {
   const reports = [], changes = [];
@@ -30,6 +30,28 @@ for (const [dt, goal, bin] of [[16, 2, 4], [20, 2, 3], [21, 1.5, 3], [25, 1.25, 
   assert.equal(t.reports[0].frames, n);
 }
 
+// Time entering the fixed-step accumulator, before tactical slow motion and CPU guard.
+for (const hz of [60, 30, 20, 15, 12, 10, 8, 6]) {
+  assert.ok(Math.abs(liveDelta(1 / hz) * hz - Math.min(1, hz / 10)) < 1e-9);
+}
+assert.equal(liveDelta(2), .05);
+for (const [dt, finer] of [[240,0],[160,1],[100,2],[60,3],[50,4],[30,5],[20,6],[16,7]]) {
+  const session = run(1);
+  session.advance(dt, Math.ceil(3000 / dt));
+  assert.equal(session.reports[0].fine, finer);
+  assert.equal(session.finish().fine, finer);
+}
+const slow = run(1);
+slow.advance(170, 18);
+assert.equal(slow.quality.light, true);
+assert.deepEqual(slow.changes, [.7]);
+slow.advance(16, 188*6);
+assert.deepEqual(slow.changes, [.7,1]);
+const samples = [];
+const q = createFrameQuality(false, r => samples.push(r), () => {});
+for (let i=0; i<=30; i++) q.sample(100*i, 500000, 1, 3.5, 10, 3, 40, 10);
+assert.deepEqual(samples[0].timing, [35,100,50,40,10]);
+
 const t = run();
 t.advance(40, 75);
 t.advance(16, 188 * 5);
@@ -53,7 +75,7 @@ for (const interruption of ['pause','resize','native']) {
   assert.ok(!p.reports.some(r => r.event === 'journey'));
 }
 t.advance(16, 90);
-assert.deepEqual(t.finish(), { fps: 1, mobile: false, minute: t.reports[0].minute });
+assert.deepEqual(t.finish(), { fps: 1, fine: 4, mobile: false, minute: t.reports[0].minute });
 assert.equal(t.reports.filter(r => r.event === 'quality').length, 5);
 
 const small = run(1);
@@ -126,3 +148,49 @@ try {
   delete globalThis.document;
 }
 console.log('Bounded gradient cache, ignition and resize passed');
+
+// A hidden preparation must be indistinguishable from its neighbours.
+// Never batch a visible ring, hero, launch, decoy or abandoned ship.
+const groups = [];
+globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+globalThis.Path2D = class {
+  constructor() { this.count = 0; groups.push(this); }
+  moveTo() { this.count++; }
+  lineTo() {}
+};
+try {
+  camera.resize(1200, 750);
+  camera.resetForWorld(world);
+  world.debrisClouds = [];
+  const ships = world.ships.slice(0, 8);
+  world.ships = ships;
+  for (const [i, s] of ships.entries()) {
+    Object.assign(s, { x:camera.x + i*30, y:camera.y, heroId:null, state:ShipState.ARRAY_IDLE });
+  }
+  ships[1].heroId = 'quantum';
+  Object.assign(ships[2], { state:ShipState.DEEP_SEA_PREP, prepProgress:PREP_RING_THRESHOLD-.01 });
+  Object.assign(ships[3], { state:ShipState.DEEP_SEA_PREP, prepProgress:PREP_RING_THRESHOLD });
+  ships[4].state = ShipState.DEEP_SEA_READY;
+  ships[5].state = ShipState.AHEAD_FOUR;
+  ships[6].state = ShipState.ABANDONED;
+  ships[7].kamikazeTimer = 1;
+  function silhouettes() {
+    groups.length = 0;
+    const before = JSON.stringify(ships);
+    renderer.render(ctx, world, camera, fx, {distantHulls:true}, { t:key=>key });
+    assert.equal(JSON.stringify(ships), before);
+    return groups.reduce((n,g) => n + g.count, 0);
+  }
+  assert.equal(silhouettes(), 2);
+  world.droplet.flareTimer = 1;
+  assert.equal(silhouettes(), 1);
+  world.droplet.flareTimer = 0;
+  world.playerSide = 'fleet';
+  assert.equal(silhouettes(), 1);
+  camera.zoom = 1;
+  assert.equal(silhouettes(), 0);
+} finally {
+  delete globalThis.Path2D;
+  delete globalThis.document;
+}
+console.log('Distant silhouettes respect tactical visibility and zoom');

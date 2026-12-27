@@ -6,6 +6,7 @@
 - The live Fleet coach waits for more separation and sizes orders by ship count. The Droplet coach responds as soon as blue rings become visible.
 - Refresh the two demonstrations, keep V5.7 replay behavior and separate Arena standings by engine version.
 - Browse bilingual release notes in About, with one list of changes per version.
+- Keep live battles closer to real time at low frame rates and simplify distant ship silhouettes under load. Combat rules, scoring and the V5.8 replay format stay the same.
 
 ## V5.7
 

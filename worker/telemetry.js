@@ -605,6 +605,20 @@ function balanceRows(b, side, rank) {
   return rows;
 }
 
+// Keep the original five series comparable. Only new clients contribute
+// finer bands, with their own opening denominators and no inferred history.
+function hasFineRate(sample) {
+  return Number.isInteger(sample.fine) && sample.fine >= 0 &&
+    (sample.fps ? sample.fine === sample.fps + 3 : sample.fine < 4);
+}
+const frameBands = [
+  ['logic', [20,50,100,200]], // tenths of a millisecond per rendered frame
+  ['paint', [20,50,100,200]],
+  ['pace', [50,75,95,106]],   // percent of foreground time
+  ['lost', [1,10,25,50]],
+  ['tactical', [1,10,25,50]],
+];
+
 function qualityPrefix(sample) {
   if (typeof sample?.mobile !== 'boolean' || !Number.isInteger(sample.fps) || sample.fps < 0 || sample.fps > 4) return '';
   return sample.mobile ? 'perf:m:' : 'perf:d:';
@@ -670,6 +684,19 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
       { ...row(prefix + 'frames'), cnt: b.frames }];
     if (b.slow) rows.push({ ...row(prefix + 'slow'), cnt: b.slow });
     if (b.minute !== undefined) rows.push(row(prefix + 'base:' + b.fps));
+    if (b.fine !== undefined) {
+      if (!hasFineRate(b)) return false;
+      rows.push(row(prefix + 'fine:' + b.fine));
+      if (b.minute !== undefined) rows.push(row(prefix + 'opening:' + b.fine));
+    }
+    if (b.timing !== undefined) {
+      if (!Array.isArray(b.timing) || b.timing.length !== frameBands.length) return false;
+      for (const [i, [name, cuts]] of frameBands.entries()) {
+        const value = b.timing[i];
+        if (!Number.isSafeInteger(value) || value < 0 || value > [600000,600000,200,100,100][i]) return false;
+        rows.push(row(prefix + name + ':' + cuts.filter(c => value >= c).length));
+      }
+    }
     // Preserve the original rollups. A second series keeps build, initial
     // viewport class and actual backing pixels together for matched comparisons.
     if (build) {
@@ -745,7 +772,9 @@ function ingest(request, env, ctx, nowMs, b, country, build) {
     // Attribute completion to the opening sample, even across a UTC boundary.
     const prefix = qualityPrefix(b.baseline);
     if (side && prefix && Number.isSafeInteger(b.baseline.minute)) {
-      record([prefix + 'end:' + b.baseline.fps], at(b.baseline.minute));
+      const keys = [prefix + 'end:' + b.baseline.fps];
+      if (hasFineRate(b.baseline)) keys.push(prefix + 'completed:' + b.baseline.fine);
+      record(keys, at(b.baseline.minute));
     }
     if (side) recordAcquisition(request, env, ctx, 'finish', b.visit, nowMs);
     const rank = ALLOWED_RANKS.has(b.rank) ? b.rank : '';
