@@ -4,7 +4,7 @@ import { Afterglow } from '../audio/afterglow.js';
 import { WreckageScene } from '../render/wreckage.js';
 
 const RELEASES = [
-  ['V5.8', null, {
+  ['V5.8', '2026-12-27', {
     zh: '第 12 秒起，两舰尝试突围。点击蓝圈截击。',
     en: 'After 12 seconds, watch for two ships preparing to escape. Tap a blue ring to intercept.',
   }, {
